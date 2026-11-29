@@ -1,5 +1,6 @@
 const MODEL_CREDITS = [
   { provider: 'Claude Opus', models: ['5.5', '5', '4.7', '4.6', '4.5'] },
+  { provider: 'Claude Fable', models: ['5.2'] },
   { provider: 'Claude Sonnet', models: ['4.6', '5'] },
   { provider: 'Google Gemini', models: ['3.7 Flash', '3.6 Flash', '3.1 Pro'] },
   { provider: 'Qwen', models: ['Qwen 3 Coder'] },
