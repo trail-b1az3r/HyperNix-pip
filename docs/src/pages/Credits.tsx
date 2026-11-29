@@ -1,11 +1,11 @@
 const MODEL_CREDITS = [
   { provider: 'Claude Opus', models: ['5.5', '5', '4.7', '4.6', '4.5'] },
   { provider: 'Claude Fable', models: ['5.2'] },
-  { provider: 'Claude Sonnet', models: ['4.6', '5'] },
-  { provider: 'Google Gemini', models: ['3.7 Flash', '3.6 Flash', '3.1 Pro'] },
+  { provider: 'Claude Sonnet', models: ['4.6', '5',`5.5`] },
+  { provider: 'Google Gemini', models: [`3.8 Flash`,'3.7 Flash', '3.6 Flash', '3.1 Pro'] },
   { provider: 'Qwen', models: ['Qwen 3 Coder'] },
-  { provider: 'OpenAI', models: ['GPT-5.6 Luna', 'GPT-5.5', 'GPT-5.4'] },
-  { provider: 'OpenCode', models: ['Nemotron Ultra 3', 'Muse Spark 1.3'] },
+  { provider: 'OpenAI', models: ['GPT-6 Luna','GPT-5.6 Luna', 'GPT-5.5', 'GPT-5.4'] },
+  { provider: 'OpenCode', models: ['Nemotron Lightning 3.5','Nemotron Ultra 3', `DeepSeek 4.1 Flash`, 'Muse Spark 1.3'] },
 ]
 
 export function CreditsPage() {
