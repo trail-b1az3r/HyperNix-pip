@@ -21,6 +21,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from ..security import safeurl
+
 __all__ = ["DataError", "hf_token", "rows", "fetch_json", "cache_dir"]
 
 API = os.environ.get("HNX_BENCHIE_ROWS_API", "https://datasets-server.huggingface.co/rows")
@@ -54,7 +56,7 @@ def fetch_json(url: str, *, token: str | None = None, timeout: float = 60.0) -> 
         headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - https only
+        with safeurl.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = ""

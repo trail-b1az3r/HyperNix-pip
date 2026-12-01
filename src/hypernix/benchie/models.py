@@ -20,6 +20,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from ..security import safeurl
+
 __all__ = ["Model", "Reply", "OpenAIModel", "StrifeModel", "open_model"]
 
 
@@ -69,7 +71,7 @@ class OpenAIModel:
         for attempt in range(self.retries + 1):
             request = urllib.request.Request(self.url, data=body, headers=headers, method="POST")
             try:
-                with urllib.request.urlopen(request, timeout=self.timeout) as response:  # noqa: S310
+                with safeurl.urlopen(request, timeout=self.timeout) as response:
                     data = json.loads(response.read().decode("utf-8"))
                 choice = (data.get("choices") or [{}])[0]
                 text = (choice.get("message") or {}).get("content") or choice.get("text") or ""
