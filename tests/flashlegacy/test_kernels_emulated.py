@@ -1,6 +1,8 @@
 """The kernels in csrc/flashlegacy.cu, executed on a CPU, against the reference."""
 from __future__ import annotations
 
+import ctypes
+
 import pytest
 import torch
 from _fl_helpers import packed
@@ -136,3 +138,28 @@ def test_tile_schedule_is_longest_document_first():
     assert sorted(zip(docs, q0s, strict=True)) == sorted({(1, 0), (1, 64), (1, 128), (2, 0), (0, 0)})
     kdocs, k0s = abi.bwd_tiles(cu, 32)
     assert kdocs[0] == 1 and k0s[:2] == [0, 32]
+
+
+def test_the_build_verification_passes_the_emulated_kernels(emu):
+    # The same routine `hnx flash build` runs on the GPU decides what is used.
+    from hypernix.flashlegacy import kernels
+
+    results = kernels.verify_launcher(emu, "cpu", head_dims=(32, 64))
+    failed = {name: r for name, r in results.items() if not r["ok"]}
+    assert not failed, failed
+    assert {abi.fwd_kernel(64, torch.float16), abi.bwd_kernel(32, torch.float32),
+            abi.fwd_kernel(64, torch.float32, True), abi.canon_kernel(torch.float16)} <= set(results)
+
+
+def test_verification_fails_a_wrong_kernel(emu):
+    from hypernix.flashlegacy import kernels
+
+    class Broken:
+        def launch(self, name, grid, threads, smem, params):
+            emu.launch(name, grid, threads, smem, params)
+            if name == abi.fwd_kernel(32, torch.float32):
+                ctypes.memset(params.o, 0, 64)     # a kernel that gets 16 outputs wrong
+
+    results = kernels.verify_launcher(Broken(), "cpu", head_dims=(32,))
+    assert results[abi.fwd_kernel(32, torch.float32)]["ok"] is False
+    assert results[abi.fwd_kernel(32, torch.float16)]["ok"] is True
