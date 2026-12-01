@@ -5,6 +5,7 @@ import json
 
 import pytest
 import torch
+from _fl_emu import emu_fixture  # noqa: F401 - the `emu` fixture
 
 from hypernix.flashlegacy import kernels, model, train
 

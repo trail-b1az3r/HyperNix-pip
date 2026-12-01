@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+from _fl_emu import emu_fixture  # noqa: F401 - the `emu` fixture
 from _fl_helpers import packed
 
 from hypernix import flashlegacy

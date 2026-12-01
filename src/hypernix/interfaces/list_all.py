@@ -60,7 +60,7 @@ T1_COMMANDS: dict[str, tuple[tuple[str, ...], str]] = {
     "sync": ((), "mirror ~/.hypernix/models into the server's models folder"),
     "built-in-runner": (("runner", "builtin-runner"), "serve a model from the server's own llama.cpp"),
     "chat": ((), "send the served model a message and print the reply"),
-    "launch-script": ((), "run a script or command so it survives an ssh disconnect"),
+    "launch-script": (("ls",), "run a script or command so it survives an ssh disconnect"),
     "override": ((), "point LM Studio's models folder at HyperNix's (and back)"),
     "training": ((), "what training is doing on this machine: pause, resume, stop"),
     "autostart": ((), "start at login with a systemd user service"),

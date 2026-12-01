@@ -1242,11 +1242,18 @@ hypernix-t1 — manage a T1 API server (also installed as hnx-t1)
                         and write the model registry from what the files
                         say. Entries you have already edited are left
                         alone unless --refresh.
-  launch-script -1 'CMD' [--shell bash|fish]
+  launch-script -1 'CMD' [-2c 'CMD'] [-3b 'CMD'] [-4a 'CMD'] [--shell bash|fish]
+                        Steps after -1: -Na runs in the background, -Nb if
+                        the step before failed, -Nc if it succeeded (also
+                        -backM/-altM/-andM, M = N-1). Up to
+                        T1_LAUNCH_MAX_STEPS (default 9).
   override lms move-dir [FOLDER] [--move-files]
                         Point LM Studio's models folder at FOLDER
                         (default ~/.hypernix/models); \`override lms revert\` undoes it
-  launch-script PATH [-k KEY] [--name N] [--detach] [--status|--logs|--stop N]
+  launch-script PATH [-K] [--name N] [--detach] [--status|--logs|--stop N]
+  ls ...                Short for launch-script. -K on its own asks for the
+                        key without showing it: a T1 key has characters the
+                        shell acts on, so never type one on the line.
                         Run a script so it survives an SSH disconnect. The
                         job is supervised, its logs and exit status are
                         kept, and --status works from any later session.
@@ -1328,7 +1335,7 @@ main() {
                        cmd_runner built-in-runner "$@" ;;
     runner)            cmd_runner runner "$@" ;;
     chat)              cmd_chat "$@" ;;
-    launch-script)     cmd_launch_script "$@" ;;
+    launch-script|ls) cmd_launch_script "$@" ;;
     override)          cmd_override "$@" ;;
     training)          cmd_training "$@" ;;
     autostart)         cmd_autostart "$@" ;;

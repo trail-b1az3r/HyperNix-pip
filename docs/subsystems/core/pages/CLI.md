@@ -1167,10 +1167,47 @@ uvicorn invocation or hunting for a pid.
 | `chat` | send a message to the served model and print the reply — see [below](#hypernix-t1-chat) |
 | `training` | what training is doing on this machine, with pause / resume / stop; runs started by `launch-script` show up on their own |
 | `launch-script` | run a script, or a command with `-1 'CMD'`, so it survives an ssh disconnect: supervised, with its logs and exit status kept, and `--status` / `--logs` / `--stop` from any later session. `-2` … `-9` answer the command's questions in order (`-5 ""` presses Enter; a gap is Enter too), and `--logs JOB -F` follows the log until Ctrl-C (0.72.8) |
+| `ls` | short for `launch-script` (0.73.1) |
 | `config web` | the five [web search](T1-API.md#web-search-v2) settings: `--set NAME=VALUE`, `--json`, `--reset` (0.72.8) |
 | `override lms move-dir` | point LM Studio's models folder at `~/.hypernix/models` (or a folder you name); `override lms revert` undoes it |
 | `start-foreground` | run in this terminal instead of the background; what the systemd unit uses |
 | `remove` | stop, disable, delete the config — but **keeps the key store**, which is not recoverable and may still be in use elsewhere. Confirmed by typing the word, not by `y`. |
+
+### `launch-script` steps and keys (0.73.1)
+
+```bash
+hnx-t1 ls -1 'make' -2c 'make test' -3b 'make clean' -4a 'nvidia-smi -l 5' -K
+```
+
+After `-1`, more steps run in number order, each given to the shell whole:
+
+| Flag | Long form | Runs |
+|---|---|---|
+| `-Na CMD` | `-backM CMD` | in the background, straight away; the chain goes on |
+| `-Nb CMD` | `-altM CMD` | only if the last foreground step failed |
+| `-Nc CMD` | `-andM CMD` | only if the last foreground step succeeded |
+
+`N` is 2, 3, …; `M` is `N - 1`, so `-and1` is `-2c`. As many steps as
+`T1_LAUNCH_MAX_STEPS` allows (9 by default). A skipped step leaves the status
+as it was, as with the shell's `||` and `&&`. Background steps are waited for
+before the job ends, the job's exit status is the last foreground step's, and
+each step is announced in the log. A plain `-2` … `-9` is still an answer to
+the `-1` command's questions; only step 1 gets them.
+
+**Give the key with `-K` on its own.** A T1 key ends in five characters from
+`` !@#$%^&*()-_=+[]{};:',.<>?|~` ``, and typed on the command line the shell
+acts on them before launch-script sees them: an unmatched `'` or a backtick
+leaves the shell waiting for the rest of a quote, which looks exactly like
+launch-script hanging, and `&`, `;` or `|` cut the command in two. `-K`
+(also `-k`) with no value asks for the key without showing it, or reads it
+from standard input when that is not a terminal (`-K -` says so explicitly);
+`--key-file PATH` reads it from a file; a key in `T1_API_KEY` or the T1
+`.env` needs no flag at all. With none of those and a terminal, it asks.
+
+systemd is given 15 seconds to start the job. One that does not answer (a
+user manager left over from an ended session) no longer holds launch-script
+for good: the job is started detached instead, and the log says why.
+`T1_LAUNCH_SUPERVISOR=setsid` skips systemd altogether.
 
 The pid file is checked against the process actually running under it, so
 a recycled pid is never mistaken for a live server and a stale file is

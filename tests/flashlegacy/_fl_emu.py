@@ -1,5 +1,9 @@
 """Build the CPU emulator of csrc/flashlegacy.cu once per session.
 
+Not a conftest.py: a second conftest without an __init__.py is imported as
+the module ``conftest`` and hides the root one from tests that import it.
+Test modules import the fixture by name instead.
+
 The emulator compiles the kernels' own source with a host C++20 compiler and
 runs each CUDA thread as an OS thread (see emu.cpp). Without such a compiler
 the tests that need it are skipped; the reference tests still run.
@@ -63,8 +67,8 @@ class Emulator:
                                     residual=residual, rope=rope, blocks=3, threads=64)
 
 
-@pytest.fixture(scope="session")
-def emu(tmp_path_factory) -> Emulator:
+@pytest.fixture(scope="session", name="emu")
+def emu_fixture(tmp_path_factory) -> Emulator:
     cc = _compiler()
     if cc is None:
         pytest.skip("no C++ compiler to build the kernel emulator")
