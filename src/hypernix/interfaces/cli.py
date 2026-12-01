@@ -136,6 +136,8 @@ _SUBCOMMANDS = {
     "strife",
     # 0.73.0a2
     "optimizer",
+    # 0.73.1
+    "flash",
 }
 
 
@@ -265,6 +267,7 @@ _MAIN_MENU: tuple[tuple[str, str], ...] = (
     ("extra", "more commands: neuron, pipeline, assistant, generate, wiki, prot, oven, ..."),
     ("strife", "Strife: HyperNix's own GGUF runtime (inspect, run, chat, diag)"),
     ("optimizer", "Optimizers: list, explain auto-selection, benchmark them"),
+    ("flash", "Pascal attention kernels: build, verify, bench, train the paper's decoder"),
     ("sandbox", "run a command shut in one directory: no web, no writes outside it (also: sb)"),
     ("list-all", "every command: hnx, hnx extra, hnx-t1, and every other HyperNix command"),
 )
@@ -1639,6 +1642,10 @@ def _dispatch(cmd: str, rest: list[str]) -> int:
         from hypernix.optimizers.cli import cli_main as _optimizer_main
 
         return _optimizer_main(rest)
+    if cmd == "flash":
+        from hypernix.flashlegacy.cli import cli_main as _flash_main
+
+        return _flash_main(rest)
     if cmd in ("sandbox", "sb"):
         from hypernix.interfaces.sandbox import cli_main as _sandbox_main
 

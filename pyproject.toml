@@ -256,6 +256,9 @@ hypernix = [
     # Strife's native kernels: one C file, compiled on the user's machine by
     # `hnx strife kernels build`.
     "strife/native/*.c",
+    # flashlegacy's kernels: one CUDA file, compiled on the user's machine with
+    # NVRTC by `hnx flash build`.
+    "flashlegacy/csrc/*.cu",
     # hyped-pro's OpenTUI app. Sources only: its node_modules hold a
     # platform-specific native library and are installed on first run.
     "interfaces/hyped_pro_app/package.json",
