@@ -165,6 +165,8 @@ tvtop-pro = "hypernix.monitoring.tvtoppro:cli_main"
 # its script's HyperNix modules and libraries, model architecture,
 # Pressure Cooker, logs and warnings. -s lays it out for a phone.
 tvtop-max = "hypernix.monitoring.tvtop_max:cli_main"
+# Benchie: bench a model on any benchmark (TUI with no arguments).
+benchie = "hypernix.benchie.cli:main"
 tvtopmax = "hypernix.monitoring.tvtop_max:cli_main"
 eth = "hypernix.system.ethanol:cli_main"
 # v0.71.5b3: ups had no entry point at all — a complete module that
@@ -259,6 +261,11 @@ hypernix = [
     # flashlegacy's kernels: one CUDA file, compiled on the user's machine with
     # NVRTC by `hnx flash build`.
     "flashlegacy/csrc/*.cu",
+    # Benchie's OpenTUI app. Sources only, like hyped-pro's.
+    "benchie/benchie_app/package.json",
+    "benchie/benchie_app/bun.lock",
+    "benchie/benchie_app/tsconfig.json",
+    "benchie/benchie_app/src/*.ts",
     # hyped-pro's OpenTUI app. Sources only: its node_modules hold a
     # platform-specific native library and are installed on first run.
     "interfaces/hyped_pro_app/package.json",
