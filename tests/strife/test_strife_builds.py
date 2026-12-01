@@ -36,8 +36,9 @@ def test_register_selftests_in_the_builds_own_interpreter(mine):
     assert mine.selftest["module"].startswith(str(REPO / "src"))
     assert [b.name for b in builds.list_builds()] == ["mine"]
     assert builds.default_build().name == "mine"
-    mode = builds.registry_path().stat().st_mode & 0o777
-    assert mode == 0o600
+    if os.name == "posix":         # Windows has no mode bits: it reports 0o666
+        mode = builds.registry_path().stat().st_mode & 0o777
+        assert mode == 0o600
 
 
 def test_launch_puts_the_source_first(mine):
