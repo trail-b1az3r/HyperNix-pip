@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "daba6b92cf61f2e62bb6304aa04b3b943b5d0ec1",
+  "commit": "947cd58b02db9f0986a1c312a16e902ee82cc9b0",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -4893,14 +4893,14 @@
     {
       "module": "hypernix.t1api.launchscript_cli",
       "source": "src/hypernix/t1api/launchscript_cli.py",
-      "line_count": 362,
+      "line_count": 434,
       "summary": "``hypernix-t1 launch-script`` \u2014 run something that outlives the SSH session.",
       "api": [
         {
           "kind": "class",
           "name": "AuthError",
           "signature": "class AuthError",
-          "line": 63,
+          "line": 83,
           "doc": "The caller could not be authenticated.",
           "methods": []
         },
@@ -4908,21 +4908,21 @@
           "kind": "function",
           "name": "authenticate",
           "signature": "def authenticateargs -> str",
-          "line": 114,
+          "line": 134,
           "doc": "Return a description of who the caller is, or raise."
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 174,
+          "line": 230,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_main -> None",
-          "line": 408,
+          "line": 487,
           "doc": ""
         }
       ],
@@ -4939,6 +4939,22 @@
         }
       ],
       "changes": [
+        {
+          "sha": "947cd58b",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "launch-script: a key entry the shell cannot mangle, no waiting on systemd, ls, and steps after -1",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _ask_for_key() -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _supplied_key(args) -> str:"
+            }
+          ]
+        },
         {
           "sha": "75b3e24a",
           "date": "2026-11-09",

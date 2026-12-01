@@ -775,6 +775,8 @@ def train(
     tune_allocator: bool = False,
     run_id: str | None = None,
     thermal_target_c: float | None = None,
+    gpu_use: str | float | None = None,
+    vram_limit: str | float | None = None,
 ) -> Path:
     """Minimal causal-LM training loop.
 
@@ -826,6 +828,14 @@ def train(
             never touches the card's settings -- the underclocking half
             of fusebox is opt-in through ``hnx fusebox`` and is not
             reachable from here.
+        gpu_use: Keep the GPU busy only this share of the time ("50%",
+            0.5) by waiting after each step; the run takes ``1/gpu_use``
+            times as long. ``None`` reads ``$HNX_GPU_USE``. See
+            :mod:`hypernix.training.simmer`.
+        vram_limit: Hold this process to this much GPU memory ("6GiB",
+            "60%"), and when a step runs out of memory, re-run it with the
+            batch split into more pieces instead of failing. ``None``
+            reads ``$HNX_VRAM_LIMIT``. Not with ``fuse_optimizer``.
     """
     model_dir = Path(model_dir)
     dataset_path = Path(dataset_path)
@@ -929,6 +939,21 @@ def train(
             regulator=regulator,
         )
 
+    from hypernix.training import simmer as _simmer
+
+    pot = _simmer.from_env(gpu_use, vram_limit, dev)
+    if pot is not None and pot.config.vram_limit is not None and fuse_optimizer:
+        raise ValueError(
+            "vram_limit splits a step that does not fit into pieces whose "
+            "gradients add up before the optimizer steps, and fuse_optimizer "
+            "steps on each gradient as it arrives; use one or the other."
+        )
+    if pot is not None:
+        print(f"[hypernix.train] simmer on: gpu use "
+              f"{'full' if pot.config.gpu_use is None else f'{pot.config.gpu_use:.0%}'}, vram "
+              f"{'no limit' if pot.config.vram_limit is None else f'{pot.config.vram_limit / 1024**3:.2f} GiB'}",
+              flush=True)
+
     reporter = _progress_reporter(run_id, total_steps=steps, model=str(model_dir))
     box = _thermal_governor(thermal_target_c)
 
@@ -955,11 +980,16 @@ def train(
                 inputs = batch_dict["input_ids"]
                 labels = batch_dict["labels"]
 
-            out_dict = model(inputs, labels=labels)
-            loss = out_dict["loss"]
+            if pot is not None:
+                loss = torch.tensor(pot.step(
+                    (inputs, labels), lambda i, lab: model(i, labels=lab)["loss"],
+                    lambda: opt.zero_grad(set_to_none=True)))
+            else:
+                out_dict = model(inputs, labels=labels)
+                loss = out_dict["loss"]
 
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
             if grad_clip:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
             opt.step()
@@ -987,6 +1017,8 @@ def train(
                 # consumes its gradients: the card is idle here either
                 # way, which is the whole point of pausing here.
                 box.pace()
+            if pot is not None:
+                pot.pace()
 
     except BaseException as exc:
         # Including KeyboardInterrupt and SystemExit: a run that was
@@ -1008,6 +1040,8 @@ def train(
     if box is not None:
         box.close()
         print(f"[hypernix.train] {box.summary()}", flush=True)
+    if pot is not None:
+        print(f"[hypernix.train] {pot.summary()}", flush=True)
     return out
 
 

@@ -1100,6 +1100,18 @@ def _run_train(raw: list[str]) -> int:
              "card, not a faster run -- and prints what it cost when the "
              "run ends. Changes no card settings; `hnx fusebox` can.",
     )
+    p_run.add_argument(
+        "--gpu-use", default=None, metavar="SHARE",
+        help="Keep the GPU busy only this share of the time (e.g. 50%%) by "
+             "waiting after each step; slower by the same factor. "
+             "Default $HNX_GPU_USE.",
+    )
+    p_run.add_argument(
+        "--vram-limit", default=None, metavar="SIZE",
+        help="Hold training to this much GPU memory (6GiB, 60%%); a step "
+             "that runs out is re-run split into more pieces instead of "
+             "failing. Default $HNX_VRAM_LIMIT.",
+    )
 
     ns = p.parse_args(raw)
     if ns.action == "init":
@@ -1142,6 +1154,7 @@ def _run_train(raw: list[str]) -> int:
             fuse_optimizer=ns.fuse_optimizer,
             tune_allocator=ns.tune_allocator,
             thermal_target_c=ns.thermal_target,
+            gpu_use=ns.gpu_use, vram_limit=ns.vram_limit,
         )
     print(out)
     return 0

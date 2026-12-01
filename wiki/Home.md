@@ -70,6 +70,7 @@ reachable if you already knew the filename. Fixed.)
 | [Pressure Cooker V7](Pressure-Cooker-V7.md) | The V7 family (Balanced, V7V, Mini, Q, S, M), `OptimizerFrameworkV2` (create any optimizer, explained auto-selection) and `hnx optimizer benchmark`. |
 | [FlashLegacy](FlashLegacy.md) | Attention and Canon+RoPE kernels for the GTX 1080 (`hnx flash`), after "Outrageously Fast Training on Volta" and FlashAttention-3; compiled with NVRTC and used only once verified on your GPU; the paper's decoder and `hnx flash train`. 0.73.1 part one. |
 | [Benchie](Benchie.md) | Bench a model on any benchmark (`benchie`): an OpenTUI screen, Hub datasets, OpenAI-compatible endpoints or a local GGUF, published leaderboards. 0.73.1 part one. |
+| [Simmer](Simmer.md) | Train on less GPU (`--gpu-use 50%`) or less memory (`--vram-limit 6GiB`) at the cost of time: a step that runs out of memory is re-run split, with the same gradient, instead of failing. 0.73.1. |
 | [MTP](MTP.md) | Multi-Token Prediction — predict several future tokens at once for sample efficiency + speculative decoding. |
 | [STML](STML.md) | Short Term Memory Loss — `STML` context manager and `calculate_vram_context` VRAM calculator. |
 | [Frameworks](Frameworks.md) | `ComputeFramework` multi-device training and `workshop` TTS/ASR pipelines. |

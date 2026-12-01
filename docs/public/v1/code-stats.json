@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 276702,
-  "code_files": 954,
+  "total_lines": 277656,
+  "code_files": 958,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -24,12 +24,12 @@
       "lines": 1855
     },
     {
-      "path": "src/hypernix/hyped_pro.ts",
-      "lines": 1803
+      "path": "src/hypernix/interfaces/cli.py",
+      "lines": 1806
     },
     {
-      "path": "src/hypernix/interfaces/cli.py",
-      "lines": 1793
+      "path": "src/hypernix/hyped_pro.ts",
+      "lines": 1803
     },
     {
       "path": "src/hypernix/models/neo_oven.py",
@@ -116,23 +116,23 @@
       "lines": 999
     },
     {
-      "path": "src/hypernix/__init__.py",
-      "lines": 984
+      "path": "src/hypernix/training/train.py",
+      "lines": 989
     },
     {
-      "path": "src/hypernix/optimizers/pressure_cooker_v7.py",
-      "lines": 981
+      "path": "src/hypernix/__init__.py",
+      "lines": 984
     }
   ],
   "contributors": [
     {
       "author": "Claude",
-      "additions": 361313,
-      "deletions": 343,
-      "net": 360970,
-      "changes": 361656,
-      "commits": 32,
-      "files": 1022
+      "additions": 361916,
+      "deletions": 377,
+      "net": 361539,
+      "changes": 362293,
+      "commits": 34,
+      "files": 1025
     },
     {
       "author": "Rayla",
@@ -145,6 +145,6 @@
     }
   ],
   "history_available": true,
-  "commit": "daba6b92cf61f2e62bb6304aa04b3b943b5d0ec1",
+  "commit": "947cd58b02db9f0986a1c312a16e902ee82cc9b0",
   "generated_at": null
 }

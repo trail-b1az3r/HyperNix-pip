@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "daba6b92cf61f2e62bb6304aa04b3b943b5d0ec1",
+  "commit": "947cd58b02db9f0986a1c312a16e902ee82cc9b0",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -17,6 +17,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "65e87a9d",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "0.73.1.dev1: FlashLegacy and Benchie docs, changelog, version; restore wiki links",
+          "api_changes": []
+        },
         {
           "sha": "7b425992",
           "date": "2026-11-20",
@@ -12226,7 +12233,7 @@
     {
       "module": "hypernix.flashlegacy.train",
       "source": "src/hypernix/flashlegacy/train.py",
-      "line_count": 255,
+      "line_count": 270,
       "summary": "hypernix.flashlegacy.train \u2014 pretrain the paper's decoder on packed documents.",
       "api": [
         {
@@ -12274,22 +12281,22 @@
         {
           "kind": "function",
           "name": "find_micro_batch",
-          "signature": "def find_micro_batchmodel: PaperDecoder, optimizer: torch.optim.Optimizer, context: int, device: torch.device, *, headroom: float=0.1, max_rows: int=64 -> tuple[int, list[dict[str, Any]]]",
+          "signature": "def find_micro_batchmodel: PaperDecoder, optimizer: torch.optim.Optimizer, context: int, device: torch.device, *, headroom: float=0.1, max_rows: int=64, budget: int | None=None -> tuple[int, list[dict[str, Any]]]",
           "line": 133,
           "doc": "The largest power-of-two rows per micro-batch that ran a forward and backward within ``(1 - headroom)`` of the GPU's memory, and what each try measured. On a CPU: 1."
         },
         {
           "kind": "function",
           "name": "train",
-          "signature": "def traincfg: DecoderConfig, data: str, *, tokenizer: str='bytes', steps: int=100, context: int=2048, micro_batch: int | str='auto', tokens_per_step: int | None=None, lr: float=0.0003, optimizer: str='adamw', device: str | None=None, grad_clip: float=1.0, seed: int=0, log_every: int=10, out: str | None=None, headroom: float=0.1, log: Any=print -> dict[str, Any]",
-          "line": 171,
+          "signature": "def traincfg: DecoderConfig, data: str, *, tokenizer: str='bytes', steps: int=100, context: int=2048, micro_batch: int | str='auto', tokens_per_step: int | None=None, lr: float=0.0003, optimizer: str='adamw', device: str | None=None, grad_clip: float=1.0, seed: int=0, log_every: int=10, out: str | None=None, headroom: float=0.1, log: Any=print, gpu_use: str | float | None=None, vram_limit: str | float | None=None -> dict[str, Any]",
+          "line": 173,
           "doc": "Train and return a summary of what was measured."
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 252,
+          "line": 262,
           "doc": ""
         }
       ],
@@ -18677,14 +18684,14 @@
     {
       "module": "hypernix.interfaces.cli",
       "source": "src/hypernix/interfaces/cli.py",
-      "line_count": 1793,
+      "line_count": 1806,
       "summary": "Command-line interface for the hypernix package.",
       "api": [
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 1511,
+          "line": 1524,
           "doc": ""
         }
       ],
@@ -21067,6 +21074,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "947cd58b",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "launch-script: a key entry the shell cannot mangle, no waiting on systemd, ls, and steps after -1",
+          "api_changes": []
+        },
+        {
           "sha": "12a41302",
           "date": "2026-11-10",
           "author": "Claude",
@@ -22893,14 +22907,14 @@
     {
       "module": "hypernix.interfaces.wiki_cli",
       "source": "src/hypernix/interfaces/wiki_cli.py",
-      "line_count": 389,
+      "line_count": 390,
       "summary": "hypernix wiki / hnx wiki \u2014 HyperNix CLI wiki and documentation browser.",
       "api": [
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 364,
+          "line": 365,
           "doc": "Entry point for the `hypernix wiki` / `hnx wiki` subcommand."
         }
       ],
@@ -22914,6 +22928,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "65e87a9d",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "0.73.1.dev1: FlashLegacy and Benchie docs, changelog, version; restore wiki links",
+          "api_changes": []
+        },
         {
           "sha": "266f4acd",
           "date": "2026-11-15",
@@ -49677,9 +49698,137 @@
       ]
     },
     {
+      "module": "hypernix.system.launchchain",
+      "source": "src/hypernix/system/launchchain.py",
+      "line_count": 159,
+      "summary": "hypernix.system.launchchain \u2014 the steps after ``launch-script -1``.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "ChainError",
+          "signature": "class ChainError",
+          "line": 53,
+          "doc": "A step flag that cannot be used; the message says why.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "Step",
+          "signature": "class Step",
+          "line": 58,
+          "doc": "",
+          "methods": [
+            {
+              "name": "flag",
+              "signature": "def flagself -> str",
+              "line": 64,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "max_steps",
+          "signature": "def max_stepsenv: dict[str, str] | None=None -> int",
+          "line": 70,
+          "doc": "The highest step number allowed: ``T1_LAUNCH_MAX_STEPS`` (default 9)."
+        },
+        {
+          "kind": "function",
+          "name": "parse_step_flags",
+          "signature": "def parse_step_flagsargv: list[str], *, limit: int | None=None -> tuple[list[str], list[Step]]",
+          "line": 84,
+          "doc": "Take ``-Na/-Nb/-Nc`` and ``-backM/-altM/-andM`` out of *argv*."
+        },
+        {
+          "kind": "function",
+          "name": "write_spec",
+          "signature": "def write_specpath: str | Path, shell: str, steps: list[Step] -> Path",
+          "line": 128,
+          "doc": "Save the chain for the runner (and for ``--restart``), owner-only."
+        },
+        {
+          "kind": "function",
+          "name": "read_spec",
+          "signature": "def read_specpath: str | Path -> tuple[str, list[Step]]",
+          "line": 137,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "run",
+          "signature": "def runshell: str, steps: list[Step] -> int",
+          "line": 147,
+          "doc": "Run the chain; return the last foreground step's exit status."
+        },
+        {
+          "kind": "function",
+          "name": "main",
+          "signature": "def mainargv: list[str] | None=None -> int",
+          "line": 181,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "ChainError"
+      ],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "947cd58b",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "launch-script: a key entry the shell cannot mangle, no waiting on systemd, ls, and steps after -1",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class ChainError(ValueError):"
+            },
+            {
+              "kind": "added",
+              "text": "class Step:"
+            },
+            {
+              "kind": "added",
+              "text": "def flag(self) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def max_steps(env: dict[str, str] | None = None) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def parse_step_flags(argv: list[str], *, limit: int | None = None) -> tuple[list[str], list[Step]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def write_spec(path: str | Path, shell: str, steps: list[Step]) -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def read_spec(path: str | Path) -> tuple[str, list[Step]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _say(text: str) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def run(shell: str, steps: list[Step]) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def main(argv: list[str] | None = None) -> int:"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "hypernix.system.launcher",
       "source": "src/hypernix/system/launcher.py",
-      "line_count": 726,
+      "line_count": 804,
       "summary": "Run a script so it outlives the terminal that started it.",
       "api": [
         {
@@ -49723,19 +49872,19 @@
             {
               "name": "exit_file",
               "signature": "def exit_fileself -> Path",
-              "line": 148,
+              "line": 151,
               "doc": ""
             },
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict",
-              "line": 151,
+              "line": 154,
               "doc": ""
             },
             {
               "name": "is_terminal",
               "signature": "def is_terminalself -> bool",
-              "line": 155,
+              "line": 158,
               "doc": ""
             }
           ]
@@ -49744,31 +49893,31 @@
           "kind": "class",
           "name": "JobStore",
           "signature": "class JobStore",
-          "line": 169,
+          "line": 172,
           "doc": "Job records as one JSON file each, under *root*.",
           "methods": [
             {
               "name": "save",
               "signature": "def saveself, job: Job -> None",
-              "line": 178,
+              "line": 181,
               "doc": ""
             },
             {
               "name": "load",
               "signature": "def loadself, job_id: str -> Job | None",
-              "line": 187,
+              "line": 190,
               "doc": ""
             },
             {
               "name": "list",
               "signature": "def listself -> list[Job]",
-              "line": 195,
+              "line": 204,
               "doc": ""
             },
             {
               "name": "find",
               "signature": "def findself, needle: str -> Job | None",
-              "line": 205,
+              "line": 214,
               "doc": "By job id, or by name \u2014 whichever the caller had to hand."
             }
           ]
@@ -49777,70 +49926,77 @@
           "kind": "function",
           "name": "available_supervisor",
           "signature": "def available_supervisor -> Supervisor",
-          "line": 235,
-          "doc": ""
+          "line": 255,
+          "doc": "systemd when a user bus answers, setsid otherwise."
         },
         {
           "kind": "function",
           "name": "launch",
           "signature": "def launchscript: str | Path, *, args: list[str] | None=None, name: str='', cwd: str | Path | None=None, env: dict[str, str] | None=None, timeout: int=0, log_file: str | Path | None=None, priority: int=0, gpu: str='', cpu: str='', store: JobStore | None=None, supervisor: Supervisor | None=None -> Job",
-          "line": 269,
+          "line": 298,
           "doc": "Start *script* detached, and return its :class:`Job` record."
         },
         {
           "kind": "function",
           "name": "resolve_shell",
           "signature": "def resolve_shellshell: str='auto' -> str",
-          "line": 309,
+          "line": 338,
           "doc": "The path of the shell to run a command with."
         },
         {
           "kind": "function",
           "name": "write_answers",
           "signature": "def write_answersstore: JobStore, job_id: str, answers: list[str] -> Path",
-          "line": 327,
+          "line": 356,
           "doc": "The answers a job's questions get, one per line, readable only by you."
         },
         {
           "kind": "function",
           "name": "launch_shell",
-          "signature": "def launch_shellcommand_text: str, *, shell: str='auto', name: str='', cwd: str | Path | None=None, env: dict[str, str] | None=None, timeout: int=0, log_file: str | Path | None=None, priority: int=0, gpu: str='', cpu: str='', store: JobStore | None=None, supervisor: Supervisor | None=None, answers: list[str] | None=None -> Job",
-          "line": 345,
+          "signature": "def launch_shellcommand_text: str, *, shell: str='auto', name: str='', cwd: str | Path | None=None, env: dict[str, str] | None=None, timeout: int=0, log_file: str | Path | None=None, priority: int=0, gpu: str='', cpu: str='', store: JobStore | None=None, supervisor: Supervisor | None=None, answers: list[str] | None=None, steps: list | None=None -> Job",
+          "line": 374,
           "doc": "Start a shell command detached \u2014 ``launch-script -1 '...'``."
+        },
+        {
+          "kind": "function",
+          "name": "chain_of",
+          "signature": "def chain_ofjob: Job -> tuple[str, list] | None",
+          "line": 433,
+          "doc": "``(shell, steps)`` if *job* is a -1 command with steps after it."
         },
         {
           "kind": "function",
           "name": "shell_command_of",
           "signature": "def shell_command_ofjob: Job -> tuple[str, str] | None",
-          "line": 384,
+          "line": 445,
           "doc": "``(shell, command)`` if *job* was started by :func:`launch_shell`."
         },
         {
           "kind": "function",
           "name": "refresh",
           "signature": "def refreshjob: Job, store: JobStore | None=None -> Job",
-          "line": 635,
+          "line": 723,
           "doc": "Update *job*'s status from the system, and persist any change."
         },
         {
           "kind": "function",
           "name": "stop",
           "signature": "def stopjob: Job, store: JobStore | None=None, *, timeout: float=10.0 -> Job",
-          "line": 746,
+          "line": 834,
           "doc": "Ask the job to stop, then insist."
         },
         {
           "kind": "function",
           "name": "follow_logs",
           "signature": "def follow_logsjob: Job, *, tail: int=200, out=None, store: JobStore | None=None, poll: float=0.5, until=None -> None",
-          "line": 774,
+          "line": 862,
           "doc": "Print the last *tail* lines, then everything written after, as it is written, until Ctrl-C (``--logs JOB -F``)."
         },
         {
           "kind": "function",
           "name": "read_logs",
           "signature": "def read_logsjob: Job, *, tail: int=200 -> str",
-          "line": 833,
+          "line": 921,
           "doc": ""
         }
       ],
@@ -49850,6 +50006,22 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "947cd58b",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "launch-script: a key entry the shell cannot mangle, no waiting on systemd, ls, and steps after -1",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class _SystemdStuck(RuntimeError):"
+            },
+            {
+              "kind": "added",
+              "text": "def chain_of(job: Job) -> tuple[str, list] | None:"
+            }
+          ]
+        },
         {
           "sha": "75b3e24a",
           "date": "2026-11-09",
@@ -57325,14 +57497,14 @@
     {
       "module": "hypernix.t1api.launchscript_cli",
       "source": "src/hypernix/t1api/launchscript_cli.py",
-      "line_count": 362,
+      "line_count": 434,
       "summary": "``hypernix-t1 launch-script`` \u2014 run something that outlives the SSH session.",
       "api": [
         {
           "kind": "class",
           "name": "AuthError",
           "signature": "class AuthError",
-          "line": 63,
+          "line": 83,
           "doc": "The caller could not be authenticated.",
           "methods": []
         },
@@ -57340,21 +57512,21 @@
           "kind": "function",
           "name": "authenticate",
           "signature": "def authenticateargs -> str",
-          "line": 114,
+          "line": 134,
           "doc": "Return a description of who the caller is, or raise."
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 174,
+          "line": 230,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_main -> None",
-          "line": 408,
+          "line": 487,
           "doc": ""
         }
       ],
@@ -57365,6 +57537,22 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "947cd58b",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "launch-script: a key entry the shell cannot mangle, no waiting on systemd, ls, and steps after -1",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _ask_for_key() -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _supplied_key(args) -> str:"
+            }
+          ]
+        },
         {
           "sha": "75b3e24a",
           "date": "2026-11-09",
@@ -73425,6 +73613,103 @@
       ]
     },
     {
+      "module": "hypernix.training.simmer",
+      "source": "src/hypernix/training/simmer.py",
+      "line_count": 250,
+      "summary": "hypernix.training.simmer \u2014 train slower, on less GPU, without running out of memory.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "SimmerOOM",
+          "signature": "class SimmerOOM",
+          "line": 58,
+          "doc": "A step does not fit even one row at a time.",
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "parse_gpu_use",
+          "signature": "def parse_gpu_usevalue: str | float | None -> float | None",
+          "line": 62,
+          "doc": "``\"50%\"``, ``\"0.5\"`` or ``0.5`` \u2192 0.5; ``None``/``\"\"``/``100%`` \u2192 None (off)."
+        },
+        {
+          "kind": "function",
+          "name": "parse_vram_limit",
+          "signature": "def parse_vram_limitvalue: str | float | int | None, total: int | None -> int | None",
+          "line": 78,
+          "doc": "Bytes from ``\"6GiB\"``, ``\"6G\"``, ``\"6144MiB\"``, ``\"60%\"``, ``0.6`` (a fraction of *total*) or a plain byte count; ``None``/``\"\"`` \u2192 None (off)."
+        },
+        {
+          "kind": "function",
+          "name": "is_oom",
+          "signature": "def is_oomexc: BaseException -> bool",
+          "line": 107,
+          "doc": "Whether *exc* is running out of memory, on any device PyTorch reports it for."
+        },
+        {
+          "kind": "class",
+          "name": "SimmerConfig",
+          "signature": "class SimmerConfig",
+          "line": 121,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "Simmer",
+          "signature": "class Simmer",
+          "line": 138,
+          "doc": "Run training steps under a GPU-use and a VRAM budget.",
+          "methods": [
+            {
+              "name": "active",
+              "signature": "def activeself -> bool",
+              "line": 163,
+              "doc": ""
+            },
+            {
+              "name": "step",
+              "signature": "def stepself, rows: torch.Tensor | Sequence[torch.Tensor], loss_fn: Callable[..., torch.Tensor], zero_grad: Callable[[], Any] -> float",
+              "line": 173,
+              "doc": ""
+            },
+            {
+              "name": "pace",
+              "signature": "def paceself, started: float | None=None -> float",
+              "line": 228,
+              "doc": "After the optimizer step: wait so the GPU is busy ``gpu_use`` of the time."
+            },
+            {
+              "name": "summary",
+              "signature": "def summaryself -> str",
+              "line": 253,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "from_env",
+          "signature": "def from_envgpu_use: str | float | None=None, vram_limit: str | float | None=None, device: torch.device | str | None=None -> Simmer | None",
+          "line": 273,
+          "doc": "A Simmer from arguments, else ``$HNX_GPU_USE`` / ``$HNX_VRAM_LIMIT``; None when both are off."
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": []
+    },
+    {
       "module": "hypernix.training.smoker",
       "source": "src/hypernix/training/smoker.py",
       "line_count": 198,
@@ -73622,7 +73907,7 @@
     {
       "module": "hypernix.training.train",
       "source": "src/hypernix/training/train.py",
-      "line_count": 957,
+      "line_count": 989,
       "summary": "Train or scale up HyperNix models.",
       "api": [
         {
@@ -73763,7 +74048,7 @@
         {
           "kind": "function",
           "name": "train",
-          "signature": "def trainmodel_dir: Path | str, dataset_path: Path | str, out_dir: Path | str, *, steps: int=1000, batch_size: int=2, context_length: int=512, lr: float=0.0003, weight_decay: float=0.1, grad_clip: float=1.0, device: str | None=None, dtype: str='float32', log_every: int=10, save_every: int=500, seed: int | None=None, use_abbicus: bool=False, use_turbo_abbicus: bool=False, use_stml: bool=False, untrained_max_context: int=8192, segment_length: int=512, gradient_checkpointing: bool=False, checkpoint_every: int=1, fuse_optimizer: bool=False, tune_allocator: bool=False, run_id: str | None=None, thermal_target_c: float | None=None -> Path",
+          "signature": "def trainmodel_dir: Path | str, dataset_path: Path | str, out_dir: Path | str, *, steps: int=1000, batch_size: int=2, context_length: int=512, lr: float=0.0003, weight_decay: float=0.1, grad_clip: float=1.0, device: str | None=None, dtype: str='float32', log_every: int=10, save_every: int=500, seed: int | None=None, use_abbicus: bool=False, use_turbo_abbicus: bool=False, use_stml: bool=False, untrained_max_context: int=8192, segment_length: int=512, gradient_checkpointing: bool=False, checkpoint_every: int=1, fuse_optimizer: bool=False, tune_allocator: bool=False, run_id: str | None=None, thermal_target_c: float | None=None, gpu_use: str | float | None=None, vram_limit: str | float | None=None -> Path",
           "line": 751,
           "doc": "Minimal causal-LM training loop."
         },
@@ -73771,7 +74056,7 @@
           "kind": "function",
           "name": "init_from_scratch",
           "signature": "def init_from_scratchout_dir: Path | str, cfg: HyperNixConfig, tokenizer_source: Path | str | None=None, init_std: float=0.02, seed: int | None=None -> Path",
-          "line": 1087,
+          "line": 1121,
           "doc": "Create a new randomly-initialized HyperNix snapshot at ``out_dir``."
         }
       ],

@@ -17,6 +17,7 @@ HyperNixConfig, HyperNixModel, init_from_scratch, expand_checkpoint, and full tr
 - [Tupperware](../../#/docs/Tupperware) · [MDXL source](pages/Tupperware.mdxl)
 - [Camouflage](../../#/docs/Camouflage) · [MDXL source](pages/Camouflage.mdxl)
 - [FuseBox](../../#/docs/FuseBox) · [MDXL source](pages/FuseBox.mdxl)
+- [Simmer](../../#/docs/Simmer) · [Markdown source](pages/Simmer.md)
 - [Gather](../../#/docs/Gather) · [MDXL source](pages/Gather.mdxl)
 - [WakeUp](../../#/docs/WakeUp) · [MDXL source](pages/WakeUp.mdxl)
 

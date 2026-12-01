@@ -131,14 +131,16 @@ def _cycle(path: str, tokenizer: Any) -> Iterator[list[int]]:
 
 
 def find_micro_batch(model: PaperDecoder, optimizer: torch.optim.Optimizer, context: int,
-                     device: torch.device, *, headroom: float = 0.1, max_rows: int = 64
-                     ) -> tuple[int, list[dict[str, Any]]]:
+                     device: torch.device, *, headroom: float = 0.1, max_rows: int = 64,
+                     budget: int | None = None) -> tuple[int, list[dict[str, Any]]]:
     """The largest power-of-two rows per micro-batch that ran a forward and
     backward within ``(1 - headroom)`` of the GPU's memory, and what each try
     measured. On a CPU: 1."""
     if device.type != "cuda":
         return 1, [{"rows": 1, "note": "CPU: no measurement"}]
     total = torch.cuda.get_device_properties(device).total_memory
+    if budget is not None:
+        total = min(total, budget)       # --vram-limit: measure within the cap
     trials: list[dict[str, Any]] = []
     best = 0
     rows = 1
@@ -172,7 +174,8 @@ def train(cfg: DecoderConfig, data: str, *, tokenizer: str = "bytes", steps: int
           context: int = 2048, micro_batch: int | str = "auto", tokens_per_step: int | None = None,
           lr: float = 3e-4, optimizer: str = "adamw", device: str | None = None,
           grad_clip: float = 1.0, seed: int = 0, log_every: int = 10, out: str | None = None,
-          headroom: float = 0.1, log: Any = print) -> dict[str, Any]:
+          headroom: float = 0.1, log: Any = print, gpu_use: str | float | None = None,
+          vram_limit: str | float | None = None) -> dict[str, Any]:
     """Train and return a summary of what was measured."""
     from hypernix.optimizers.optimizer_framework_v2 import OptimizerFrameworkV2
 
@@ -184,10 +187,14 @@ def train(cfg: DecoderConfig, data: str, *, tokenizer: str = "bytes", steps: int
     if tok.vocab_size > cfg.vocab:
         raise ValueError(f"the tokenizer has {tok.vocab_size} tokens; the model's vocab is "
                          f"{cfg.vocab}")
+    from hypernix.training import simmer as _simmer
+
+    pot = _simmer.from_env(gpu_use, vram_limit, dev)
     model = PaperDecoder(cfg).to(dev)
     opt = OptimizerFrameworkV2.create(optimizer, model.parameters(), lr=lr)
     if micro_batch == "auto":
-        rows, trials = find_micro_batch(model, opt, context, dev, headroom=headroom)
+        rows, trials = find_micro_batch(model, opt, context, dev, headroom=headroom,
+                                        budget=pot.config.vram_limit if pot else None)
     else:
         rows, trials = int(micro_batch), []
     per_micro = rows * context
@@ -227,6 +234,8 @@ def train(cfg: DecoderConfig, data: str, *, tokenizer: str = "bytes", steps: int
         if not math.isfinite(total):
             log("the loss is not finite: stopping")
             break
+        if pot is not None:
+            pot.pace(started=t0)
     elapsed = time.perf_counter() - started
     measured = history[1:] or history                    # step 1 includes warm-up
     summary = {
@@ -239,6 +248,7 @@ def train(cfg: DecoderConfig, data: str, *, tokenizer: str = "bytes", steps: int
                                           [len(measured) // 2], 1),
         "peak_memory_bytes": int(torch.cuda.max_memory_allocated(dev)) if dev.type == "cuda" else None,
         "first_loss": history[0]["loss"], "last_loss": history[-1]["loss"], "history": history,
+        "simmer": pot.summary() if pot is not None else None,
     }
     if out:
         folder = Path(out)
@@ -267,6 +277,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="any `hnx optimizer list` key (adamw, v7, v7s, ...)")
     parser.add_argument("--device", default=None)
     parser.add_argument("--headroom", type=float, default=0.1)
+    parser.add_argument("--gpu-use", default=None,
+                        help="keep the GPU busy only this share of the time, e.g. 50%%")
+    parser.add_argument("--vram-limit", default=None,
+                        help="hold training to this much GPU memory (6GiB, 60%%); "
+                             "--micro-batch auto measures within it")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--log-every", type=int, default=10)
     parser.add_argument("--out", default=None)
@@ -281,7 +296,8 @@ def main(argv: list[str] | None = None) -> int:
         train(cfg, args.data, tokenizer=args.tokenizer, steps=args.steps, context=args.context,
               micro_batch=micro, tokens_per_step=args.tokens_per_step, lr=args.lr,
               optimizer=args.optimizer, device=args.device, seed=args.seed,
-              log_every=args.log_every, out=args.out, headroom=args.headroom)
+              log_every=args.log_every, out=args.out, headroom=args.headroom,
+              gpu_use=args.gpu_use, vram_limit=args.vram_limit)
     except (ValueError, RuntimeError) as exc:
         print(f"hnx flash train: {exc}", file=sys.stderr)
         return 2
