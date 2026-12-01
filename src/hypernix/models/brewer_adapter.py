@@ -141,8 +141,8 @@ def _adapter_class() -> type:
             # Carried so NeoOven and anything reading a loaded model can
             # ask what it is without importing brewer.
             self.config = getattr(model, "cfg", None)
-            self.arch = ("hyperNix0x-v3" if type(model).__name__ == "HyperNix0xV3Model"
-                         else ARCH_NAME)
+            self.arch = {"HyperNix0xV3Model": "hyperNix0x-v3",
+                         "HyperNix0xV32Model": "hyperNix0x-v3-2"}.get(type(model).__name__, ARCH_NAME)
 
         # -- the convention NeoOven expects ------------------------------
 
@@ -221,7 +221,7 @@ def wrap(model: Any) -> Any:
         return None
     if getattr(model, "arch", None) == ARCH_NAME:
         return model
-    if type(model).__name__ not in ("BrewerModel", "HyperNix0xV3Model"):
+    if type(model).__name__ not in ("BrewerModel", "HyperNix0xV3Model", "HyperNix0xV32Model"):
         return model
     return _adapter_class()(model)
 
@@ -292,16 +292,16 @@ def _load_v3(folder: Path, *, device: str | None) -> tuple[Any, Any] | None:
     config_path = folder / "config.json"
     if not (folder.is_dir() and config_path.is_file()):
         return None
-    from .hnx0xv3 import HyperNix0xV3Config, HyperNix0xV3Model, is_v3_config
+    from .hnx0xv3_2 import config_from_dict, is_v3_family, model_for
 
     try:
         data = json.loads(config_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    if not isinstance(data, dict) or not is_v3_config(data):
+    if not isinstance(data, dict) or not is_v3_family(data):
         return None
-    config = HyperNix0xV3Config.from_dict(data)
-    model = HyperNix0xV3Model(config)
+    config = config_from_dict(data)
+    model: Any = model_for(config)
     weights = folder / "model.safetensors"
     if weights.is_file():
         from safetensors.torch import load_file

@@ -25,6 +25,7 @@ reachable if you already knew the filename. Fixed.)
 | [Runtime](Runtime.md) | `hypernix runtime` — using that llama.cpp from LM Studio and other applications. |
 | [Strife](Strife.md) | HyperNix's own GGUF inference runtime (`hnx strife`): inspection, tokenizer, CPU forward pass, sessions and streaming, the capability matrix and what is not there yet. 0.73.0 alpha 1, in progress. |
 | [HyperNix0xV3](HyperNix0xV3.md) | The experimental architecture after hyperNix0x-v2: Tidepool attention, Keel state, presets up to the `xl` mixture of experts. `brew new -E`. |
+| [HyperNix0xV3-2](HyperNix0xV3-2.md) | V3's layers looped with shared weights, three ways to skip layers, and one gated tool-calling layer; a `gtx1080` preset. `brew new -E v3-2`. 0.73.1. |
 | [llama-easy](Llama-Easy.md) | Make any Llama model faster in one line: the Hugging Face Hub kernel (Triton RMSNorm, RoPE, SwiGLU), its three ways in, and how it auto-publishes. |
 | [Context relay](Context-Relay.md) | Prompts longer than a model's context, read in hops by several small-context instances — in Python and as `POST /inference/relay`, with its cost. |
 | [Browser Agent](Browser-Agent.md) | The Firefox extension: a model on T1, your machine, OpenAI or Anthropic searches, reads, clicks and types in your browser, asking first. |

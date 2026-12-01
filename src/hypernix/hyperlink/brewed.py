@@ -159,13 +159,14 @@ def describe(path: str | Path) -> dict[str, Any]:
     size = weights.stat().st_size if weights is not None else 0
     name = str(config.get("name") or folder.name)
     # Read the arch tag without importing the V3 module (it needs torch).
-    v3 = str(config.get("arch") or "").lower() == "hypernix0x-v3"
-    arch = "hyperNix0x-v3" if v3 else "hyperNix0x-v2"
+    arch_tag = str(config.get("arch") or "").lower()
+    v3 = arch_tag in ("hypernix0x-v3", "hypernix0x-v3-2")
+    arch = ("hyperNix0x-v3-2" if arch_tag == "hypernix0x-v3-2" else "hyperNix0x-v3") if v3 else "hyperNix0x-v2"
     try:
         if v3:
-            from ..models.hnx0xv3 import HyperNix0xV3Config
+            from ..models.hnx0xv3_2 import config_from_dict
 
-            params = HyperNix0xV3Config.from_dict(config).approx_params()
+            params = config_from_dict(config).approx_params()
         else:
             from ..training.brewer import BrewerConfig
 

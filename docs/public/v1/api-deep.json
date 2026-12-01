@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "947cd58b02db9f0986a1c312a16e902ee82cc9b0",
+  "commit": "7136d4c035105521227134eefcfb094f67411abd",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -2409,14 +2409,14 @@
     {
       "module": "hypernix.benchie.data",
       "source": "src/hypernix/benchie/data.py",
-      "line_count": 135,
+      "line_count": 136,
       "summary": "hypernix.benchie.data \u2014 rows from the Hugging Face Hub or a local file.",
       "api": [
         {
           "kind": "class",
           "name": "DataError",
           "signature": "class DataError",
-          "line": 31,
+          "line": 33,
           "doc": "The rows could not be read; the message says why and what to do.",
           "methods": []
         },
@@ -2424,28 +2424,28 @@
           "kind": "function",
           "name": "cache_dir",
           "signature": "def cache_dir -> Path",
-          "line": 35,
+          "line": 37,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "hf_token",
           "signature": "def hf_token -> str | None",
-          "line": 39,
+          "line": 41,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "fetch_json",
           "signature": "def fetch_jsonurl: str, *, token: str | None=None, timeout: float=60.0 -> Any",
-          "line": 51,
+          "line": 53,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "rows",
           "signature": "def rowsdataset: str, config: str | None=None, split: str='test', *, limit: int | None=None, refresh: bool=False -> Iterator[dict[str, Any]]",
-          "line": 149,
+          "line": 151,
           "doc": "Rows of a Hub dataset (``owner/name``) or a local file path."
         }
       ],
@@ -2455,6 +2455,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "7136d4c0",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "Benchie: fetch through the safeurl guard, like every other fetch",
+          "api_changes": []
+        },
         {
           "sha": "daba6b92",
           "date": "2026-12-01",
@@ -2690,14 +2697,14 @@
     {
       "module": "hypernix.benchie.models",
       "source": "src/hypernix/benchie/models.py",
-      "line_count": 109,
+      "line_count": 110,
       "summary": "hypernix.benchie.models \u2014 the model under test.",
       "api": [
         {
           "kind": "class",
           "name": "Reply",
           "signature": "class Reply",
-          "line": 27,
+          "line": 29,
           "doc": "",
           "methods": []
         },
@@ -2705,19 +2712,19 @@
           "kind": "class",
           "name": "Model",
           "signature": "class Model",
-          "line": 35,
+          "line": 37,
           "doc": "",
           "methods": [
             {
               "name": "ask",
               "signature": "def askself, messages: list[dict[str, str]] -> Reply",
-              "line": 38,
+              "line": 40,
               "doc": ""
             },
             {
               "name": "describe",
               "signature": "def describeself -> dict[str, Any]",
-              "line": 40,
+              "line": 42,
               "doc": ""
             }
           ]
@@ -2726,19 +2733,19 @@
           "kind": "class",
           "name": "OpenAIModel",
           "signature": "class OpenAIModel",
-          "line": 43,
+          "line": 45,
           "doc": "",
           "methods": [
             {
               "name": "describe",
               "signature": "def describeself -> dict[str, Any]",
-              "line": 57,
+              "line": 59,
               "doc": ""
             },
             {
               "name": "ask",
               "signature": "def askself, messages: list[dict[str, str]] -> Reply",
-              "line": 61,
+              "line": 63,
               "doc": ""
             }
           ]
@@ -2747,19 +2754,19 @@
           "kind": "class",
           "name": "StrifeModel",
           "signature": "class StrifeModel",
-          "line": 88,
+          "line": 90,
           "doc": "",
           "methods": [
             {
               "name": "describe",
               "signature": "def describeself -> dict[str, Any]",
-              "line": 100,
+              "line": 102,
               "doc": ""
             },
             {
               "name": "ask",
               "signature": "def askself, messages: list[dict[str, str]] -> Reply",
-              "line": 104,
+              "line": 106,
               "doc": ""
             }
           ]
@@ -2768,7 +2775,7 @@
           "kind": "function",
           "name": "open_model",
           "signature": "def open_modelspec: dict[str, Any] -> Model",
-          "line": 114,
+          "line": 116,
           "doc": "``{\"backend\": \"openai\", \"url\": ..., \"model\": ..., \"key_env\": ...}`` or ``{\"backend\": \"strife\", \"path\": ...}``, plus ``max_tokens``/``temperature``."
         }
       ],
@@ -2778,6 +2785,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "7136d4c0",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "Benchie: fetch through the safeurl guard, like every other fetch",
+          "api_changes": []
+        },
         {
           "sha": "1bdd0154",
           "date": "2026-12-01",
@@ -12314,6 +12328,13 @@
       ],
       "changes": [
         {
+          "sha": "be94506d",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "Simmer: train on less GPU or less memory, without an out-of-memory error",
+          "api_changes": []
+        },
+        {
           "sha": "b3c2c2d2",
           "date": "2026-12-01",
           "author": "Claude",
@@ -12397,7 +12418,7 @@
     {
       "module": "hypernix.hyperlink.brewed",
       "source": "src/hypernix/hyperlink/brewed.py",
-      "line_count": 221,
+      "line_count": 222,
       "summary": "Native HyperNix models, and HyperNix.3-mini, fetched when named.",
       "api": [
         {
@@ -12447,7 +12468,7 @@
           "kind": "function",
           "name": "download",
           "signature": "def downloadrepo: str=DEFAULT_MODEL_REPO, dest: str | Path | None=None, *, models_dir: str | Path | None=None, timeout: float=120.0 -> Path",
-          "line": 202,
+          "line": 203,
           "doc": "Fetch *repo*'s safetensors, config and tokenizer into *dest*."
         }
       ],
@@ -18703,6 +18724,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "be94506d",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "Simmer: train on less GPU or less memory, without an out-of-memory error",
+          "api_changes": []
+        },
+        {
           "sha": "24ff7b8f",
           "date": "2026-12-01",
           "author": "Claude",
@@ -22929,6 +22957,13 @@
       ],
       "changes": [
         {
+          "sha": "be94506d",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "Simmer: train on less GPU or less memory, without an out-of-memory error",
+          "api_changes": []
+        },
+        {
           "sha": "65e87a9d",
           "date": "2026-12-01",
           "author": "Claude",
@@ -24674,6 +24709,164 @@
           ]
         }
       ]
+    },
+    {
+      "module": "hypernix.models.hnx0xv3_2",
+      "source": "src/hypernix/models/hnx0xv3_2.py",
+      "line_count": 366,
+      "summary": "hypernix.models.hnx0xv3_2 \u2014 HyperNix0xV3-2 (0.73.1, experimental).",
+      "api": [
+        {
+          "kind": "class",
+          "name": "HyperNix0xV32Config",
+          "signature": "class HyperNix0xV32Config",
+          "line": 85,
+          "doc": "",
+          "methods": [
+            {
+              "name": "unique_blocks",
+              "signature": "def unique_blocksself -> int",
+              "line": 126,
+              "doc": ""
+            },
+            {
+              "name": "effective_depth",
+              "signature": "def effective_depthself, loops: int | None=None -> int",
+              "line": 129,
+              "doc": ""
+            },
+            {
+              "name": "approx_params",
+              "signature": "def approx_paramsself -> int",
+              "line": 133,
+              "doc": ""
+            },
+            {
+              "name": "active_params",
+              "signature": "def active_paramsself -> int",
+              "line": 138,
+              "doc": ""
+            },
+            {
+              "name": "estimates",
+              "signature": "def estimatesself -> dict[str, Any]",
+              "line": 144,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "is_v32_config",
+          "signature": "def is_v32_configdata: dict[str, Any] -> bool",
+          "line": 151,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "is_v3_family",
+          "signature": "def is_v3_familydata_or_config: Any -> bool",
+          "line": 155,
+          "doc": "V3 or V3-2: a config object or a ``config.json`` dict."
+        },
+        {
+          "kind": "function",
+          "name": "config_from_dict",
+          "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV3Config",
+          "line": 162,
+          "doc": "The V3 or V3-2 config a ``config.json`` describes."
+        },
+        {
+          "kind": "function",
+          "name": "model_for",
+          "signature": "def model_forconfig: HyperNix0xV3Config -> nn.Module",
+          "line": 167,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "tool_mask",
+          "signature": "def tool_maskinput_ids: torch.Tensor, start: int, end: int -> torch.Tensor",
+          "line": 175,
+          "doc": "1.0 from each *start* token through its *end* token, 0.0 elsewhere."
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV32Model",
+          "signature": "class HyperNix0xV32Model",
+          "line": 196,
+          "doc": "``forward(input_ids)`` returns logits ``(B, T, V)``, like V3 and V2.",
+          "methods": [
+            {
+              "name": "tie_weights",
+              "signature": "def tie_weightsself -> None",
+              "line": 255,
+              "doc": ""
+            },
+            {
+              "name": "forward",
+              "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None -> torch.Tensor",
+              "line": 275,
+              "doc": ""
+            },
+            {
+              "name": "auxiliary_loss",
+              "signature": "def auxiliary_lossself, targets: torch.Tensor -> torch.Tensor",
+              "line": 328,
+              "doc": "The losses forward() set up in training: early exits, gates, the tool gate."
+            },
+            {
+              "name": "aux_loss",
+              "signature": "def aux_lossself -> torch.Tensor",
+              "line": 360,
+              "doc": ""
+            },
+            {
+              "name": "tool_parameters",
+              "signature": "def tool_parametersself -> list[nn.Parameter]",
+              "line": 366,
+              "doc": ""
+            },
+            {
+              "name": "freeze_all_but_tool_layer",
+              "signature": "def freeze_all_but_tool_layerself -> int",
+              "line": 371,
+              "doc": "Train only the tool layer and its gate; returns their parameter count."
+            },
+            {
+              "name": "num_params",
+              "signature": "def num_paramsself, trainable_only: bool=False -> int",
+              "line": 382,
+              "doc": ""
+            },
+            {
+              "name": "generate",
+              "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None -> torch.Tensor",
+              "line": 392,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "preset",
+          "signature": "def presetname: str -> HyperNix0xV32Config",
+          "line": 426,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": []
     },
     {
       "module": "hypernix.models.hnxdevice",
@@ -71901,44 +72094,44 @@
     {
       "module": "hypernix.training.brewer",
       "source": "src/hypernix/training/brewer.py",
-      "line_count": 1304,
+      "line_count": 1324,
       "summary": "HyperNix Brewer \u2014 train custom models from scratch with no base architecture.",
       "api": [
         {
           "kind": "class",
           "name": "BrewerConfig",
           "signature": "class BrewerConfig",
-          "line": 56,
+          "line": 57,
           "doc": "All hyperparameters for a ``hyperNix0x-v2`` style model.",
           "methods": [
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict",
-              "line": 114,
+              "line": 115,
               "doc": ""
             },
             {
               "name": "from_dict",
               "signature": "def from_dictcls, d: dict -> BrewerConfig",
-              "line": 118,
+              "line": 119,
               "doc": ""
             },
             {
               "name": "save",
               "signature": "def saveself, path: str | Path -> None",
-              "line": 121,
+              "line": 122,
               "doc": ""
             },
             {
               "name": "load",
               "signature": "def loadcls, path: str | Path -> BrewerConfig",
-              "line": 125,
+              "line": 126,
               "doc": ""
             },
             {
               "name": "approx_params",
               "signature": "def approx_paramsself -> int",
-              "line": 128,
+              "line": 129,
               "doc": "Rough parameter count estimate (millions would be /1e6)."
             }
           ]
@@ -71947,13 +72140,13 @@
           "kind": "class",
           "name": "BrewerRMSNorm",
           "signature": "class BrewerRMSNorm",
-          "line": 151,
+          "line": 152,
           "doc": "Root-mean-square layer normalisation (no bias, no mean subtraction).",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
-              "line": 159,
+              "line": 160,
               "doc": ""
             }
           ]
@@ -71962,13 +72155,13 @@
           "kind": "class",
           "name": "BrewerEmbedding",
           "signature": "class BrewerEmbedding",
-          "line": 211,
+          "line": 212,
           "doc": "Token embedding layer. RoPE is applied inside :class:`BrewerAttention`.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, token_ids: torch.Tensor -> torch.Tensor",
-              "line": 219,
+              "line": 220,
               "doc": ""
             }
           ]
@@ -71977,13 +72170,13 @@
           "kind": "class",
           "name": "BrewerAttention",
           "signature": "class BrewerAttention",
-          "line": 227,
+          "line": 228,
           "doc": "Multi-head / Grouped Query Attention with RoPE and optional sliding window.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, attn_mask: torch.Tensor | None=None -> torch.Tensor",
-              "line": 291,
+              "line": 292,
               "doc": ""
             }
           ]
@@ -71992,13 +72185,13 @@
           "kind": "class",
           "name": "BrewerFFN",
           "signature": "class BrewerFFN",
-          "line": 369,
+          "line": 370,
           "doc": "SwiGLU feed-forward network.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
-              "line": 383,
+              "line": 384,
               "doc": ""
             }
           ]
@@ -72007,13 +72200,13 @@
           "kind": "class",
           "name": "BrewerBlock",
           "signature": "class BrewerBlock",
-          "line": 393,
+          "line": 394,
           "doc": "Single Pre-Norm transformer block: RMSNorm \u2192 Attention \u2192 RMSNorm \u2192 FFN.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, attn_mask: torch.Tensor | None=None -> torch.Tensor",
-              "line": 404,
+              "line": 405,
               "doc": ""
             }
           ]
@@ -72022,19 +72215,19 @@
           "kind": "class",
           "name": "BrewerModel",
           "signature": "class BrewerModel",
-          "line": 420,
+          "line": 421,
           "doc": "Full decoder-only transformer stack for the ``hyperNix0x-v2`` family.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None -> torch.Tensor",
-              "line": 463,
+              "line": 464,
               "doc": "Forward pass."
             },
             {
               "name": "num_params",
               "signature": "def num_paramsself, trainable_only: bool=False -> int",
-              "line": 484,
+              "line": 485,
               "doc": ""
             }
           ]
@@ -72043,132 +72236,132 @@
           "kind": "function",
           "name": "hypernix0x_v2_33m",
           "signature": "def hypernix0x_v2_33m -> BrewerConfig",
-          "line": 493,
+          "line": 494,
           "doc": "``hyperNix0x-v2-33m`` \u2014 6 layers, ~33.6429M params (33,642,900 parameters), ctx=4096."
         },
         {
           "kind": "function",
           "name": "hypernix0x_v2_micro",
           "signature": "def hypernix0x_v2_micro -> BrewerConfig",
-          "line": 517,
+          "line": 518,
           "doc": "Alias for ``hypernix0x-v2-33m`` (33.6429M parameters)."
         },
         {
           "kind": "function",
           "name": "hypernix0x_v2_small",
           "signature": "def hypernix0x_v2_small -> BrewerConfig",
-          "line": 522,
+          "line": 523,
           "doc": "``hyperNix0x-v2-small`` \u2014 9 layers, ~458 M params, ctx=20 482."
         },
         {
           "kind": "function",
           "name": "hypernix0x_v2_medium",
           "signature": "def hypernix0x_v2_medium -> BrewerConfig",
-          "line": 546,
+          "line": 547,
           "doc": "``hyperNix0x-v2-medium`` \u2014 18 layers, ~918 M params, ctx=40 964."
         },
         {
           "kind": "function",
           "name": "hypernix0x_v2_large",
           "signature": "def hypernix0x_v2_large -> BrewerConfig",
-          "line": 567,
+          "line": 568,
           "doc": "``hyperNix0x-v2-large`` \u2014 36 layers, ~3.5 B params, ctx=103 724."
         },
         {
           "kind": "function",
           "name": "hypernix0x_v2_cpu_nano",
           "signature": "def hypernix0x_v2_cpu_nano -> BrewerConfig",
-          "line": 599,
+          "line": 600,
           "doc": "``hyperNix0x-v2-cpu-nano`` \u2014 4 layers, ~2.0737M params (2,073,728 parameters), ctx=512."
         },
         {
           "kind": "function",
           "name": "hypernix0x_v2_cpu_tiny",
           "signature": "def hypernix0x_v2_cpu_tiny -> BrewerConfig",
-          "line": 624,
+          "line": 625,
           "doc": "``hyperNix0x-v2-cpu-tiny`` \u2014 6 layers, ~9.2111M params (9,211,136 parameters), ctx=1024."
         },
         {
           "kind": "function",
           "name": "hypernix0x_v2_cpu_small",
           "signature": "def hypernix0x_v2_cpu_small -> BrewerConfig",
-          "line": 648,
+          "line": 649,
           "doc": "``hyperNix0x-v2-cpu-small`` \u2014 8 layers, ~26.4503M params (26,450,304 parameters), ctx=2048."
         },
         {
           "kind": "function",
           "name": "custom_arch",
           "signature": "def custom_arch**kwargs -> BrewerConfig",
-          "line": 674,
+          "line": 675,
           "doc": "Create a fully user-defined :class:`BrewerConfig` by keyword argument."
         },
         {
           "kind": "function",
           "name": "train_model",
           "signature": "def train_modelmodel: BrewerModel, config: BrewerConfig, data_path: str | Path, steps: int, lr: float=0.0003, batch_size: int=4, device: str='auto', checkpoint_dir: str | Path | None=None, log_callback: Callable[[int, float], None] | None=None, char_vocab: list[str] | None=None -> list[str]",
-          "line": 740,
+          "line": 741,
           "doc": "Train *model* in-place on a plain-text corpus."
         },
         {
           "kind": "function",
           "name": "load_config",
           "signature": "def load_configpath: str | Path -> object",
-          "line": 989,
+          "line": 996,
           "doc": "A ``config.json`` as the config class its ``arch`` names."
         },
         {
           "kind": "class",
           "name": "Brewer",
           "signature": "class Brewer",
-          "line": 1005,
+          "line": 1012,
           "doc": "High-level API for building, training, and exporting ``hyperNix0x-v2`` models.",
           "methods": [
             {
               "name": "build",
               "signature": "def buildself, device: str='cpu' -> BrewerModel",
-              "line": 1057,
+              "line": 1064,
               "doc": "Instantiate and return the :class:`BrewerModel`."
             },
             {
               "name": "model",
               "signature": "def modelself -> BrewerModel",
-              "line": 1078,
+              "line": 1085,
               "doc": ""
             },
             {
               "name": "train",
               "signature": "def trainself, data_path: str | Path, steps: int=1000, lr: float=0.0003, batch_size: int=4, device: str='auto', log_callback: Callable[[int, float], None] | None=None -> None",
-              "line": 1085,
+              "line": 1092,
               "doc": "Train the model on a text corpus. Builds if not yet built."
             },
             {
               "name": "export",
               "signature": "def exportself, out_path: str | Path | None=None, fmt: str='pt', *, outtype: str='f16', tokenizer: str | Path | None=None, context: str | int='auto' -> Path",
-              "line": 1113,
+              "line": 1120,
               "doc": "Export the model to a file."
             },
             {
               "name": "save",
               "signature": "def saveself, directory: str | Path | None=None -> Path",
-              "line": 1173,
+              "line": 1180,
               "doc": "Write the model folder every HyperNix loader reads."
             },
             {
               "name": "from_dir",
               "signature": "def from_dircls, directory: str | Path, name: str | None=None -> Brewer",
-              "line": 1200,
+              "line": 1207,
               "doc": "A :class:`Brewer` from a model folder, weights and vocabulary included."
             },
             {
               "name": "save_config",
               "signature": "def save_configself -> Path",
-              "line": 1229,
+              "line": 1236,
               "doc": "Persist the :class:`BrewerConfig` to ``<save_dir>/config.json``."
             },
             {
               "name": "from_checkpoint",
               "signature": "def from_checkpointcls, ckpt_path: str | Path, name: str | None=None -> Brewer",
-              "line": 1240,
+              "line": 1247,
               "doc": "Restore a :class:`Brewer` (with built model) from a ``.pt`` checkpoint."
             }
           ]
@@ -72177,7 +72370,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> None",
-          "line": 1442,
+          "line": 1460,
           "doc": "Entry point for the ``brew`` sub-command family."
         }
       ],
@@ -73707,7 +73900,80 @@
           "requirement": "torch>=1.13,<3"
         }
       ],
-      "changes": []
+      "changes": [
+        {
+          "sha": "be94506d",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "Simmer: train on less GPU or less memory, without an out-of-memory error",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class SimmerOOM(RuntimeError):"
+            },
+            {
+              "kind": "added",
+              "text": "def parse_gpu_use(value: str | float | None) -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def parse_vram_limit(value: str | float | int | None, total: int | None) -> int | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def is_oom(exc: BaseException) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "class SimmerConfig:"
+            },
+            {
+              "kind": "added",
+              "text": "class _Stats:"
+            },
+            {
+              "kind": "added",
+              "text": "class Simmer:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, config: SimmerConfig, device: torch.device | str | None = None) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def active(self) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def _release(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def step(self, rows: torch.Tensor | Sequence[torch.Tensor],"
+            },
+            {
+              "kind": "added",
+              "text": "def _limit_text(self) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _run(self, tensors: tuple[torch.Tensor, ...], n: int, splits: int,"
+            },
+            {
+              "kind": "added",
+              "text": "def pace(self, started: float | None = None) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def summary(self) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def from_env(gpu_use: str | float | None = None, vram_limit: str | float | None = None,"
+            }
+          ]
+        }
+      ]
     },
     {
       "module": "hypernix.training.smoker",
@@ -74080,6 +74346,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "be94506d",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "Simmer: train on less GPU or less memory, without an out-of-memory error",
+          "api_changes": []
+        },
         {
           "sha": "75b3e24a",
           "date": "2026-11-09",

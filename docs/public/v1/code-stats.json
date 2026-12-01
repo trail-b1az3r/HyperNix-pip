@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 277656,
-  "code_files": 958,
+  "total_lines": 278181,
+  "code_files": 960,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -57,7 +57,7 @@
     },
     {
       "path": "src/hypernix/training/brewer.py",
-      "lines": 1304
+      "lines": 1324
     },
     {
       "path": "src/hypernix/system/fusebox.py",
@@ -127,12 +127,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 361916,
-      "deletions": 377,
-      "net": 361539,
-      "changes": 362293,
-      "commits": 34,
-      "files": 1025
+      "additions": 362497,
+      "deletions": 388,
+      "net": 362109,
+      "changes": 362885,
+      "commits": 36,
+      "files": 1027
     },
     {
       "author": "Rayla",
@@ -145,6 +145,6 @@
     }
   ],
   "history_available": true,
-  "commit": "947cd58b02db9f0986a1c312a16e902ee82cc9b0",
+  "commit": "7136d4c035105521227134eefcfb094f67411abd",
   "generated_at": null
 }
