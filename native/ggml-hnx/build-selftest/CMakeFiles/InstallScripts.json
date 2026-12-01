@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/rayla/HyperNix-pip/native/ggml-hnx/build-selftest/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

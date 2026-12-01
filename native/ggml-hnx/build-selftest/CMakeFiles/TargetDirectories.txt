@@ -1,0 +1,5 @@
+/home/rayla/HyperNix-pip/native/ggml-hnx/build-selftest/CMakeFiles/ggml-hnx.dir
+/home/rayla/HyperNix-pip/native/ggml-hnx/build-selftest/CMakeFiles/hnx_selftest.dir
+/home/rayla/HyperNix-pip/native/ggml-hnx/build-selftest/CMakeFiles/test.dir
+/home/rayla/HyperNix-pip/native/ggml-hnx/build-selftest/CMakeFiles/edit_cache.dir
+/home/rayla/HyperNix-pip/native/ggml-hnx/build-selftest/CMakeFiles/rebuild_cache.dir
