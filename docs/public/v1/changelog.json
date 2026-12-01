@@ -3,6 +3,150 @@
   "source": "docs/subsystems/core/pages/Changelog.md",
   "entries": [
     {
+      "version": "0.73.1.dev1",
+      "key": "0.73.1.dev1",
+      "aliases": [
+        "0.73.1.dev1",
+        "0.73.1dev1"
+      ],
+      "kind": "dev",
+      "heading": "0.73.1.dev1 \u2014 2026-12-01",
+      "date": "2026-12-01",
+      "title": "",
+      "summary": "FlashLegacy (hypernix.flashlegacy, hnx flash): varlen causal attention over packed documents (forward and backward; fp16 or fp32 storage, fp32 arithmetic; head dim 32, 64, 128; MHA, GQA, MQA) and a fused Canon + rotary-embedding kernel, for Pascal and any CUDA GPU from sm_60\u2026",
+      "patch": null,
+      "headline": "",
+      "highlights": [
+        "FlashLegacy (hypernix.flashlegacy, hnx flash): varlen causal attention over packed documents (forward and backward; fp16 or fp32 storage, fp32 arithmetic; head dim 32, 64, 128; MHA, GQA, MQA) and a fused Canon + rotary-embedding kernel, for Pascal and any CUDA GPU from sm_60\u2026",
+        "No CUDA toolkit needed: hnx flash build compiles the kernels with NVRTC, which PyTorch's CUDA 12 wheels ship, for the GPU's exact architecture, and launches them through the driver on PyTorch's stream. Each kernel is used only after it matched the PyTorch reference on that GPU\u2026",
+        "lm_head_loss: cross-entropy in row chunks; the full logit matrix never exists, dW is accumulated in fp32.",
+        "The paper's decoder on a 1080 (PaperDecoder, hnx flash train): 31 layers, width 512, Canon on q/k/v, rotary embeddings per document, SwiGLU, tied embedding, fp32 residual stream; 128.7M parameters (no n-gram table). Every matmul is fp32, since Pascal's fp16 runs at 1/64\u2026",
+        "Benchie (hypernix.benchie, benchie, hnx benchie): bench a model on any benchmark, from an OpenTUI screen (black, white and grey; red for animation only) or the command line. RSOSTBTEST-pro, Humanity's Last Exam, SLM-Bench, MMLU, ARC-Challenge, GSM8K, HellaSwag and TruthfulQA\u2026",
+        "Benchie shows the published WW2Bench and RSOSTBTEST-pro leaderboards beside this machine's runs; runs resume, report a 95% interval, count trap answers, and list every skipped item with its reason. --judge-url lets a second model grade free-form answers."
+      ],
+      "changes": [
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "FlashLegacy (hypernix.flashlegacy, hnx flash): varlen causal attention over packed documents (forward and backward; fp16 or fp32 storage, fp32 arithmetic; head dim 32, 64, 128; MHA, GQA, MQA) and a fused Canon + rotary-embedding kernel, for Pascal and any CUDA GPU from sm_60\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "No CUDA toolkit needed: hnx flash build compiles the kernels with NVRTC, which PyTorch's CUDA 12 wheels ship, for the GPU's exact architecture, and launches them through the driver on PyTorch's stream. Each kernel is used only after it matched the PyTorch reference on that GPU\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "lm_head_loss: cross-entropy in row chunks; the full logit matrix never exists, dW is accumulated in fp32.",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "The paper's decoder on a 1080 (PaperDecoder, hnx flash train): 31 layers, width 512, Canon on q/k/v, rotary embeddings per document, SwiGLU, tied embedding, fp32 residual stream; 128.7M parameters (no n-gram table). Every matmul is fp32, since Pascal's fp16 runs at 1/64\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "Benchie (hypernix.benchie, benchie, hnx benchie): bench a model on any benchmark, from an OpenTUI screen (black, white and grey; red for animation only) or the command line. RSOSTBTEST-pro, Humanity's Last Exam, SLM-Bench, MMLU, ARC-Challenge, GSM8K, HellaSwag and TruthfulQA\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "Benchie shows the published WW2Bench and RSOSTBTEST-pro leaderboards beside this machine's runs; runs resume, report a 95% interval, count trap answers, and list every skipped item with its reason. --judge-url lets a second model grade free-form answers.",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "CLI and UX",
+          "text": "hnx flash status | build | verify | remove | bench | train.",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "CLI and UX",
+          "text": "benchie (no arguments: the screen), benchie list | info | run | runs | show | leaderboard.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd12",
+          "label": "security",
+          "category": "Security",
+          "text": "FlashLegacy's compiled kernels live in /.hypernix/flashlegacy/, written owner-only, and are refused if anyone else can write them.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd12",
+          "label": "security",
+          "category": "Security",
+          "text": "Benchie reads API keys from an environment variable, never from its command line, and executes no model-written code: RSOSTBTEST-pro's unit-test items are skipped, not run.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "Wiki pages FlashLegacy and Benchie; CLI and Home link to them.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "The CUDA kernels are executed in the tests on a CPU: the same source is compiled against a shim that runs every CUDA thread as an OS thread, and compared with an exact PyTorch reference (forward, backward, int8, Canon+RoPE, every head dim and dtype), through the same host code\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "Benchie against a fake model and a fake dataset-viewer API on localhost; its screen has 12 bun tests and a CI job like hyped-pro's and tvtop-max's.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "The Strife registry and kernel-library tests check file modes only on POSIX: on Windows every file reports 0o666, which failed the Windows Strife smoke job on every run.",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "FlashLegacy has not run on a GPU. Every kernel compiles for sm_60, 61, 70, 75 and 86 with no register spills and matches the reference when executed on a CPU, but its speed on a GTX 1080 is unmeasured, and the first hnx flash build on one is the first time it runs on real\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "The int8 path is an approximation (within 5% relative error of exact attention in the tests) and forward only.",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "Benchie scores 29 of RSOSTBTEST-pro's 85 public items; the rest need its own runner. Humanity's Last Exam is matched exactly unless a judge is given, which is stricter than its official scoring.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.0",
       "key": "0.73.0",
       "aliases": [
@@ -599,107 +743,7 @@
         "Relay continuations: a HyperLink answer the model's context cut off (finish reason length) is picked up and continued in a fresh call, up to T1_RELAY_CONTINUATIONS times (default 2). The cut answer joins the history, which the relay condenses if it no longer fits, and the model\u2026",
         "HyperNix0xV3 (experimental): brew new --preset NAME -E. Its Tidepool attention reads a local window plus summaries of every earlier chunk in one softmax. Its Keel state is a set of memory slots each token reads and each chunk updates. Presets have the same names as V2, plus xl\u2026"
       ],
-      "changes": [
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "Strife (in progress for 0.73.0 alpha 1): HyperNix's own GGUF inference runtime, hnx strife and hypernix.strife. It reads the GGUF and runs the model itself: no llama.cpp process, no T1 key, no network.",
-          "details": [
-            "llama, mistral, qwen2 and qwen3;",
-            "Qwen3.5 (dense and MoE): gated DeltaNet layers between gated attention;",
-            "LFM3: short convolutions, sliding-window and full attention;",
-            "GLM-4.5: sigmoid-routed experts with a shared expert, dense leading layers;",
-            "every llama.cpp K-quant and legacy type, and every HyperNix sub-bit and low-bit type;",
-            "the GGUF's own tokenizer (BPE or SentencePiece) and chat template, sandboxed;",
-            "sessions that reuse their prefix, with checkpoints for recurrent state, streaming, stop strings, cancellation, timeouts, and bounded queues and caches. inspect checks a file before loading anything. diag reports hardware and placement. Alpha 1 computes on the CPU with numpy\u2026"
-          ]
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "hnx strife chat MODEL_ID: a terminal screen with saved chats, a context meter, a text area and the mouse. --plain is the line-by-line chat.",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "Strife on T1 and in HyperLink: the runner has a strife backend (POST /runner/load {\"backend\": \"strife\"}). hypernix.strife.server speaks the OpenAI API, so HyperLink chats are answered by Strife unchanged.",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "Your own Strife build as a T1 runner: hnx strife build NAME --source CHECKOUT (or --python INTERPRETER) selftests the build in its own interpreter and registers it (--default makes it the one strife loads use). GET /runner/status lists strife_builds. POST /runner/load\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "Relay continuations: a HyperLink answer the model's context cut off (finish reason length) is picked up and continued in a fresh call, up to T1_RELAY_CONTINUATIONS times (default 2). The cut answer joins the history, which the relay condenses if it no longer fits, and the model\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "HyperNix0xV3 (experimental): brew new --preset NAME -E. Its Tidepool attention reads a local window plus summaries of every earlier chunk in one softmax. Its Keel state is a set of memory slots each token reads and each chunk updates. Presets have the same names as V2, plus xl\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd12",
-          "label": "security",
-          "category": "Security",
-          "text": "The GGUF reader checks every length against the bytes actually left in the file before reading. A 40-byte file claiming a 16 GB array used to make read() try to allocate 16 GB; it is now refused as truncated. Every user of hypernix.quant.gguf benefits.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd12",
-          "label": "security",
-          "category": "Security",
-          "text": "Strife chat templates: an attribute starting with is refused however a template spells it (.class, |attr('class'), ['' 'class']), not only as a literal.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd12",
-          "label": "security",
-          "category": "Security",
-          "text": "The Strife build registry names programs to run, so it is written owner-only and refused if anyone else can write it.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "A refusal from the runner named LM Studio (\"LM Studio returned HTTP ...\"). It now names the HyperNix runner.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "get_origin no longer fails on an app without a T1 config.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "Strife: logits against transformers for every architecture (Qwen3.5, Qwen3.5-MoE and GLM-4.5 within 6e-6; LFM3 against an independent reference). Also the BPE tokenizer against the tokenizers library, hostile and damaged files, sessions, the chat screen in a real terminal, and\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "HyperNix0xV3 has no GGUF form: llama.cpp does not know its layers. brew export --format gguf refuses it with that reason.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.0.dev1",

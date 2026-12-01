@@ -142,6 +142,29 @@ installs (`waiter`, `gkey`, `hyprslug` and its other names, `tvtop-max`,
 appears without an edit. The suggestions `hnx` prints after a typo
 (`dl`, `quantise`) do not run, so they are not listed.
 
+## `flash`
+
+```bash
+hnx flash build                       # compile for this GPU (NVRTC), verify every kernel
+hnx flash status                      # what is in use here, and why
+hnx flash bench --context 2048        # time against PyTorch SDPA (the paper's method)
+hnx flash train --preset gtx1080 --data corpus.jsonl --micro-batch auto --steps 2000 --out run/
+```
+
+Attention and Canon+RoPE kernels for the GTX 1080; see [FlashLegacy](FlashLegacy.md).
+
+## `benchie`
+
+```bash
+benchie                               # the screen (also: hnx benchie)
+benchie list
+benchie run gsm8k --url http://localhost:8000 --model my-model --limit 200
+benchie run mmlu --gguf ./model.gguf
+benchie leaderboard rsostbtest-pro
+```
+
+Bench a model on any benchmark; see [Benchie](Benchie.md).
+
 ## `optimizer`
 
 ```bash

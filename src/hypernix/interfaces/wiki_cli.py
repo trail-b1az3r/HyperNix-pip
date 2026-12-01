@@ -269,6 +269,8 @@ def _open_in_browser(module_name: str | None) -> None:
             "pressure_cooker_v7": "Pressure-Cooker-V7",
             "pressure_cooker_v7v": "Pressure-Cooker-V7",
             "optimizer_framework_v2": "Pressure-Cooker-V7",
+            "flashlegacy": "FlashLegacy",
+            "benchie": "Benchie",
             "pressure_cooker_v5": "Pressure-Cooker-V5",
             "pressure_cooker_v4": "Pressure-Cooker-V4",
             "pressure_cooker_v3": "Pressure-Cooker-V3",

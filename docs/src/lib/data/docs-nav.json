@@ -87,6 +87,7 @@
         "Optimizers",
         "Pressure-Cooker-V6",
         "Pressure-Cooker-V7",
+        "FlashLegacy",
         "Pressure-Cooker-V5",
         "Pressure-Cooker-V4",
         "Pressure-Cooker-V3",
@@ -107,7 +108,8 @@
         "TvTopMax",
         "TvTopPro",
         "HyperLog",
-        "Vera"
+        "Vera",
+        "Benchie"
       ]
     },
     {

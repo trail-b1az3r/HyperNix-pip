@@ -35,6 +35,109 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.1.dev1 — 2026-12-01
+
+0.73.1, part one: FlashLegacy (attention kernels for the GTX 1080, after
+"Outrageously Fast Training on Volta" and FlashAttention-3) and Benchie
+(bench a model on any benchmark). Part two (the `hnx-t1 launch-script`
+fixes and chaining, the training throttle, HyperNix0xV3-2, the llama.cpp
+fork) follows.
+
+### Added
+
+๋࣭⭑ **FlashLegacy** (`hypernix.flashlegacy`, `hnx flash`): varlen causal
+  attention over packed documents (forward and backward; fp16 or fp32
+  storage, fp32 arithmetic; head dim 32, 64, 128; MHA, GQA, MQA) and a fused
+  Canon + rotary-embedding kernel, for Pascal and any CUDA GPU from sm_60.
+  After J. Jones, "Outrageously Fast Training on Volta" (doi:10.5281/zenodo.24024515):
+  exact document isolation, longest document first, the mask only on
+  diagonal and end tiles, fp32 log-sum-exp and dQ. After FlashAttention-3,
+  in the form Pascal can use: the next K/V tile prefetched into registers
+  during the current one, and an int8 `dp4a` Q·Kᵀ on Hadamard-rotated,
+  per-row-scaled values (forward only, `int8=True`).
+
+✨ **No CUDA toolkit needed**: `hnx flash build` compiles the kernels with
+  NVRTC, which PyTorch's CUDA 12 wheels ship, for the GPU's exact
+  architecture, and launches them through the driver on PyTorch's stream.
+  Each kernel is used only after it matched the PyTorch reference on that
+  GPU; until then, and on a CPU, the same calls run the reference.
+
+✨ **`lm_head_loss`**: cross-entropy in row chunks; the full logit matrix
+  never exists, dW is accumulated in fp32.
+
+✨ **The paper's decoder on a 1080** (`PaperDecoder`, `hnx flash train`):
+  31 layers, width 512, Canon on q/k/v, rotary embeddings per document,
+  SwiGLU, tied embedding, fp32 residual stream; 128.7M parameters (no
+  n-gram table). Every matmul is fp32, since Pascal's fp16 runs at 1/64.
+  Documents are packed into rows as the paper does; `--micro-batch auto`
+  finds the largest micro-batch that fits by running it.
+
+๋࣭⭑ **Benchie** (`hypernix.benchie`, `benchie`, `hnx benchie`): bench a model
+  on any benchmark, from an OpenTUI screen (black, white and grey; red for
+  animation only) or the command line. RSOSTBTEST-pro, Humanity's Last Exam,
+  SLM-Bench, MMLU, ARC-Challenge, GSM8K, HellaSwag and TruthfulQA run and are
+  scored by Benchie; any Hub dataset or local file runs from its column
+  names. SWE-bench Pro and APEX–Agents are listed as needing their own
+  harnesses, and WW2Bench, whose items are held out, as a leaderboard.
+  Models: any OpenAI-compatible endpoint, or a local GGUF through Strife.
+
+✨ Benchie shows the published WW2Bench and RSOSTBTEST-pro leaderboards
+  beside this machine's runs; runs resume, report a 95% interval, count
+  trap answers, and list every skipped item with its reason. `--judge-url`
+  lets a second model grade free-form answers.
+
+### CLI and UX
+
+✨ `hnx flash status | build | verify | remove | bench | train`.
+
+✨ `benchie` (no arguments: the screen), `benchie list | info | run | runs |
+  show | leaderboard`.
+
+### Security
+
+🔒 FlashLegacy's compiled kernels live in `~/.hypernix/flashlegacy/`,
+  written owner-only, and are refused if anyone else can write them.
+
+🔒 Benchie reads API keys from an environment variable, never from its
+  command line, and executes no model-written code: RSOSTBTEST-pro's
+  unit-test items are skipped, not run.
+
+### Documentation
+
+📚 Wiki pages FlashLegacy and Benchie; CLI and Home link to them.
+
+### Tests
+
+🧪 The CUDA kernels are executed in the tests on a CPU: the same source is
+  compiled against a shim that runs every CUDA thread as an OS thread, and
+  compared with an exact PyTorch reference (forward, backward, int8,
+  Canon+RoPE, every head dim and dtype), through the same host code the GPU
+  uses. The build verification is tested too, including that it rejects a
+  broken kernel. NVRTC compiles every kernel for sm_61 in a test wherever
+  NVRTC is installed.
+
+🧪 Benchie against a fake model and a fake dataset-viewer API on localhost;
+  its screen has 12 bun tests and a CI job like hyped-pro's and tvtop-max's.
+
+🧪 The Strife registry and kernel-library tests check file modes only on
+  POSIX: on Windows every file reports 0o666, which failed the Windows Strife
+  smoke job on every run.
+
+### Known Issues
+
+❗ **FlashLegacy has not run on a GPU.** Every kernel compiles for sm_60, 61,
+  70, 75 and 86 with no register spills and matches the reference when
+  executed on a CPU, but its speed on a GTX 1080 is unmeasured, and the
+  first `hnx flash build` on one is the first time it runs on real
+  hardware. Its verification decides what is used.
+
+❗ The int8 path is an approximation (within 5% relative error of exact
+  attention in the tests) and forward only.
+
+❗ Benchie scores 29 of RSOSTBTEST-pro's 85 public items; the rest need its
+  own runner. Humanity's Last Exam is matched exactly unless a judge is
+  given, which is stricter than its official scoring.
+
 ## 0.73.0 — 2026-11-20
 
 ### Beta / Dev → Release Summary
