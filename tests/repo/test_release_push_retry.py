@@ -40,6 +40,8 @@ STAGED = [
     "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
     "src/hypernix/monitoring/tvtop_max_app/package.json",
     "src/hypernix/monitoring/tvtop_max_app/src/app.ts",
+    "src/hypernix/benchie/benchie_app/package.json",
+    "src/hypernix/benchie/benchie_app/src/app.ts",
     "browser/firefox/manifest.json",
     "wiki/Home.md",
     "wiki/T1-API.md",

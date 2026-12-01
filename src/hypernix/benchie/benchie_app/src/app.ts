@@ -281,13 +281,17 @@ export class App {
     }
     this.screen = "form"
     this.field = 0
-    this.loadField()
+    // On the next tick: the Enter that opened the form is still being
+    // dispatched, and a focused input would take it as "next field".
+    setTimeout(() => this.loadField(), 0)
   }
 
   private loadField(): void {
     const f = formFields(this.form)[this.field]
     this.input.value = String(this.form[f])
     this.input.placeholder = FIELD_LABEL[f]
+    // Visible before focus: OpenTUI does not focus a hidden renderable.
+    this.input.visible = true
     this.input.focus()
     this.draw()
   }
