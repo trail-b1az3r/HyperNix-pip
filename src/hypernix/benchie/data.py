@@ -73,7 +73,9 @@ def fetch_json(url: str, *, token: str | None = None, timeout: float = 60.0) -> 
 
 
 def _cache_path(dataset: str, config: str | None, split: str) -> Path:
-    key = hashlib.sha256(f"{dataset}|{config}|{split}".encode()).hexdigest()[:12]
+    # The endpoint is part of the key: rows from another API (a mirror, a
+    # test server) are never served as the Hub's.
+    key = hashlib.sha256(f"{API}|{dataset}|{config}|{split}".encode()).hexdigest()[:12]
     safe = dataset.replace("/", "__")
     return cache_dir() / f"{safe}-{config or 'default'}-{split}-{key}.jsonl"
 

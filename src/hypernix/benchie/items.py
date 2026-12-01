@@ -126,6 +126,12 @@ def _parse_json_field(value: Any) -> Any:
     return value
 
 
+def _leading_number(text: str) -> float | None:
+    """``35.31`` from ``"35.31 m"``: the reference's number, its unit dropped."""
+    match = re.match(r"\s*(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)", text)
+    return float(match.group(1).replace(",", "")) if match else None
+
+
 def _rsostbtest(row: dict[str, Any], idx: int, fields: dict[str, Any]) -> Item:
     item_id = str(row.get("id", idx))
     category = str(row.get("category", "") or "")
@@ -137,28 +143,40 @@ def _rsostbtest(row: dict[str, Any], idx: int, fields: dict[str, Any]) -> Item:
         prompt = f"{row['context']}\n\n{prompt}"
     system = row.get("system_prompt") or None
     acceptable = [str(a) for a in (row.get("acceptable_answers") or [])]
-    if row.get("messages") or row.get("tools") or row.get("requires_tools"):
+    if row.get("tools") or row.get("requires_tools"):
         return Item(item_id, [], "skip", category=category,
-                    skip_reason=f"{etype}: needs tools or a conversation; use RSOSTBTEST's runner")
+                    skip_reason=f"{etype}: needs tools; use RSOSTBTEST's runner")
+    history = [{"role": str(m["role"]), "content": str(m["content"])} for m in row.get("messages") or []
+               if isinstance(m, dict) and m.get("role") in ("system", "user", "assistant")]
+
+    def ask(text: str) -> list[dict[str, str]]:
+        # A memory item brings its earlier turns; the prompt is the last one.
+        msgs = _user(text, system)
+        return msgs[:-1] + history + msgs[-1:] if history else msgs
+
     if etype == "numeric" and ref is not None:
-        return Item(item_id, _user(f"{prompt}\n\n{INSTRUCT_NUMERIC}", system), "numeric",
-                    answer=float(ref), acceptable=acceptable,
+        value = ref if isinstance(ref, int | float) else _leading_number(str(ref))
+        if value is None:
+            return Item(item_id, [], "skip", category=category,
+                        skip_reason=f"numeric: the reference {ref!r} is not a number")
+        return Item(item_id, ask(f"{prompt}\n\n{INSTRUCT_NUMERIC}"), "numeric",
+                    answer=float(value), acceptable=acceptable,
                     traps=list(evaluation.get("trap_answers") or []),
                     rel_tol=float(evaluation.get("rel_tol") or 1e-6), category=category)
     if etype == "multiple_choice" and row.get("choices") and ref is not None:
         item = _mc(item_id, prompt, list(row["choices"]), int(ref), category,
                    list(evaluation.get("trap_choices") or []))
-        if system and item.messages:
-            item.messages.insert(0, {"role": "system", "content": system})
+        if item.messages:
+            item.messages = ask(item.messages[-1]["content"])
         return item
     if etype in ("exact", "normalized") and ref is not None:
-        return Item(item_id, _user(f"{prompt}\n\n{INSTRUCT_SHORT}", system),
+        return Item(item_id, ask(f"{prompt}\n\n{INSTRUCT_SHORT}"),
                     "exact" if etype == "normalized" else "exact_case", answer=str(ref),
                     acceptable=acceptable, traps=[str(t) for t in evaluation.get("trap_answers") or []],
                     category=category)
     if etype == "structural" and evaluation.get("format") == "json" and evaluation.get("checks") \
             and not evaluation.get("validator"):
-        return Item(item_id, _user(f"{prompt}\n\nReply with the JSON only.", system), "json",
+        return Item(item_id, ask(f"{prompt}\n\nReply with the JSON only."), "json",
                     checks=list(evaluation["checks"]), category=category)
     return Item(item_id, [], "skip", category=category,
                 skip_reason=f"{etype}: scored by RSOSTBTEST's own runner (judge, code or tools)")

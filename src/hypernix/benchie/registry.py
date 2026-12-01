@@ -58,7 +58,7 @@ BENCHMARKS: dict[str, Benchmark] = {b.id: b for b in [
         rows=85, license="cc-by-4.0", homepage=f"{_HF}/datasets/ray0rf1re/RSOSTBTEST-pro",
         leaderboard={"url": f"{_HF}/spaces/ray0rf1re/RSOSTBTEST-pro/resolve/main/leaderboard.json",
                      "format": "rsostbtest", "page": f"{_HF}/spaces/ray0rf1re/RSOSTBTEST-pro"},
-        note="The 85 public examples. Benchie scores the numeric, multiple-choice, exact, normalized "
+        note="The 85 public examples; Benchie scores 29 of them itself: the numeric, multiple-choice, exact, normalized "
              "and structural (JSON) items itself; rubric, unit-test, research, agentic, tool-call "
              "and behaviour items need RSOSTBTEST's own runner and are reported as skipped.",
         tags=("reasoning", "coding", "stem", "safety", "multilingual")),

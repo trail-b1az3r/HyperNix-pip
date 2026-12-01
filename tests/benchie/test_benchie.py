@@ -169,6 +169,20 @@ def test_rsostbtest_items():
     assert _rso("numeric", reference_answer=1, tools=[{"name": "x"}]).kind == "skip"
 
 
+def test_rsostbtest_conversations_and_units():
+    mem = _rso("normalized", reference_answer="Indigo Falcon", prompt="What was the codename?",
+               messages=[{"role": "user", "content": "The codename is Indigo Falcon."},
+                         {"role": "assistant", "content": "Noted."}], system_prompt="Be brief.")
+    assert mem.kind == "exact"
+    assert [m["role"] for m in mem.messages] == ["system", "user", "assistant", "user"]
+    assert mem.messages[1]["content"].startswith("The codename") and "codename?" in mem.messages[-1]["content"]
+    unit = _rso("numeric", reference_answer="35.31 m", evaluation={"rel_tol": 0.005})
+    assert unit.kind == "numeric" and unit.answer == 35.31
+    assert scoring.score(unit, "about 35.4 metres")["correct"]
+    words = _rso("numeric", reference_answer="lots")
+    assert words.kind == "skip" and "not a number" in words.skip_reason
+
+
 def test_custom_benchmarks():
     b = registry.custom("o/d", config=None, split="test", question="q", answer="a", choices="c",
                         kind="mc")
@@ -203,6 +217,14 @@ def test_local_files(tmp_path):
     assert len(list(data.rows(str(tmp_path / "a.json"), limit=2))) == 2
     with pytest.raises(data.DataError):
         list(data.rows(str(tmp_path / "missing.jsonl")))
+
+
+def test_the_cache_belongs_to_its_endpoint(home, server, monkeypatch):
+    _Handler.rows = [{"n": 1}]
+    assert len(list(data.rows("own/x", None, "test"))) == 1
+    monkeypatch.setattr(data, "API", server + "/other-rows")
+    _Handler.rows = [{"n": 1}, {"n": 2}]
+    assert len(list(data.rows("own/x", None, "test"))) == 2     # not the first endpoint's cache
 
 
 def test_hub_rows_page_cache_and_gating(home, server, monkeypatch):
