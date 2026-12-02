@@ -5,6 +5,7 @@
 #ifdef HNX_STUDIO_LOCAL_LLAMA
 #include <llama.h>
 
+#include <algorithm>
 #include <mutex>
 #include <vector>
 #endif
@@ -57,6 +58,33 @@ std::vector<llama_token> Tokenize(const llama_vocab* vocab,
     if (n < 0) return {};
     tokens.resize(static_cast<std::size_t>(n));
     return tokens;
+}
+
+// Run `tokens` at positions start, start + 1, ... and ask for the logits of
+// the last one (what the sampler reads). llama_batch_ext holds at most
+// llama_n_batch tokens, so a long prompt goes in chunks. This replaces
+// llama_batch_get_one + llama_decode, which llama.cpp deprecates from b12774;
+// the same sequence gives identical logits (checked against libllama).
+bool Decode(llama_context* ctx, const std::vector<llama_token>& tokens, int start) {
+    const size_t chunk = std::max<size_t>(1, llama_n_batch(ctx));
+    for (size_t at = 0; at < tokens.size(); at += chunk) {
+        llama_batch_ext* batch = llama_batch_ext_init(ctx);
+        if (batch == nullptr) return false;
+        const size_t end = std::min(tokens.size(), at + chunk);
+        bool ok = true;
+        for (size_t i = at; i < end && ok; ++i) {
+            const int32_t index = llama_batch_ext_add_token(batch, 0, tokens[i]);
+            const llama_pos pos = static_cast<llama_pos>(start + static_cast<int>(i));
+            ok = index >= 0 && llama_batch_ext_set_pos(batch, index, &pos);
+            if (ok && i + 1 == tokens.size()) {
+                llama_batch_ext_set_output_logits(batch, index, true);
+            }
+        }
+        ok = ok && llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) == 0;
+        llama_batch_ext_free(batch);
+        if (!ok) return false;
+    }
+    return true;
 }
 
 }  // namespace
@@ -211,18 +239,12 @@ bool LocalEngine::Generate(const std::string& prompt,
             options.seed == 0 ? LLAMA_DEFAULT_SEED : options.seed));
     }
 
-    bool ok = true;
-    llama_batch batch = llama_batch_get_one(tokens.data(),
-                                            static_cast<int32_t>(tokens.size()));
+    bool ok = Decode(state_->context, tokens, 0);
+    if (!ok && error) *error = "llama.cpp could not process the prompt";
     int produced = 0;
     int used = static_cast<int>(tokens.size());
 
-    while (produced < options.max_tokens) {
-        if (llama_decode(state_->context, batch) != 0) {
-            if (error) *error = "llama_decode failed";
-            ok = false;
-            break;
-        }
+    while (ok && produced < options.max_tokens) {
         const llama_token next = llama_sampler_sample(sampler, state_->context, -1);
         if (llama_vocab_is_eog(vocab, next)) break;
 
@@ -238,7 +260,11 @@ bool LocalEngine::Generate(const std::string& prompt,
             // and the caller cannot see that it happened.
             break;
         }
-        batch = llama_batch_get_one(const_cast<llama_token*>(&next), 1);
+        if (!Decode(state_->context, {next}, used - 1)) {
+            if (error) *error = "llama.cpp could not process a generated token";
+            ok = false;
+            break;
+        }
     }
 
     llama_sampler_free(sampler);
