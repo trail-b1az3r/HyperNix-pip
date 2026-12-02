@@ -35,6 +35,84 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.1 — 2026-12-02
+
+### Beta / Dev → Release Summary
+
+This release is the finished work of `0.73.1.dev1` and `0.73.1.dev2`. The
+T1 contract is unchanged. Bugs fixed: 10; security issues fixed: 2.
+
+#### Major Changes
+
+๋࣭⭑ FlashLegacy (`hnx flash`): attention and Canon+RoPE kernels for the GTX
+  1080 and every CUDA GPU from sm_60, after "Outrageously Fast Training on
+  Volta" and FlashAttention-3, compiled with NVRTC and used only once
+  verified on your GPU; the paper's decoder and `hnx flash train`.
+๋࣭⭑ Benchie (`benchie`): bench a model on any benchmark from an OpenTUI
+  screen or the command line, with published leaderboards.
+๋࣭⭑ The llama.cpp fork runs HyperNix's own architectures, `hnx0xv2`,
+  `hnx0xv3` and `hnx0xv3-2`, with logits equal to PyTorch's; `build.sh
+  --archs-only` adds them without the quant types.
+๋࣭⭑ HyperNix0xV3-2 (experimental, `brew new -E v3-2`): looped blocks, layer
+  skipping and a tool-calling layer, with a `gtx1080` preset.
+๋࣭⭑ Simmer: train on less GPU (`--gpu-use`) or less memory (`--vram-limit`)
+  without an out-of-memory error.
+✨ `hnx-t1 launch-script` steps after `-1` (`-Na`, `-Nb`, `-Nc`) and
+  `hnx-t1 ls`.
+✨ Pressure Cooker V7R (a CUDA step) and V7X (BF16 state on Tensor Cores);
+  fused attention (Triton on SM 8.0+, native on Pascal) and the optional
+  flash-attention-legacy backend through `attn_implementation`; packed
+  variable-length training; a tokens-per-second governor; Pascal
+  acceleration settings.
+
+#### API and Compatibility
+
+🔗 Nothing is removed or renamed. `HyperNixConfig` and `BrewerConfig` gain
+  `attn_implementation` (default `sdpa`, the previous behaviour).
+🔗 The llama.cpp pin is `b12774` for the desktop and iOS builds alike; the
+  iOS runner uses `llama_batch_ext` and `llama_process`, as `b12774`
+  deprecates `llama_batch_get_one` and `llama_decode`.
+
+#### Fixes Carried Into Release
+
+🐛 `hnx-t1 launch-script` appeared to hang when a key was typed on the
+  command line: the shell acted on the key's last characters.
+🐛 A systemd that did not answer held `launch-script` for good.
+🐛 V3-2's gates could see later tokens.
+🐛 The llama.cpp patcher skipped an edit, and libggml-cpu failed to link
+  against master.
+🐛 A character vocabulary without merges did not load in llama.cpp.
+🐛 55 of the wiki's paths had stopped resolving after the docs
+  restructure, and a second `conftest.py` hid the root one in a full run.
+🐛 V7R and V7X were missing from Optimizer Framework V2, and the models
+  did not take `attn_implementation` or packed batches.
+🔒 `launch-script` takes a key without echo, from standard input or a
+  file; Benchie's fetches go through the `safeurl` guard.
+
+#### Testing
+
+🧪 About 11,100 tests, including llama.cpp against PyTorch for every
+  HyperNix architecture (built and run in CI), FlashLegacy's kernels
+  executed on a CPU, Benchie against fake endpoints, and the iOS runner
+  held to the pinned llama.h, deprecated functions included.
+
+#### Documentation and Site
+
+📚 Pages FlashLegacy, Benchie, Simmer and HyperNix0xV3-2; HyperNix0xV3
+  says how to run it in llama.cpp; the ggml-hnx README covers the
+  architectures.
+
+### Known Issues
+
+❗ **FlashLegacy has not run on a GPU.** It is verified on a CPU through an
+  emulator; its first `hnx flash build` on a GTX 1080 decides what is used.
+❗ In llama.cpp, a V3 or V3-2 token costs more as the context grows (the
+  context is recomputed); V2 uses the normal KV cache. V3 models with
+  experts or `max_summaries` are served in PyTorch.
+❗ The iOS runner's port to `llama_batch_ext` was checked by running the
+  same call sequence in C against libllama, not by building the app.
+❗ The HyperLink DMGs for the Mac stay paused until 0.73.2.
+
 ## 0.73.1.dev2 — 2026-12-02
 
 0.73.1, part two: `hnx-t1 launch-script` no longer hangs on a key, gains
@@ -114,7 +192,7 @@ experimental HyperNix0xV3-2; and the llama.cpp fork runs V3 and V3-2.
 ### Documentation
 
 📚 Pages Simmer and HyperNix0xV3-2; HyperNix0xV3 says how to run it in
-  llama.cpp; CLI covers the launch-script steps and keys. The 53 wiki paths
+  llama.cpp; CLI covers the launch-script steps and keys. The 55 wiki paths
   the docs restructure dropped are symlinks to their pages again.
 
 ### Tests

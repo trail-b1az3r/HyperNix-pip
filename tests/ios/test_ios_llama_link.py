@@ -82,6 +82,13 @@ class TestEverySymbolExists:
             f"{api['llama_ref']}: {missing}"
         )
 
+    def test_it_calls_nothing_deprecated_at_the_pinned_ref(self, api, runner_code):
+        """Deprecated functions still link, and are the next ones to go:
+        at b12774 that was llama_batch_get_one and llama_decode."""
+        called = set(re.findall(r"\b(llama_[a-z0-9_]+)\s*\(", runner_code))
+        used = sorted(called & set(api.get("deprecated_functions", [])))
+        assert not used, f"LlamaRunner calls deprecated llama.cpp API: {used}"
+
     def test_every_struct_used_is_declared(self, api, runner_code):
         used = set(re.findall(r"\b(llama_[a-z0-9_]+)\s*\(", runner_code))
         used &= set(api["structs"]) | set(api["functions"])

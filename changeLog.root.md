@@ -1,6 +1,17 @@
 ### non web and non python package and non hyperlink changelog here (mainly for security issues and breaking changes)
 ### empty as of public release of 0.72.7.post1
 
+## 0.73.1
+
+<details>
+<summary>0.73.1 — release: breaking changes and security</summary>
+
+- **Breaking:** none. `-k`/`-K` on its own now asks for the key; the llama.cpp pin is `b12774` for desktop and iOS.
+- **Security:** `hnx-t1 launch-script` keys need never be on a command line; Benchie's fetches go through the `safeurl` guard.
+- **Not included:** the HyperLink DMGs for the Mac, paused until 0.73.2.
+
+</details>
+
 ## 0.73.1.dev2
 
 <details>

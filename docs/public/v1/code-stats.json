@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 282436,
-  "code_files": 981,
+  "total_lines": 283242,
+  "code_files": 984,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -127,48 +127,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 277531,
-      "deletions": 27101,
-      "net": 250430,
-      "changes": 304632,
-      "commits": 353,
-      "files": 1902
-    },
-    {
-      "author": "minerofthesoal",
-      "additions": 85768,
-      "deletions": 11881,
-      "net": 73887,
-      "changes": 97649,
-      "commits": 54,
-      "files": 492
-    },
-    {
-      "author": "Ray0ffire",
-      "additions": 38220,
-      "deletions": 30435,
-      "net": 7785,
-      "changes": 68655,
-      "commits": 64,
-      "files": 50
-    },
-    {
-      "author": "t",
-      "additions": 12090,
-      "deletions": 568,
-      "net": 11522,
-      "changes": 12658,
-      "commits": 16,
-      "files": 123
-    },
-    {
-      "author": "Mason",
-      "additions": 11658,
-      "deletions": 216,
-      "net": 11442,
-      "changes": 11874,
-      "commits": 7,
-      "files": 48
+      "additions": 365062,
+      "deletions": 7896,
+      "net": 357166,
+      "changes": 372958,
+      "commits": 43,
+      "files": 1087
     },
     {
       "author": "trail-b1az3r",
@@ -181,33 +145,15 @@
     },
     {
       "author": "Rayla",
-      "additions": 4734,
-      "deletions": 1438,
-      "net": 3296,
-      "changes": 6172,
-      "commits": 111,
-      "files": 53
-    },
-    {
-      "author": "qwen.ai[bot]",
-      "additions": 947,
-      "deletions": 126,
-      "net": 821,
-      "changes": 1073,
-      "commits": 12,
-      "files": 407
-    },
-    {
-      "author": "github-actions[bot]",
-      "additions": 103,
-      "deletions": 66,
-      "net": 37,
-      "changes": 169,
-      "commits": 58,
-      "files": 9
+      "additions": 1951,
+      "deletions": 191,
+      "net": 1760,
+      "changes": 2142,
+      "commits": 19,
+      "files": 18
     }
   ],
   "history_available": true,
-  "commit": "8a1e2d98febb2285f1a5b4cb5c8ba782ab401c56",
+  "commit": "6194c1172dc09367e4695364e268a7f4ebaf9ba9",
   "generated_at": null
 }
