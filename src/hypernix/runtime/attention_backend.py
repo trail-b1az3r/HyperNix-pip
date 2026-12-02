@@ -478,12 +478,12 @@ def set_attn_implementation(
     config = getattr(model, "config", None)
     if config is not None:
         try:
-            setattr(config, "attn_implementation", resolved)
+            config.attn_implementation = resolved
         except Exception:  # noqa: BLE001 - frozen configs exist
             pass
         if resolved == "flash_attn_legacy":
             try:
-                setattr(config, "_hypernix_attn_implementation", resolved)
+                config._hypernix_attn_implementation = resolved
             except Exception:  # noqa: BLE001
                 pass
     for module in getattr(model, "modules", lambda: ())():

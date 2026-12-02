@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/hnx_selftest.dir/link.d CMakeFiles/hnx_selftest.dir/hnx_selftest.c.o -o hnx_selftest  libggml-hnx.a -lm

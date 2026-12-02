@@ -58,12 +58,12 @@ def test_v7r_uses_the_cuda_kernels_when_the_bucket_fits(monkeypatch):
 
     def momentum(params, grads, moms, beta_t, gscale, beta, one_minus_beta):
         calls["momentum"] += 1
-        for g, m in zip(grads, moms):
+        for g, m in zip(grads, moms, strict=True):
             m.mul_(beta).add_(g.float(), alpha=one_minus_beta)
 
     def apply(params, moms, coef, decay, step):
         calls["apply"] += 1
-        for p, m in zip(params, moms):
+        for p, m in zip(params, moms, strict=True):
             p.mul_(decay).add_(m, alpha=-step)
 
     fake = types.SimpleNamespace(v7r_momentum=momentum, v7r_apply=apply)

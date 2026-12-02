@@ -94,6 +94,9 @@ class BrewerConfig:
     use_sliding_window: bool = True
     sliding_window_size: int = 4096
     attention_type: str = "gqa"   # "gqa" | "mha"
+    # "sdpa" (default), "eager", "flash_attn_legacy" or "fused": see
+    # hypernix.runtime.attention_backend. Unavailable falls back to SDPA.
+    attn_implementation: str = "sdpa"
     name: str = "hypernix0x-v2-custom"
 
     def __post_init__(self) -> None:
@@ -251,6 +254,10 @@ class BrewerAttention(nn.Module):
 
         self.rope_theta = cfg.rope_theta
         self._rope_cache: dict[tuple, tuple] = {}
+        from ..runtime.attention_backend import resolve_implementation
+
+        # Resolved once: a missing package warns at construction, not per step.
+        self.attn_implementation = resolve_implementation(getattr(cfg, "attn_implementation", "sdpa"))
 
     # ------------------------------------------------------------------
 
@@ -309,6 +316,21 @@ class BrewerAttention(nn.Module):
         # Apply RoPE
         cos, sin = self._get_rope(T, x.device, q.dtype)
         q, k = _apply_rope(q, k, cos, sin)
+
+        impl = self.attn_implementation
+        if impl in ("flash_attn_legacy", "fused") and not self.use_sliding_window and attn_mask is None:
+            # Flash and fused kernels take the smaller K/V head count as it
+            # is. Sliding-window layers stay on the masked SDPA path below:
+            # the backend's fallback, should a kernel fail mid-run, has no
+            # window, and must not silently widen the layer's view.
+            from ..runtime.attention_backend import attention_forward
+
+            attn_out = attention_forward(
+                q, k, v, causal=True, implementation=impl,
+                dropout_p=self.dropout_p if self.training else 0.0,
+            )
+            attn_out = attn_out.transpose(1, 2).contiguous().view(B, T, -1)
+            return self.o_proj(attn_out)
 
         # GQA: expand KV heads to match Q heads
         if self.n_rep > 1:

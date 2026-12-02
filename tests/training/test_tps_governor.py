@@ -5,7 +5,6 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from hypernix.training import tps_governor as tg  # noqa: E402
 from hypernix.training.tps_governor import (  # noqa: E402
     GovernedRegulator,
     TPSGovernor,

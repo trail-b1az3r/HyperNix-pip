@@ -5,7 +5,6 @@ import os
 import subprocess
 import sys
 import textwrap
-import types
 from pathlib import Path
 
 import pytest
@@ -24,6 +23,7 @@ def _fresh(monkeypatch):
 
 
 def test_auto_selects_triton_on_sm80_half_precision():
+    pytest.importorskip("triton")
     backend = fa.select_backend(
         device="cuda", dtype=torch.float16, capability=(8, 6),
     )
@@ -55,6 +55,13 @@ def test_explicit_triton_request_degrades_with_a_reason():
     )
     assert backend.name == "sdpa"
     assert "triton requested" in backend.reason
+
+
+def test_the_triton_kernel_without_triton_says_so(monkeypatch):
+    monkeypatch.setattr(fa, "_HAS_TRITON", False)
+    q = torch.zeros(1, 2, 4, 8)
+    with pytest.raises(RuntimeError, match="triton package"):
+        fa._triton_attention(q, q[:, :1], q[:, :1], causal=True, scale=0.35)
 
 
 def test_unknown_fused_implementation_raises():
@@ -128,6 +135,7 @@ _INTERPRETER_SCRIPT = textwrap.dedent(
 
 
 def test_triton_kernel_matches_sdpa_under_the_interpreter():
+    pytest.importorskip("triton")
     env = dict(os.environ)
     env["TRITON_INTERPRET"] = "1"
     env["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + env.get("PYTHONPATH", "")

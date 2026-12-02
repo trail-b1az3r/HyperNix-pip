@@ -205,7 +205,7 @@ if _HAS_TRITON:
 
     @triton.jit
     def _attn_fwd_kernel(
-        Q, K, V, O,
+        Q, K, V, O,  # noqa: E741 - the attention papers' names
         sqb, sqh, sqt, sqd,
         skb, skh, skt, skd,
         svb, svh, svt, svd,
@@ -328,6 +328,9 @@ class _TritonAttention(torch.autograd.Function):
 
 
 def _triton_attention(q, k, v, *, causal: bool, scale: float) -> torch.Tensor:
+    if not _HAS_TRITON:
+        raise RuntimeError("the Triton kernel needs the triton package, which is not installed; "
+                           "select_backend() falls back to SDPA without it")
     return _TritonAttention.apply(q, k, v, causal, scale)
 
 

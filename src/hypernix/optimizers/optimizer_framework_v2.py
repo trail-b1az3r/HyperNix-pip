@@ -186,6 +186,18 @@ _SPECS = [
                   _V7_COMMON | _V7M_EXTRA, aliases=("v7-m", "m"),
                   note="QAT, MTP and model preparation are explicit calls in "
                        "hypernix.optimizers.v7m_features; none is on by default."),
+    OptimizerSpec("v7r", "Pressure Cooker V7R", "hypernix.optimizers.pressure_cooker_v7r",
+                  "PressureCookerV7R", "v7", "Benchmark required", "Low target", "High target",
+                  "Medium/High target", "V7 with the momentum and parameter updates fused in CUDA",
+                  _V7_COMMON | {"cuda_kernel"}, aliases=("v7-r", "r"),
+                  note="Runs anywhere; without CUDA or its extension it is V7's foreach path, "
+                       "and describe() says why."),
+    OptimizerSpec("v7x", "Pressure Cooker V7X", "hypernix.optimizers.pressure_cooker_v7x",
+                  "PressureCookerV7X", "v7", "Benchmark required", "Lower: BF16 momentum",
+                  "High target", "Medium/High target",
+                  "Tensor Core GPUs (SM 7.0+): BF16 state and a compiled step",
+                  _V7_COMMON | {"tensor_core", "compile"}, aliases=("v7-x", "x"),
+                  note="Without Tensor Cores it keeps FP32 momentum and runs V7V's path."),
 ]
 
 #: Every optimizer, by key.

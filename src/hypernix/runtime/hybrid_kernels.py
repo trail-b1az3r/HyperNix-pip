@@ -24,7 +24,6 @@ Added in HyperNix 0.73.1.
 from __future__ import annotations
 
 import warnings
-from typing import Any
 
 import torch
 import torch.nn.functional as F
