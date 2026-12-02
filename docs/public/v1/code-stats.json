@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 278181,
-  "code_files": 960,
+  "total_lines": 282889,
+  "code_files": 983,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -52,12 +52,12 @@
       "lines": 1344
     },
     {
-      "path": "src/hypernix/data/gather.py",
-      "lines": 1330
+      "path": "src/hypernix/training/brewer.py",
+      "lines": 1331
     },
     {
-      "path": "src/hypernix/training/brewer.py",
-      "lines": 1324
+      "path": "src/hypernix/data/gather.py",
+      "lines": 1330
     },
     {
       "path": "src/hypernix/system/fusebox.py",
@@ -81,7 +81,7 @@
     },
     {
       "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1065
+      "lines": 1075
     },
     {
       "path": "tests/ios/test_hyperlink_ios_wiring.py",
@@ -127,12 +127,21 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 362497,
-      "deletions": 388,
-      "net": 362109,
-      "changes": 362885,
-      "commits": 36,
-      "files": 1027
+      "additions": 364576,
+      "deletions": 490,
+      "net": 364086,
+      "changes": 365066,
+      "commits": 39,
+      "files": 1033
+    },
+    {
+      "author": "trail-b1az3r",
+      "additions": 10894,
+      "deletions": 1,
+      "net": 10893,
+      "changes": 10895,
+      "commits": 1,
+      "files": 66
     },
     {
       "author": "Rayla",
@@ -145,6 +154,6 @@
     }
   ],
   "history_available": true,
-  "commit": "7136d4c035105521227134eefcfb094f67411abd",
+  "commit": "fc3257833eaac90f8067c26147465b611850b528",
   "generated_at": null
 }

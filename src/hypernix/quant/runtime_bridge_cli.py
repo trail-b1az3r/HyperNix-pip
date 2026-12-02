@@ -69,6 +69,8 @@ def _cmd_status(args) -> int:
         print(f"  build      {build['bin_dir']}  ({mark})")
         print(f"  libraries  {', '.join(sorted(build['libraries']))}")
         print(f"  server     {build['server'] or 'not built'}")
+        archs = build.get("hnx_archs") or []
+        print(f"  archs      {', '.join(archs) if archs else 'no HyperNix architectures (stock or older build)'}")
         if not build["patched"]:
             print(f"\n  {build.get('note', '')}")
 

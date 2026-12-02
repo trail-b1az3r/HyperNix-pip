@@ -35,6 +35,85 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.1.dev2 — 2026-12-02
+
+0.73.1, part two: `hnx-t1 launch-script` no longer hangs on a key, gains
+`ls` and steps after `-1`; Simmer trains on less GPU or memory; the
+experimental HyperNix0xV3-2; and the llama.cpp fork runs V3 and V3-2.
+
+### Added
+
+๋࣭⭑ **HyperNix0xV3-2** (`hypernix.models.hnx0xv3_2`, `brew new -E v3-2`):
+  V3's Tidepool and Keel blocks as a prelude, a core run several times with
+  shared weights (prelude output re-injected, a pass embedding; more or
+  fewer passes at inference) and a coda. Layers are skipped three ways:
+  depth dropout and early-exit losses in training, per-token gates and a
+  per-token loop exit at inference. One gated tool-calling layer after the
+  coda, taught where calls are from `tool_token_ids`, skipped when no token
+  wants it, and tunable alone. Every gate is causal. Presets follow V3's
+  names, plus `gtx1080` (84M parameters, fp32, depth 16).
+
+๋࣭⭑ **Simmer** (`hypernix.training.simmer`; `--gpu-use`, `--vram-limit` on
+  `hnx train run` and `hnx flash train`, or `HNX_GPU_USE`/`HNX_VRAM_LIMIT`):
+  keep the GPU busy only a share of the time, and hold training to a memory
+  limit; a step that runs out of memory is re-run with the batch split into
+  more pieces whose row-weighted gradients add up to the batch's own,
+  instead of failing.
+
+๋࣭⭑ **The llama.cpp fork runs `hnx0xv3` and `hnx0xv3-2`**: the patcher
+  registers both architectures and copies one graph file into llama.cpp;
+  `brew export --format gguf` writes V3 and V3-2, and the runner converts a
+  V3 folder when its build has the architecture. Its logits equal
+  PyTorch's (about 1e-7), a prompt at once or a token at a time.
+
+✨ **`hnx-t1 launch-script -1 CMD` steps**: `-Na`/`-backM` (background),
+  `-Nb`/`-altM` (if the step before failed), `-Nc`/`-andM` (if it
+  succeeded), in number order, up to `T1_LAUNCH_MAX_STEPS` (9).
+
+### CLI and UX
+
+✨ `hnx-t1 ls` is `hnx-t1 launch-script`. `T1_LAUNCH_SUPERVISOR=setsid`
+  skips systemd. `hnx runtime status` lists a build's HyperNix
+  architectures.
+
+### Fixed
+
+🐛 **`hnx-t1 launch-script` "hung" with a key on the command line.** A T1
+  key ends in characters such as `'`, `` ` ``, `&`, `;` and `|`, so the
+  shell acted on it first, and an unmatched quote left it waiting for input.
+  `-K` (new, as `-k`) on its own asks for the key without echo or reads it
+  from standard input, `--key-file` reads a file, and a mangled key says
+  what happened. systemd also gets timeouts and no terminal, and one that
+  does not answer falls back to a detached job.
+
+🐛 The llama.cpp patcher skipped an edit whose marker was part of another's;
+  master's ggml-base hides symbols, so the type shim's functions are now
+  exported (libggml-cpu failed to link against master).
+
+🐛 Benchie fetched through `urllib` directly instead of the `safeurl` guard.
+
+### Documentation
+
+📚 Pages Simmer and HyperNix0xV3-2; HyperNix0xV3 says how to run it in
+  llama.cpp; CLI covers the launch-script steps and keys. The 53 wiki paths
+  the docs restructure dropped are symlinks to their pages again.
+
+### Tests
+
+🧪 llama.cpp against PyTorch: V3, V3-2 and V3-2 with its thresholds, at
+  three ubatch sizes, compiled against a patched libllama (CI builds one);
+  the patcher round trip on a fake tree including the architectures.
+
+🧪 Launch-script steps, key entry and the systemd fallback; Simmer's
+  splitting (the gradient equals the batch's), pacing and a training run;
+  V3-2's loops, gates, tool layer, causality and brewer round trip.
+
+### Known Issues
+
+❗ In llama.cpp a V3 token costs more as the context grows: the fork keeps
+  each sequence's tokens and recomputes the context. V3 models with experts
+  or `max_summaries` are not in the fork yet and are served in PyTorch.
+
 ## 0.73.1.dev1 — 2026-12-01
 
 0.73.1, part one: FlashLegacy (attention kernels for the GTX 1080, after

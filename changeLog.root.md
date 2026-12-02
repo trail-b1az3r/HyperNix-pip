@@ -1,6 +1,16 @@
 ### non web and non python package and non hyperlink changelog here (mainly for security issues and breaking changes)
 ### empty as of public release of 0.72.7.post1
 
+## 0.73.1.dev2
+
+<details>
+<summary>0.73.1.dev2 — pre-release: breaking changes and security</summary>
+
+- **Breaking changes:** none. `-k`/`-K` with no value now asks for the key instead of being an error.
+- **Security:** `hnx-t1 launch-script` takes the key without echo, from standard input or from a file, so it need not appear on a command line or in `ps`; Benchie's fetches go through the `safeurl` guard.
+
+</details>
+
 ## 0.73.1.dev1
 
 <details>

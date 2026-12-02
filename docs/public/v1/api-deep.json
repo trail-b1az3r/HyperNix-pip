@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "7136d4c035105521227134eefcfb094f67411abd",
+  "commit": "fc3257833eaac90f8067c26147465b611850b528",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -12479,6 +12479,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "24cd305a",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "HyperNix0xV3-2: looped blocks, layer skipping, a tool-calling layer",
+          "api_changes": []
+        },
+        {
           "sha": "d3d6a638",
           "date": "2026-11-10",
           "author": "Claude",
@@ -15166,7 +15173,7 @@
     {
       "module": "hypernix.hyperlink.managed",
       "source": "src/hypernix/hyperlink/managed.py",
-      "line_count": 1065,
+      "line_count": 1075,
       "summary": "hyperlink.managed \u2014 running a model without LM Studio.",
       "api": [
         {
@@ -15352,6 +15359,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "0e80f57d",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: the hnx0xv3 and hnx0xv3-2 architectures",
+          "api_changes": []
+        },
         {
           "sha": "7ea12404",
           "date": "2026-11-10",
@@ -23194,6 +23208,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "24cd305a",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "HyperNix0xV3-2: looped blocks, layer skipping, a tool-calling layer",
+          "api_changes": []
+        },
+        {
           "sha": "d3d6a638",
           "date": "2026-11-10",
           "author": "Claude",
@@ -24713,44 +24734,44 @@
     {
       "module": "hypernix.models.hnx0xv3_2",
       "source": "src/hypernix/models/hnx0xv3_2.py",
-      "line_count": 366,
+      "line_count": 380,
       "summary": "hypernix.models.hnx0xv3_2 \u2014 HyperNix0xV3-2 (0.73.1, experimental).",
       "api": [
         {
           "kind": "class",
           "name": "HyperNix0xV32Config",
           "signature": "class HyperNix0xV32Config",
-          "line": 85,
+          "line": 87,
           "doc": "",
           "methods": [
             {
               "name": "unique_blocks",
               "signature": "def unique_blocksself -> int",
-              "line": 126,
+              "line": 128,
               "doc": ""
             },
             {
               "name": "effective_depth",
               "signature": "def effective_depthself, loops: int | None=None -> int",
-              "line": 129,
+              "line": 131,
               "doc": ""
             },
             {
               "name": "approx_params",
               "signature": "def approx_paramsself -> int",
-              "line": 133,
+              "line": 135,
               "doc": ""
             },
             {
               "name": "active_params",
               "signature": "def active_paramsself -> int",
-              "line": 138,
+              "line": 140,
               "doc": ""
             },
             {
               "name": "estimates",
               "signature": "def estimatesself -> dict[str, Any]",
-              "line": 144,
+              "line": 146,
               "doc": ""
             }
           ]
@@ -24759,90 +24780,90 @@
           "kind": "function",
           "name": "is_v32_config",
           "signature": "def is_v32_configdata: dict[str, Any] -> bool",
-          "line": 151,
+          "line": 153,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "is_v3_family",
           "signature": "def is_v3_familydata_or_config: Any -> bool",
-          "line": 155,
+          "line": 157,
           "doc": "V3 or V3-2: a config object or a ``config.json`` dict."
         },
         {
           "kind": "function",
           "name": "config_from_dict",
           "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV3Config",
-          "line": 162,
+          "line": 164,
           "doc": "The V3 or V3-2 config a ``config.json`` describes."
         },
         {
           "kind": "function",
           "name": "model_for",
           "signature": "def model_forconfig: HyperNix0xV3Config -> nn.Module",
-          "line": 167,
+          "line": 169,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "tool_mask",
           "signature": "def tool_maskinput_ids: torch.Tensor, start: int, end: int -> torch.Tensor",
-          "line": 175,
+          "line": 177,
           "doc": "1.0 from each *start* token through its *end* token, 0.0 elsewhere."
         },
         {
           "kind": "class",
           "name": "HyperNix0xV32Model",
           "signature": "class HyperNix0xV32Model",
-          "line": 196,
+          "line": 200,
           "doc": "``forward(input_ids)`` returns logits ``(B, T, V)``, like V3 and V2.",
           "methods": [
             {
               "name": "tie_weights",
               "signature": "def tie_weightsself -> None",
-              "line": 255,
+              "line": 259,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None -> torch.Tensor",
-              "line": 275,
+              "line": 281,
               "doc": ""
             },
             {
               "name": "auxiliary_loss",
               "signature": "def auxiliary_lossself, targets: torch.Tensor -> torch.Tensor",
-              "line": 328,
+              "line": 342,
               "doc": "The losses forward() set up in training: early exits, gates, the tool gate."
             },
             {
               "name": "aux_loss",
               "signature": "def aux_lossself -> torch.Tensor",
-              "line": 360,
+              "line": 374,
               "doc": ""
             },
             {
               "name": "tool_parameters",
               "signature": "def tool_parametersself -> list[nn.Parameter]",
-              "line": 366,
+              "line": 380,
               "doc": ""
             },
             {
               "name": "freeze_all_but_tool_layer",
               "signature": "def freeze_all_but_tool_layerself -> int",
-              "line": 371,
+              "line": 385,
               "doc": "Train only the tool layer and its gate; returns their parameter count."
             },
             {
               "name": "num_params",
               "signature": "def num_paramsself, trainable_only: bool=False -> int",
-              "line": 382,
+              "line": 396,
               "doc": ""
             },
             {
               "name": "generate",
               "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None -> torch.Tensor",
-              "line": 392,
+              "line": 406,
               "doc": ""
             }
           ]
@@ -24851,7 +24872,7 @@
           "kind": "function",
           "name": "preset",
           "signature": "def presetname: str -> HyperNix0xV32Config",
-          "line": 426,
+          "line": 440,
           "doc": ""
         }
       ],
@@ -24866,7 +24887,198 @@
           "requirement": "torch>=1.13,<3"
         }
       ],
-      "changes": []
+      "changes": [
+        {
+          "sha": "0e80f57d",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: the hnx0xv3 and hnx0xv3-2 architectures",
+          "api_changes": []
+        },
+        {
+          "sha": "24cd305a",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "HyperNix0xV3-2: looped blocks, layer skipping, a tool-calling layer",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV32Config(HyperNix0xV3Config):"
+            },
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def unique_blocks(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def effective_depth(self, loops: int | None = None) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def approx_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def active_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def estimates(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def is_v32_config(data: dict[str, Any]) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def is_v3_family(data_or_config: Any) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:"
+            },
+            {
+              "kind": "added",
+              "text": "def model_for(config: HyperNix0xV3Config) -> nn.Module:"
+            },
+            {
+              "kind": "added",
+              "text": "def tool_mask(input_ids: torch.Tensor, start: int, end: int) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "class _Gated(nn.Module):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV3Config) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def gate(self, x: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV32Model(nn.Module):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV32Config) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _blocks(self) -> list[HyperNix0xV3Block]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _init_weights(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def tie_weights(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _run_block(self, gated: Any, x: torch.Tensor, positions: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(self, input_ids: torch.Tensor, attn_mask: torch.Tensor | None = None,"
+            },
+            {
+              "kind": "added",
+              "text": "def drop_for(i: int) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def auxiliary_loss(self, targets: torch.Tensor) -> torch.Tensor:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.models.hnx0xv3_gguf",
+      "source": "src/hypernix/models/hnx0xv3_gguf.py",
+      "line_count": 227,
+      "summary": "hypernix.models.hnx0xv3_gguf \u2014 HyperNix0xV3 and V3-2 as GGUF for the llama.cpp fork.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "gguf_arch",
+          "signature": "def gguf_archconfig: Any -> str",
+          "line": 69,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "tensor_names",
+          "signature": "def tensor_namesconfig: Any -> dict[str, str]",
+          "line": 93,
+          "doc": "PyTorch state-dict key \u2192 GGUF tensor name, for every tensor the fork reads."
+        },
+        {
+          "kind": "function",
+          "name": "export_v3_gguf",
+          "signature": "def export_v3_ggufstate_dict: dict[str, Any], config: Any, out_path: str | Path, *, char_vocab: list[str] | None=None, tokenizer: str | Path | None=None, folder: str | Path | None=None, outtype: str='f16', name: str | None=None -> ExportReport",
+          "line": 110,
+          "doc": "Write a V3 or V3-2 model as a GGUF the llama.cpp fork loads."
+        },
+        {
+          "kind": "function",
+          "name": "export_v3_folder",
+          "signature": "def export_v3_folderfolder: str | Path, out_path: str | Path, *, outtype: str='f16' -> ExportReport",
+          "line": 234,
+          "doc": "A brewed V3/V3-2 folder (``config.json`` + ``model.safetensors``) as a GGUF."
+        }
+      ],
+      "errors": [
+        "GGUFExportError"
+      ],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "0e80f57d",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: the hnx0xv3 and hnx0xv3-2 architectures",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _strip_prefix(state: dict[str, Any]) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def gguf_arch(config: Any) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _block_prefixes(config: Any) -> list[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _gated_prefixes(config: Any) -> list[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def tensor_names(config: Any) -> dict[str, str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def export_v3_gguf(state_dict: dict[str, Any], config: Any, out_path: str | Path, *,"
+            },
+            {
+              "kind": "added",
+              "text": "def export_v3_folder(folder: str | Path, out_path: str | Path, *, outtype: str = \"f16\") -> ExportReport:"
+            }
+          ]
+        }
+      ]
     },
     {
       "module": "hypernix.models.hnxdevice",
@@ -34314,6 +34526,92 @@
       ]
     },
     {
+      "module": "hypernix.optimizers.pressure_cooker_v7r",
+      "source": "src/hypernix/optimizers/pressure_cooker_v7r.py",
+      "line_count": 204,
+      "summary": "hypernix.pressure_cooker_v7r \u2014 Pressure Cooker V7R, the CUDA step.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "PressureCookerV7R",
+          "signature": "class PressureCookerV7R",
+          "line": 86,
+          "doc": "V7 with the momentum and parameter updates fused in CUDA.",
+          "methods": [
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 234,
+              "doc": ""
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "deprecations": [
+        {
+          "name": "warnings.warn",
+          "instead": null,
+          "since": null,
+          "removed_in": null,
+          "extra": "RuntimeWarning"
+        }
+      ],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "96bbc895",
+          "date": "2026-12-01",
+          "author": "trail-b1az3r",
+          "subject": "upated llamacpp commit ID to current to fix issues when modding the kernal",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _source_path() -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def _load_extension() -> tuple[Any | None, str]:"
+            },
+            {
+              "kind": "added",
+              "text": "class PressureCookerV7R(PressureCookerV7):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, params: Any, *, cuda: bool = True, **kwargs: Any) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _module(self) -> Any | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _can_cuda(self, bucket: _Bucket) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def _step_bucket(self, bucket: _Bucket, measure: bool,"
+            },
+            {
+              "kind": "added",
+              "text": "def _kernel_name(self) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def describe(self) -> dict[str, Any]:"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "hypernix.optimizers.pressure_cooker_v7v",
       "source": "src/hypernix/optimizers/pressure_cooker_v7v.py",
       "line_count": 133,
@@ -34392,6 +34690,64 @@
             {
               "kind": "added",
               "text": "def _kernel_name(self) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def describe(self) -> dict[str, Any]:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.optimizers.pressure_cooker_v7x",
+      "source": "src/hypernix/optimizers/pressure_cooker_v7x.py",
+      "line_count": 60,
+      "summary": "hypernix.pressure_cooker_v7x \u2014 Pressure Cooker V7X for Tensor Core GPUs.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "PressureCookerV7X",
+          "signature": "class PressureCookerV7X",
+          "line": 43,
+          "doc": "V7V with BF16 momentum on Tensor Core hardware.",
+          "methods": [
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 69,
+              "doc": ""
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "96bbc895",
+          "date": "2026-12-01",
+          "author": "trail-b1az3r",
+          "subject": "upated llamacpp commit ID to current to fix issues when modding the kernal",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _tensor_core_capability() -> tuple[int, int] | None:"
+            },
+            {
+              "kind": "added",
+              "text": "class PressureCookerV7X(PressureCookerV7V):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, params: Any, **kwargs: Any) -> None:"
             },
             {
               "kind": "added",
@@ -38714,7 +39070,7 @@
     {
       "module": "hypernix.quant.runtime_bridge",
       "source": "src/hypernix/quant/runtime_bridge.py",
-      "line_count": 613,
+      "line_count": 629,
       "summary": "runtime_bridge \u2014 using the HyperNix llama.cpp from other applications.",
       "api": [
         {
@@ -38756,13 +39112,13 @@
             {
               "name": "missing",
               "signature": "def missingself, types: set[int] | frozenset[int] -> list[int]",
-              "line": 135,
+              "line": 138,
               "doc": "The HNX type ids among *types* this build cannot read."
             },
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, Any]",
-              "line": 139,
+              "line": 142,
               "doc": ""
             }
           ]
@@ -38771,77 +39127,77 @@
           "kind": "function",
           "name": "recorded_build",
           "signature": "def recorded_build -> Path | None",
-          "line": 163,
+          "line": 167,
           "doc": "The build ``native/ggml-hnx/build.sh`` last made, if it said."
         },
         {
           "kind": "function",
           "name": "candidate_build_dirs",
           "signature": "def candidate_build_dirs -> list[Path]",
-          "line": 179,
+          "line": 183,
           "doc": "Where a build might be, most specific first."
         },
         {
           "kind": "function",
           "name": "find_build",
           "signature": "def find_buildexplicit: str | Path | None=None, *, need: set[int] | frozenset[int]=frozenset() -> Build",
-          "line": 226,
+          "line": 245,
           "doc": "Locate a built llama.cpp. Raises if there is not one."
         },
         {
           "kind": "function",
           "name": "model_types",
           "signature": "def model_typespath: str | Path -> frozenset[int]",
-          "line": 318,
+          "line": 338,
           "doc": "The ggml type ids of every tensor in the GGUF at *path*."
         },
         {
           "kind": "function",
           "name": "find_mmproj",
           "signature": "def find_mmprojmodel: str | Path -> Path | None",
-          "line": 336,
+          "line": 356,
           "doc": "The vision projector that goes with *model*, if it has one."
         },
         {
           "kind": "function",
           "name": "serve_argv",
           "signature": "def serve_argvbuild: Build, model: str | Path, *, host: str='127.0.0.1', port: int=8080, gpu_layers: int=0, context: int=0, alias: str='', mmproj: str | Path | None=None, extra: tuple[str, ...] | list[str]=() -> list[str]",
-          "line": 376,
+          "line": 396,
           "doc": "The command line that starts the patched server."
         },
         {
           "kind": "function",
           "name": "lmstudio_runtime_dirs",
           "signature": "def lmstudio_runtime_dirs -> list[Path]",
-          "line": 434,
+          "line": 454,
           "doc": "Directories where LM Studio keeps a llama.cpp runtime."
         },
         {
           "kind": "function",
           "name": "detect_targets",
           "signature": "def detect_targets -> list[dict[str, Any]]",
-          "line": 479,
+          "line": 499,
           "doc": "Applications on this machine that could take the runtime."
         },
         {
           "kind": "function",
           "name": "install",
           "signature": "def installbuild: Build, target_dir: str | Path, *, confirmed: bool=False, dry_run: bool=False -> dict[str, Any]",
-          "line": 514,
+          "line": 534,
           "doc": "Put the patched libraries into *target_dir*, reversibly."
         },
         {
           "kind": "function",
           "name": "restore",
           "signature": "def restore*, confirmed: bool=False, which: str='' -> dict[str, Any]",
-          "line": 622,
+          "line": 642,
           "doc": "Put back what :func:`install` replaced."
         },
         {
           "kind": "function",
           "name": "status",
           "signature": "def statusexplicit_build: str | Path | None=None -> dict[str, Any]",
-          "line": 693,
+          "line": 713,
           "doc": "What is built, what is detected, and what is installed."
         }
       ],
@@ -38851,6 +39207,18 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "0e80f57d",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: the hnx0xv3 and hnx0xv3-2 architectures",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _registered_archs(library: Path | None) -> frozenset[str]:"
+            }
+          ]
+        },
         {
           "sha": "75b3e24a",
           "date": "2026-11-09",
@@ -38960,21 +39328,21 @@
     {
       "module": "hypernix.quant.runtime_bridge_cli",
       "source": "src/hypernix/quant/runtime_bridge_cli.py",
-      "line_count": 280,
+      "line_count": 282,
       "summary": "``hnx runtime`` \u2014 using the HyperNix llama.cpp from other applications.",
       "api": [
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 301,
+          "line": 303,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 322,
+          "line": 324,
           "doc": ""
         }
       ],
@@ -39630,6 +39998,342 @@
       ]
     },
     {
+      "module": "hypernix.runtime.attention_backend",
+      "source": "src/hypernix/runtime/attention_backend.py",
+      "line_count": 431,
+      "summary": "Attention backends for HyperNix models.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "LegacyOps",
+          "signature": "class LegacyOps",
+          "line": 126,
+          "doc": "What the installed legacy package actually exposes.",
+          "methods": [
+            {
+              "name": "available",
+              "signature": "def availableself -> bool",
+              "line": 146,
+              "doc": ""
+            },
+            {
+              "name": "supports_varlen",
+              "signature": "def supports_varlenself -> bool",
+              "line": 150,
+              "doc": ""
+            },
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 153,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "legacy_ops",
+          "signature": "def legacy_ops -> LegacyOps",
+          "line": 166,
+          "doc": "Probe and describe the optional ``flash-attention-legacy`` package."
+        },
+        {
+          "kind": "function",
+          "name": "flash_available",
+          "signature": "def flash_available -> bool",
+          "line": 195,
+          "doc": "True when a legacy FlashAttention callable can be imported."
+        },
+        {
+          "kind": "function",
+          "name": "resolve_implementation",
+          "signature": "def resolve_implementationrequested: str | None, *, strict: bool=False -> str",
+          "line": 200,
+          "doc": "Canonicalise *requested* and degrade cleanly when it is unavailable."
+        },
+        {
+          "kind": "function",
+          "name": "uses_flash_attention",
+          "signature": "def uses_flash_attentionimplementation: str | None -> bool",
+          "line": 230,
+          "doc": "True when *implementation* should receive unexpanded GQA/MQA K/V."
+        },
+        {
+          "kind": "function",
+          "name": "attention_forward",
+          "signature": "def attention_forwardq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, *, causal: bool=True, dropout_p: float=0.0, softmax_scale: float | None=None, implementation: str | None='sdpa', cu_seqlens_q: torch.Tensor | None=None, cu_seqlens_k: torch.Tensor | None=None, max_seqlen_q: int | None=None, max_seqlen_k: int | None=None, window_size: tuple[int, int]=(-1, -1), deterministic: bool=False -> torch.Tensor",
+          "line": 403,
+          "doc": "Run attention in the layout the model uses: ``(B, H, T, D)``."
+        },
+        {
+          "kind": "function",
+          "name": "set_attn_implementation",
+          "signature": "def set_attn_implementationmodel: Any, implementation: str, *, strict: bool=False -> str",
+          "line": 466,
+          "doc": "Point *model* at *implementation*, returning the resolved name."
+        }
+      ],
+      "errors": [
+        "RuntimeError",
+        "ValueError"
+      ],
+      "deprecations": [
+        {
+          "name": "warnings.warn",
+          "instead": null,
+          "since": null,
+          "removed_in": null,
+          "extra": "RuntimeWarning"
+        }
+      ],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "96bbc895",
+          "date": "2026-12-01",
+          "author": "trail-b1az3r",
+          "subject": "upated llamacpp commit ID to current to fix issues when modding the kernal",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _warn_once(key: str, message: str) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _candidate(module: Any, name: str) -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "def _probe_flash() -> tuple[Any | None, str]:"
+            },
+            {
+              "kind": "added",
+              "text": "class LegacyOps:"
+            },
+            {
+              "kind": "added",
+              "text": "def available(self) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def supports_varlen(self) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def legacy_ops() -> LegacyOps:"
+            },
+            {
+              "kind": "added",
+              "text": "def flash_available() -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def resolve_implementation(requested: str | None, *, strict: bool = False) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def uses_flash_attention(implementation: str | None) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def _is_dense_4d(t: torch.Tensor) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def _to_bthd(t: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _to_bhtd(t: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _to_thd(t: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _from_thd(t: torch.Tensor, like: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _sdpa("
+            },
+            {
+              "kind": "added",
+              "text": "def _varlen_mask("
+            },
+            {
+              "kind": "added",
+              "text": "def _sdpa_varlen("
+            },
+            {
+              "kind": "added",
+              "text": "def _flash_call("
+            },
+            {
+              "kind": "added",
+              "text": "def attention_forward("
+            },
+            {
+              "kind": "added",
+              "text": "def set_attn_implementation("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.runtime.fused_attention",
+      "source": "src/hypernix/runtime/fused_attention.py",
+      "line_count": 360,
+      "summary": "Fused attention with an architecture dispatcher.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "FusedBackend",
+          "signature": "class FusedBackend",
+          "line": 85,
+          "doc": "The backend chosen for one call, and why.",
+          "methods": [
+            {
+              "name": "fused",
+              "signature": "def fusedself -> bool",
+              "line": 93,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "backend_status",
+          "signature": "def backend_status -> dict[str, Any]",
+          "line": 136,
+          "doc": "What the dispatcher can use on this machine, without compiling."
+        },
+        {
+          "kind": "function",
+          "name": "select_backend",
+          "signature": "def select_backend*, device: torch.device | str | None=None, dtype: torch.dtype | None=None, implementation: str | None='auto', capability: tuple[int, int] | None=None -> FusedBackend",
+          "line": 155,
+          "doc": "Pick a backend without touching a tensor."
+        },
+        {
+          "kind": "function",
+          "name": "fused_attention",
+          "signature": "def fused_attentionq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, *, causal: bool=True, scale: float | None=None, implementation: str | None='auto', cu_seqlens_q: torch.Tensor | None=None, cu_seqlens_k: torch.Tensor | None=None, max_seqlen_q: int | None=None, max_seqlen_k: int | None=None -> torch.Tensor",
+          "line": 354,
+          "doc": "Attention in ``(B, H, T, D)`` with automatic backend dispatch."
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [
+        {
+          "name": "warnings.warn",
+          "instead": null,
+          "since": null,
+          "removed_in": null,
+          "extra": "RuntimeWarning"
+        }
+      ],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "96bbc895",
+          "date": "2026-12-01",
+          "author": "trail-b1az3r",
+          "subject": "upated llamacpp commit ID to current to fix issues when modding the kernal",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _warn_once(key: str, message: str) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _capability(device: torch.device) -> tuple[int, int] | None:"
+            },
+            {
+              "kind": "added",
+              "text": "class FusedBackend:"
+            },
+            {
+              "kind": "added",
+              "text": "def fused(self) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def _native_source() -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def _load_native() -> tuple[Any | None, str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def backend_status() -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def select_backend("
+            },
+            {
+              "kind": "added",
+              "text": "def _attn_fwd_kernel("
+            },
+            {
+              "kind": "added",
+              "text": "def _next_power_of_two(n: int) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "class _TritonAttention(torch.autograd.Function):"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(ctx, q, k, v, causal, scale):"
+            },
+            {
+              "kind": "added",
+              "text": "def backward(ctx, grad_out):"
+            },
+            {
+              "kind": "added",
+              "text": "def _triton_attention(q, k, v, *, causal: bool, scale: float) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _native_attention(module, q, k, v, *, causal: bool, scale: float) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _expand_kv(k: torch.Tensor, v: torch.Tensor, heads: int) -> tuple[torch.Tensor, torch.Tensor]:"
+            },
+            {
+              "kind": "added",
+              "text": "def fused_attention("
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "hypernix.runtime.hub_kernels",
       "source": "src/hypernix/runtime/hub_kernels.py",
       "line_count": 179,
@@ -39730,6 +40434,104 @@
             {
               "kind": "added",
               "text": "def _device_type(model: nn.Module) -> str:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.runtime.hybrid_kernels",
+      "source": "src/hypernix/runtime/hybrid_kernels.py",
+      "line_count": 265,
+      "summary": "Fused kernels for Qwen3.5-class hybrid models.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "hybrid_kernels_available",
+          "signature": "def hybrid_kernels_available -> dict[str, bool]",
+          "line": 51,
+          "doc": "Which optional hybrid entry points the legacy package provides."
+        },
+        {
+          "kind": "function",
+          "name": "causal_conv1d",
+          "signature": "def causal_conv1dx: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor | None=None, *, activation: str | None='silu', implementation: str | None='auto' -> torch.Tensor",
+          "line": 93,
+          "doc": "Causal depthwise convolution used by the Qwen3.5 linear-attention block."
+        },
+        {
+          "kind": "function",
+          "name": "gated_delta_rule",
+          "signature": "def gated_delta_ruleq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, beta: torch.Tensor, *, scale: float | None=None, initial_state: torch.Tensor | None=None, output_final_state: bool=False, implementation: str | None='auto' -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]",
+          "line": 200,
+          "doc": "Chunked gated delta-rule attention."
+        },
+        {
+          "kind": "function",
+          "name": "patch_linear",
+          "signature": "def patch_linearx: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor | None=None, *, enabled: bool=False -> torch.Tensor",
+          "line": 274,
+          "doc": "``x @ weight.T + bias`` with a P100-specific FP32 compute path."
+        }
+      ],
+      "errors": [
+        "RuntimeError",
+        "ValueError"
+      ],
+      "deprecations": [
+        {
+          "name": "warnings.warn",
+          "instead": null,
+          "since": null,
+          "removed_in": null,
+          "extra": "RuntimeWarning"
+        }
+      ],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "96bbc895",
+          "date": "2026-12-01",
+          "author": "trail-b1az3r",
+          "subject": "upated llamacpp commit ID to current to fix issues when modding the kernal",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _warn_once(key: str, message: str) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def hybrid_kernels_available() -> dict[str, bool]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _conv1d_torch("
+            },
+            {
+              "kind": "added",
+              "text": "def causal_conv1d("
+            },
+            {
+              "kind": "added",
+              "text": "def _gated_delta_rule_torch("
+            },
+            {
+              "kind": "added",
+              "text": "def gated_delta_rule("
+            },
+            {
+              "kind": "added",
+              "text": "def _device_capability(device: torch.device) -> tuple[int, int] | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def patch_linear("
             }
           ]
         }
@@ -51608,6 +52410,181 @@
             {
               "kind": "added",
               "text": "def autotune("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.system.pascal_accel",
+      "source": "src/hypernix/system/pascal_accel.py",
+      "line_count": 219,
+      "summary": "Pascal acceleration: make a GTX 1080 / P100 use what it actually has.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "PascalAccelConfig",
+          "signature": "class PascalAccelConfig",
+          "line": 56,
+          "doc": "Switches the accelerator may turn on.",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 68,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "PascalReport",
+          "signature": "class PascalReport",
+          "line": 73,
+          "doc": "What was applied, and why (or why not).",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 82,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "FP16StorageLinear",
+          "signature": "class FP16StorageLinear",
+          "line": 101,
+          "doc": "A ``nn.Linear`` that stores FP16 weights and computes in FP32.",
+          "methods": [
+            {
+              "name": "forward",
+              "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
+              "line": 125,
+              "doc": ""
+            },
+            {
+              "name": "extra_repr",
+              "signature": "def extra_reprself -> str",
+              "line": 130,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "convert_linear_to_half_storage",
+          "signature": "def convert_linear_to_half_storagemodule: nn.Module, *, skip: tuple[str, ...]=() -> int",
+          "line": 134,
+          "doc": "Replace every ``nn.Linear`` in *module* with FP16 storage; returns the count."
+        },
+        {
+          "kind": "function",
+          "name": "pascal_optimizer_options",
+          "signature": "def pascal_optimizer_options*, state_dtype: str='fp32' -> dict[str, Any]",
+          "line": 154,
+          "doc": "Optimizer options that suit Pascal's balance point."
+        },
+        {
+          "kind": "class",
+          "name": "PascalAccelerator",
+          "signature": "class PascalAccelerator",
+          "line": 165,
+          "doc": "Apply the Pascal runtime settings, and optionally the layer transform.",
+          "methods": [
+            {
+              "name": "apply",
+              "signature": "def applyself, model: nn.Module | None=None, *, device: torch.device | str | None=None -> PascalReport",
+              "line": 172,
+              "doc": ""
+            },
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 253,
+              "doc": ""
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "TypeError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "96bbc895",
+          "date": "2026-12-01",
+          "author": "trail-b1az3r",
+          "subject": "upated llamacpp commit ID to current to fix issues when modding the kernal",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class PascalAccelConfig:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "class PascalReport:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _capability(device: torch.device | str | None = None) -> tuple[int, int] | None:"
+            },
+            {
+              "kind": "added",
+              "text": "class FP16StorageLinear(nn.Module):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, linear: nn.Linear) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(self, x: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def extra_repr(self) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def convert_linear_to_half_storage("
+            },
+            {
+              "kind": "added",
+              "text": "def pascal_optimizer_options(*, state_dtype: str = \"fp32\") -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "class PascalAccelerator:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, config: PascalAccelConfig | None = None) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def apply("
+            },
+            {
+              "kind": "added",
+              "text": "def describe(self) -> dict[str, Any]:"
             }
           ]
         }
@@ -72094,7 +73071,7 @@
     {
       "module": "hypernix.training.brewer",
       "source": "src/hypernix/training/brewer.py",
-      "line_count": 1324,
+      "line_count": 1331,
       "summary": "HyperNix Brewer \u2014 train custom models from scratch with no base architecture.",
       "api": [
         {
@@ -72343,25 +73320,25 @@
             {
               "name": "save",
               "signature": "def saveself, directory: str | Path | None=None -> Path",
-              "line": 1180,
+              "line": 1188,
               "doc": "Write the model folder every HyperNix loader reads."
             },
             {
               "name": "from_dir",
               "signature": "def from_dircls, directory: str | Path, name: str | None=None -> Brewer",
-              "line": 1207,
+              "line": 1215,
               "doc": "A :class:`Brewer` from a model folder, weights and vocabulary included."
             },
             {
               "name": "save_config",
               "signature": "def save_configself -> Path",
-              "line": 1236,
+              "line": 1244,
               "doc": "Persist the :class:`BrewerConfig` to ``<save_dir>/config.json``."
             },
             {
               "name": "from_checkpoint",
               "signature": "def from_checkpointcls, ckpt_path: str | Path, name: str | None=None -> Brewer",
-              "line": 1247,
+              "line": 1255,
               "doc": "Restore a :class:`Brewer` (with built model) from a ``.pt`` checkpoint."
             }
           ]
@@ -72370,7 +73347,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> None",
-          "line": 1460,
+          "line": 1468,
           "doc": "Entry point for the ``brew`` sub-command family."
         }
       ],
@@ -72387,6 +73364,20 @@
         }
       ],
       "changes": [
+        {
+          "sha": "0e80f57d",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: the hnx0xv3 and hnx0xv3-2 architectures",
+          "api_changes": []
+        },
+        {
+          "sha": "24cd305a",
+          "date": "2026-12-01",
+          "author": "Claude",
+          "subject": "HyperNix0xV3-2: looped blocks, layer skipping, a tool-calling layer",
+          "api_changes": []
+        },
         {
           "sha": "d3d6a638",
           "date": "2026-11-10",
@@ -73669,6 +74660,93 @@
       ]
     },
     {
+      "module": "hypernix.training.packing",
+      "source": "src/hypernix/training/packing.py",
+      "line_count": 111,
+      "summary": "Packed variable-length sequences for training.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "PackedBatch",
+          "signature": "class PackedBatch",
+          "line": 38,
+          "doc": "One packed training batch.",
+          "methods": [
+            {
+              "name": "total_tokens",
+              "signature": "def total_tokensself -> int",
+              "line": 55,
+              "doc": ""
+            },
+            {
+              "name": "to",
+              "signature": "def toself, device: torch.device | str -> PackedBatch",
+              "line": 58,
+              "doc": ""
+            },
+            {
+              "name": "as_model_kwargs",
+              "signature": "def as_model_kwargsself -> dict[str, object]",
+              "line": 68,
+              "doc": "The keyword arguments the native model's ``forward`` expects."
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "pack_sequences",
+          "signature": "def pack_sequencessequences: Iterable[Iterable[int] | torch.Tensor], *, device: torch.device | str | None=None -> PackedBatch",
+          "line": 90,
+          "doc": "Pack token sequences into one batch with document boundaries."
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "96bbc895",
+          "date": "2026-12-01",
+          "author": "trail-b1az3r",
+          "subject": "upated llamacpp commit ID to current to fix issues when modding the kernal",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class PackedBatch:"
+            },
+            {
+              "kind": "added",
+              "text": "def total_tokens(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def to(self, device: torch.device | str) -> PackedBatch:"
+            },
+            {
+              "kind": "added",
+              "text": "def as_model_kwargs(self) -> dict[str, object]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _as_ids(sequence: Iterable[int] | torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def pack_sequences("
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "hypernix.training.recipe_book",
       "source": "src/hypernix/training/recipe_book.py",
       "line_count": 181,
@@ -74165,6 +75243,232 @@
             {
               "kind": "added",
               "text": "def high_quality_smoker(oven: Any, **kw: Any) -> HighQualitySmoker:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.training.tps_governor",
+      "source": "src/hypernix/training/tps_governor.py",
+      "line_count": 216,
+      "summary": "Token-per-second regulation for a training loop.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "TPSGovernorConfig",
+          "signature": "class TPSGovernorConfig",
+          "line": 46,
+          "doc": "How aggressively to trade context length for throughput.",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 64,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "TPSDecision",
+          "signature": "class TPSDecision",
+          "line": 69,
+          "doc": "One observation's outcome.",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 79,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "tokens_in_batch",
+          "signature": "def tokens_in_batchbatch: dict[str, Any] -> int",
+          "line": 90,
+          "doc": "Tokens in a batch dict, counting ``input_ids`` (or the first tensor)."
+        },
+        {
+          "kind": "class",
+          "name": "TPSGovernor",
+          "signature": "class TPSGovernor",
+          "line": 106,
+          "doc": "Keep tokens/second near a target by moving a context scale.",
+          "methods": [
+            {
+              "name": "observe",
+              "signature": "def observeself, tokens: int | torch.Tensor, elapsed_seconds: float -> TPSDecision",
+              "line": 119,
+              "doc": "Record one step and return the new decision."
+            },
+            {
+              "name": "observe_batch",
+              "signature": "def observe_batchself, batch: dict[str, Any], elapsed_seconds: float -> TPSDecision",
+              "line": 179,
+              "doc": ""
+            },
+            {
+              "name": "regulate",
+              "signature": "def regulateself, batch: dict[str, Any], regulator: Any | None=None -> dict[str, Any]",
+              "line": 189,
+              "doc": "Apply the context scale to *batch*, after *regulator* if given."
+            },
+            {
+              "name": "wrap",
+              "signature": "def wrapself, regulator: Any -> GovernedRegulator",
+              "line": 214,
+              "doc": ""
+            },
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 217,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "GovernedRegulator",
+          "signature": "class GovernedRegulator",
+          "line": 227,
+          "doc": "A curriculum regulator with the TPS scale layered on top.",
+          "methods": [
+            {
+              "name": "step",
+              "signature": "def stepself, global_step: int -> None",
+              "line": 240,
+              "doc": ""
+            },
+            {
+              "name": "regulate",
+              "signature": "def regulateself, batch: dict[str, Any] -> dict[str, Any]",
+              "line": 245,
+              "doc": ""
+            },
+            {
+              "name": "observe",
+              "signature": "def observeself, tokens: int | torch.Tensor, elapsed_seconds: float -> TPSDecision",
+              "line": 248,
+              "doc": ""
+            },
+            {
+              "name": "current_max_length",
+              "signature": "def current_max_lengthself -> int",
+              "line": 252,
+              "doc": ""
+            },
+            {
+              "name": "context_scale",
+              "signature": "def context_scaleself -> float",
+              "line": 259,
+              "doc": ""
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "96bbc895",
+          "date": "2026-12-01",
+          "author": "trail-b1az3r",
+          "subject": "upated llamacpp commit ID to current to fix issues when modding the kernal",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class TPSGovernorConfig:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "class TPSDecision:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def tokens_in_batch(batch: dict[str, Any]) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "class TPSGovernor:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, config: TPSGovernorConfig | None = None) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def observe(self, tokens: int | torch.Tensor, elapsed_seconds: float) -> TPSDecision:"
+            },
+            {
+              "kind": "added",
+              "text": "def observe_batch(self, batch: dict[str, Any], elapsed_seconds: float) -> TPSDecision:"
+            },
+            {
+              "kind": "added",
+              "text": "def _limit(self, length: int | None, scale: float) -> int | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def regulate("
+            },
+            {
+              "kind": "added",
+              "text": "def wrap(self, regulator: Any) -> GovernedRegulator:"
+            },
+            {
+              "kind": "added",
+              "text": "def describe(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "class GovernedRegulator:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, regulator: Any, governor: TPSGovernor) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def step(self, global_step: int) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def regulate(self, batch: dict[str, Any]) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def observe(self, tokens: int | torch.Tensor, elapsed_seconds: float) -> TPSDecision:"
+            },
+            {
+              "kind": "added",
+              "text": "def current_max_length(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def context_scale(self) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def __getattr__(self, name: str) -> Any:"
             }
           ]
         }
@@ -76226,6 +77530,42 @@
       "extra": "warmup_graph() is being called with grad_accum_steps>1, a grad_scaler, or skip_on_nonfinite=True set -- CUDA graph replay will always take whatever branch those took during this warmup call, forever, regardless of future batches. See the warmup_graph docstring before relying on this.",
       "module": "hypernix.optimizers.pressure_cooker_v6v",
       "source": "src/hypernix/optimizers/pressure_cooker_v6v.py"
+    },
+    {
+      "name": "warnings.warn",
+      "instead": null,
+      "since": null,
+      "removed_in": null,
+      "extra": "RuntimeWarning",
+      "module": "hypernix.optimizers.pressure_cooker_v7r",
+      "source": "src/hypernix/optimizers/pressure_cooker_v7r.py"
+    },
+    {
+      "name": "warnings.warn",
+      "instead": null,
+      "since": null,
+      "removed_in": null,
+      "extra": "RuntimeWarning",
+      "module": "hypernix.runtime.attention_backend",
+      "source": "src/hypernix/runtime/attention_backend.py"
+    },
+    {
+      "name": "warnings.warn",
+      "instead": null,
+      "since": null,
+      "removed_in": null,
+      "extra": "RuntimeWarning",
+      "module": "hypernix.runtime.fused_attention",
+      "source": "src/hypernix/runtime/fused_attention.py"
+    },
+    {
+      "name": "warnings.warn",
+      "instead": null,
+      "since": null,
+      "removed_in": null,
+      "extra": "RuntimeWarning",
+      "module": "hypernix.runtime.hybrid_kernels",
+      "source": "src/hypernix/runtime/hybrid_kernels.py"
     },
     {
       "name": "warnings.warn",
