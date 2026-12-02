@@ -1,0 +1,2 @@
+/usr/bin/ar qc libggml-hnx.a "CMakeFiles/ggml-hnx.dir/ggml-hnx.c.o"
+/usr/bin/ranlib libggml-hnx.a

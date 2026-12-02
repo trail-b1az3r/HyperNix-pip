@@ -35,7 +35,7 @@ set -euo pipefail
 # errors after it. Upstream fixed that file; the pin was nine months
 # behind it.
 LLAMA_REPO="${LLAMA_REPO:-https://github.com/ggml-org/llama.cpp.git}"
-LLAMA_REF="${LLAMA_REF:-b10883}"
+LLAMA_REF="${LLAMA_REF:-b12774}"
 
 # The same class of bug, defused rather than chased. Upstream still has
 # hundreds of files that get their fixed-width integer types from
