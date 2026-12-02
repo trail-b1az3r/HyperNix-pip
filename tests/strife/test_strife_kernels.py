@@ -70,8 +70,9 @@ class TestBuild:
         assert built.abi == kernels.ABI
 
     def test_the_library_is_owner_only_and_reused(self, built):
-        mode = built.path.stat().st_mode & 0o777
-        assert mode & 0o022 == 0
+        if os.name == "posix":     # Windows has no mode bits: it reports 0o666
+            mode = built.path.stat().st_mode & 0o777
+            assert mode & 0o022 == 0
         again = kernels.build()                      # already built: no compile
         assert again.path == built.path
         assert kernels.load() is not None and kernels.status()["active"]

@@ -143,6 +143,9 @@ class Job:
     #: A file the job's standard input reads from: the answers to the
     #: questions it asks, one per line (``launch-script -2 … -9``).
     answers_file: str = ""
+    #: The steps after -1 (``-2c``, ``-3b`` …), for the chain runner and
+    #: ``--restart``. See :mod:`hypernix.system.launchchain`.
+    chain_file: str = ""
 
     @property
     def exit_file(self) -> Path:
@@ -190,7 +193,13 @@ class JobStore:
         except (OSError, ValueError):
             return None
         known = {f for f in Job.__dataclass_fields__}
-        return Job(**{k: v for k, v in data.items() if k in known})
+        if not isinstance(data, dict):
+            return None
+        try:
+            return Job(**{k: v for k, v in data.items() if k in known})
+        except TypeError:
+            # Not a job record: some other JSON file in the folder.
+            return None
 
     def list(self) -> list[Job]:
         jobs = []
@@ -225,14 +234,34 @@ def _user_bus_available() -> bool:
     try:
         probe = subprocess.run(
             [shutil.which("systemctl") or "systemctl", "--user", "show-environment"],
-            capture_output=True, timeout=10, check=False,
+            capture_output=True, timeout=5, check=False, stdin=subprocess.DEVNULL,
         )
     except (OSError, subprocess.SubprocessError):
         return False
     return probe.returncode == 0
 
 
+class _SystemdStuck(RuntimeError):
+    """systemd-run or systemctl did not answer in time."""
+
+
+#: Seconds to wait for systemd before giving up on it. A user manager that
+#: has stopped answering (a stale bus after the session that started it
+#: ended, a logind that is shutting the user down) never answers, and
+#: waiting on it is what made launch-script sit there for good.
+SYSTEMD_TIMEOUT = 15.0
+
+
 def available_supervisor() -> Supervisor:
+    """systemd when a user bus answers, setsid otherwise.
+
+    ``T1_LAUNCH_SUPERVISOR=setsid`` (or ``systemd``) decides instead.
+    """
+    forced = os.environ.get("T1_LAUNCH_SUPERVISOR", "").strip().lower()
+    if forced in ("setsid", "detached"):
+        return Supervisor.SETSID
+    if forced == "systemd":
+        return Supervisor.SYSTEMD
     return Supervisor.SYSTEMD if _user_bus_available() else Supervisor.SETSID
 
 
@@ -357,6 +386,7 @@ def launch_shell(
     store: JobStore | None = None,
     supervisor: Supervisor | None = None,
     answers: list[str] | None = None,
+    steps: list | None = None,
 ) -> Job:
     """Start a shell command detached — ``launch-script -1 '...'``.
 
@@ -373,12 +403,43 @@ def launch_shell(
     if not (command_text or "").strip():
         raise LaunchError("-1 needs a command, e.g. -1 'make -j8 && ./run'")
     binary = resolve_shell(shell)
+    label = _slug(name or Path(binary).name + "-command")
+    if not steps:
+        return _start(
+            [binary, "-c", command_text],
+            label=label, cwd=cwd, env=env,
+            timeout=timeout, log_file=log_file, priority=priority, gpu=gpu,
+            cpu=cpu, store=store, supervisor=supervisor, answers=answers,
+        )
+    # -2a/-2b/-2c …: the chain runner runs -1 and the steps after it.
+    import sys
+
+    from .launchchain import Step, write_spec
+
+    store = store or JobStore()
+    store.root.mkdir(parents=True, exist_ok=True)
+    job_id = uuid.uuid4().hex[:12]
+    chain = [Step(1, "first", command_text), *steps]
+    spec = write_spec(store.root / f"{job_id}.steps", binary, chain)
     return _start(
-        [binary, "-c", command_text],
-        label=_slug(name or Path(binary).name + "-command"), cwd=cwd, env=env,
+        [sys.executable, "-m", "hypernix.system.launchchain", str(spec)],
+        label=label, cwd=cwd, env=env,
         timeout=timeout, log_file=log_file, priority=priority, gpu=gpu,
         cpu=cpu, store=store, supervisor=supervisor, answers=answers,
+        job_id=job_id, chain_file=str(spec),
     )
+
+
+def chain_of(job: Job) -> tuple[str, list] | None:
+    """``(shell, steps)`` if *job* is a -1 command with steps after it."""
+    if not getattr(job, "chain_file", ""):
+        return None
+    from .launchchain import read_spec
+
+    try:
+        return read_spec(job.chain_file)
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def shell_command_of(job: Job) -> tuple[str, str] | None:
@@ -405,10 +466,12 @@ def _start(
     store: JobStore | None,
     supervisor: Supervisor | None,
     answers: list[str] | None = None,
+    job_id: str = "",
+    chain_file: str = "",
 ) -> Job:
     """Detach *command* under a supervisor. Shared by script and shell jobs."""
     store = store or JobStore()
-    job_id = uuid.uuid4().hex[:12]
+    job_id = job_id or uuid.uuid4().hex[:12]
     if cwd:
         working = str(Path(cwd).expanduser().resolve())
     else:
@@ -482,13 +545,21 @@ def _start(
         job_id=job_id, name=label, command=command, cwd=working,
         log_path=str(log_path), supervisor=chosen.value,
         created_at=time.time(), timeout=timeout, priority=priority,
-        gpu=gpu, cpu=cpu, env_keys=sorted(env or {}),
+        gpu=gpu, cpu=cpu, env_keys=sorted(env or {}), chain_file=chain_file,
     )
     if answers is not None:
         job.answers_file = str(write_answers(store, job_id, answers))
 
     if chosen is Supervisor.SYSTEMD:
-        _launch_systemd(job, command, working, child_env, log_path, timeout, priority, cpu)
+        try:
+            _launch_systemd(job, command, working, child_env, log_path, timeout, priority, cpu)
+        except _SystemdStuck as exc:
+            # systemd-run did not answer. Run it detached instead: a job
+            # that starts beats a command that never returns.
+            logger.warning("launcher: %s; starting the job detached instead", exc)
+            job.supervisor = Supervisor.SETSID.value
+            job.unit = ""
+            _launch_setsid(job, command, working, child_env, log_path, timeout, priority)
     else:
         _launch_setsid(job, command, working, child_env, log_path, timeout, priority)
 
@@ -542,11 +613,14 @@ def _systemd_main_pid(unit: str) -> int:
     A short retry: ``systemd-run`` returns once the job is *queued*, and
     MainPID is 0 for the moment between that and the fork.
     """
+    deadline = time.monotonic() + 3.0
     for _ in range(20):
+        if time.monotonic() > deadline:
+            return 0
         try:
             result = subprocess.run(
                 [shutil.which("systemctl") or "systemctl", "--user", "show", unit, "--property=MainPID"],
-                capture_output=True, text=True, timeout=10, check=False,
+                capture_output=True, text=True, timeout=3, check=False, stdin=subprocess.DEVNULL,
             )
         except (OSError, subprocess.SubprocessError):
             return 0
@@ -590,7 +664,21 @@ def _launch_systemd(job, command, working, env, log_path, timeout, priority, cpu
     # unit reports a failed job as successful.
     argv.extend(["/bin/sh", "-c", _exit_recording_script(job, command)])
 
-    result = subprocess.run(argv, capture_output=True, text=True, check=False)
+    # Never inherits the terminal (it would ask for a password there, and
+    # wait), and never waits for ever: see SYSTEMD_TIMEOUT.
+    argv.insert(1, "--no-ask-password")
+    try:
+        result = subprocess.run(argv, capture_output=True, text=True, check=False,
+                                stdin=subprocess.DEVNULL, timeout=SYSTEMD_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        # It may have queued the unit before it stopped answering; make
+        # sure it does not start as well as the detached copy.
+        try:
+            subprocess.run([shutil.which("systemctl") or "systemctl", "--user", "stop", unit],
+                           capture_output=True, timeout=5, check=False, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        raise _SystemdStuck(f"systemd-run gave no answer in {SYSTEMD_TIMEOUT:.0f}s") from None
     if result.returncode != 0:
         from .errorcatalogue import LAUNCH_SUPERVISOR_FAILED
 

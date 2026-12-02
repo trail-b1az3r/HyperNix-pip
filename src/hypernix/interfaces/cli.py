@@ -136,6 +136,9 @@ _SUBCOMMANDS = {
     "strife",
     # 0.73.0a2
     "optimizer",
+    # 0.73.1
+    "flash",
+    "benchie",
 }
 
 
@@ -265,6 +268,8 @@ _MAIN_MENU: tuple[tuple[str, str], ...] = (
     ("extra", "more commands: neuron, pipeline, assistant, generate, wiki, prot, oven, ..."),
     ("strife", "Strife: HyperNix's own GGUF runtime (inspect, run, chat, diag)"),
     ("optimizer", "Optimizers: list, explain auto-selection, benchmark them"),
+    ("flash", "Pascal attention kernels: build, verify, bench, train the paper's decoder"),
+    ("benchie", "Benchie: bench a model on any benchmark (TUI, or list/run/leaderboard)"),
     ("sandbox", "run a command shut in one directory: no web, no writes outside it (also: sb)"),
     ("list-all", "every command: hnx, hnx extra, hnx-t1, and every other HyperNix command"),
 )
@@ -1095,6 +1100,18 @@ def _run_train(raw: list[str]) -> int:
              "card, not a faster run -- and prints what it cost when the "
              "run ends. Changes no card settings; `hnx fusebox` can.",
     )
+    p_run.add_argument(
+        "--gpu-use", default=None, metavar="SHARE",
+        help="Keep the GPU busy only this share of the time (e.g. 50%%) by "
+             "waiting after each step; slower by the same factor. "
+             "Default $HNX_GPU_USE.",
+    )
+    p_run.add_argument(
+        "--vram-limit", default=None, metavar="SIZE",
+        help="Hold training to this much GPU memory (6GiB, 60%%); a step "
+             "that runs out is re-run split into more pieces instead of "
+             "failing. Default $HNX_VRAM_LIMIT.",
+    )
 
     ns = p.parse_args(raw)
     if ns.action == "init":
@@ -1137,6 +1154,7 @@ def _run_train(raw: list[str]) -> int:
             fuse_optimizer=ns.fuse_optimizer,
             tune_allocator=ns.tune_allocator,
             thermal_target_c=ns.thermal_target,
+            gpu_use=ns.gpu_use, vram_limit=ns.vram_limit,
         )
     print(out)
     return 0
@@ -1639,6 +1657,14 @@ def _dispatch(cmd: str, rest: list[str]) -> int:
         from hypernix.optimizers.cli import cli_main as _optimizer_main
 
         return _optimizer_main(rest)
+    if cmd == "flash":
+        from hypernix.flashlegacy.cli import cli_main as _flash_main
+
+        return _flash_main(rest)
+    if cmd == "benchie":
+        from hypernix.benchie.cli import main as _benchie_main
+
+        return _benchie_main(rest)
     if cmd in ("sandbox", "sb"):
         from hypernix.interfaces.sandbox import cli_main as _sandbox_main
 

@@ -64,6 +64,10 @@ class HyperNixConfig:
     # Loading an HF Llama checkpoint (model_type="llama") uses "half-rotate";
     # loading a HyperNix snapshot uses "interleaved".
     rope_style: str = "interleaved"
+    # The attention kernel: "sdpa" (default), "eager", "flash_attn_legacy"
+    # or "fused" -- see hypernix.runtime.attention_backend. A kernel that is
+    # not installed falls back to SDPA with one warning.
+    attn_implementation: str = "sdpa"
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -225,9 +229,11 @@ ROPE_PARAMETERS_MODEL_TYPES: frozenset[str] = frozenset({
 def _apply_rope(
     x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor, *, style: str = "interleaved",
 ) -> torch.Tensor:
-    # x: [B, H, T, D] ; cos/sin: [T, D/2]
-    cos = cos[None, None, :, :]
-    sin = sin[None, None, :, :]
+    # x: [B, H, T, D] ; cos/sin: [T, D/2], or [B, T, D/2] for per-row positions
+    if cos.dim() == 3:
+        cos, sin = cos[:, None], sin[:, None]
+    else:
+        cos, sin = cos[None, None, :, :], sin[None, None, :, :]
     if style == "half-rotate":
         # HF Llama / Qwen2: rotate first half against second half.
         x1, x2 = x[..., : x.shape[-1] // 2], x[..., x.shape[-1] // 2 :]
@@ -250,20 +256,41 @@ class Attention(nn.Module):
         self.k_proj = nn.Linear(hidden, self.n_kv * self.head_dim, bias=qkv_bias)
         self.v_proj = nn.Linear(hidden, self.n_kv * self.head_dim, bias=qkv_bias)
         self.o_proj = nn.Linear(self.n_head * self.head_dim, hidden, bias=False)
+        from hypernix.runtime.attention_backend import resolve_implementation
 
-    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+        # Resolved once: a missing package warns here, not on every step.
+        self.attn_implementation = resolve_implementation(
+            getattr(cfg, "attn_implementation", "sdpa"))
+
+    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor,
+                cu_seqlens: torch.Tensor | None = None, max_seqlen: int | None = None) -> torch.Tensor:
         B, T, _ = x.shape
         q = self.q_proj(x).view(B, T, self.n_head, self.head_dim).transpose(1, 2)
         k = self.k_proj(x).view(B, T, self.n_kv, self.head_dim).transpose(1, 2)
         v = self.v_proj(x).view(B, T, self.n_kv, self.head_dim).transpose(1, 2)
         q = _apply_rope(q, cos, sin, style=self.rope_style)
         k = _apply_rope(k, cos, sin, style=self.rope_style)
-        # Repeat KV heads for grouped-query attention.
-        if self.n_kv != self.n_head:
-            repeat = self.n_head // self.n_kv
-            k = k.repeat_interleave(repeat, dim=1)
-            v = v.repeat_interleave(repeat, dim=1)
-        out = _sdpa(q, k, v, is_causal=True)
+        impl = self.attn_implementation
+        if impl == "sdpa" and cu_seqlens is None:
+            # The original path, unchanged.
+            if self.n_kv != self.n_head:
+                repeat = self.n_head // self.n_kv
+                k = k.repeat_interleave(repeat, dim=1)
+                v = v.repeat_interleave(repeat, dim=1)
+            out = _sdpa(q, k, v, is_causal=True)
+        else:
+            from hypernix.runtime.attention_backend import attention_forward
+
+            # Flash and fused kernels take the smaller K/V head count as it is.
+            if impl not in ("flash_attn_legacy", "fused") and self.n_kv != self.n_head:
+                repeat = self.n_head // self.n_kv
+                k = k.repeat_interleave(repeat, dim=1)
+                v = v.repeat_interleave(repeat, dim=1)
+            out = attention_forward(
+                q, k, v, causal=True, implementation=impl,
+                cu_seqlens_q=cu_seqlens, cu_seqlens_k=cu_seqlens,
+                max_seqlen_q=max_seqlen, max_seqlen_k=max_seqlen,
+            )
         out = out.transpose(1, 2).contiguous().view(B, T, -1)
         return self.o_proj(out)
 
@@ -287,8 +314,9 @@ class Block(nn.Module):
         self.post_attention_layernorm = RMSNorm(cfg.hidden_size, cfg.rms_norm_eps)
         self.mlp = MLP(cfg)
 
-    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
-        x = x + self.self_attn(self.input_layernorm(x), cos, sin)
+    def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor,
+                cu_seqlens: torch.Tensor | None = None, max_seqlen: int | None = None) -> torch.Tensor:
+        x = x + self.self_attn(self.input_layernorm(x), cos, sin, cu_seqlens, max_seqlen)
         x = x + self.mlp(self.post_attention_layernorm(x))
         return x
 
@@ -308,15 +336,35 @@ class HyperNixModel(nn.Module):
         if cfg.tie_word_embeddings:
             self.lm_head.weight = self.embed_tokens.weight
 
-    def forward(self, input_ids: torch.Tensor, labels: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
+    def forward(self, input_ids: torch.Tensor, labels: torch.Tensor | None = None, *,
+                cu_seqlens: torch.Tensor | None = None, max_seqlen: int | None = None,
+                position_ids: torch.Tensor | None = None,
+                shift_labels: bool = True) -> dict[str, torch.Tensor]:
+        """Logits, and the loss when *labels* are given.
+
+        A packed batch (``hypernix.training.packing``) passes ``cu_seqlens``
+        so attention never crosses a document, ``position_ids`` restarting
+        per document, and ``shift_labels=False`` because its labels are
+        already the next tokens.
+        """
         x = self.embed_tokens(input_ids)
-        cos, sin = _rope_cache(input_ids.size(1), self.config.head_dim, self.config.rope_theta, x.device, x.dtype)
+        if position_ids is None:
+            cos, sin = _rope_cache(input_ids.size(1), self.config.head_dim, self.config.rope_theta,
+                                   x.device, x.dtype)
+        else:
+            span = int(position_ids.max()) + 1
+            cos, sin = _rope_cache(span, self.config.head_dim, self.config.rope_theta, x.device, x.dtype)
+            pos = position_ids.to(x.device).long().expand(input_ids.size(0), -1)
+            cos, sin = cos[pos], sin[pos]
         for block in self.layers:
-            x = block(x, cos, sin)
+            x = block(x, cos, sin, cu_seqlens, max_seqlen)
         x = self.norm(x)
         logits = self.lm_head(x)
         out = {"logits": logits}
-        if labels is not None:
+        if labels is not None and not shift_labels:
+            out["loss"] = F.cross_entropy(logits.view(-1, logits.size(-1)), labels.view(-1),
+                                          ignore_index=-100)
+        elif labels is not None:
             shift_logits = logits[..., :-1, :].contiguous()
             shift_labels = labels[..., 1:].contiguous()
             loss = F.cross_entropy(
@@ -775,6 +823,8 @@ def train(
     tune_allocator: bool = False,
     run_id: str | None = None,
     thermal_target_c: float | None = None,
+    gpu_use: str | float | None = None,
+    vram_limit: str | float | None = None,
 ) -> Path:
     """Minimal causal-LM training loop.
 
@@ -826,6 +876,14 @@ def train(
             never touches the card's settings -- the underclocking half
             of fusebox is opt-in through ``hnx fusebox`` and is not
             reachable from here.
+        gpu_use: Keep the GPU busy only this share of the time ("50%",
+            0.5) by waiting after each step; the run takes ``1/gpu_use``
+            times as long. ``None`` reads ``$HNX_GPU_USE``. See
+            :mod:`hypernix.training.simmer`.
+        vram_limit: Hold this process to this much GPU memory ("6GiB",
+            "60%"), and when a step runs out of memory, re-run it with the
+            batch split into more pieces instead of failing. ``None``
+            reads ``$HNX_VRAM_LIMIT``. Not with ``fuse_optimizer``.
     """
     model_dir = Path(model_dir)
     dataset_path = Path(dataset_path)
@@ -929,6 +987,21 @@ def train(
             regulator=regulator,
         )
 
+    from hypernix.training import simmer as _simmer
+
+    pot = _simmer.from_env(gpu_use, vram_limit, dev)
+    if pot is not None and pot.config.vram_limit is not None and fuse_optimizer:
+        raise ValueError(
+            "vram_limit splits a step that does not fit into pieces whose "
+            "gradients add up before the optimizer steps, and fuse_optimizer "
+            "steps on each gradient as it arrives; use one or the other."
+        )
+    if pot is not None:
+        print(f"[hypernix.train] simmer on: gpu use "
+              f"{'full' if pot.config.gpu_use is None else f'{pot.config.gpu_use:.0%}'}, vram "
+              f"{'no limit' if pot.config.vram_limit is None else f'{pot.config.vram_limit / 1024**3:.2f} GiB'}",
+              flush=True)
+
     reporter = _progress_reporter(run_id, total_steps=steps, model=str(model_dir))
     box = _thermal_governor(thermal_target_c)
 
@@ -955,11 +1028,16 @@ def train(
                 inputs = batch_dict["input_ids"]
                 labels = batch_dict["labels"]
 
-            out_dict = model(inputs, labels=labels)
-            loss = out_dict["loss"]
+            if pot is not None:
+                loss = torch.tensor(pot.step(
+                    (inputs, labels), lambda i, lab: model(i, labels=lab)["loss"],
+                    lambda: opt.zero_grad(set_to_none=True)))
+            else:
+                out_dict = model(inputs, labels=labels)
+                loss = out_dict["loss"]
 
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
             if grad_clip:
                 torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
             opt.step()
@@ -987,6 +1065,8 @@ def train(
                 # consumes its gradients: the card is idle here either
                 # way, which is the whole point of pausing here.
                 box.pace()
+            if pot is not None:
+                pot.pace()
 
     except BaseException as exc:
         # Including KeyboardInterrupt and SystemExit: a run that was
@@ -1008,6 +1088,8 @@ def train(
     if box is not None:
         box.close()
         print(f"[hypernix.train] {box.summary()}", flush=True)
+    if pot is not None:
+        print(f"[hypernix.train] {pot.summary()}", flush=True)
     return out
 
 

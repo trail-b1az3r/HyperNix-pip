@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 271841,
-  "code_files": 919,
+  "total_lines": 283236,
+  "code_files": 984,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -24,12 +24,12 @@
       "lines": 1855
     },
     {
-      "path": "src/hypernix/hyped_pro.ts",
-      "lines": 1803
+      "path": "src/hypernix/interfaces/cli.py",
+      "lines": 1806
     },
     {
-      "path": "src/hypernix/interfaces/cli.py",
-      "lines": 1782
+      "path": "src/hypernix/hyped_pro.ts",
+      "lines": 1803
     },
     {
       "path": "src/hypernix/models/neo_oven.py",
@@ -48,16 +48,16 @@
       "lines": 1381
     },
     {
+      "path": "src/hypernix/training/brewer.py",
+      "lines": 1356
+    },
+    {
       "path": "src/hypernix/hyperlink/web/app.js",
       "lines": 1344
     },
     {
       "path": "src/hypernix/data/gather.py",
       "lines": 1330
-    },
-    {
-      "path": "src/hypernix/training/brewer.py",
-      "lines": 1304
     },
     {
       "path": "src/hypernix/system/fusebox.py",
@@ -76,12 +76,12 @@
       "lines": 1112
     },
     {
-      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
-      "lines": 1079
+      "path": "src/hypernix/hyperlink/managed.py",
+      "lines": 1080
     },
     {
-      "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1065
+      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
+      "lines": 1079
     },
     {
       "path": "tests/ios/test_hyperlink_ios_wiring.py",
@@ -104,6 +104,10 @@
       "lines": 1056
     },
     {
+      "path": "src/hypernix/training/train.py",
+      "lines": 1034
+    },
+    {
       "path": "tests/repo/test_install_script.py",
       "lines": 1030
     },
@@ -118,87 +122,38 @@
     {
       "path": "src/hypernix/__init__.py",
       "lines": 984
-    },
-    {
-      "path": "src/hypernix/optimizers/pressure_cooker_v7.py",
-      "lines": 981
     }
   ],
   "contributors": [
     {
       "author": "Claude",
-      "additions": 267356,
-      "deletions": 19480,
-      "net": 247876,
-      "changes": 286836,
-      "commits": 334,
-      "files": 1798
+      "additions": 364707,
+      "deletions": 7865,
+      "net": 356842,
+      "changes": 372572,
+      "commits": 41,
+      "files": 1086
     },
     {
-      "author": "minerofthesoal",
-      "additions": 85768,
-      "deletions": 11881,
-      "net": 73887,
-      "changes": 97649,
-      "commits": 54,
-      "files": 492
-    },
-    {
-      "author": "Ray0ffire",
-      "additions": 38220,
-      "deletions": 30435,
-      "net": 7785,
-      "changes": 68655,
-      "commits": 64,
-      "files": 50
-    },
-    {
-      "author": "t",
-      "additions": 12090,
-      "deletions": 568,
-      "net": 11522,
-      "changes": 12658,
-      "commits": 16,
-      "files": 123
-    },
-    {
-      "author": "Mason",
-      "additions": 11658,
-      "deletions": 216,
-      "net": 11442,
-      "changes": 11874,
-      "commits": 7,
-      "files": 48
+      "author": "trail-b1az3r",
+      "additions": 10894,
+      "deletions": 1,
+      "net": 10893,
+      "changes": 10895,
+      "commits": 1,
+      "files": 66
     },
     {
       "author": "Rayla",
-      "additions": 4734,
-      "deletions": 1438,
-      "net": 3296,
-      "changes": 6172,
-      "commits": 111,
-      "files": 53
-    },
-    {
-      "author": "qwen.ai[bot]",
-      "additions": 947,
-      "deletions": 126,
-      "net": 821,
-      "changes": 1073,
-      "commits": 12,
-      "files": 407
-    },
-    {
-      "author": "github-actions[bot]",
-      "additions": 103,
-      "deletions": 66,
-      "net": 37,
-      "changes": 169,
-      "commits": 58,
-      "files": 9
+      "additions": 1951,
+      "deletions": 191,
+      "net": 1760,
+      "changes": 2142,
+      "commits": 19,
+      "files": 18
     }
   ],
   "history_available": true,
-  "commit": "ca689edf4b40504bb6cb8f3d703039726efcc94e",
+  "commit": "2cb27902b577fecf2afb93bff6935e7e6e68be41",
   "generated_at": null
 }

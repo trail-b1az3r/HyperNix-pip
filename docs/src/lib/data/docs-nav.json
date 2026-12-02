@@ -56,6 +56,7 @@
         "Architectures",
         "Architecture",
         "HNX0xV2Image",
+        "HyperNix0xV3-2",
         "C4",
         "MTP",
         "Ovens",
@@ -87,11 +88,13 @@
         "Optimizers",
         "Pressure-Cooker-V6",
         "Pressure-Cooker-V7",
+        "FlashLegacy",
         "Pressure-Cooker-V5",
         "Pressure-Cooker-V4",
         "Pressure-Cooker-V3",
         "Camouflage",
         "FuseBox",
+        "Simmer",
         "Gather",
         "Scavenger",
         "PipelineMechanics",
@@ -107,7 +110,8 @@
         "TvTopMax",
         "TvTopPro",
         "HyperLog",
-        "Vera"
+        "Vera",
+        "Benchie"
       ]
     },
     {

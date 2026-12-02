@@ -34,6 +34,7 @@ import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 import torch
 import torch.nn as nn
@@ -93,6 +94,9 @@ class BrewerConfig:
     use_sliding_window: bool = True
     sliding_window_size: int = 4096
     attention_type: str = "gqa"   # "gqa" | "mha"
+    # "sdpa" (default), "eager", "flash_attn_legacy" or "fused": see
+    # hypernix.runtime.attention_backend. Unavailable falls back to SDPA.
+    attn_implementation: str = "sdpa"
     name: str = "hypernix0x-v2-custom"
 
     def __post_init__(self) -> None:
@@ -250,6 +254,10 @@ class BrewerAttention(nn.Module):
 
         self.rope_theta = cfg.rope_theta
         self._rope_cache: dict[tuple, tuple] = {}
+        from ..runtime.attention_backend import resolve_implementation
+
+        # Resolved once: a missing package warns at construction, not per step.
+        self.attn_implementation = resolve_implementation(getattr(cfg, "attn_implementation", "sdpa"))
 
     # ------------------------------------------------------------------
 
@@ -308,6 +316,21 @@ class BrewerAttention(nn.Module):
         # Apply RoPE
         cos, sin = self._get_rope(T, x.device, q.dtype)
         q, k = _apply_rope(q, k, cos, sin)
+
+        impl = self.attn_implementation
+        if impl in ("flash_attn_legacy", "fused") and not self.use_sliding_window and attn_mask is None:
+            # Flash and fused kernels take the smaller K/V head count as it
+            # is. Sliding-window layers stay on the masked SDPA path below:
+            # the backend's fallback, should a kernel fail mid-run, has no
+            # window, and must not silently widen the layer's view.
+            from ..runtime.attention_backend import attention_forward
+
+            attn_out = attention_forward(
+                q, k, v, causal=True, implementation=impl,
+                dropout_p=self.dropout_p if self.training else 0.0,
+            )
+            attn_out = attn_out.transpose(1, 2).contiguous().view(B, T, -1)
+            return self.o_proj(attn_out)
 
         # GQA: expand KV heads to match Q heads
         if self.n_rep > 1:
@@ -847,9 +870,14 @@ def train_model(
             logits.view(-1, config.vocab_size),
             y.view(-1),
         )
-        aux = getattr(model, "aux_loss", None)  # V3 mixture of experts: keep the experts balanced
-        if isinstance(aux, torch.Tensor) and aux.requires_grad:
-            loss = loss + 0.01 * aux
+        extra = getattr(model, "auxiliary_loss", None)
+        if callable(extra):
+            # V3-2: early exits, skip gates, the tool gate (and its experts).
+            loss = loss + extra(y)
+        else:
+            aux = getattr(model, "aux_loss", None)  # V3 mixture of experts: keep the experts balanced
+            if isinstance(aux, torch.Tensor) and aux.requires_grad:
+                loss = loss + 0.01 * aux
         loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
@@ -973,29 +1001,30 @@ def _export_hnxg(model: BrewerModel, config: BrewerConfig, out_path: Path) -> No
 # ---------------------------------------------------------------------------
 
 def _is_v3(config: object) -> bool:
-    return getattr(config, "arch", "") == "hypernix0x-v3"
+    """V3 or V3-2: the experimental family built with ``-E``."""
+    return getattr(config, "arch", "") in ("hypernix0x-v3", "hypernix0x-v3-2")
 
 
 def _model_for(config: object) -> nn.Module:
     """The model class a config describes: V2's :class:`BrewerModel`, or
     :class:`~hypernix.models.hnx0xv3.HyperNix0xV3Model` for a V3 config."""
     if _is_v3(config):
-        from ..models.hnx0xv3 import HyperNix0xV3Model
+        from ..models.hnx0xv3_2 import model_for
 
-        return HyperNix0xV3Model(config)  # type: ignore[arg-type]
+        return model_for(config)  # type: ignore[arg-type]
     return BrewerModel(config)  # type: ignore[arg-type]
 
 
 def load_config(path: str | Path) -> object:
     """A ``config.json`` as the config class its ``arch`` names."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    from ..models.hnx0xv3 import HyperNix0xV3Config, is_v3_config
+    from ..models.hnx0xv3_2 import config_from_dict, is_v3_family
 
-    return HyperNix0xV3Config.from_dict(data) if is_v3_config(data) else BrewerConfig.from_dict(data)
+    return config_from_dict(data) if is_v3_family(data) else BrewerConfig.from_dict(data)
 
 
 def _arch_name(config: object) -> str:
-    return "hypernix0x-v3" if _is_v3(config) else "hypernix0x-v2"
+    return str(getattr(config, "arch", "")) if _is_v3(config) else "hypernix0x-v2"
 
 
 # ---------------------------------------------------------------------------
@@ -1118,6 +1147,7 @@ class Brewer:
         outtype: str = "f16",
         tokenizer: str | Path | None = None,
         context: str | int = "auto",
+        arch: str = "llama",
     ) -> Path:
         """Export the model to a file.
 
@@ -1143,11 +1173,19 @@ class Brewer:
             out_path = self.save_dir / f"{self.name}.{ext}"
         out = Path(out_path)
 
-        if fmt_lower in ("gguf", "hnxg") and _is_v3(self.config):
-            raise ValueError(
-                "HyperNix0xV3 has no GGUF form yet: llama.cpp does not know its Tidepool and "
-                "Keel layers. Keep the model folder (brew train saves it) -- the HyperNix "
-                "runner serves it as it is -- or export --format pt.")
+        if fmt_lower == "hnxg" and _is_v3(self.config):
+            raise ValueError("HyperNix0xV3 has no HNXG form; export --format gguf (for the "
+                             "llama.cpp fork that native/ggml-hnx/build.sh makes) or pt.")
+        if fmt_lower == "gguf" and _is_v3(self.config):
+            from ..models.hnx0xv3_gguf import export_v3_gguf, gguf_arch
+
+            report = export_v3_gguf(self.model.state_dict(), self.config, out,
+                                    char_vocab=self.char_vocab or None, tokenizer=tokenizer,
+                                    folder=self.save_dir if tokenizer is None else None,
+                                    outtype=outtype)
+            print(f"[brewer] {report.path}: {gguf_arch(self.config)} for the llama.cpp fork "
+                  f"(native/ggml-hnx/build.sh); stock llama.cpp cannot load it")
+            return out
         if fmt_lower == "gguf":
             from ..models.brewer_gguf import export_gguf
 
@@ -1155,7 +1193,7 @@ class Brewer:
                 self.save_dir if self.save_dir.is_dir() else None, out,
                 state_dict=self.model.state_dict(), config=self.config,
                 char_vocab=self.char_vocab, tokenizer=tokenizer,
-                outtype=outtype, context=context, name=self.name,
+                outtype=outtype, context=context, name=self.name, arch=arch,
             )
             print(f"[brewer] Exported GGUF → {report.summary()}")
             for note in report.notes:
@@ -1241,9 +1279,9 @@ class Brewer:
         """Restore a :class:`Brewer` (with built model) from a ``.pt`` checkpoint."""
         from ..security.safeload import load_checkpoint
         ckpt = load_checkpoint(ckpt_path)
-        from ..models.hnx0xv3 import HyperNix0xV3Config, is_v3_config
+        from ..models.hnx0xv3_2 import config_from_dict, is_v3_family
 
-        cfg = (HyperNix0xV3Config.from_dict(ckpt["config"]) if is_v3_config(ckpt["config"])
+        cfg = (config_from_dict(ckpt["config"]) if is_v3_family(ckpt["config"])
                else BrewerConfig.from_dict(ckpt["config"]))
         brewer = cls(cfg, name=name or cfg.name)  # type: ignore[arg-type]
         brewer.build()
@@ -1314,11 +1352,17 @@ def _open(args: argparse.Namespace) -> Brewer:
 
 
 def _cmd_new(args: argparse.Namespace) -> None:
-    if getattr(args, "experimental", False):
-        from ..models.hnx0xv3 import PRESETS, preset
+    experimental = getattr(args, "experimental", None)
+    if experimental:
+        if experimental in ("v3-2", "v32", "3-2", "2"):
+            from ..models.hnx0xv3_2 import PRESETS, preset
+            label = "HyperNix0xV3-2"
+        else:
+            from ..models.hnx0xv3 import PRESETS, preset  # type: ignore[assignment]
+            label = "HyperNix0xV3"
 
         if args.preset.lower() not in PRESETS:
-            print(f"[brewer] Unknown V3 preset {args.preset!r}. Available: {', '.join(PRESETS)}",
+            print(f"[brewer] Unknown {label} preset {args.preset!r}. Available: {', '.join(PRESETS)}",
                   file=sys.stderr)
             sys.exit(1)
         v3 = preset(args.preset)
@@ -1329,7 +1373,12 @@ def _cmd_new(args: argparse.Namespace) -> None:
         brewer.build()
         brewer.save_config()
         e = v3.estimates()
-        print(f"[brewer] HyperNix0xV3 (experimental) '{v3.name}' created at {brewer.save_dir}")
+        print(f"[brewer] {label} (experimental) '{v3.name}' created at {brewer.save_dir}")
+        if label == "HyperNix0xV3-2":
+            v32: Any = v3
+            print(f"[brewer]   {v32.unique_blocks} blocks at depth {v32.effective_depth()}: "
+                  f"prelude {v32.n_prelude}, core {v32.n_core} x {v32.n_loops} passes, "
+                  f"coda {v32.n_coda}{', tool layer' if v32.tool_layer else ''}")
         print(f"[brewer]   window {v3.window}, chunk {v3.chunk}, {v3.n_slots} state slots; "
               f"cache {e['cache_saving']}x smaller than full attention at {v3.max_seq_len:,} tokens; "
               f"~{e['inference_vram_bytes'] / 2**30:.1f} GiB to run")
@@ -1405,7 +1454,8 @@ def _cmd_export(args: argparse.Namespace) -> None:
               f"--data <text file>", file=sys.stderr)
         sys.exit(1)
     out = brewer.export(out_path=args.out, fmt=args.format, outtype=args.outtype,
-                        tokenizer=args.tokenizer, context=_context(args.context))
+                        tokenizer=args.tokenizer, context=_context(args.context),
+                        arch=args.arch)
     print(f"[brewer] Exported → {out}")
 
 
@@ -1420,7 +1470,7 @@ def _cmd_gguf(args: argparse.Namespace) -> None:
     try:
         report = export_gguf(args.source, args.out, tokenizer=args.tokenizer,
                              outtype=args.outtype, context=_context(args.context),
-                             pad_ffn_to=int(args.pad_ffn))
+                             pad_ffn_to=int(args.pad_ffn), arch=args.arch)
     except (GGUFExportError, FileNotFoundError) as exc:
         print(f"[brewer] {exc}", file=sys.stderr)
         sys.exit(1)
@@ -1437,6 +1487,10 @@ def _add_gguf_options(p: argparse.ArgumentParser) -> None:
                    help="tokenizer.json (or its folder) to embed; default: the model's own.")
     p.add_argument("--context", default="auto",
                    help="auto (capped at the sliding window, exact) | full | a token count.")
+    p.add_argument("--arch", default="llama", choices=["llama", "hnx0xv2"],
+                   help="llama (stock llama.cpp, LM Studio) | hnx0xv2 (the HyperNix llama.cpp "
+                        "fork: the window per layer, exact at the full trained context). "
+                        "V3 and V3-2 always write their own.")
 
 
 def cli_main(argv: list[str] | None = None) -> None:
@@ -1461,10 +1515,12 @@ def cli_main(argv: list[str] | None = None) -> None:
              "(xl: V3 only, with -E)",
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
-    p_new.add_argument("-E", "--experimental", action="store_true",
+    p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
+                       choices=["v3", "v3-2", "v32"],
                        help="Build HyperNix0xV3 (Tidepool + Keel layers, experimental) instead "
-                            "of HyperNix0xV2. Presets: cpu-nano, cpu-tiny, cpu-small, 33m, micro, "
-                            "small, medium, large, xl.")
+                            "of HyperNix0xV2; `-E v3-2` builds HyperNix0xV3-2 (looped blocks, "
+                            "layer skipping, a tool-calling layer). Presets: cpu-nano, cpu-tiny, "
+                            "cpu-small, 33m, micro, small, medium, large, xl; v3-2 also gtx1080.")
     p_new.add_argument("--save-dir", default=None, help="Root directory to save model files.")
 
     # ---- brew list --------------------------------------------------------

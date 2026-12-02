@@ -35,7 +35,7 @@ set -euo pipefail
 # errors after it. Upstream fixed that file; the pin was nine months
 # behind it.
 LLAMA_REPO="${LLAMA_REPO:-https://github.com/ggml-org/llama.cpp.git}"
-LLAMA_REF="${LLAMA_REF:-b10883}"
+LLAMA_REF="${LLAMA_REF:-b12774}"
 
 # The same class of bug, defused rather than chased. Upstream still has
 # hundreds of files that get their fixed-width integer types from
@@ -58,6 +58,13 @@ fi
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CHECK_ONLY=0
 
+ARCHS_ONLY=""
+if [ "${1:-}" = "--archs-only" ]; then
+  # The HyperNix architectures (hnx0xv2, hnx0xv3, hnx0xv3-2) without the
+  # quant types: ggml is left exactly as upstream has it.
+  ARCHS_ONLY="--archs-only"
+  shift
+fi
 if [ "${1:-}" = "--check" ]; then
   CHECK_ONLY=1
   shift
@@ -102,18 +109,20 @@ fi
 
 if [ "$CHECK_ONLY" = "1" ]; then
   echo "==> checking $TARGET"
-  exec "$PY" "$HERE/tools/patch_llamacpp.py" "$TARGET" --check
+  exec "$PY" "$HERE/tools/patch_llamacpp.py" "$TARGET" --check $ARCHS_ONLY
 fi
 
-echo "==> registering the HyperNix types"
-"$PY" "$HERE/tools/patch_llamacpp.py" "$TARGET"
+echo "==> registering the HyperNix ${ARCHS_ONLY:+architectures}${ARCHS_ONLY:-types and architectures}"
+"$PY" "$HERE/tools/patch_llamacpp.py" "$TARGET" $ARCHS_ONLY
 
 echo "==> checking the decoder against hypernix.quant.subbit"
 # Before building 200 MB of upstream, not after. If the C and the Python
 # disagree the resulting binary loads models and produces nonsense, and
 # finding that out from a chat transcript is much worse than finding it
 # out here.
-if "$PY" -c "import hypernix.quant.subbit" 2>/dev/null; then
+if [ -n "$ARCHS_ONLY" ]; then
+  echo "    (--archs-only: no types were added, so there is no decoder to check)"
+elif "$PY" -c "import hypernix.quant.subbit" 2>/dev/null; then
   cmake -S "$HERE" -B "$HERE/build-selftest" -DCMAKE_BUILD_TYPE=Release >/dev/null
   cmake --build "$HERE/build-selftest" --target hnx_selftest -j"$(nproc 2>/dev/null || echo 4)" >/dev/null
   "$PY" "$HERE/tools/gen_vectors.py" "$HERE/build-selftest/vectors.bin"

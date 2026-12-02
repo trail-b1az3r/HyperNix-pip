@@ -1169,20 +1169,26 @@ def brewed_gguf_for(folder: Path) -> Path | None:
         arch = str(_json.loads((folder / "config.json").read_text(encoding="utf-8")).get("arch") or "")
     except (OSError, ValueError, AttributeError):
         arch = ""
-    if arch.lower() == "hypernix0x-v3":
-        # No GGUF form exists for V3 (brew new -E): PyTorch serves it.
-        if mode == "llama":
-            raise ManagedError(f"{BREWED_BACKEND_ENV}=llama, but {folder.name} is HyperNix0xV3, "
-                               "which llama.cpp cannot run; unset it to serve the model in PyTorch.")
-        return None
+    v3 = arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2")
     try:
         from ..quant.runtime_bridge import BridgeError, find_build
 
-        find_build()
+        build = find_build()
     except BridgeError as exc:
         if mode == "llama":
             raise ManagedError(f"{BREWED_BACKEND_ENV}=llama, but there is no llama.cpp build: {exc}") from exc
         return None
+    if v3:
+        # V3 and V3-2 (brew new -E) need the fork's architectures, which
+        # native/ggml-hnx/build.sh adds; a stock build cannot run them.
+        gguf_arch = "hnx0xv3-2" if arch.lower() == "hypernix0x-v3-2" else "hnx0xv3"
+        if gguf_arch not in getattr(build, "hnx_archs", frozenset()):
+            if mode == "llama":
+                raise ManagedError(
+                    f"{BREWED_BACKEND_ENV}=llama, but the llama.cpp build at {build.bin_dir} does not "
+                    f"have the {gguf_arch} architecture; rebuild it with native/ggml-hnx/build.sh, "
+                    "or unset it to serve the model in PyTorch.")
+            return None
 
     weights = next((folder / n for n in ("model.safetensors", "model.pt", "pytorch_model.bin",
                                          "weights.pt") if (folder / n).is_file()), None)
@@ -1192,7 +1198,8 @@ def brewed_gguf_for(folder: Path) -> Path | None:
     import hashlib
 
     key = hashlib.sha256(
-        f"{folder.resolve()}|{stat.st_size}|{stat.st_mtime_ns}".encode()
+        # The build's architectures too: a build that gains hnx0xv2 converts again.
+        f"{folder.resolve()}|{stat.st_size}|{stat.st_mtime_ns}|{sorted(getattr(build, 'hnx_archs', ()))}".encode()
     ).hexdigest()[:16]
     target = brewed_cache_dir() / f"{folder.name}-{key}.f16.gguf"
     if target.is_file():
@@ -1202,7 +1209,16 @@ def brewed_gguf_for(folder: Path) -> Path | None:
 
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_suffix(".partial")
-        report = export_gguf(folder, partial, outtype="f16")
+        if v3:
+            from ..models.hnx0xv3_gguf import export_v3_folder
+
+            report = export_v3_folder(folder, partial, outtype="f16")
+        else:
+            # The fork's own V2 architecture when the build has it: exact at
+            # the whole trained context, where "llama" stops at the window.
+            native = "hnx0xv2" in getattr(build, "hnx_archs", frozenset())
+            report = export_gguf(folder, partial, outtype="f16",
+                                 arch="hnx0xv2" if native else "llama")
         partial.replace(target)
         logger.info("managed: %s converted for llama.cpp: %s", folder, report.summary())
         for stale in target.parent.glob(f"{folder.name}-*.f16.gguf"):

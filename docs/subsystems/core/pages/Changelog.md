@@ -35,6 +35,207 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.1.dev2 — 2026-12-02
+
+0.73.1, part two: `hnx-t1 launch-script` no longer hangs on a key, gains
+`ls` and steps after `-1`; Simmer trains on less GPU or memory; the
+experimental HyperNix0xV3-2; and the llama.cpp fork runs V3 and V3-2.
+
+### Added
+
+๋࣭⭑ **HyperNix0xV3-2** (`hypernix.models.hnx0xv3_2`, `brew new -E v3-2`):
+  V3's Tidepool and Keel blocks as a prelude, a core run several times with
+  shared weights (prelude output re-injected, a pass embedding; more or
+  fewer passes at inference) and a coda. Layers are skipped three ways:
+  depth dropout and early-exit losses in training, per-token gates and a
+  per-token loop exit at inference. One gated tool-calling layer after the
+  coda, taught where calls are from `tool_token_ids`, skipped when no token
+  wants it, and tunable alone. Every gate is causal. Presets follow V3's
+  names, plus `gtx1080` (84M parameters, fp32, depth 16).
+
+๋࣭⭑ **Simmer** (`hypernix.training.simmer`; `--gpu-use`, `--vram-limit` on
+  `hnx train run` and `hnx flash train`, or `HNX_GPU_USE`/`HNX_VRAM_LIMIT`):
+  keep the GPU busy only a share of the time, and hold training to a memory
+  limit; a step that runs out of memory is re-run with the batch split into
+  more pieces whose row-weighted gradients add up to the batch's own,
+  instead of failing.
+
+๋࣭⭑ **The llama.cpp fork runs `hnx0xv3` and `hnx0xv3-2`**: the patcher
+  registers both architectures and copies one graph file into llama.cpp;
+  `brew export --format gguf` writes V3 and V3-2, and the runner converts a
+  V3 folder when its build has the architecture. Its logits equal
+  PyTorch's (about 1e-7), a prompt at once or a token at a time.
+
+๋࣭⭑ **`hnx0xv2` in the llama.cpp fork**: V2 as its own architecture, on
+  llama.cpp's KV cache with the sliding window on odd layers, so it is exact
+  at the whole trained context (the stock `llama` export stops at the
+  window). `brew export --format gguf --arch hnx0xv2`; the runner uses it
+  when the build has it. `--archs-only` on `build.sh` and the patcher adds
+  the three architectures without the quant types; checked against
+  llama.cpp master of 2026-12-02.
+
+✨ **`hnx-t1 launch-script -1 CMD` steps**: `-Na`/`-backM` (background),
+  `-Nb`/`-altM` (if the step before failed), `-Nc`/`-andM` (if it
+  succeeded), in number order, up to `T1_LAUNCH_MAX_STEPS` (9).
+
+### CLI and UX
+
+✨ `hnx-t1 ls` is `hnx-t1 launch-script`. `T1_LAUNCH_SUPERVISOR=setsid`
+  skips systemd. `hnx runtime status` lists a build's HyperNix
+  architectures.
+
+### Fixed
+
+🐛 **`hnx-t1 launch-script` "hung" with a key on the command line.** A T1
+  key ends in characters such as `'`, `` ` ``, `&`, `;` and `|`, so the
+  shell acted on it first, and an unmatched quote left it waiting for input.
+  `-K` (new, as `-k`) on its own asks for the key without echo or reads it
+  from standard input, `--key-file` reads a file, and a mangled key says
+  what happened. systemd also gets timeouts and no terminal, and one that
+  does not answer falls back to a detached job.
+
+🐛 The llama.cpp patcher skipped an edit whose marker was part of another's;
+  master's ggml-base hides symbols, so the type shim's functions are now
+  exported (libggml-cpu failed to link against master).
+
+🐛 Benchie fetched through `urllib` directly instead of the `safeurl` guard.
+
+🐛 The iOS engine's llama.cpp pin follows the desktop's to `b12774`, with
+  its API manifest regenerated (`ios/scripts/llama_api_manifest.py`, now in
+  the repository). `llama_decode` and `llama_batch_get_one`, which
+  LlamaRunner uses, are deprecated at `b12774` in favour of
+  `llama_batch_ext_*`; the manifest lists them under `deprecated_functions`.
+
+🐛 V7R and V7X were missing from OptimizerFrameworkV2; the native and Brewer
+  models now take `attn_implementation` and packed batches through
+  `hypernix.runtime.attention_backend`; the Triton tests skip without
+  Triton; `native/ggml-hnx/build-selftest/` is no longer tracked.
+
+### Documentation
+
+📚 Pages Simmer and HyperNix0xV3-2; HyperNix0xV3 says how to run it in
+  llama.cpp; CLI covers the launch-script steps and keys. The 53 wiki paths
+  the docs restructure dropped are symlinks to their pages again.
+
+### Tests
+
+🧪 llama.cpp against PyTorch: V3, V3-2 and V3-2 with its thresholds, at
+  three ubatch sizes, compiled against a patched libllama (CI builds one);
+  the patcher round trip on a fake tree including the architectures.
+
+🧪 Launch-script steps, key entry and the systemd fallback; Simmer's
+  splitting (the gradient equals the batch's), pacing and a training run;
+  V3-2's loops, gates, tool layer, causality and brewer round trip.
+
+### Known Issues
+
+❗ In llama.cpp a V3 token costs more as the context grows: the fork keeps
+  each sequence's tokens and recomputes the context. V3 models with experts
+  or `max_summaries` are not in the fork yet and are served in PyTorch.
+
+## 0.73.1.dev1 — 2026-12-01
+
+0.73.1, part one: FlashLegacy (attention kernels for the GTX 1080, after
+"Outrageously Fast Training on Volta" and FlashAttention-3) and Benchie
+(bench a model on any benchmark). Part two (the `hnx-t1 launch-script`
+fixes and chaining, the training throttle, HyperNix0xV3-2, the llama.cpp
+fork) follows.
+
+### Added
+
+๋࣭⭑ **FlashLegacy** (`hypernix.flashlegacy`, `hnx flash`): varlen causal
+  attention over packed documents (forward and backward; fp16 or fp32
+  storage, fp32 arithmetic; head dim 32, 64, 128; MHA, GQA, MQA) and a fused
+  Canon + rotary-embedding kernel, for Pascal and any CUDA GPU from sm_60.
+  After J. Jones, "Outrageously Fast Training on Volta" (doi:10.5281/zenodo.24024515):
+  exact document isolation, longest document first, the mask only on
+  diagonal and end tiles, fp32 log-sum-exp and dQ. After FlashAttention-3,
+  in the form Pascal can use: the next K/V tile prefetched into registers
+  during the current one, and an int8 `dp4a` Q·Kᵀ on Hadamard-rotated,
+  per-row-scaled values (forward only, `int8=True`).
+
+✨ **No CUDA toolkit needed**: `hnx flash build` compiles the kernels with
+  NVRTC, which PyTorch's CUDA 12 wheels ship, for the GPU's exact
+  architecture, and launches them through the driver on PyTorch's stream.
+  Each kernel is used only after it matched the PyTorch reference on that
+  GPU; until then, and on a CPU, the same calls run the reference.
+
+✨ **`lm_head_loss`**: cross-entropy in row chunks; the full logit matrix
+  never exists, dW is accumulated in fp32.
+
+✨ **The paper's decoder on a 1080** (`PaperDecoder`, `hnx flash train`):
+  31 layers, width 512, Canon on q/k/v, rotary embeddings per document,
+  SwiGLU, tied embedding, fp32 residual stream; 128.7M parameters (no
+  n-gram table). Every matmul is fp32, since Pascal's fp16 runs at 1/64.
+  Documents are packed into rows as the paper does; `--micro-batch auto`
+  finds the largest micro-batch that fits by running it.
+
+๋࣭⭑ **Benchie** (`hypernix.benchie`, `benchie`, `hnx benchie`): bench a model
+  on any benchmark, from an OpenTUI screen (black, white and grey; red for
+  animation only) or the command line. RSOSTBTEST-pro, Humanity's Last Exam,
+  SLM-Bench, MMLU, ARC-Challenge, GSM8K, HellaSwag and TruthfulQA run and are
+  scored by Benchie; any Hub dataset or local file runs from its column
+  names. SWE-bench Pro and APEX–Agents are listed as needing their own
+  harnesses, and WW2Bench, whose items are held out, as a leaderboard.
+  Models: any OpenAI-compatible endpoint, or a local GGUF through Strife.
+
+✨ Benchie shows the published WW2Bench and RSOSTBTEST-pro leaderboards
+  beside this machine's runs; runs resume, report a 95% interval, count
+  trap answers, and list every skipped item with its reason. `--judge-url`
+  lets a second model grade free-form answers.
+
+### CLI and UX
+
+✨ `hnx flash status | build | verify | remove | bench | train`.
+
+✨ `benchie` (no arguments: the screen), `benchie list | info | run | runs |
+  show | leaderboard`.
+
+### Security
+
+🔒 FlashLegacy's compiled kernels live in `~/.hypernix/flashlegacy/`,
+  written owner-only, and are refused if anyone else can write them.
+
+🔒 Benchie reads API keys from an environment variable, never from its
+  command line, and executes no model-written code: RSOSTBTEST-pro's
+  unit-test items are skipped, not run.
+
+### Documentation
+
+📚 Wiki pages FlashLegacy and Benchie; CLI and Home link to them.
+
+### Tests
+
+🧪 The CUDA kernels are executed in the tests on a CPU: the same source is
+  compiled against a shim that runs every CUDA thread as an OS thread, and
+  compared with an exact PyTorch reference (forward, backward, int8,
+  Canon+RoPE, every head dim and dtype), through the same host code the GPU
+  uses. The build verification is tested too, including that it rejects a
+  broken kernel. NVRTC compiles every kernel for sm_61 in a test wherever
+  NVRTC is installed.
+
+🧪 Benchie against a fake model and a fake dataset-viewer API on localhost;
+  its screen has 12 bun tests and a CI job like hyped-pro's and tvtop-max's.
+
+🧪 The Strife registry and kernel-library tests check file modes only on
+  POSIX: on Windows every file reports 0o666, which failed the Windows Strife
+  smoke job on every run.
+
+### Known Issues
+
+❗ **FlashLegacy has not run on a GPU.** Every kernel compiles for sm_60, 61,
+  70, 75 and 86 with no register spills and matches the reference when
+  executed on a CPU, but its speed on a GTX 1080 is unmeasured, and the
+  first `hnx flash build` on one is the first time it runs on real
+  hardware. Its verification decides what is used.
+
+❗ The int8 path is an approximation (within 5% relative error of exact
+  attention in the tests) and forward only.
+
+❗ Benchie scores 29 of RSOSTBTEST-pro's 85 public items; the rest need its
+  own runner. Humanity's Last Exam is matched exactly unless a judge is
+  given, which is stricter than its official scoring.
+
 ## 0.73.0 — 2026-11-20
 
 ### Beta / Dev → Release Summary

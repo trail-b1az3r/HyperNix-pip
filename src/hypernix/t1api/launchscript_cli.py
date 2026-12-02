@@ -5,6 +5,7 @@
     hypernix-t1 launch-script --logs training-job [-F]
     hypernix-t1 launch-script --stop training-job
     hypernix-t1 launch-script -1 'yay -Syu' -2 '' -3 'y'
+    hypernix-t1 ls -1 'make' -2c 'make test' -3b 'make clean' -4a 'nvidia-smi -l 5'
 
 Closing the terminal is the normal end of a remote working session, and
 it should not be the end of a training run. ``&`` does not achieve that:
@@ -20,6 +21,14 @@ configured for this machine, ``-k``/``--key``, or the server's admin
 credential. None of them reaches the job's command line — a key in
 ``argv`` is readable by every user on the box through ``ps``, which is
 the one place a credential must not be.
+
+A T1 key also cannot be typed on a command line safely at all: its last
+characters come from ``!@#$%^&*()-_=+[]{};:',.<>?|~` ``, so the shell reads
+them first. An unmatched ``'`` or a backtick leaves the shell waiting for
+the rest of a quote, which looks exactly like launch-script hanging; ``&``,
+``;`` and ``|`` cut the command in two. ``-K`` with no value (or ``-K -``)
+asks for the key without echoing it, or reads it from standard input when
+that is not a terminal, and ``--key-file`` reads it from a file.
 """
 from __future__ import annotations
 
@@ -29,10 +38,11 @@ import os
 import sys
 from pathlib import Path
 
+from ..system.launchchain import ChainError, parse_step_flags
 from ..system.launcher import (
     JobStore,
     LaunchError,
-    available_supervisor,
+    chain_of,
     follow_logs,
     launch,
     launch_shell,
@@ -54,9 +64,19 @@ Everything about a job is on disk, so --status and --logs work from a
 different SSH session, after a reboot, and whether or not the T1 server
 is running.
 
+Steps after -1, run by number (2, 3, …, up to T1_LAUNCH_MAX_STEPS, 9 by
+default); -2 … -9 on their own are still answers to -1's questions:
+  -Na CMD, -backM CMD   start CMD in the background and go on
+  -Nb CMD, -altM CMD    run CMD if the last foreground step failed
+  -Nc CMD, -andM CMD    run CMD if the last foreground step succeeded
+(M is N-1: -and1 is -2c.)  `hnx-t1 ls` is short for launch-script.
+
 Authentication is required. A key configured for this machine is used
-automatically; -k takes one explicitly; --admin-password authenticates
-with the server's admin credential. None of them is passed to the job.
+automatically; -K with no value asks for one without showing it (a T1
+key has characters the shell would act on, so do not type it on the
+command line); --key-file reads one from a file; --admin-password
+authenticates with the server's admin credential. None of them is passed
+to the job.
 """
 
 
@@ -125,7 +145,9 @@ def authenticate(args) -> str:
             return "admin-password"
         raise AuthError("That is not this server's admin password.")
 
-    key = (getattr(args, "key", "") or "").strip() or _configured_key()
+    key = _supplied_key(args) or _configured_key()
+    if not key and sys.stdin.isatty():
+        key = _ask_for_key()
     if not key:
         raise AuthError(
             "No credential. This command needs one of:\n"
@@ -138,10 +160,44 @@ def authenticate(args) -> str:
         # A T2 key converts to a valid T1 key, so both are accepted;
         # the server remains the authority on scope and revocation.
         return f"key:{key[:8]}…"
+    hint = ""
+    if getattr(args, "key", None) not in (None, "", "-"):
+        hint = ("\nIf you typed it on the command line, the shell probably changed it: "
+                "a T1 key ends in characters such as ' ` & ; | $ that the shell acts on. "
+                "Use -K on its own to be asked for it instead.")
     raise AuthError(
         "That key is not a valid T1 or T2 key. Check it was copied whole — "
-        "they are long and a truncated one fails exactly like this."
+        "they are long and a truncated one fails exactly like this." + hint
     )
+
+
+def _ask_for_key() -> str:
+    import getpass
+
+    try:
+        return getpass.getpass("T1 key (not shown): ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print(file=sys.stderr)
+        return ""
+
+
+def _supplied_key(args) -> str:
+    """The key from -k/-K, ``-`` (ask, or read standard input) or --key-file."""
+    path = getattr(args, "key_file", "") or ""
+    if path:
+        try:
+            text = Path(path).expanduser().read_text(encoding="utf-8")
+        except OSError as exc:
+            raise AuthError(f"--key-file {path}: {exc.strerror or exc}") from None
+        return text.strip().splitlines()[0].strip() if text.strip() else ""
+    key = getattr(args, "key", None)
+    if key is None:
+        return ""
+    if key == "-":
+        if sys.stdin.isatty():
+            return _ask_for_key()
+        return sys.stdin.readline().strip()
+    return key.strip()
 
 
 def _parse_env(pairs: list[str]) -> dict[str, str]:
@@ -192,9 +248,13 @@ def main(argv: list[str] | None = None) -> int:
                              "a `--`: launch-script ./t.py --name j -- --lr 3e-4")
 
     auth = parser.add_argument_group("authentication")
-    auth.add_argument("-k", "--key", default="",
-                      help="A T1 or T2 key. Prefer the environment: a key "
-                           "here is visible in `ps` to every user on the box.")
+    auth.add_argument("-k", "-K", "--key", nargs="?", const="-", default=None,
+                      help="A T1 or T2 key. On its own (or as -K -) it is asked "
+                           "for without being shown, or read from standard input: "
+                           "a T1 key has characters the shell acts on, and a key "
+                           "typed here is also visible in `ps`.")
+    auth.add_argument("--key-file", default="", metavar="PATH",
+                      help="Read the key from the first line of a file.")
     auth.add_argument("--admin-password", default="",
                       help="Authenticate with the server's admin credential.")
 
@@ -258,8 +318,14 @@ def main(argv: list[str] | None = None) -> int:
     else:
         script_args = []
 
+    try:
+        raw, steps = parse_step_flags(raw)
+    except ChainError as exc:
+        print(f"hypernix-t1 launch-script: {exc}", file=sys.stderr)
+        return 2
     args = parser.parse_args(raw)
     args.args = script_args
+    args.steps = steps
     store = JobStore()
 
     try:
@@ -313,8 +379,16 @@ def _dispatch(args, store: JobStore, who: str, parser) -> int:
         if flag == "restart":
             stop(job, store)
             shell = shell_command_of(job)
+            chain = chain_of(job)
             answers = _saved_answers(job)
-            if shell is not None:
+            if chain is not None:
+                first, rest = chain[1][0], chain[1][1:]
+                fresh = launch_shell(
+                    first.command, shell=Path(chain[0]).name, name=job.name, cwd=job.cwd,  # nosec B604 - names a shell, not shell=True
+                    timeout=job.timeout, priority=job.priority, gpu=job.gpu,
+                    cpu=job.cpu, store=store, answers=answers, steps=rest,
+                )
+            elif shell is not None:
                 # A -1 job. Its command[-1] is the command text, and
                 # relaunching that as a script path would fail with
                 # "No such script".
@@ -335,6 +409,8 @@ def _dispatch(args, store: JobStore, who: str, parser) -> int:
     answers = _answers(args)
     if answers is not None and not args.shell_command:
         raise LaunchError("-2 … -9 answer the questions of a -1 command; give -1 'command' too")
+    if args.steps and not args.shell_command:
+        raise LaunchError("-2a/-2b/-2c … are the steps after a -1 command; give -1 'command' too")
     if args.follow and not args.logs:
         raise LaunchError("-F follows a job's log: --logs JOB -F")
     if args.shell_command:
@@ -347,7 +423,7 @@ def _dispatch(args, store: JobStore, who: str, parser) -> int:
             cwd=args.cwd or None, env=_parse_env(args.env),
             timeout=args.timeout, log_file=args.log_file or None,
             priority=args.priority, gpu=args.gpu, cpu=args.cpu, store=store,
-            answers=answers,
+            answers=answers, steps=args.steps,
         )
         return _report(job, who, args)
 
@@ -398,8 +474,11 @@ def _report(job, who: str, args) -> int:
     print(f"  status : hypernix-t1 launch-script --status {job.name}")
     print(f"  stop   : hypernix-t1 launch-script --stop {job.name}")
     print()
+    steps = getattr(args, "steps", None) or []
+    if steps:
+        print(f"  steps  : -1 then {', '.join(s.flag for s in steps)}")
     print("  It keeps running after you disconnect.")
-    if available_supervisor().value == "setsid":
+    if job.supervisor == "setsid":
         print("  (No systemd user bus here, so it runs detached rather than")
         print("   supervised. It survives the disconnect either way.)")
     return 0

@@ -1,6 +1,27 @@
 ### non web and non python package and non hyperlink changelog here (mainly for security issues and breaking changes)
 ### empty as of public release of 0.72.7.post1
 
+## 0.73.1.dev2
+
+<details>
+<summary>0.73.1.dev2 — pre-release: breaking changes and security</summary>
+
+- **Breaking changes:** none. `-k`/`-K` with no value now asks for the key instead of being an error.
+- **Security:** `hnx-t1 launch-script` takes the key without echo, from standard input or from a file, so it need not appear on a command line or in `ps`; Benchie's fetches go through the `safeurl` guard.
+
+</details>
+
+## 0.73.1.dev1
+
+<details>
+<summary>0.73.1.dev1 — pre-release: breaking changes and security</summary>
+
+- **Breaking changes:** none.
+- **Security:** FlashLegacy's compiled kernels are written owner-only and refused if others can write them; Benchie takes API keys only from environment variables and never executes model-written code.
+- **Not measured:** no GPU was available; FlashLegacy's kernels are verified on a CPU through an emulator and unmeasured on a GTX 1080.
+
+</details>
+
 ## 0.73.0
 
 <details>

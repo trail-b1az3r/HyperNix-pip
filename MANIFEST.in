@@ -15,8 +15,10 @@ recursive-include src/hypernix *.py *.json py.typed
 # because the sdist ships tests). Never its node_modules.
 recursive-include src/hypernix/interfaces/hyped_pro_app *.ts *.json bun.lock
 recursive-include src/hypernix/monitoring/tvtop_max_app *.ts *.json bun.lock
+recursive-include src/hypernix/benchie/benchie_app *.ts *.json bun.lock
 recursive-include src/hypernix/hyperlink/web *.html *.css *.js *.svg
 recursive-include src/hypernix/strife/native *.c
+recursive-include src/hypernix/flashlegacy/csrc *.cu
 recursive-include tests *.py
 # The whole examples/ tree, not just *.py: the T1 API deployment
 # examples are Dockerfiles, compose files, nginx config and .env
@@ -44,5 +46,6 @@ prune hypernix-gguf
 prune src/*.egg-info
 prune src/hypernix/interfaces/hyped_pro_app/node_modules
 prune src/hypernix/monitoring/tvtop_max_app/node_modules
+prune src/hypernix/benchie/benchie_app/node_modules
 prune src/hypernix/node_modules
 prune *.egg-info

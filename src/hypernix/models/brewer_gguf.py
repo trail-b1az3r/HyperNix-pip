@@ -529,12 +529,19 @@ def export_gguf(
     context: str | int = "auto",
     pad_ffn_to: int = DEFAULT_FFN_MULTIPLE,
     name: str | None = None,
+    arch: str = "llama",
 ) -> ExportReport:
     """Write a Brewer model as a GGUF llama.cpp loads as ``llama``.
 
     Give either *source* (a model folder or a ``.pt`` checkpoint) or
     *state_dict* with *config*. *out_path* defaults to
     ``<folder>/<name>.<outtype>.gguf``.
+
+    ``arch="hnx0xv2"`` writes it for the llama.cpp fork
+    (``native/ggml-hnx``) instead: its own architecture, with the sliding
+    window on odd layers, so the whole trained context is exact (``llama``
+    has no per-layer window and is capped at it). Stock llama.cpp cannot
+    load that file.
     """
     import gguf
     import numpy as np
@@ -543,6 +550,9 @@ def export_gguf(
     outtype = outtype.lower()
     if outtype not in OUTTYPES:
         raise GGUFExportError(f"outtype must be one of {', '.join(OUTTYPES)}, not {outtype!r}.")
+    if arch not in ("llama", "hnx0xv2"):
+        raise GGUFExportError(f"arch is 'llama' or 'hnx0xv2', not {arch!r}.")
+    native = arch == "hnx0xv2"
 
     extras: dict[str, Any] = {}
     if state_dict is None:
@@ -593,6 +603,8 @@ def export_gguf(
         if windowed and trained > window:
             notes.append(f"context {trained} is past the {window}-token window: odd layers attend "
                          f"further back than in training")
+    elif context == "auto" and native:
+        ctx = trained                      # the window is per layer here: exact at any length
     elif context == "auto":
         ctx = min(trained, window) if windowed else trained
         if windowed and trained > window:
@@ -612,7 +624,7 @@ def export_gguf(
     out = Path(out_path).expanduser()
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    writer = gguf.GGUFWriter(str(out), "llama")
+    writer = gguf.GGUFWriter(str(out), arch)
     writer.add_name(model_name)
     writer.add_type("model")
     writer.add_context_length(ctx)
@@ -628,6 +640,8 @@ def export_gguf(
     writer.add_rope_freq_base(float(cfg.rope_theta))
     writer.add_layer_norm_rms_eps(float(cfg.norm_eps))
     writer.add_vocab_size(n_vocab)
+    if native:
+        writer.add_sliding_window(window if windowed else 0)
     file_type = {"f32": gguf.LlamaFileType.ALL_F32, "f16": gguf.LlamaFileType.MOSTLY_F16,
                  "bf16": gguf.LlamaFileType.MOSTLY_BF16, "q8_0": gguf.LlamaFileType.MOSTLY_Q8_0}
     writer.add_file_type(int(file_type[outtype]))
@@ -637,8 +651,10 @@ def export_gguf(
     writer.add_tokenizer_pre(vocab.pre)
     writer.add_token_list(vocab.tokens)
     writer.add_token_types(vocab.types)
-    if vocab.merges:
-        writer.add_token_merges(vocab.merges)
+    # llama.cpp's gpt2 tokenizer refuses a file without merges, and a
+    # character vocabulary of single bytes has none (gguf cannot write an
+    # empty array): one merge of two NUL bytes, which text never contains.
+    writer.add_token_merges(vocab.merges or ["\u0100 \u0100"])
     for setter, value in ((writer.add_bos_token_id, vocab.bos), (writer.add_eos_token_id, vocab.eos),
                           (writer.add_pad_token_id, vocab.pad)):
         if value is not None:
@@ -667,9 +683,11 @@ def export_gguf(
             continue
         t = state_dict[key]
         t = t.detach().to("cpu", torch.float32) if hasattr(t, "detach") else torch.as_tensor(t, dtype=torch.float32)
-        if target.endswith("attn_q.weight"):
+        # llama's rotation pairs adjacent dimensions; Brewer's (and hnx0xv2's)
+        # pairs the halves, so only the llama file needs Q and K reordered.
+        if target.endswith("attn_q.weight") and not native:
             t = _permute(t, n_head)
-        elif target.endswith("attn_k.weight"):
+        elif target.endswith("attn_k.weight") and not native:
             t = _permute(t, n_kv)
         if n_ff != n_ff_trained:
             if target.endswith(("ffn_gate.weight", "ffn_up.weight")):

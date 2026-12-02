@@ -63,12 +63,31 @@ The counts are exact (the model is built on the `meta` device to count).
 - `config.json` carries `"arch": "hypernix0x-v3"`. That tag is how every
   loader tells V3 from V2.
 
+## In llama.cpp
+
+The fork that `native/ggml-hnx/build.sh` builds (`--archs-only` for these
+without the quant types) knows `hnx0xv3` and `hnx0xv3-2`
+([HyperNix0xV3-2](HyperNix0xV3-2.md)) as of 0.73.1, and `hnx0xv2` for V2:
+
+```bash
+hnx brew export --name my-v3 --format gguf   # → my-v3.f16.gguf, for the fork
+```
+
+The runner converts a V3 folder by itself when its llama.cpp build reports
+the architecture (`hnx runtime status` lists it under `archs`), and otherwise serves it in
+PyTorch as before. The graph (`native/ggml-hnx/arch/hnx0xv3.cpp`) computes
+exactly what PyTorch does: `tests/quant/test_llama_hnx0xv3.py` compares the
+logits, a prompt at once and a token at a time, to within 1e-4 (in practice
+about 1e-7), and CI runs it against the llama.cpp it builds.
+
 ## What does not, yet
 
-- **No GGUF.** llama.cpp does not know Tidepool or Keel, so
-  `brew export --format gguf` refuses V3 with that reason, and the runner
-  never tries to convert a V3 folder. Strife support is the planned route.
-- Generation recomputes the whole sequence for each token. A cache comes
-  with Strife support.
-- It is experimental: presets and the checkpoint layout may change before
-  0.73.0.
+- **Constant cost per token in llama.cpp.** The fork keeps each sequence's
+  token history and recomputes the context for every ubatch, so a token
+  costs more as the context grows. Keeping Tidepool's window and summaries
+  and Keel's slots as the state instead is the next step.
+- **Experts and `max_summaries`** (the `large` and `xl` presets) are not in
+  the fork yet: exporting such a model says so, and the runner serves it in
+  PyTorch.
+- Generation in PyTorch recomputes the whole sequence for each token.
+- It is experimental: presets and the checkpoint layout may change.
