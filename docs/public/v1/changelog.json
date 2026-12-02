@@ -126,7 +126,7 @@
           "symbol": "\ud83d\udc1b",
           "label": "fix",
           "category": "Beta / Dev \u2192 Release Summary",
-          "text": "Thirty-four of the wiki's paths had stopped resolving after the docs restructure, and a second conftest.py hid the root one in a full run.",
+          "text": "55 of the wiki's paths had stopped resolving after the docs restructure, and a second conftest.py hid the root one in a full run.",
           "details": []
         },
         {
@@ -291,7 +291,7 @@
           "symbol": "\ud83d\udcda",
           "label": "docs",
           "category": "Documentation",
-          "text": "Pages Simmer and HyperNix0xV3-2; HyperNix0xV3 says how to run it in llama.cpp; CLI covers the launch-script steps and keys. The 53 wiki paths the docs restructure dropped are symlinks to their pages again.",
+          "text": "Pages Simmer and HyperNix0xV3-2; HyperNix0xV3 says how to run it in llama.cpp; CLI covers the launch-script steps and keys. The 55 wiki paths the docs restructure dropped are symlinks to their pages again.",
           "details": []
         },
         {
