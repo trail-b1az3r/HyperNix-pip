@@ -824,6 +824,19 @@ jobs:
             -Wl,-rpath,/tmp/llama.cpp/build/bin
           /tmp/typecheck
 
+      # The HyperNix0xV3 architectures the patcher registers: libllama
+      # built with native/ggml-hnx/arch/hnx0xv3.cpp, and its logits
+      # compared with PyTorch's for V3 and V3-2, a prompt at once and a
+      # token at a time. HNX_LLAMA_REQUIRE turns a skip into a failure.
+      - name: hnx0xv3 and hnx0xv3-2 against PyTorch
+        run: |
+          set -euo pipefail
+          cmake --build /tmp/llama.cpp/build --target llama -j"$(nproc)"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -e . pytest gguf numpy safetensors
+          HNX_LLAMA_SRC=/tmp/llama.cpp HNX_LLAMA_REQUIRE=1 \
+            python -m pytest -q -p no:cacheprovider tests/quant/test_llama_hnx0xv3.py
+
       # Studio's local engine, against the llama.cpp that is now here.
       # The stub build is covered by ctest in the `native` job; this is
       # the other configuration, and it is the one with a real API to

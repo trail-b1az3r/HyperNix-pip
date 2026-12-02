@@ -37,14 +37,16 @@ inference:
 * **Early exit between passes**: every pass but the last is also trained to
   predict the next token through the shared head (weight
   ``early_exit_weight``), so the hidden state after any pass is already a
-  usable answer; at inference, with ``loop_exit_threshold`` set, the loop
-  stops once a pass changes the last position's hidden state by less than
-  that fraction.
-* **Skip gates**: every block has a learned gate ``g = σ(w · mean_t(x) + b)``
-  that scales its update (``x ← x + g·(block(x) − x)``), started at ``b = 3``
+  usable answer; at inference, with ``loop_exit_threshold`` set, a token
+  stops looping once a pass changes its hidden state by less than that
+  fraction (per token, so no answer depends on later tokens), and the loop
+  ends when every token has stopped.
+* **Skip gates**: every block has a learned gate per token,
+  ``g_t = σ(w · mean_{s≤t}(x_s) + b)`` (a running mean, so causal), that
+  scales its update (``x ← x + g·(block(x) − x)``), started at ``b = 3``
   (on). A small ``skip_cost`` on ``g`` makes the model pay for depth it does
-  not need; at inference, a block whose gate is below ``skip_threshold`` for
-  every sequence in the batch is not run at all.
+  not need; at inference a gate below ``skip_threshold`` is 0, and a block
+  whose gates are all 0 is not run.
 
 The tool layer
 --------------
@@ -54,8 +56,8 @@ One extra block, after the coda, for tool calling only. A per-token gate
 ids of e.g. ``<tool_call>`` and ``</tool_call>``) the gate is taught where
 tool calls are: 1 from a start token up to and including its end token, 0
 elsewhere. Without them it is left to learn, with a small cost on its mean.
-At inference the layer is skipped when no token's gate reaches
-``tool_threshold``, so ordinary text does not pay for it; and because it is
+At inference a gate below ``tool_threshold`` is 0, and the layer is skipped
+when every gate is, so ordinary text does not pay for it; and because it is
 one layer, it can be tuned on tool-call data alone
 (:meth:`HyperNix0xV32Model.freeze_all_but_tool_layer`).
 
@@ -190,7 +192,9 @@ class _Gated(nn.Module):
         self.skip = nn.Linear(cfg.d_model, 1)
 
     def gate(self, x: torch.Tensor) -> torch.Tensor:
-        return torch.sigmoid(self.skip(x.mean(1)))[:, :, None]          # (B, 1, 1)
+        """Per token, from the running mean of the tokens so far: causal."""
+        count = torch.arange(1, x.shape[1] + 1, device=x.device, dtype=x.dtype)[None, :, None]
+        return torch.sigmoid(self.skip(x.cumsum(1) / count))                # (B, T, 1)
 
 
 class HyperNix0xV32Model(nn.Module):
@@ -266,9 +270,11 @@ class HyperNix0xV32Model(nn.Module):
             if drop_p > 0:
                 keep = (torch.rand(x.shape[0], 1, 1, device=x.device) >= drop_p).to(x.dtype)
                 g = g * keep / (1 - drop_p)
-        elif self.cfg.skip_threshold > 0 and bool((g < self.cfg.skip_threshold).all()):
-            self.last_run["skipped_blocks"] += 1
-            return x
+        elif self.cfg.skip_threshold > 0:
+            g = g * (g >= self.cfg.skip_threshold).to(g.dtype)
+            if not bool(g.any()):
+                self.last_run["skipped_blocks"] += 1
+                return x
         y, _ = gated.block(x, positions)
         return x + g * (y - x)
 
@@ -295,32 +301,40 @@ class HyperNix0xV32Model(nn.Module):
             layer += 1
         e = self.inject_norm(x) * self.inject_scale
         h = x
+        exiting = not self.training and cfg.loop_exit_threshold > 0
+        running: torch.Tensor | None = None          # (B, T, 1): tokens still looping
         for i in range(loops):
-            h = h + e + self.loop_embed.weight[i]
-            before = h[:, -1].detach() if not self.training else None
+            start = h
+            hp = h + e + self.loop_embed.weight[i]
+            before = hp
             for gated in self.core:
-                h = self._run_block(gated, h, positions, drop_for(layer))
+                hp = self._run_block(gated, hp, positions, drop_for(layer))
                 layer += 1
+            h = hp if running is None else start + running * (hp - start)
             self.last_run["loops"] = i + 1
             if self.training and i < loops - 1 and cfg.early_exit_weight > 0:
                 self._trace["exits"].append(h)
-            if (not self.training and cfg.loop_exit_threshold > 0 and before is not None
-                    and i < loops - 1):
-                change = (h[:, -1] - before).norm(dim=-1) / h[:, -1].norm(dim=-1).clamp_min(1e-6)
-                if bool((change < cfg.loop_exit_threshold).all()):
+            if exiting and i < loops - 1:
+                # Per token, so a token's answer never depends on later ones.
+                change = (hp - before).norm(dim=-1, keepdim=True) / hp.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+                go = (change >= cfg.loop_exit_threshold).to(h.dtype)
+                running = go if running is None else running * go
+                if not bool(running.any()):
                     break
         for gated in self.coda:
             h = self._run_block(gated, h, positions, drop_for(layer))
             layer += 1
         if self.tool is not None and self.tool_gate is not None:
             t = torch.sigmoid(self.tool_gate(h))                          # (B, T, 1)
+            self.last_run["tool_probability"] = float(t[:, -1].max().detach())
             if self.training:
                 self._trace["tool_gate"] = t
-            if self.training or bool((t >= cfg.tool_threshold).any()):
+            else:
+                t = t * (t >= cfg.tool_threshold).to(t.dtype)
+            if self.training or bool(t.any()):
                 y, _ = self.tool(h, positions)
                 h = h + t * (y - h)
                 self.last_run["tool_layer"] = True
-            self.last_run["tool_probability"] = float(t[:, -1].max().detach())
         return self.lm_head(self.norm_out(h))
 
     # -- training losses -----------------------------------------------------------------

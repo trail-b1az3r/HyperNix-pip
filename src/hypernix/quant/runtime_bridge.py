@@ -131,6 +131,9 @@ class Build:
     #: build patched before a type was added is patched and still
     #: cannot read that type: gguf.cpp refuses the whole file.
     hnx_types: frozenset[int] = frozenset()
+    #: The HyperNix architectures its libllama registers ("hnx0xv3",
+    #: "hnx0xv3-2"), read from the binary like the types.
+    hnx_archs: frozenset[str] = frozenset()
 
     def missing(self, types: set[int] | frozenset[int]) -> list[int]:
         """The HNX type ids among *types* this build cannot read."""
@@ -144,6 +147,7 @@ class Build:
         payload["server"] = str(self.server) if self.server else None
         payload["cli"] = str(self.cli) if self.cli else None
         payload["hnx_types"] = sorted(self.hnx_types)
+        payload["hnx_archs"] = sorted(self.hnx_archs)
         return payload
 
 
@@ -223,6 +227,21 @@ def _registered_types(library: Path) -> frozenset[int]:
     )
 
 
+#: Architecture names the fork's libllama registers (native/ggml-hnx/arch).
+HNX_ARCHS = ("hnx0xv3", "hnx0xv3-2")
+
+
+def _registered_archs(library: Path | None) -> frozenset[str]:
+    """The HyperNix architectures *library* (libllama) registers."""
+    if library is None:
+        return frozenset()
+    try:
+        blob = library.read_bytes()
+    except OSError:
+        return frozenset()
+    return frozenset(name for name in HNX_ARCHS if name.encode() + b"\0" in blob)
+
+
 def find_build(explicit: str | Path | None = None, *,
                need: set[int] | frozenset[int] = frozenset()) -> Build:
     """Locate a built llama.cpp. Raises if there is not one.
@@ -298,6 +317,7 @@ def _builds_in(roots: list[Path], tried: list[str]):
                 cli=cli if cli.is_file() else None,
                 patched=_looks_patched(base),
                 hnx_types=_registered_types(base),
+                hnx_archs=_registered_archs(libraries.get("libllama")),
             )
             if not build.patched:
                 build.note = (

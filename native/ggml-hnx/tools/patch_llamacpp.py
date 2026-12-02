@@ -421,6 +421,13 @@ class Edit:
     #: The unique token on the addition's first line. Matched exactly,
     #: so two edits to one file cannot be confused for each other.
     marker: str
+    #: Other spellings of the anchor, tried in order when it is not found
+    #: (upstream rewrote the function; the insertion means the same there).
+    alternatives: tuple[str, ...] = ()
+
+    def find(self, text: str) -> str | None:
+        """The first of the anchor and its alternatives that *text* contains."""
+        return next((a for a in (self.anchor, *self.alternatives) if a in text), None)
 
 
 REPLACEMENTS = (
@@ -521,6 +528,146 @@ EDITS = (
 COPIES = ("ggml-hnx.c", "ggml-hnx.h", "ggml-hnx-shim.c", "ggml-hnx-shim.h")
 
 
+# ---------------------------------------------------------------------------
+# The HyperNix0xV3 architectures: "hnx0xv3" and "hnx0xv3-2"
+# ---------------------------------------------------------------------------
+#
+# Applied only to a full llama.cpp checkout (one with src/llama-arch.h); a
+# ggml-only tree gets the types and nothing else. The graph is one file,
+# arch/hnx0xv3.cpp, copied into src/models/ (llama.cpp globs that folder);
+# what is patched is only where llama.cpp lists its architectures.
+
+MARK_ARCH_ENUM = "GGML_HNX_ARCH_ENUM"
+MARK_ARCH_TENSOR_ENUM = "GGML_HNX_ARCH_TENSOR_ENUM"
+MARK_ARCH_NAMES = "GGML_HNX_ARCH_NAMES"
+MARK_ARCH_TENSOR_NAMES = "GGML_HNX_ARCH_TENSOR_NAMES"
+MARK_ARCH_TENSOR_INFOS = "GGML_HNX_ARCH_TENSOR_INFOS"
+MARK_ARCH_RECURRENT = "GGML_HNX_ARCH_RECURRENT"
+MARK_ARCH_DECL = "GGML_HNX_ARCH_DECL"
+MARK_ARCH_MODEL = "GGML_HNX_ARCH_MODEL"
+MARK_ARCH_ROPE = "GGML_HNX_ARCH_ROPE"
+MARK_ARCH_NODES_DECL = "GGML_HNX_ARCH_NODES_DECL"
+MARK_ARCH_NODES = "GGML_HNX_ARCH_NODE_BUDGET"
+
+#: (enum suffix, GGUF name, layer kind, op). Per-block names take the block
+#: number; the rest are model-wide.
+ARCH_TENSORS = (
+    ("TP_SALIENCE", "blk.%d.tp_salience", "REPEATING", "GGML_OP_MUL"),
+    ("TP_GAMMA", "blk.%d.tp_gamma", "REPEATING", "GGML_OP_MUL"),
+    ("RES_GATE1", "blk.%d.res_gate1", "REPEATING", "GGML_OP_MUL"),
+    ("RES_GATE2", "blk.%d.res_gate2", "REPEATING", "GGML_OP_MUL"),
+    ("KEEL_NORM", "blk.%d.keel_norm", "REPEATING", "GGML_OP_MUL"),
+    ("KEEL_SLOTS", "blk.%d.keel_slots", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_READ_Q", "blk.%d.keel_read_q", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_READ_K", "blk.%d.keel_read_k", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_READ_V", "blk.%d.keel_read_v", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_READ_O", "blk.%d.keel_read_o", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_WRITE_Q", "blk.%d.keel_write_q", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_WRITE_K", "blk.%d.keel_write_k", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_WRITE_V", "blk.%d.keel_write_v", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_PERSIST", "blk.%d.keel_persist", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_GATE", "blk.%d.keel_gate", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("KEEL_STATE_NORM", "blk.%d.keel_state_norm", "REPEATING", "GGML_OP_MUL"),
+    ("SKIP_GATE", "blk.%d.skip_gate", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("INJECT_NORM", "inject_norm", "OUTPUT", "GGML_OP_MUL"),
+    ("INJECT_SCALE", "inject_scale", "OUTPUT", "GGML_OP_MUL"),
+    ("LOOP_EMBD", "loop_embd", "OUTPUT", "GGML_OP_ADD"),
+    ("TOOL_GATE", "tool_gate", "OUTPUT", "GGML_OP_MUL_MAT"),
+)
+
+ARCH_ENUM_ADDITION = (
+    f"    LLM_ARCH_HNX0XV3,   // {MARK_ARCH_ENUM}\n"
+    "    LLM_ARCH_HNX0XV3_2,\n"
+)
+ARCH_TENSOR_ENUM_ADDITION = (
+    f"    LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]},   // {MARK_ARCH_TENSOR_ENUM}\n"
+    + "".join(f"    LLM_TENSOR_HNX_{t[0]},\n" for t in ARCH_TENSORS[1:])
+)
+ARCH_NAMES_ADDITION = (
+    f'    {{ LLM_ARCH_HNX0XV3,          "hnx0xv3"          }},   // {MARK_ARCH_NAMES}\n'
+    '    { LLM_ARCH_HNX0XV3_2,        "hnx0xv3-2"        },\n'
+)
+ARCH_TENSOR_NAMES_ADDITION = (
+    f'    {{ LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]}, "{ARCH_TENSORS[0][1]}" }},   // {MARK_ARCH_TENSOR_NAMES}\n'
+    + "".join(f'    {{ LLM_TENSOR_HNX_{t[0]}, "{t[1]}" }},\n' for t in ARCH_TENSORS[1:])
+)
+ARCH_TENSOR_INFOS_ADDITION = (
+    f"    {{LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]}, {{LLM_TENSOR_LAYER_{ARCH_TENSORS[0][2]}, "
+    f"{ARCH_TENSORS[0][3]}}}}},   // {MARK_ARCH_TENSOR_INFOS}\n"
+    + "".join(f"    {{LLM_TENSOR_HNX_{t[0]}, {{LLM_TENSOR_LAYER_{t[2]}, {t[3]}}}}},\n"
+              for t in ARCH_TENSORS[1:])
+)
+ARCH_RECURRENT_ADDITION = (
+    f"    if (arch == LLM_ARCH_HNX0XV3 || arch == LLM_ARCH_HNX0XV3_2) {{ return true; }}   // {MARK_ARCH_RECURRENT}\n"
+)
+ARCH_DECL_ADDITION = (
+    f"llama_model * llama_hnx_new_model(const struct llama_model_params & params);   // {MARK_ARCH_DECL}\n"
+)
+ARCH_MODEL_ADDITION = (
+    f"        case LLM_ARCH_HNX0XV3:   // {MARK_ARCH_MODEL}\n"
+    "        case LLM_ARCH_HNX0XV3_2:\n"
+    "            return llama_hnx_new_model(params);\n"
+)
+ARCH_ROPE_ADDITION = (
+    f"        case LLM_ARCH_HNX0XV3:   // {MARK_ARCH_ROPE}\n"
+    "        case LLM_ARCH_HNX0XV3_2:\n"
+    "            return LLAMA_ROPE_TYPE_NONE;   // the graph applies its own (NeoX) rotation\n"
+)
+ARCH_NODES_DECL_ADDITION = (
+    "uint32_t llama_hnx_graph_max_nodes(const llama_model & model, uint32_t n_ctx, "
+    f"uint32_t n_seq_max);   // {MARK_ARCH_NODES_DECL}\n"
+)
+ARCH_NODES_ADDITION = (
+    f"    if (model.arch == LLM_ARCH_HNX0XV3 || model.arch == LLM_ARCH_HNX0XV3_2) {{   // {MARK_ARCH_NODES}\n"
+    "        res = std::max(res, llama_hnx_graph_max_nodes(model, cparams.n_ctx, cparams.n_seq_max));\n"
+    "    }\n"
+)
+
+_ARCH_H = ("src/llama-arch.h",)
+_ARCH_CPP = ("src/llama-arch.cpp",)
+_MODEL_CPP = ("src/llama-model.cpp",)
+_CONTEXT_CPP = ("src/llama-context.cpp",)
+
+ARCH_EDITS = (
+    Edit(_ARCH_H, "    LLM_ARCH_UNKNOWN,", ARCH_ENUM_ADDITION, False, "the llm_arch enum", MARK_ARCH_ENUM),
+    Edit(_ARCH_H, "enum llm_tensor {", ARCH_TENSOR_ENUM_ADDITION, True, "the llm_tensor enum",
+         MARK_ARCH_TENSOR_ENUM),
+    Edit(_ARCH_CPP, '    { LLM_ARCH_UNKNOWN,', ARCH_NAMES_ADDITION, False, "the architecture names",
+         MARK_ARCH_NAMES),
+    Edit(_ARCH_CPP, "static const std::map<llm_tensor, const char *> LLM_TENSOR_NAMES = {",
+         ARCH_TENSOR_NAMES_ADDITION, True, "the tensor names", MARK_ARCH_TENSOR_NAMES),
+    Edit(_ARCH_CPP, "static const std::map<llm_tensor, llm_tensor_info> LLM_TENSOR_INFOS = {",
+         ARCH_TENSOR_INFOS_ADDITION, True, "the tensor infos", MARK_ARCH_TENSOR_INFOS),
+    Edit(_ARCH_CPP, "bool llm_arch_is_recurrent(const llm_arch & arch) {", ARCH_RECURRENT_ADDITION,
+         True, "llm_arch_is_recurrent", MARK_ARCH_RECURRENT),
+    Edit(_MODEL_CPP, '#include "llama-model.h"', ARCH_DECL_ADDITION, True,
+         "the llama-model.cpp declarations", MARK_ARCH_DECL),
+    Edit(_MODEL_CPP, "        case LLM_ARCH_MAMBA:\n            return new llama_model_mamba(params);",
+         ARCH_MODEL_ADDITION, False, "the model factory", MARK_ARCH_MODEL),
+    Edit(_MODEL_CPP, "        // all model arches should be listed explicitly here", ARCH_ROPE_ADDITION,
+         False, "the rope-type switch", MARK_ARCH_ROPE),
+    Edit(_CONTEXT_CPP, '#include "llama-context.h"', ARCH_NODES_DECL_ADDITION, True,
+         "the llama-context.cpp declarations", MARK_ARCH_NODES_DECL),
+    # After the line that sets the general budget: inside the else branch of
+    # the per-architecture chain (which these architectures reach), or, where
+    # upstream made it a per-model estimate, straight after that.
+    Edit(_CONTEXT_CPP, "        res = std::max<uint32_t>(1024u, 8u*model.n_tensors());",
+         ARCH_NODES_ADDITION, True, "the graph node budget", MARK_ARCH_NODES,
+         alternatives=("    uint32_t res = std::max<uint32_t>(1024u, model.graph_nodes_per_tensor()*model.n_tensors());",)),
+)
+
+#: (source under native/ggml-hnx, destination in the checkout)
+ARCH_COPIES = (("arch/hnx0xv3.cpp", "src/models/hnx0xv3.cpp"),)
+
+
+def _has_arch(root: Path) -> bool:
+    return (root / "src" / "llama-arch.h").is_file()
+
+
+def _edits(root: Path) -> tuple[Edit, ...]:
+    return EDITS + (ARCH_EDITS if _has_arch(root) else ())
+
+
 def _resolve(root: Path, candidates: tuple[str, ...]) -> Path | None:
     for name in candidates:
         path = root / name
@@ -605,7 +752,7 @@ def check(root: Path) -> int:
             print(f"  ANCHOR   {rep.what} ({rel}): no line matching "
                   f"{rep.pattern!r}")
             problems += 1
-    for edit in EDITS:
+    for edit in _edits(root):
         path = _resolve(root, edit.candidates)
         if path is None:
             print(f"  MISSING  {edit.what}: none of {', '.join(edit.candidates)}")
@@ -616,7 +763,7 @@ def check(root: Path) -> int:
         if edit.marker in text:
             print(f"  patched  {edit.what} ({rel})")
             patched += 1
-        elif edit.anchor in text:
+        elif edit.find(text) is not None:
             print(f"  ready    {edit.what} ({rel})")
         else:
             print(f"  ANCHOR   {edit.what} ({rel}): {edit.anchor!r} not found")
@@ -666,7 +813,7 @@ def apply(root: Path) -> int:
             changed.add(path)
         pending[path] = rewritten
 
-    for edit in EDITS:
+    for edit in _edits(root):
         path = _resolve(root, edit.candidates)
         if path is None:
             print(
@@ -681,7 +828,8 @@ def apply(root: Path) -> int:
         if edit.marker in text:
             pending[path] = text
             continue                            # already applied
-        if edit.anchor not in text:
+        anchor = edit.find(text)
+        if anchor is None:
             print(
                 f"patch_llamacpp: {path.relative_to(root)} no longer contains "
                 f"{edit.anchor!r}. Upstream moved {edit.what}; nothing was "
@@ -689,7 +837,7 @@ def apply(root: Path) -> int:
                 file=sys.stderr,
             )
             return 1
-        index = text.index(edit.anchor)
+        index = text.index(anchor)
         if edit.after:
             # To the end of the anchor's line, so the insertion lands
             # between statements rather than inside one.
@@ -711,6 +859,15 @@ def apply(root: Path) -> int:
             return 1
         shutil.copy2(source, target / name)
         print(f"  copied   {name} -> {target.relative_to(root)}/")
+    if _has_arch(root):
+        for name, dest in ARCH_COPIES:
+            source = HERE / name
+            if not source.is_file():
+                print(f"patch_llamacpp: {source} is missing", file=sys.stderr)
+                return 1
+            (root / dest).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, root / dest)
+            print(f"  copied   {name} -> {dest}")
 
     if not changed:
         print("  (registration was already in place)")
@@ -735,7 +892,7 @@ def revert(root: Path) -> int:
         path.write_text(_revert_replacement(text, rep), encoding="utf-8")
         print(f"  reverted {rep.what} ({path.relative_to(root)})")
 
-    for edit in EDITS:
+    for edit in _edits(root):
         path = _resolve(root, edit.candidates)
         if path is None:
             continue
@@ -778,6 +935,10 @@ def revert(root: Path) -> int:
         if copied.exists():
             copied.unlink()
             print(f"  removed  {target.relative_to(root)}/{name}")
+    for _, dest in ARCH_COPIES:
+        if (root / dest).exists():
+            (root / dest).unlink()
+            print(f"  removed  {dest}")
     return 0
 
 

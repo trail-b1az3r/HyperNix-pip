@@ -80,7 +80,7 @@ def test_brew_new_defaults_to_v2_and_E_builds_v3(tmp_path, capsys):
     assert "-E" in capsys.readouterr().err
 
 
-def test_save_reload_adapter_and_no_gguf(tmp_path):
+def test_save_reload_adapter_and_gguf_needs_a_tokenizer(tmp_path):
     torch.manual_seed(0)
     b = brewer.Brewer(_tiny(), save_dir=tmp_path / "m")
     b.build()
@@ -94,8 +94,12 @@ def test_save_reload_adapter_and_no_gguf(tmp_path):
         out = adapted(ids, labels=ids)
         assert torch.allclose(out["logits"], b.model(ids), atol=1e-6)
         assert torch.isfinite(out["loss"])
-    with pytest.raises(ValueError, match="no GGUF"):
+    # GGUF is for the llama.cpp fork (tests/quant/test_llama_hnx0xv3.py); like
+    # V2's it needs a tokenizer, and an untrained model has none.
+    with pytest.raises(ValueError, match="No tokenizer"):
         b.export(tmp_path / "x.gguf", fmt="gguf")
+    with pytest.raises(ValueError, match="HNXG"):
+        b.export(tmp_path / "x.hnxg", fmt="hnxg")
 
 
 def test_brewer_trains_v3(tmp_path):

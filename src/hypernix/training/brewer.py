@@ -1150,11 +1150,19 @@ class Brewer:
             out_path = self.save_dir / f"{self.name}.{ext}"
         out = Path(out_path)
 
-        if fmt_lower in ("gguf", "hnxg") and _is_v3(self.config):
-            raise ValueError(
-                "HyperNix0xV3 has no GGUF form yet: llama.cpp does not know its Tidepool and "
-                "Keel layers. Keep the model folder (brew train saves it) -- the HyperNix "
-                "runner serves it as it is -- or export --format pt.")
+        if fmt_lower == "hnxg" and _is_v3(self.config):
+            raise ValueError("HyperNix0xV3 has no HNXG form; export --format gguf (for the "
+                             "llama.cpp fork that native/ggml-hnx/build.sh makes) or pt.")
+        if fmt_lower == "gguf" and _is_v3(self.config):
+            from ..models.hnx0xv3_gguf import export_v3_gguf, gguf_arch
+
+            report = export_v3_gguf(self.model.state_dict(), self.config, out,
+                                    char_vocab=self.char_vocab or None, tokenizer=tokenizer,
+                                    folder=self.save_dir if tokenizer is None else None,
+                                    outtype=outtype)
+            print(f"[brewer] {report.path}: {gguf_arch(self.config)} for the llama.cpp fork "
+                  f"(native/ggml-hnx/build.sh); stock llama.cpp cannot load it")
+            return out
         if fmt_lower == "gguf":
             from ..models.brewer_gguf import export_gguf
 
