@@ -55,8 +55,47 @@ static inline float fl_shfl_xor(float v, int m) {
 #define FL_GTID ((long long)fl_bidx_ * fl_bdim_ + fl_tid_)
 #define FL_INF INFINITY
 
-static inline float fl_h2f(unsigned short h) { _Float16 x; std::memcpy(&x, &h, 2); return (float)x; }
-static inline unsigned short fl_f2h(float f) { _Float16 x = (_Float16)f; unsigned short h; std::memcpy(&h, &x, 2); return h; }
+// IEEE 754 binary16 <-> binary32, round to nearest even, in plain C++: no
+// _Float16, which older compilers (clang 14 on x86) do not support.
+static inline float fl_h2f(unsigned short h) {
+  const unsigned sign = (unsigned)(h & 0x8000u) << 16;
+  const unsigned exp = (h >> 10) & 0x1fu, man = h & 0x3ffu;
+  unsigned bits;
+  if (exp == 0x1fu) {
+    bits = sign | 0x7f800000u | (man << 13);                 // inf / nan
+  } else if (exp != 0) {
+    bits = sign | ((exp + 112u) << 23) | (man << 13);        // normal
+  } else if (man == 0) {
+    bits = sign;                                             // zero
+  } else {                                                   // subnormal
+    unsigned e = 113u, m = man;
+    while (!(m & 0x400u)) { m <<= 1; --e; }
+    bits = sign | (e << 23) | ((m & 0x3ffu) << 13);
+  }
+  float f; std::memcpy(&f, &bits, 4); return f;
+}
+static inline unsigned short fl_f2h(float f) {
+  unsigned x; std::memcpy(&x, &f, 4);
+  const unsigned short sign = (unsigned short)((x >> 16) & 0x8000u);
+  const unsigned absx = x & 0x7fffffffu;
+  if (absx >= 0x7f800000u) {                                 // inf / nan
+    return (unsigned short)(sign | 0x7c00u | (absx > 0x7f800000u ? 0x200u | ((absx >> 13) & 0x3ffu) : 0u));
+  }
+  if (absx >= 0x477ff000u) return (unsigned short)(sign | 0x7c00u);   // rounds past 65504: inf
+  if (absx < 0x38800000u) {                                  // below the smallest normal half
+    if (absx < 0x33000000u) return sign;                     // below half the smallest subnormal: 0
+    const unsigned e = absx >> 23, m = (absx & 0x7fffffu) | 0x800000u;
+    const unsigned shift = 126u - e;                         // 14..24
+    unsigned r = m >> shift;
+    const unsigned rem = m & ((1u << shift) - 1u), half = 1u << (shift - 1u);
+    if (rem > half || (rem == half && (r & 1u))) ++r;
+    return (unsigned short)(sign | r);
+  }
+  unsigned r = (absx - 0x38000000u) >> 13;                    // rebias the exponent
+  const unsigned rem = absx & 0x1fffu;
+  if (rem > 0x1000u || (rem == 0x1000u && (r & 1u))) ++r;     // ties to even; a carry moves the exponent
+  return (unsigned short)(sign | r);
+}
 static inline int fl_dp4a(int a, int b, int c) {
   for (int i = 0; i < 4; ++i) c += (int)(int8_t)(a >> (8 * i)) * (int)(int8_t)(b >> (8 * i));
   return c;
