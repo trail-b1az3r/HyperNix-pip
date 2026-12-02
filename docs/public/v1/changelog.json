@@ -3,6 +3,191 @@
   "source": "docs/subsystems/core/pages/Changelog.md",
   "entries": [
     {
+      "version": "0.73.1",
+      "key": "0.73.1",
+      "aliases": [
+        "0.73.1"
+      ],
+      "kind": "stable",
+      "heading": "0.73.1 \u2014 2026-12-02",
+      "date": "2026-12-02",
+      "title": "",
+      "summary": "FlashLegacy (hnx flash): attention and Canon+RoPE kernels for the GTX",
+      "patch": null,
+      "headline": "",
+      "highlights": [
+        "FlashLegacy (hnx flash): attention and Canon+RoPE kernels for the GTX 1080 and every CUDA GPU from sm_60, after \"Outrageously Fast Training on Volta\" and FlashAttention-3, compiled with NVRTC and used only once verified on your GPU; the paper's decoder and hnx flash train.",
+        "Benchie (benchie): bench a model on any benchmark from an OpenTUI screen or the command line, with published leaderboards.",
+        "The llama.cpp fork runs HyperNix's own architectures, hnx0xv2, hnx0xv3 and hnx0xv3-2, with logits equal to PyTorch's; build.sh --archs-only adds them without the quant types.",
+        "HyperNix0xV3-2 (experimental, brew new -E v3-2): looped blocks, layer skipping and a tool-calling layer, with a gtx1080 preset.",
+        "Simmer: train on less GPU (--gpu-use) or less memory (--vram-limit) without an out-of-memory error.",
+        "hnx-t1 launch-script steps after -1 (-Na, -Nb, -Nc) and hnx-t1 ls."
+      ],
+      "changes": [
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "FlashLegacy (hnx flash): attention and Canon+RoPE kernels for the GTX 1080 and every CUDA GPU from sm_60, after \"Outrageously Fast Training on Volta\" and FlashAttention-3, compiled with NVRTC and used only once verified on your GPU; the paper's decoder and hnx flash train.",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "Benchie (benchie): bench a model on any benchmark from an OpenTUI screen or the command line, with published leaderboards.",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The llama.cpp fork runs HyperNix's own architectures, hnx0xv2, hnx0xv3 and hnx0xv3-2, with logits equal to PyTorch's; build.sh --archs-only adds them without the quant types.",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "HyperNix0xV3-2 (experimental, brew new -E v3-2): looped blocks, layer skipping and a tool-calling layer, with a gtx1080 preset.",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "Simmer: train on less GPU (--gpu-use) or less memory (--vram-limit) without an out-of-memory error.",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "hnx-t1 launch-script steps after -1 (-Na, -Nb, -Nc) and hnx-t1 ls.",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "Pressure Cooker V7R (a CUDA step) and V7X (BF16 state on Tensor Cores); fused attention (Triton on SM 8.0+, native on Pascal) and the optional flash-attention-legacy backend through attn_implementation; packed variable-length training; a tokens-per-second governor; Pascal\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd17",
+          "label": "API",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "Nothing is removed or renamed. HyperNixConfig and BrewerConfig gain attn_implementation (default sdpa, the previous behaviour).",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd17",
+          "label": "API",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The llama.cpp pin is b12774 for the desktop and iOS builds alike; the iOS runner uses llama_batch_ext and llama_process, as b12774 deprecates llama_batch_get_one and llama_decode.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "hnx-t1 launch-script appeared to hang when a key was typed on the command line: the shell acted on the key's last characters.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "A systemd that did not answer held launch-script for good.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "V3-2's gates could see later tokens.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The llama.cpp patcher skipped an edit, and libggml-cpu failed to link against master.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "A character vocabulary without merges did not load in llama.cpp.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "Thirty-four of the wiki's paths had stopped resolving after the docs restructure, and a second conftest.py hid the root one in a full run.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "V7R and V7X were missing from Optimizer Framework V2, and the models did not take attn_implementation or packed batches.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd12",
+          "label": "security",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "launch-script takes a key without echo, from standard input or a file; Benchie's fetches go through the safeurl guard.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "About 11,100 tests, including llama.cpp against PyTorch for every HyperNix architecture (built and run in CI), FlashLegacy's kernels executed on a CPU, Benchie against fake endpoints, and the iOS runner held to the pinned llama.h, deprecated functions included.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "Pages FlashLegacy, Benchie, Simmer and HyperNix0xV3-2; HyperNix0xV3 says how to run it in llama.cpp; the ggml-hnx README covers the architectures.",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "FlashLegacy has not run on a GPU. It is verified on a CPU through an emulator; its first hnx flash build on a GTX 1080 decides what is used.",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "In llama.cpp, a V3 or V3-2 token costs more as the context grows (the context is recomputed); V2 uses the normal KV cache. V3 models with experts or max_summaries are served in PyTorch.",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "The iOS runner's port to llama_batch_ext was checked by running the same call sequence in C against libllama, not by building the app.",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "The HyperLink DMGs for the Mac stay paused until 0.73.2.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.1.dev2",
       "key": "0.73.1.dev2",
       "aliases": [
@@ -668,57 +853,7 @@
         "jinja2>=3.1.4 is declared. PyTorch already requires it, so an ordinary install gains nothing new; an install without PyTorch now gets it. Reviewed across the repository: Python (pyproject.toml, setup.cfg), npm (docs/), Bun (hyped-pro, tvtop-max). No other changes.",
         "A template without Jinja2 is refused; ignore_eos decodes every token asked for; numpy's OpenBLAS is found beside the package; without BLAS control the kernels decode only and the tokens still match. Tests that need the kernels to carry the multiplies skip where BLAS cannot be\u2026"
       ],
-      "changes": [
-        {
-          "symbol": "\ud83d\udd12",
-          "label": "security",
-          "category": "Security",
-          "text": "Strife's kernel library is written 0600, not 0700: a shared library is mapped, not executed as a file, and needs no execute bit.",
-          "details": []
-        },
-        {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Fixed",
-          "text": "Strife silently ignored a model's chat template when Jinja2 was not installed, and prompted it in ChatML instead. That is the wrong format for most models, with nothing to say so. It now refuses with strife.chat.no_jinja and the remedy. Jinja2 arrives with PyTorch, so this\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "hnx strife benchmark could report a decode speed of zero. A run that sampled an end-of-sequence token stopped early, and tokens were timed by text events, which wait for whole characters. Benchmark runs now ignore end-of-sequence (as llama-bench does), so every run decodes -n\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "On Windows and macOS the native kernels only decoded. Strife hands the multiplies to the kernels only where it can hold BLAS to one thread, and it could find numpy's OpenBLAS only through Linux's memory map. It now also finds the library numpy's wheels ship beside the package.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udce6",
-          "label": "packaging",
-          "category": "Dependencies and Packaging",
-          "text": "jinja2>=3.1.4 is declared. PyTorch already requires it, so an ordinary install gains nothing new; an install without PyTorch now gets it. Reviewed across the repository: Python (pyproject.toml, setup.cfg), npm (docs/), Bun (hyped-pro, tvtop-max). No other changes.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "A template without Jinja2 is refused; ignore_eos decodes every token asked for; numpy's OpenBLAS is found beside the package; without BLAS control the kernels decode only and the tokens still match. Tests that need the kernels to carry the multiplies skip where BLAS cannot be\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "The Windows results above come from reading CI logs, not from a Windows machine: the fixes are untested there until that job runs again.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.0a1",

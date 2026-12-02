@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "2cb27902b577fecf2afb93bff6935e7e6e68be41",
+  "commit": "0459264a83c4437e0878dff7bd87f194f41790cf",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -15295,6 +15295,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "0459264a",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: hnx0xv2, and the architectures without the quant types",
+          "api_changes": []
+        },
+        {
           "sha": "0e80f57d",
           "date": "2026-12-02",
           "author": "Claude",
@@ -23323,6 +23330,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "0459264a",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: hnx0xv2, and the architectures without the quant types",
+          "api_changes": []
+        },
         {
           "sha": "75b3e24a",
           "date": "2026-11-09",
@@ -39149,6 +39163,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "0459264a",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: hnx0xv2, and the architectures without the quant types",
+          "api_changes": []
+        },
         {
           "sha": "0e80f57d",
           "date": "2026-12-02",
@@ -73335,6 +73356,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "0459264a",
+          "date": "2026-12-02",
+          "author": "Claude",
+          "subject": "llama.cpp fork: hnx0xv2, and the architectures without the quant types",
+          "api_changes": []
+        },
         {
           "sha": "2cb27902",
           "date": "2026-12-02",

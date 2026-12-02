@@ -16,6 +16,10 @@
 //    llama_n_ctx_train(model)     -> llama_model_n_ctx_train(model)
 //    params.use_mmap / use_mlock  -> params.load_mode
 //    llama_kv_cache_clear(ctx)    -> llama_memory_clear(llama_get_memory(ctx), _)
+//    llama_batch_get_one + llama_decode
+//                                 -> llama_batch_ext_* + llama_process(ctx,
+//                                    LLAMA_PROCESS_TYPE_DECODE, batch)
+//                                    (deprecated at b12774; see decode(_:from:))
 //
 //  Tokenizer calls take a `const llama_vocab *` from
 //  llama_model_get_vocab(model), not the model.
@@ -200,11 +204,8 @@ actor LlamaRunner: ModelRunner {
             )
         }
 
-        var batch = tokens.withUnsafeMutableBufferPointer {
-            llama_batch_get_one($0.baseAddress, Int32($0.count))
-        }
-        guard llama_decode(context, batch) == 0 else {
-            throw LocalRunnerError.loadFailed("llama_decode failed on the prompt")
+        guard decode(tokens, from: 0, context: context) else {
+            throw LocalRunnerError.loadFailed("llama.cpp could not process the prompt")
         }
 
         var produced = 0
@@ -231,14 +232,40 @@ actor LlamaRunner: ModelRunner {
             produced += 1
             if produced + tokens.count >= Int(loadedContextLength) { break }
 
-            var one = next
-            batch = withUnsafeMutablePointer(to: &one) {
-                llama_batch_get_one($0, 1)
-            }
-            guard llama_decode(context, batch) == 0 else { break }
+            guard decode([next], from: tokens.count + produced - 1, context: context) else { break }
         }
 
         continuation.yield(GeneratedToken(text: "", isFinal: true))
+    }
+
+    /// Run *tokens* through the model at positions `start`, `start + 1`, …,
+    /// asking for the logits of the last one only (what the sampler reads).
+    ///
+    /// The batch API of b12774: an opaque `llama_batch_ext` that holds at
+    /// most `llama_n_batch(context)` tokens, so a long prompt goes in
+    /// chunks, each token's position set explicitly. The same sequence,
+    /// in C against libllama, gives logits identical to the deprecated
+    /// `llama_batch_get_one` + `llama_decode` it replaces.
+    private func decode(_ tokens: [llama_token], from start: Int, context: OpaquePointer) -> Bool {
+        let chunk = max(1, Int(llama_n_batch(context)))
+        var at = 0
+        while at < tokens.count {
+            guard let batch = llama_batch_ext_init(context) else { return false }
+            defer { llama_batch_ext_free(batch) }
+            let end = min(tokens.count, at + chunk)
+            for i in at..<end {
+                let index = llama_batch_ext_add_token(batch, 0, tokens[i])
+                guard index >= 0 else { return false }
+                var position: llama_pos = Int32(start + i)
+                guard llama_batch_ext_set_pos(batch, index, &position) else { return false }
+                if i == tokens.count - 1 {
+                    _ = llama_batch_ext_set_output_logits(batch, index, true)
+                }
+            }
+            guard llama_process(context, LLAMA_PROCESS_TYPE_DECODE, batch) == 0 else { return false }
+            at = end
+        }
+        return true
     }
 
     /// Apply the model's own chat template when it has one.

@@ -1,6 +1,6 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 283236,
+  "total_lines": 283242,
   "code_files": 984,
   "top_files": [
     {
@@ -127,12 +127,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 364707,
-      "deletions": 7865,
-      "net": 356842,
-      "changes": 372572,
-      "commits": 41,
-      "files": 1086
+      "additions": 365048,
+      "deletions": 7889,
+      "net": 357159,
+      "changes": 372937,
+      "commits": 42,
+      "files": 1087
     },
     {
       "author": "trail-b1az3r",
@@ -154,6 +154,6 @@
     }
   ],
   "history_available": true,
-  "commit": "2cb27902b577fecf2afb93bff6935e7e6e68be41",
+  "commit": "0459264a83c4437e0878dff7bd87f194f41790cf",
   "generated_at": null
 }
