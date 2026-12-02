@@ -1258,3 +1258,26 @@ timeline
         : 2ec1a39d - Optimizer benchmark- ablations, raw observations, V7Mini's band
 ```
 
+## Release v0.73.1 (2026-12-02)
+
+```mermaid
+timeline
+    title Release v0.73.1 Commits
+    0.73.1
+        : 5d1d704c - FlashLegacy emulator- half conversion without _Float16
+        : abbd776a - Studio- decode through llama_batch_ext, as llama.cpp now asks
+        : 47447a03 - Benchie- lockfile in the format the CI's Bun reads
+        : fe5ac4e7 - pytest- name a stuck test instead of hanging for six hours
+        : 6194c117 - 0.73.1- regenerate docs data
+        : 43e0bd28 - 0.73.1- the iOS runner off the deprecated batch API; version and release notes
+        : 0ef31405 - chore- refresh generated docs data and release summaries
+        : 0459264a - llama.cpp fork- hnx0xv2, and the architectures without the quant types
+        : 2cb27902 - Fix the merged runtime and optimizer additions; stop tracking build-selftest
+        : e74fc07e - 0.73.1.dev2- part two's changelog, docs and version
+        : 0e80f57d - llama.cpp fork- the hnx0xv3 and hnx0xv3-2 architectures
+        : 96bbc895 - upated llamacpp commit ID to current to fix issues when modding the kernal
+        : 24cd305a - HyperNix0xV3-2- looped blocks, layer skipping, a tool-calling layer
+        : 7136d4c0 - Benchie- fetch through the safeurl guard, like every other fetch
+        : be94506d - Simmer- train on less GPU or less memory, without an out-of-memory error
+```
+
