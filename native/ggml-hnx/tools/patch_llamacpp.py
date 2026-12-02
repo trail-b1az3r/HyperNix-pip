@@ -578,6 +578,7 @@ ARCH_TENSORS = (
 ARCH_ENUM_ADDITION = (
     f"    LLM_ARCH_HNX0XV3,   // {MARK_ARCH_ENUM}\n"
     "    LLM_ARCH_HNX0XV3_2,\n"
+    "    LLM_ARCH_HNX0XV2,\n"
 )
 ARCH_TENSOR_ENUM_ADDITION = (
     f"    LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]},   // {MARK_ARCH_TENSOR_ENUM}\n"
@@ -586,6 +587,7 @@ ARCH_TENSOR_ENUM_ADDITION = (
 ARCH_NAMES_ADDITION = (
     f'    {{ LLM_ARCH_HNX0XV3,          "hnx0xv3"          }},   // {MARK_ARCH_NAMES}\n'
     '    { LLM_ARCH_HNX0XV3_2,        "hnx0xv3-2"        },\n'
+    '    { LLM_ARCH_HNX0XV2,          "hnx0xv2"          },\n'
 )
 ARCH_TENSOR_NAMES_ADDITION = (
     f'    {{ LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]}, "{ARCH_TENSORS[0][1]}" }},   // {MARK_ARCH_TENSOR_NAMES}\n'
@@ -602,14 +604,19 @@ ARCH_RECURRENT_ADDITION = (
 )
 ARCH_DECL_ADDITION = (
     f"llama_model * llama_hnx_new_model(const struct llama_model_params & params);   // {MARK_ARCH_DECL}\n"
+    "llama_model * llama_hnx0xv2_new_model(const struct llama_model_params & params);\n"
 )
 ARCH_MODEL_ADDITION = (
     f"        case LLM_ARCH_HNX0XV3:   // {MARK_ARCH_MODEL}\n"
     "        case LLM_ARCH_HNX0XV3_2:\n"
     "            return llama_hnx_new_model(params);\n"
+    "        case LLM_ARCH_HNX0XV2:\n"
+    "            return llama_hnx0xv2_new_model(params);\n"
 )
 ARCH_ROPE_ADDITION = (
-    f"        case LLM_ARCH_HNX0XV3:   // {MARK_ARCH_ROPE}\n"
+    f"        case LLM_ARCH_HNX0XV2:   // {MARK_ARCH_ROPE}\n"
+    "            return LLAMA_ROPE_TYPE_NEOX;   // Brewer rotates the first half against the second\n"
+    "        case LLM_ARCH_HNX0XV3:\n"
     "        case LLM_ARCH_HNX0XV3_2:\n"
     "            return LLAMA_ROPE_TYPE_NONE;   // the graph applies its own (NeoX) rotation\n"
 )
@@ -657,15 +664,30 @@ ARCH_EDITS = (
 )
 
 #: (source under native/ggml-hnx, destination in the checkout)
-ARCH_COPIES = (("arch/hnx0xv3.cpp", "src/models/hnx0xv3.cpp"),)
+ARCH_COPIES = (("arch/hnx0xv3.cpp", "src/models/hnx0xv3.cpp"),
+               ("arch/hnx0xv2.cpp", "src/models/hnx0xv2.cpp"))
 
 
 def _has_arch(root: Path) -> bool:
     return (root / "src" / "llama-arch.h").is_file()
 
 
+#: Set by --archs-only: the architectures without the quant types.
+ARCHS_ONLY = False
+
+
 def _edits(root: Path) -> tuple[Edit, ...]:
+    if ARCHS_ONLY:
+        return ARCH_EDITS
     return EDITS + (ARCH_EDITS if _has_arch(root) else ())
+
+
+def _replacements() -> tuple[Replace, ...]:
+    return () if ARCHS_ONLY else REPLACEMENTS
+
+
+def _copies() -> tuple[str, ...]:
+    return () if ARCHS_ONLY else COPIES
 
 
 def _resolve(root: Path, candidates: tuple[str, ...]) -> Path | None:
@@ -735,7 +757,7 @@ def check(root: Path) -> int:
     """Report what is present, patched, or missing. Changes nothing."""
     problems = 0
     patched = 0
-    for rep in REPLACEMENTS:
+    for rep in _replacements():
         path = _resolve(root, rep.candidates)
         if path is None:
             print(f"  MISSING  {rep.what}: none of {', '.join(rep.candidates)}")
@@ -788,7 +810,7 @@ def apply(root: Path) -> int:
     pending: dict[Path, str] = {}
     changed: set[Path] = set()
 
-    for rep in REPLACEMENTS:
+    for rep in _replacements():
         path = _resolve(root, rep.candidates)
         if path is None:
             print(
@@ -852,7 +874,7 @@ def apply(root: Path) -> int:
         path.write_text(pending[path], encoding="utf-8")
         print(f"  patched  {path.relative_to(root)}")
 
-    for name in COPIES:
+    for name in _copies():
         source = HERE / name
         if not source.is_file():
             print(f"patch_llamacpp: {source} is missing", file=sys.stderr)
@@ -882,7 +904,7 @@ def revert(root: Path) -> int:
     identified without knowing what the file looked like before.
     """
     target = _target_dir(root)
-    for rep in REPLACEMENTS:
+    for rep in _replacements():
         path = _resolve(root, rep.candidates)
         if path is None:
             continue
@@ -930,7 +952,7 @@ def revert(root: Path) -> int:
         path.write_text("".join(lines), encoding="utf-8")
         print(f"  reverted {path.relative_to(root)}")
 
-    for name in COPIES:
+    for name in _copies():
         copied = target / name
         if copied.exists():
             copied.unlink()
@@ -952,6 +974,9 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true",
                       help="report only; change nothing.")
+    parser.add_argument("--archs-only", action="store_true",
+                        help="register the HyperNix architectures (hnx0xv2, hnx0xv3, "
+                             "hnx0xv3-2) without the quant types.")
     mode.add_argument("--revert", action="store_true",
                       help="undo the additions and remove the copied files.")
     args = parser.parse_args(argv)
@@ -961,6 +986,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"patch_llamacpp: {root} is not a directory", file=sys.stderr)
         return 1
 
+    global ARCHS_ONLY
+    ARCHS_ONLY = bool(args.archs_only)
+    if ARCHS_ONLY and not _has_arch(root):
+        print(f"patch_llamacpp: {root} has no src/llama-arch.h; --archs-only needs a "
+              "full llama.cpp checkout", file=sys.stderr)
+        return 1
     if args.check:
         return check(root)
     if args.revert:

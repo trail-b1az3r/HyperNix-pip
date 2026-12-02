@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 282889,
-  "code_files": 983,
+  "total_lines": 283236,
+  "code_files": 984,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -48,12 +48,12 @@
       "lines": 1381
     },
     {
-      "path": "src/hypernix/hyperlink/web/app.js",
-      "lines": 1344
+      "path": "src/hypernix/training/brewer.py",
+      "lines": 1356
     },
     {
-      "path": "src/hypernix/training/brewer.py",
-      "lines": 1331
+      "path": "src/hypernix/hyperlink/web/app.js",
+      "lines": 1344
     },
     {
       "path": "src/hypernix/data/gather.py",
@@ -76,12 +76,12 @@
       "lines": 1112
     },
     {
-      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
-      "lines": 1079
+      "path": "src/hypernix/hyperlink/managed.py",
+      "lines": 1080
     },
     {
-      "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1075
+      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
+      "lines": 1079
     },
     {
       "path": "tests/ios/test_hyperlink_ios_wiring.py",
@@ -104,6 +104,10 @@
       "lines": 1056
     },
     {
+      "path": "src/hypernix/training/train.py",
+      "lines": 1034
+    },
+    {
       "path": "tests/repo/test_install_script.py",
       "lines": 1030
     },
@@ -116,10 +120,6 @@
       "lines": 999
     },
     {
-      "path": "src/hypernix/training/train.py",
-      "lines": 989
-    },
-    {
       "path": "src/hypernix/__init__.py",
       "lines": 984
     }
@@ -127,12 +127,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 364576,
-      "deletions": 490,
-      "net": 364086,
-      "changes": 365066,
-      "commits": 39,
-      "files": 1033
+      "additions": 364707,
+      "deletions": 7865,
+      "net": 356842,
+      "changes": 372572,
+      "commits": 41,
+      "files": 1086
     },
     {
       "author": "trail-b1az3r",
@@ -154,6 +154,6 @@
     }
   ],
   "history_available": true,
-  "commit": "fc3257833eaac90f8067c26147465b611850b528",
+  "commit": "2cb27902b577fecf2afb93bff6935e7e6e68be41",
   "generated_at": null
 }

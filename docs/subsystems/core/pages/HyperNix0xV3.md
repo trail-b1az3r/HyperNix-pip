@@ -65,9 +65,9 @@ The counts are exact (the model is built on the `meta` device to count).
 
 ## In llama.cpp
 
-The fork that `native/ggml-hnx/build.sh` builds knows two architectures,
-`hnx0xv3` and `hnx0xv3-2` ([HyperNix0xV3-2](HyperNix0xV3-2.md)), as of
-0.73.1:
+The fork that `native/ggml-hnx/build.sh` builds (`--archs-only` for these
+without the quant types) knows `hnx0xv3` and `hnx0xv3-2`
+([HyperNix0xV3-2](HyperNix0xV3-2.md)) as of 0.73.1, and `hnx0xv2` for V2:
 
 ```bash
 hnx brew export --name my-v3 --format gguf   # → my-v3.f16.gguf, for the fork

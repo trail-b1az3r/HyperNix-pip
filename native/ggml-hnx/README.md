@@ -80,6 +80,7 @@ exactly, including all 256 FP8 codes.
 ./build.sh                      # clone llama.cpp, patch, build
 ./build.sh /path/to/llama.cpp   # patch and build an existing checkout
 ./build.sh --check /path        # report what would change, touch nothing
+./build.sh --archs-only         # only the architectures below, not the quant types
 ```
 
 GPU backends are upstream's, untouched: `-DGGML_CUDA=ON` and
@@ -131,6 +132,28 @@ the pinned revision:
 ```bash
 rm -rf native/ggml-hnx/llama.cpp && ./build.sh
 ```
+
+## The HyperNix architectures
+
+The same patcher teaches llama.cpp three model architectures, each a graph
+in one file under `arch/` that is copied into `src/models/`:
+
+| arch | model | how it runs |
+|---|---|---|
+| `hnx0xv2` | Brewer's HyperNix0xV2 | llama.cpp's own KV cache, with the sliding window on odd layers (its standard SWA, keys 0..W-1 back). Exact at the whole trained context, where the stock `llama` export stops at the window. `brew export --format gguf --arch hnx0xv2` |
+| `hnx0xv3` | HyperNix0xV3 (Tidepool + Keel) | the token history in the recurrent state, the context recomputed per ubatch: exact, but a token costs more as the context grows. `brew export --format gguf` |
+| `hnx0xv3-2` | HyperNix0xV3-2 (looped core, gates, tool layer) | as `hnx0xv3` |
+
+`--archs-only` (on `build.sh` or `tools/patch_llamacpp.py`) registers them
+without the quant types, leaving ggml exactly as upstream has it. The
+patch is checked against the pinned revision and current master;
+`tests/quant/test_llama_hnx0xv3.py` compares each architecture's logits
+with PyTorch's (a prompt at once, in ubatches, a token at a time) when
+`HNX_LLAMA_SRC` names a built checkout, and CI runs it.
+
+`hnx runtime status` lists the architectures a build has, and the runner
+uses them by itself: a brewed V2 goes to `hnx0xv2` and a V3 folder to its
+own architecture when the build has it, and otherwise as before.
 
 ## How it is put together
 

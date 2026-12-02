@@ -1147,6 +1147,7 @@ class Brewer:
         outtype: str = "f16",
         tokenizer: str | Path | None = None,
         context: str | int = "auto",
+        arch: str = "llama",
     ) -> Path:
         """Export the model to a file.
 
@@ -1192,7 +1193,7 @@ class Brewer:
                 self.save_dir if self.save_dir.is_dir() else None, out,
                 state_dict=self.model.state_dict(), config=self.config,
                 char_vocab=self.char_vocab, tokenizer=tokenizer,
-                outtype=outtype, context=context, name=self.name,
+                outtype=outtype, context=context, name=self.name, arch=arch,
             )
             print(f"[brewer] Exported GGUF → {report.summary()}")
             for note in report.notes:
@@ -1453,7 +1454,8 @@ def _cmd_export(args: argparse.Namespace) -> None:
               f"--data <text file>", file=sys.stderr)
         sys.exit(1)
     out = brewer.export(out_path=args.out, fmt=args.format, outtype=args.outtype,
-                        tokenizer=args.tokenizer, context=_context(args.context))
+                        tokenizer=args.tokenizer, context=_context(args.context),
+                        arch=args.arch)
     print(f"[brewer] Exported → {out}")
 
 
@@ -1468,7 +1470,7 @@ def _cmd_gguf(args: argparse.Namespace) -> None:
     try:
         report = export_gguf(args.source, args.out, tokenizer=args.tokenizer,
                              outtype=args.outtype, context=_context(args.context),
-                             pad_ffn_to=int(args.pad_ffn))
+                             pad_ffn_to=int(args.pad_ffn), arch=args.arch)
     except (GGUFExportError, FileNotFoundError) as exc:
         print(f"[brewer] {exc}", file=sys.stderr)
         sys.exit(1)
@@ -1485,6 +1487,10 @@ def _add_gguf_options(p: argparse.ArgumentParser) -> None:
                    help="tokenizer.json (or its folder) to embed; default: the model's own.")
     p.add_argument("--context", default="auto",
                    help="auto (capped at the sliding window, exact) | full | a token count.")
+    p.add_argument("--arch", default="llama", choices=["llama", "hnx0xv2"],
+                   help="llama (stock llama.cpp, LM Studio) | hnx0xv2 (the HyperNix llama.cpp "
+                        "fork: the window per layer, exact at the full trained context). "
+                        "V3 and V3-2 always write their own.")
 
 
 def cli_main(argv: list[str] | None = None) -> None:

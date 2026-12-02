@@ -20,9 +20,9 @@
         "HyperNix0xV3-2 (hypernix.models.hnx0xv3_2, brew new -E v3-2): V3's Tidepool and Keel blocks as a prelude, a core run several times with shared weights (prelude output re-injected, a pass embedding; more or fewer passes at inference) and a coda. Layers are skipped three ways\u2026",
         "Simmer (hypernix.training.simmer; --gpu-use, --vram-limit on hnx train run and hnx flash train, or HNX_GPU_USE/HNX_VRAM_LIMIT): keep the GPU busy only a share of the time, and hold training to a memory limit; a step that runs out of memory is re-run with the batch split into\u2026",
         "The llama.cpp fork runs hnx0xv3 and hnx0xv3-2: the patcher registers both architectures and copies one graph file into llama.cpp; brew export --format gguf writes V3 and V3-2, and the runner converts a V3 folder when its build has the architecture. Its logits equal PyTorch's\u2026",
+        "hnx0xv2 in the llama.cpp fork: V2 as its own architecture, on llama.cpp's KV cache with the sliding window on odd layers, so it is exact at the whole trained context (the stock llama export stops at the window). brew export --format gguf --arch hnx0xv2; the runner uses it when\u2026",
         "hnx-t1 launch-script -1 CMD steps: -Na/-backM (background), -Nb/-altM (if the step before failed), -Nc/-andM (if it succeeded), in number order, up to T1_LAUNCH_MAX_STEPS (9).",
-        "hnx-t1 ls is hnx-t1 launch-script. T1_LAUNCH_SUPERVISOR=setsid skips systemd. hnx runtime status lists a build's HyperNix architectures.",
-        "hnx-t1 launch-script \"hung\" with a key on the command line. A T1 key ends in characters such as ', ` `, &, ; and |, so the shell acted on it first, and an unmatched quote left it waiting for input. -K (new, as -k) on its own asks for the key without echo or reads it from\u2026"
+        "hnx-t1 ls is hnx-t1 launch-script. T1_LAUNCH_SUPERVISOR=setsid skips systemd. hnx runtime status lists a build's HyperNix architectures."
       ],
       "changes": [
         {
@@ -44,6 +44,13 @@
           "label": "major",
           "category": "Added",
           "text": "The llama.cpp fork runs hnx0xv3 and hnx0xv3-2: the patcher registers both architectures and copies one graph file into llama.cpp; brew export --format gguf writes V3 and V3-2, and the runner converts a V3 folder when its build has the architecture. Its logits equal PyTorch's\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "hnx0xv2 in the llama.cpp fork: V2 as its own architecture, on llama.cpp's KV cache with the sliding window on odd layers, so it is exact at the whole trained context (the stock llama export stops at the window). brew export --format gguf --arch hnx0xv2; the runner uses it when\u2026",
           "details": []
         },
         {
@@ -79,6 +86,20 @@
           "label": "fix",
           "category": "Fixed",
           "text": "Benchie fetched through urllib directly instead of the safeurl guard.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Fixed",
+          "text": "The iOS engine's llama.cpp pin follows the desktop's to b12774, with its API manifest regenerated (ios/scripts/llama_api_manifest.py, now in the repository). llama_decode and llama_batch_get_one, which LlamaRunner uses, are deprecated at b12774 in favour of llama_batch_ext; the\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Fixed",
+          "text": "V7R and V7X were missing from OptimizerFrameworkV2; the native and Brewer models now take attn_implementation and packed batches through hypernix.runtime.attention_backend; the Triton tests skip without Triton; native/ggml-hnx/build-selftest/ is no longer tracked.",
           "details": []
         },
         {

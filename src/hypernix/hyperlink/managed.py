@@ -1198,7 +1198,8 @@ def brewed_gguf_for(folder: Path) -> Path | None:
     import hashlib
 
     key = hashlib.sha256(
-        f"{folder.resolve()}|{stat.st_size}|{stat.st_mtime_ns}".encode()
+        # The build's architectures too: a build that gains hnx0xv2 converts again.
+        f"{folder.resolve()}|{stat.st_size}|{stat.st_mtime_ns}|{sorted(getattr(build, 'hnx_archs', ()))}".encode()
     ).hexdigest()[:16]
     target = brewed_cache_dir() / f"{folder.name}-{key}.f16.gguf"
     if target.is_file():
@@ -1213,7 +1214,11 @@ def brewed_gguf_for(folder: Path) -> Path | None:
 
             report = export_v3_folder(folder, partial, outtype="f16")
         else:
-            report = export_gguf(folder, partial, outtype="f16")
+            # The fork's own V2 architecture when the build has it: exact at
+            # the whole trained context, where "llama" stops at the window.
+            native = "hnx0xv2" in getattr(build, "hnx_archs", frozenset())
+            report = export_gguf(folder, partial, outtype="f16",
+                                 arch="hnx0xv2" if native else "llama")
         partial.replace(target)
         logger.info("managed: %s converted for llama.cpp: %s", folder, report.summary())
         for stale in target.parent.glob(f"{folder.name}-*.f16.gguf"):

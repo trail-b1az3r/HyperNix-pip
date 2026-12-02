@@ -200,6 +200,7 @@ def test_the_architectures_are_registered_and_revert_cleanly(tmp_path):
     context = (root / "src" / "llama-context.cpp").read_text(encoding="utf-8")
     assert "res = std::max(res, llama_hnx_graph_max_nodes(model, cparams.n_ctx, cparams.n_seq_max));" in context
     assert (root / "src" / "models" / "hnx0xv3.cpp").is_file()
+    assert (root / "src" / "models" / "hnx0xv2.cpp").is_file()
     # Idempotent.
     once = {p: p.read_text(encoding="utf-8") for p in originals}
     assert patcher.main([str(root)]) == 0
@@ -208,6 +209,7 @@ def test_the_architectures_are_registered_and_revert_cleanly(tmp_path):
     assert patcher.main([str(root), "--revert"]) == 0
     assert {p: p.read_text(encoding="utf-8") for p in originals} == originals
     assert not (root / "src" / "models" / "hnx0xv3.cpp").exists()
+    assert not (root / "src" / "models" / "hnx0xv2.cpp").exists()
 
 
 def test_a_ggml_only_tree_gets_the_types_only(tmp_path):
@@ -246,7 +248,7 @@ def logits_tool(tmp_path_factory):
         _unavailable("set HNX_LLAMA_SRC to a patched, built llama.cpp checkout")
     assert root is not None
     lib = root / "build" / "bin"
-    if not (lib / "libllama.so").is_file() or b"hnx0xv3-2\0" not in (lib / "libllama.so").read_bytes():
+    if not (lib / "libllama.so").is_file() or b"hnx0xv2\0" not in (lib / "libllama.so").read_bytes():
         _unavailable(f"{lib} has no libllama.so with the hnx0xv3 architectures")
     cxx = shutil.which("c++") or shutil.which("g++") or shutil.which("clang++")
     if cxx is None:
@@ -268,6 +270,77 @@ def test_llama_cpp_matches_pytorch(logits_tool, tmp_path, make, step):
     path = tmp_path / "m.gguf"
     export_v3_gguf(model.state_dict(), cfg, path, char_vocab=CHARS, outtype="f32")
     ids = torch.randint(0, 64, (1, 60), generator=torch.Generator().manual_seed(1))
+    with torch.no_grad():
+        ref = model(ids)[0].numpy()
+    out = tmp_path / "logits.f32"
+    run = subprocess.run([str(logits_tool), str(path), str(out), str(step), *map(str, ids[0].tolist())],
+                         capture_output=True, text=True, timeout=600)
+    assert run.returncode == 0, run.stderr[-3000:]
+    got = np.fromfile(out, dtype=np.float32).reshape(ref.shape)
+    assert np.abs(got - ref).max() < 1e-4
+    assert (got.argmax(1) == ref.argmax(1)).all()
+
+
+# -- HyperNix0xV2 as its own architecture ----------------------------------------------------
+
+
+def _v2(window: int = 8, sliding: bool = True):
+    from hypernix.training.brewer import BrewerConfig, BrewerModel
+
+    torch.manual_seed(0)
+    cfg = BrewerConfig(vocab_size=64, n_layers=3, n_heads=4, n_kv_heads=2, d_model=32, d_ff=64,
+                       max_seq_len=96, use_sliding_window=sliding, sliding_window_size=window,
+                       name="v2")
+    return cfg, BrewerModel(cfg).eval()
+
+
+def test_v2_native_gguf_keeps_the_window_and_the_rotation(tmp_path):
+    from hypernix.models.brewer_gguf import export_gguf
+
+    cfg, model = _v2()
+    out = tmp_path / "v2.gguf"
+    report = export_gguf(None, out, state_dict=model.state_dict(), config=cfg, char_vocab=CHARS,
+                         outtype="f32", arch="hnx0xv2")
+    reader = gguf.GGUFReader(str(out))
+    assert bytes(reader.fields["general.architecture"].parts[-1]).decode() == "hnx0xv2"
+    assert int(reader.fields["hnx0xv2.attention.sliding_window"].parts[-1][0]) == 8
+    assert report.context_length == 96                  # not capped at the window
+    q = next(t for t in reader.tensors if t.name == "blk.0.attn_q.weight")
+    # Stored as Brewer holds it: the halves rotation needs no permutation.
+    assert np.allclose(np.asarray(q.data).reshape(32, 32), model.blocks[0].attn.q_proj.weight.detach().numpy())
+    with pytest.raises(GGUFExportError):
+        export_gguf(None, tmp_path / "x.gguf", state_dict=model.state_dict(), config=cfg,
+                    char_vocab=CHARS, arch="mistral")
+
+
+def test_archs_only_leaves_ggml_alone(tmp_path):
+    patcher = _patcher()
+    root = _fake_tree(tmp_path / "llama.cpp")
+    ggml = {p: p.read_text(encoding="utf-8") for p in (root / "ggml").rglob("*") if p.is_file()}
+    try:
+        assert patcher.main([str(root), "--archs-only"]) == 0
+    finally:
+        patcher.ARCHS_ONLY = False
+    assert {p: p.read_text(encoding="utf-8") for p in ggml} == ggml
+    assert not (root / "ggml" / "src" / "ggml-hnx.c").exists()
+    arch_cpp = (root / "src" / "llama-arch.cpp").read_text(encoding="utf-8")
+    assert '"hnx0xv2"' in arch_cpp and '"hnx0xv3-2"' in arch_cpp
+    assert (root / "src" / "models" / "hnx0xv2.cpp").is_file()
+    model = (root / "src" / "llama-model.cpp").read_text(encoding="utf-8")
+    assert "return llama_hnx0xv2_new_model(params);" in model
+    assert "LLAMA_ROPE_TYPE_NEOX" in model
+
+
+@pytest.mark.parametrize("window, sliding", [(8, True), (8, False)], ids=["window", "no-window"])
+@pytest.mark.parametrize("step", [40, 7, 1])
+def test_llama_cpp_matches_pytorch_v2(logits_tool, tmp_path, window, sliding, step):
+    from hypernix.models.brewer_gguf import export_gguf
+
+    cfg, model = _v2(window, sliding)
+    path = tmp_path / "v2.gguf"
+    export_gguf(None, path, state_dict=model.state_dict(), config=cfg, char_vocab=CHARS,
+                outtype="f32", arch="hnx0xv2")
+    ids = torch.randint(0, 64, (1, 40), generator=torch.Generator().manual_seed(2))
     with torch.no_grad():
         ref = model(ids)[0].numpy()
     out = tmp_path / "logits.f32"

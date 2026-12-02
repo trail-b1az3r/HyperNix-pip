@@ -30,7 +30,7 @@ from shell_support import BASH, NO_BASH_REASON
 REPO_ROOT = Path(__file__).resolve().parents[2]
 IOS = REPO_ROOT / "ios"
 RUNNER = IOS / "HyperLink" / "Sources" / "OnDevice" / "LlamaRunner.swift"
-MANIFEST = IOS / "vendor" / "llama-api-b10883.json"
+MANIFEST = IOS / "vendor" / "llama-api-b12774.json"
 BUILD_SCRIPT = IOS / "scripts" / "build_llama_xcframework.sh"
 PROJECT = IOS / "project.yml"
 XCCONFIG = IOS / "vendor" / "LocalLlama.xcconfig"

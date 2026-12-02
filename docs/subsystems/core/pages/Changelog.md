@@ -66,6 +66,14 @@ experimental HyperNix0xV3-2; and the llama.cpp fork runs V3 and V3-2.
   V3 folder when its build has the architecture. Its logits equal
   PyTorch's (about 1e-7), a prompt at once or a token at a time.
 
+๋࣭⭑ **`hnx0xv2` in the llama.cpp fork**: V2 as its own architecture, on
+  llama.cpp's KV cache with the sliding window on odd layers, so it is exact
+  at the whole trained context (the stock `llama` export stops at the
+  window). `brew export --format gguf --arch hnx0xv2`; the runner uses it
+  when the build has it. `--archs-only` on `build.sh` and the patcher adds
+  the three architectures without the quant types; checked against
+  llama.cpp master of 2026-12-02.
+
 ✨ **`hnx-t1 launch-script -1 CMD` steps**: `-Na`/`-backM` (background),
   `-Nb`/`-altM` (if the step before failed), `-Nc`/`-andM` (if it
   succeeded), in number order, up to `T1_LAUNCH_MAX_STEPS` (9).
@@ -91,6 +99,17 @@ experimental HyperNix0xV3-2; and the llama.cpp fork runs V3 and V3-2.
   exported (libggml-cpu failed to link against master).
 
 🐛 Benchie fetched through `urllib` directly instead of the `safeurl` guard.
+
+🐛 The iOS engine's llama.cpp pin follows the desktop's to `b12774`, with
+  its API manifest regenerated (`ios/scripts/llama_api_manifest.py`, now in
+  the repository). `llama_decode` and `llama_batch_get_one`, which
+  LlamaRunner uses, are deprecated at `b12774` in favour of
+  `llama_batch_ext_*`; the manifest lists them under `deprecated_functions`.
+
+🐛 V7R and V7X were missing from OptimizerFrameworkV2; the native and Brewer
+  models now take `attn_implementation` and packed batches through
+  `hypernix.runtime.attention_backend`; the Triton tests skip without
+  Triton; `native/ggml-hnx/build-selftest/` is no longer tracked.
 
 ### Documentation
 
