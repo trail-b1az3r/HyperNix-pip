@@ -6,6 +6,13 @@
   variable, never from the command line by default.
 * ``strife``: a GGUF file run in this process by Strife, HyperNix's own
   runtime. Nothing is downloaded.
+* ``hypernix``: one of HyperNix's own models (HyperNix0xV2, V3, V3-2,
+  V3-3) by folder, brewed name or Hub repo, downloaded when needed
+  (:mod:`hypernix.benchie.hnx`). ``runtime="torch"`` (the default) runs it
+  in this process; ``runtime="server"`` has HyperLink's managed runner
+  convert it to GGUF and serve it with the llama.cpp fork (or its PyTorch
+  server when there is no fork build), and stops that server afterwards.
+  No manual GGUF, no manual server either way.
 
 Every model is asked with temperature 0 unless told otherwise, so a run can
 be repeated.
@@ -22,7 +29,7 @@ from typing import Any, Protocol
 
 from ..security import safeurl
 
-__all__ = ["Model", "Reply", "OpenAIModel", "StrifeModel", "open_model"]
+__all__ = ["Model", "Reply", "OpenAIModel", "StrifeModel", "HyperNixModel", "open_model"]
 
 
 @dataclass
@@ -113,9 +120,71 @@ class StrifeModel:
         return Reply(result.text, time.perf_counter() - started, len(result.tokens))
 
 
+class HyperNixModel:
+    """A native HyperNix model, in this process or behind a server Benchie starts and stops."""
+
+    def __init__(self, source: str, *, runtime: str = "torch", device: str | None = None,
+                 dtype: str = "float32", loops: int | None = None, max_tokens: int = 512,
+                 temperature: float = 0.0) -> None:
+        from .hnx import HyperNixRunner, resolve
+
+        if runtime not in ("torch", "server"):
+            raise ValueError("a hypernix model's runtime is torch or server")
+        self.runtime = runtime
+        self.max_tokens = max_tokens
+        self.temperature = temperature
+        self.runner: HyperNixRunner | None = None
+        self.server: Any = None
+        self.remote: OpenAIModel | None = None
+        if runtime == "torch":
+            self.runner = HyperNixRunner(source, device=device, dtype=dtype, loops=loops)
+            self.name = self.runner.name
+            return
+        import socket
+
+        from ..hyperlink.managed import ManagedRunner
+
+        folder = resolve(source)
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        self.server = ManagedRunner(port=port)
+        served = self.server.load(folder, model_id=folder.name.lower(),
+                                  backend={"cpu": "cpu", "cuda": "cuda"}.get(device or "", "auto"))
+        self.name = served.model_id
+        self.served = served
+        self.remote = OpenAIModel(served.base_url, served.model_id, max_tokens=max_tokens, temperature=temperature)
+
+    def describe(self) -> dict[str, Any]:
+        if self.runner is not None:
+            return {**self.runner.describe(), "runtime": "torch", "max_tokens": self.max_tokens,
+                    "temperature": self.temperature}
+        assert self.remote is not None
+        return {**self.remote.describe(), "backend": "hypernix", "runtime": "server",
+                "path": self.served.path, "placement": self.served.placement.to_dict()}
+
+    def ask(self, messages: list[dict[str, str]]) -> Reply:
+        if self.remote is not None:
+            return self.remote.ask(messages)
+        assert self.runner is not None
+        started = time.perf_counter()
+        try:
+            text = self.runner.chat(messages, max_tokens=self.max_tokens, temperature=self.temperature)
+        except Exception as exc:  # noqa: BLE001 - one failed item is a result
+            return Reply("", time.perf_counter() - started, error=f"{type(exc).__name__}: {exc}")
+        return Reply(text, time.perf_counter() - started, len(self.runner.encode(text)))
+
+    def close(self) -> None:
+        """Stop the server Benchie started, if it started one."""
+        if self.server is not None:
+            self.server.unload()
+            self.server = None
+
+
 def open_model(spec: dict[str, Any]) -> Model:
-    """``{"backend": "openai", "url": ..., "model": ..., "key_env": ...}`` or
-    ``{"backend": "strife", "path": ...}``, plus ``max_tokens``/``temperature``."""
+    """``{"backend": "openai", "url": ..., "model": ..., "key_env": ...}``,
+    ``{"backend": "strife", "path": ...}`` or ``{"backend": "hypernix", "source": ...,
+    "runtime": "torch"|"server", "device", "dtype", "loops"}``, plus ``max_tokens``/``temperature``."""
     backend = spec.get("backend", "openai")
     common = {"max_tokens": int(spec.get("max_tokens", 512)),
               "temperature": float(spec.get("temperature", 0.0))}
@@ -129,4 +198,12 @@ def open_model(spec: dict[str, Any]) -> Model:
             raise ValueError("a strife model needs the path of a .gguf file")
         return StrifeModel(spec["path"], n_ctx=int(spec.get("n_ctx", 4096)),
                            gpu_layers=int(spec.get("gpu_layers", 0)), **common)
-    raise ValueError(f"backend is openai or strife, not {backend!r}")
+    if backend == "hypernix":
+        source = spec.get("source") or spec.get("path")
+        if not source:
+            raise ValueError("a hypernix model needs a source: a folder, a brewed model's name, or owner/name")
+        loops = spec.get("loops")
+        return HyperNixModel(str(source), runtime=str(spec.get("runtime") or "torch"),
+                             device=spec.get("device") or None, dtype=str(spec.get("dtype") or "float32"),
+                             loops=int(loops) if loops else None, **common)
+    raise ValueError(f"backend is openai, strife or hypernix, not {backend!r}")
