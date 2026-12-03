@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "6194c1172dc09367e4695364e268a7f4ebaf9ba9",
+  "commit": "d6872f22495d2e199be5497d6ea59049c5fe4f61",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -12353,7 +12353,7 @@
     {
       "module": "hypernix.hyperlink.brewed",
       "source": "src/hypernix/hyperlink/brewed.py",
-      "line_count": 222,
+      "line_count": 223,
       "summary": "Native HyperNix models, and HyperNix.3-mini, fetched when named.",
       "api": [
         {
@@ -12403,7 +12403,7 @@
           "kind": "function",
           "name": "download",
           "signature": "def downloadrepo: str=DEFAULT_MODEL_REPO, dest: str | Path | None=None, *, models_dir: str | Path | None=None, timeout: float=120.0 -> Path",
-          "line": 203,
+          "line": 204,
           "doc": "Fetch *repo*'s safetensors, config and tokenizer into *dest*."
         }
       ],
@@ -15108,7 +15108,7 @@
     {
       "module": "hypernix.hyperlink.managed",
       "source": "src/hypernix/hyperlink/managed.py",
-      "line_count": 1080,
+      "line_count": 1081,
       "summary": "hyperlink.managed \u2014 running a model without LM Studio.",
       "api": [
         {
@@ -23102,7 +23102,7 @@
     {
       "module": "hypernix.models.brewer_adapter",
       "source": "src/hypernix/models/brewer_adapter.py",
-      "line_count": 328,
+      "line_count": 330,
       "summary": "hyperNix0x-v2 models, in every place NeoOven works.",
       "api": [
         {
@@ -23124,21 +23124,21 @@
           "kind": "function",
           "name": "wrap",
           "signature": "def wrapmodel: Any -> Any",
-          "line": 213,
+          "line": 214,
           "doc": "Give *model* NeoOven's calling convention."
         },
         {
           "kind": "function",
           "name": "is_brewer_checkpoint",
           "signature": "def is_brewer_checkpointpath: str | Path -> bool",
-          "line": 229,
+          "line": 231,
           "doc": "Whether *path* holds a hyperNix0x-v2 model."
         },
         {
           "kind": "function",
           "name": "load",
           "signature": "def loadpath: str | Path, *, device: str | None=None -> tuple[Any, Any]",
-          "line": 329,
+          "line": 331,
           "doc": "``(adapted_model, config)`` from a checkpoint or a save directory."
         }
       ],
@@ -24683,7 +24683,7 @@
     {
       "module": "hypernix.models.hnx0xv3_2",
       "source": "src/hypernix/models/hnx0xv3_2.py",
-      "line_count": 380,
+      "line_count": 388,
       "summary": "hypernix.models.hnx0xv3_2 \u2014 HyperNix0xV3-2 (0.73.1, experimental).",
       "api": [
         {
@@ -24736,83 +24736,83 @@
           "kind": "function",
           "name": "is_v3_family",
           "signature": "def is_v3_familydata_or_config: Any -> bool",
-          "line": 157,
-          "doc": "V3 or V3-2: a config object or a ``config.json`` dict."
+          "line": 161,
+          "doc": "V3, V3-2 or V3-3: a config object or a ``config.json`` dict."
         },
         {
           "kind": "function",
           "name": "config_from_dict",
           "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV3Config",
-          "line": 164,
-          "doc": "The V3 or V3-2 config a ``config.json`` describes."
+          "line": 168,
+          "doc": "The V3, V3-2 or V3-3 config a ``config.json`` describes."
         },
         {
           "kind": "function",
           "name": "model_for",
           "signature": "def model_forconfig: HyperNix0xV3Config -> nn.Module",
-          "line": 169,
+          "line": 177,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "tool_mask",
           "signature": "def tool_maskinput_ids: torch.Tensor, start: int, end: int -> torch.Tensor",
-          "line": 177,
+          "line": 189,
           "doc": "1.0 from each *start* token through its *end* token, 0.0 elsewhere."
         },
         {
           "kind": "class",
           "name": "HyperNix0xV32Model",
           "signature": "class HyperNix0xV32Model",
-          "line": 200,
+          "line": 212,
           "doc": "``forward(input_ids)`` returns logits ``(B, T, V)``, like V3 and V2.",
           "methods": [
             {
               "name": "tie_weights",
               "signature": "def tie_weightsself -> None",
-              "line": 259,
+              "line": 271,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None -> torch.Tensor",
-              "line": 281,
+              "line": 293,
               "doc": ""
             },
             {
               "name": "auxiliary_loss",
               "signature": "def auxiliary_lossself, targets: torch.Tensor -> torch.Tensor",
-              "line": 342,
+              "line": 354,
               "doc": "The losses forward() set up in training: early exits, gates, the tool gate."
             },
             {
               "name": "aux_loss",
               "signature": "def aux_lossself -> torch.Tensor",
-              "line": 374,
+              "line": 386,
               "doc": ""
             },
             {
               "name": "tool_parameters",
               "signature": "def tool_parametersself -> list[nn.Parameter]",
-              "line": 380,
+              "line": 392,
               "doc": ""
             },
             {
               "name": "freeze_all_but_tool_layer",
               "signature": "def freeze_all_but_tool_layerself -> int",
-              "line": 385,
+              "line": 397,
               "doc": "Train only the tool layer and its gate; returns their parameter count."
             },
             {
               "name": "num_params",
               "signature": "def num_paramsself, trainable_only: bool=False -> int",
-              "line": 396,
+              "line": 408,
               "doc": ""
             },
             {
               "name": "generate",
               "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None -> torch.Tensor",
-              "line": 406,
+              "line": 418,
               "doc": ""
             }
           ]
@@ -24821,7 +24821,7 @@
           "kind": "function",
           "name": "preset",
           "signature": "def presetname: str -> HyperNix0xV32Config",
-          "line": 440,
+          "line": 452,
           "doc": ""
         }
       ],
@@ -24951,9 +24951,224 @@
       ]
     },
     {
+      "module": "hypernix.models.hnx0xv3_3",
+      "source": "src/hypernix/models/hnx0xv3_3.py",
+      "line_count": 498,
+      "summary": "hypernix.models.hnx0xv3_3 \u2014 HyperNix0xV3-3 (0.73.2, experimental).",
+      "api": [
+        {
+          "kind": "class",
+          "name": "HyperNix0xV33Config",
+          "signature": "class HyperNix0xV33Config",
+          "line": 88,
+          "doc": "",
+          "methods": [
+            {
+              "name": "quantizers",
+              "signature": "def quantizersself -> tuple[KVQuantizer | None, KVQuantizer | None]",
+              "line": 108,
+              "doc": ""
+            },
+            {
+              "name": "approx_params",
+              "signature": "def approx_paramsself -> int",
+              "line": 114,
+              "doc": ""
+            },
+            {
+              "name": "cache_bytes",
+              "signature": "def cache_bytesself, context: int | None=None -> dict[str, int]",
+              "line": 119,
+              "doc": "Bytes one sequence's cache needs at *context* tokens: this cache and an fp16 cache of every token (a conventional decoder)."
+            },
+            {
+              "name": "estimates",
+              "signature": "def estimatesself -> dict[str, Any]",
+              "line": 139,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "is_v33_config",
+          "signature": "def is_v33_configdata: dict[str, Any] -> bool",
+          "line": 149,
+          "doc": ""
+        },
+        {
+          "kind": "class",
+          "name": "TidepoolCache",
+          "signature": "class TidepoolCache",
+          "line": 161,
+          "doc": "One Tidepool layer's window, chunk in progress and summaries.",
+          "methods": [
+            {
+              "name": "window_len",
+              "signature": "def window_lenself -> int",
+              "line": 178,
+              "doc": ""
+            },
+            {
+              "name": "window",
+              "signature": "def windowself -> tuple[torch.Tensor | None, torch.Tensor | None]",
+              "line": 181,
+              "doc": ""
+            },
+            {
+              "name": "push_window",
+              "signature": "def push_windowself, k: torch.Tensor, v: torch.Tensor, keep: int, recent: int -> None",
+              "line": 186,
+              "doc": ""
+            },
+            {
+              "name": "summaries",
+              "signature": "def summariesself -> tuple[torch.Tensor, ...] | None",
+              "line": 205,
+              "doc": ""
+            },
+            {
+              "name": "push_summaries",
+              "signature": "def push_summariesself, k: torch.Tensor, v: torch.Tensor, lse: torch.Tensor, chunk: torch.Tensor -> None",
+              "line": 212,
+              "doc": ""
+            },
+            {
+              "name": "evict",
+              "signature": "def evictself, keep: torch.Tensor -> None",
+              "line": 222,
+              "doc": "Keep summaries where ``keep`` ``(B, KV, n)`` is true; the rest go for good."
+            },
+            {
+              "name": "nbytes",
+              "signature": "def nbytesself -> int",
+              "line": 237,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "KeelCache",
+          "signature": "class KeelCache",
+          "line": 245,
+          "doc": "Keel's slots and the chunk in progress's writes.",
+          "methods": [
+            {
+              "name": "nbytes",
+              "signature": "def nbytesself -> int",
+              "line": 255,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "CompactCache",
+          "signature": "class CompactCache",
+          "line": 266,
+          "doc": "Everything a V3-3 model needs to continue a batch of sequences.",
+          "methods": [
+            {
+              "name": "layer",
+              "signature": "def layerself, name: str -> _LayerCache",
+              "line": 281,
+              "doc": ""
+            },
+            {
+              "name": "nbytes",
+              "signature": "def nbytesself -> int",
+              "line": 286,
+              "doc": ""
+            },
+            {
+              "name": "stats",
+              "signature": "def statsself -> dict[str, Any]",
+              "line": 290,
+              "doc": "Bytes held, against a cache of every token (in the model's dtype) at the same depth."
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "CompactTidepool",
+          "signature": "class CompactTidepool",
+          "line": 307,
+          "doc": "Tidepool attention that can continue from a :class:`TidepoolCache`.",
+          "methods": [
+            {
+              "name": "quantizers",
+              "signature": "def quantizersself -> tuple[KVQuantizer | None, KVQuantizer | None]",
+              "line": 319,
+              "doc": ""
+            },
+            {
+              "name": "forward",
+              "signature": "def forwardself, x: torch.Tensor, positions: torch.Tensor | None=None, cache: TidepoolCache | None=None -> torch.Tensor",
+              "line": 324,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "keel_step",
+          "signature": "def keel_stepkeel: Any, x: torch.Tensor, kc: KeelCache -> torch.Tensor",
+          "line": 412,
+          "doc": "Keel over *x*, continuing from *kc*: the same chunks, reads and writes as :meth:`KeelState.forward` over the whole sequence."
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV33Model",
+          "signature": "class HyperNix0xV33Model",
+          "line": 454,
+          "doc": "V3-2 with a compact cache. ``forward(input_ids)`` returns logits ``(B, T, V)``; ``forward(input_ids, cache=c)`` continues the sequences in ``c``.",
+          "methods": [
+            {
+              "name": "new_cache",
+              "signature": "def new_cacheself, loops: int | None=None -> CompactCache",
+              "line": 466,
+              "doc": ""
+            },
+            {
+              "name": "forward",
+              "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None, cache: CompactCache | None=None -> torch.Tensor",
+              "line": 472,
+              "doc": ""
+            },
+            {
+              "name": "generate",
+              "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None, use_cache: bool=True -> torch.Tensor",
+              "line": 539,
+              "doc": "Continue *input_ids*; through the compact cache unless ``use_cache=False``."
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "preset",
+          "signature": "def presetname: str -> HyperNix0xV33Config",
+          "line": 570,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": []
+    },
+    {
       "module": "hypernix.models.hnx0xv3_gguf",
       "source": "src/hypernix/models/hnx0xv3_gguf.py",
-      "line_count": 227,
+      "line_count": 229,
       "summary": "hypernix.models.hnx0xv3_gguf \u2014 HyperNix0xV3 and V3-2 as GGUF for the llama.cpp fork.",
       "api": [
         {
@@ -24961,27 +25176,27 @@
           "name": "gguf_arch",
           "signature": "def gguf_archconfig: Any -> str",
           "line": 69,
-          "doc": ""
+          "doc": "The fork's architecture for a config. V3-3 is V3-2's tensors with a compact cache llama.cpp does not have, so it exports as hnx0xv3-2."
         },
         {
           "kind": "function",
           "name": "tensor_names",
           "signature": "def tensor_namesconfig: Any -> dict[str, str]",
-          "line": 93,
+          "line": 95,
           "doc": "PyTorch state-dict key \u2192 GGUF tensor name, for every tensor the fork reads."
         },
         {
           "kind": "function",
           "name": "export_v3_gguf",
           "signature": "def export_v3_ggufstate_dict: dict[str, Any], config: Any, out_path: str | Path, *, char_vocab: list[str] | None=None, tokenizer: str | Path | None=None, folder: str | Path | None=None, outtype: str='f16', name: str | None=None -> ExportReport",
-          "line": 110,
+          "line": 112,
           "doc": "Write a V3 or V3-2 model as a GGUF the llama.cpp fork loads."
         },
         {
           "kind": "function",
           "name": "export_v3_folder",
           "signature": "def export_v3_folderfolder: str | Path, out_path: str | Path, *, outtype: str='f16' -> ExportReport",
-          "line": 234,
+          "line": 236,
           "doc": "A brewed V3/V3-2 folder (``config.json`` + ``model.safetensors``) as a GGUF."
         }
       ],
@@ -26330,7 +26545,7 @@
     {
       "module": "hypernix.models.neo_oven",
       "source": "src/hypernix/models/neo_oven.py",
-      "line_count": 1546,
+      "line_count": 1564,
       "summary": "neo_oven \u2014 Unified, production-ready model management, generation, and data utilities.",
       "api": [
         {
@@ -26519,73 +26734,73 @@
             {
               "name": "complete",
               "signature": "def completeself, prompt: str, *, max_new_tokens: int=256, temperature: float=0.2, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1062,
+              "line": 1088,
               "doc": "Continue ``prompt`` as code / text."
             },
             {
               "name": "fill",
               "signature": "def fillself, prefix: str, suffix: str, *, max_new_tokens: int=128, temperature: float=0.2, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=FIM_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1082,
+              "line": 1108,
               "doc": "Fill-in-the-middle generation (starcoder FIM convention)."
             },
             {
               "name": "chat",
               "signature": "def chatself, messages: list[dict[str, str]], *, max_new_tokens: int=256, temperature: float=0.7, top_k: int=40, top_p: float=0.95, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1119,
+              "line": 1145,
               "doc": "Run a chat turn given a ``[{\"role\": ..., \"content\": ...}]`` list."
             },
             {
               "name": "stream",
               "signature": "def streamself, prompt: str, *, max_new_tokens: int=256, temperature: float=0.7, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None",
-              "line": 1140,
+              "line": 1166,
               "doc": "Token-by-token generator. Yields decoded text as it arrives."
             },
             {
               "name": "generate_batch",
               "signature": "def generate_batchself, prompts: list[str], *, max_new_tokens: int=128, temperature: float=0.7, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> list[str]",
-              "line": 1228,
+              "line": 1252,
               "doc": "Generate completions for multiple prompts sequentially."
             },
             {
               "name": "freeze_backbone",
               "signature": "def freeze_backboneself, prefix: str='embed_tokens' -> int",
-              "line": 1270,
+              "line": 1294,
               "doc": "Freeze parameters matching ``prefix``. Returns frozen count."
             },
             {
               "name": "unfreeze_backbone",
               "signature": "def unfreeze_backboneself, prefix: str='*' -> int",
-              "line": 1274,
+              "line": 1298,
               "doc": "Unfreeze parameters matching ``prefix``. Returns unfrozen count."
             },
             {
               "name": "memory_stats",
               "signature": "def memory_statsself -> ParamStats",
-              "line": 1278,
+              "line": 1302,
               "doc": "Return :class:`ParamStats` for the loaded model."
             },
             {
               "name": "vram",
               "signature": "def vramself -> dict[str, float]",
-              "line": 1282,
+              "line": 1306,
               "doc": "Return CUDA VRAM usage in MB. Empty dict on CPU-only systems."
             },
             {
               "name": "build_judge_corpus",
               "signature": "def build_judge_corpusself, prompts: Sequence[str], *, max_new_tokens: int=64, temperature: float=0.7, label_rule: Callable[[str, str], str] | None=None -> JudgeCorpus",
-              "line": 1290,
+              "line": 1314,
               "doc": "Generate responses and return a :class:`JudgeCorpus` for reward model training."
             },
             {
               "name": "train",
               "signature": "def trainself, dataset_path: Path | str, out_dir: Path | str | None=None, *, steps: int=1000, batch_size: int=2, context_length: int=512, lr: float=0.0003, weight_decay: float=0.1, grad_clip: float=1.0, log_every: int=10, save_every: int=500, seed: int | None=None, quiet: bool=False, optimizer_class: type | None=None, use_abbicus: bool=False, use_turbo_abbicus: bool=False, use_stml: bool=False, untrained_max_context: int=8192, segment_length: int=512, compute_framework: Any | None=None, metrics: bool | TrainingMetrics=False -> Path",
-              "line": 1306,
+              "line": 1330,
               "doc": "Continue-pretrain on a raw-text file."
             },
             {
               "name": "save_pt",
               "signature": "def save_ptself, out_path: Path | str -> Path",
-              "line": 1456,
+              "line": 1480,
               "doc": "Save a self-contained torch.load()-able bundle."
             }
           ]
@@ -26594,77 +26809,77 @@
           "kind": "function",
           "name": "preheat_brewed",
           "signature": "def preheat_brewedpath: Path | str, *, tokenizer_source: Path | str | None=None, device: str | None=None, dtype: str='float32', gpu_layers: int | None=None -> NeoOven",
-          "line": 1475,
+          "line": 1499,
           "doc": "Load a ``hyperNix0x-v2`` model into a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "new_brewed",
           "signature": "def new_brewedout_dir: Path | str, *, preset: str='small', device: str | None=None, dtype: str='float32', tokenizer_source: Path | str | None=None -> NeoOven",
-          "line": 1561,
+          "line": 1585,
           "doc": "A fresh, untrained ``hyperNix0x-v2`` model in a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "preheat",
           "signature": "def preheatrepo_id: str='ray0rf1re/hyper-nix.1', *, local_dir: Path | str | None=None, revision: str | None=None, token: str | None=None, device: str | None=None, dtype: str='float32', quiet: bool=False, allow_download: bool=True -> NeoOven",
-          "line": 1604,
+          "line": 1628,
           "doc": "Download (if necessary) + load a HyperNix snapshot into a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "new_oven",
           "signature": "def new_ovenout_dir: Path | str, *, arch: str='hypernix', vocab_size: int=32000, hidden_size: int=1024, intermediate_size: int=4096, num_hidden_layers: int=16, num_attention_heads: int=16, num_key_value_heads: int | None=None, max_position_embeddings: int=2048, tokenizer_source: Path | str | None=None, device: str | None=None, dtype: str='float32', seed: int | None=None -> NeoOven",
-          "line": 1675,
+          "line": 1699,
           "doc": "Create a fresh untrained :class:`NeoOven` from an architecture preset."
         },
         {
           "kind": "function",
           "name": "bake_code",
           "signature": "def bake_codesource: NeoOven | Path | str, prompt: str, **kwargs: Any -> str",
-          "line": 1719,
+          "line": 1743,
           "doc": "Convenience: accepts a preheated NeoOven or a snapshot path/URL."
         },
         {
           "kind": "function",
           "name": "fill_middle",
           "signature": "def fill_middlesource: NeoOven | Path | str, prefix: str, suffix: str, **kwargs: Any -> str",
-          "line": 1725,
+          "line": 1749,
           "doc": "Convenience FIM API \u2014 accepts a preheated NeoOven or a snapshot path."
         },
         {
           "kind": "function",
           "name": "load_pt",
           "signature": "def load_ptpt_path: Path | str, *, device: str | None=None -> NeoOven",
-          "line": 1731,
+          "line": 1755,
           "doc": "Rehydrate a NeoOven from a ``save_pt`` bundle."
         },
         {
           "kind": "function",
           "name": "plot_loss_curve",
           "signature": "def plot_loss_curvepairs: Sequence[tuple[int, float]], out_path: Path | str, *, title: str='Training loss' -> Path",
-          "line": 1761,
+          "line": 1785,
           "doc": "Alias for new_fridge.plot_loss_curve \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "plot_score_distribution",
           "signature": "def plot_score_distributionscores: Sequence[float], out_path: Path | str, *, title: str='Judge score distribution', bins: int=20 -> Path",
-          "line": 1766,
+          "line": 1790,
           "doc": "Alias for new_fridge.plot_score_distribution \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "plot_round_losses",
           "signature": "def plot_round_lossesrounds: Sequence[Sequence[tuple[int, float]]], out_path: Path | str, *, title: str='Multi-round training loss', round_labels: Sequence[str] | None=None -> Path",
-          "line": 1771,
+          "line": 1795,
           "doc": "Alias for new_fridge.plot_round_losses \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "synthesize_judge_corpus",
           "signature": "def synthesize_judge_corpusn: int, out_path: Path | str, *, seed: int | None=0, good_ratio: float=0.5 -> Path",
-          "line": 1777,
+          "line": 1801,
           "doc": "Alias for the old mediocre_fridge.synthesize_judge_corpus."
         }
       ],
@@ -27071,6 +27286,158 @@
           ]
         }
       ]
+    },
+    {
+      "module": "hypernix.models.turbokv",
+      "source": "src/hypernix/models/turbokv.py",
+      "line_count": 258,
+      "summary": "hypernix.models.turbokv \u2014 TurboQuant vector quantization for compact KV caches (0.73.2).",
+      "api": [
+        {
+          "kind": "function",
+          "name": "codebook",
+          "signature": "def codebookdim: int, bits: int -> torch.Tensor",
+          "line": 88,
+          "doc": "Lloyd-Max centroids (float32, ascending) for ``bits`` bits in ``dim`` dimensions."
+        },
+        {
+          "kind": "function",
+          "name": "pack_bits",
+          "signature": "def pack_bitscodes: torch.Tensor, bits: int -> torch.Tensor",
+          "line": 114,
+          "doc": "Pack integer codes ``(..., n)`` in ``[0, 2**bits)`` into ``(..., bits\u00b7\u2308n/8\u2309)`` uint8."
+        },
+        {
+          "kind": "function",
+          "name": "unpack_bits",
+          "signature": "def unpack_bitspacked: torch.Tensor, bits: int, n: int -> torch.Tensor",
+          "line": 126,
+          "doc": "Inverse of :func:`pack_bits`: int64 codes ``(..., n)``."
+        },
+        {
+          "kind": "class",
+          "name": "TurboQuant",
+          "signature": "class TurboQuant",
+          "line": 143,
+          "doc": "``TurboQuant_mse`` (``kind=\"mse\"``) or ``TurboQuant_prod`` (``kind=\"prod\"``) for ``dim``-dimensional vectors at ``bits`` bits per coordinate.",
+          "methods": [
+            {
+              "name": "bytes_per_vector",
+              "signature": "def bytes_per_vectorself -> int",
+              "line": 159,
+              "doc": ""
+            },
+            {
+              "name": "quantize",
+              "signature": "def quantizeself, x: torch.Tensor -> dict[str, torch.Tensor]",
+              "line": 163,
+              "doc": ""
+            },
+            {
+              "name": "dequantize",
+              "signature": "def dequantizeself, q: dict[str, torch.Tensor] -> torch.Tensor",
+              "line": 179,
+              "doc": ""
+            },
+            {
+              "name": "roundtrip",
+              "signature": "def roundtripself, x: torch.Tensor -> torch.Tensor",
+              "line": 190,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "KVQuantizer",
+          "signature": "class KVQuantizer",
+          "line": 198,
+          "doc": "Quantizes ``(B, KV, N, D)`` keys or values at a (possibly fractional) bit width.",
+          "methods": [
+            {
+              "name": "effective_bits",
+              "signature": "def effective_bitsself -> float",
+              "line": 212,
+              "doc": ""
+            },
+            {
+              "name": "channels",
+              "signature": "def channelsself, x: torch.Tensor -> torch.Tensor | None",
+              "line": 216,
+              "doc": "Channel order per KV head, outliers (largest mean |x|) first: ``(KV, D)``."
+            },
+            {
+              "name": "quantize",
+              "signature": "def quantizeself, x: torch.Tensor, order: torch.Tensor | None -> list[dict[str, torch.Tensor]]",
+              "line": 229,
+              "doc": ""
+            },
+            {
+              "name": "dequantize",
+              "signature": "def dequantizeself, q: list[dict[str, torch.Tensor]], order: torch.Tensor | None -> torch.Tensor",
+              "line": 236,
+              "doc": ""
+            },
+            {
+              "name": "roundtrip",
+              "signature": "def roundtripself, x: torch.Tensor -> torch.Tensor",
+              "line": 244,
+              "doc": "Quantize and dequantize (channels chosen from ``x`` itself)."
+            },
+            {
+              "name": "fake",
+              "signature": "def fakeself, x: torch.Tensor -> torch.Tensor",
+              "line": 249,
+              "doc": "Straight-through: the quantized value forward, the identity backward."
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "PackedStore",
+          "signature": "class PackedStore",
+          "line": 263,
+          "doc": "Entries along dim 2. With ``quantizer`` None the vectors are kept as given.",
+          "methods": [
+            {
+              "name": "append",
+              "signature": "def appendself, x: torch.Tensor -> None",
+              "line": 277,
+              "doc": ""
+            },
+            {
+              "name": "read",
+              "signature": "def readself -> torch.Tensor | None",
+              "line": 290,
+              "doc": ""
+            },
+            {
+              "name": "keep",
+              "signature": "def keepself, index: torch.Tensor -> None",
+              "line": 297,
+              "doc": "Keep entries ``index`` (``(N',)`` shared, or ``(B, KV, N')`` per head)."
+            },
+            {
+              "name": "nbytes",
+              "signature": "def nbytesself -> int",
+              "line": 311,
+              "doc": ""
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": []
     },
     {
       "module": "hypernix.models.whisk",
@@ -73063,7 +73430,7 @@
     {
       "module": "hypernix.training.brewer",
       "source": "src/hypernix/training/brewer.py",
-      "line_count": 1356,
+      "line_count": 1364,
       "summary": "HyperNix Brewer \u2014 train custom models from scratch with no base architecture.",
       "api": [
         {
@@ -73339,7 +73706,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> None",
-          "line": 1496,
+          "line": 1503,
           "doc": "Entry point for the ``brew`` sub-command family."
         }
       ],

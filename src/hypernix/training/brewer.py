@@ -1001,8 +1001,8 @@ def _export_hnxg(model: BrewerModel, config: BrewerConfig, out_path: Path) -> No
 # ---------------------------------------------------------------------------
 
 def _is_v3(config: object) -> bool:
-    """V3 or V3-2: the experimental family built with ``-E``."""
-    return getattr(config, "arch", "") in ("hypernix0x-v3", "hypernix0x-v3-2")
+    """V3, V3-2 or V3-3: the experimental family built with ``-E``."""
+    return getattr(config, "arch", "") in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3")
 
 
 def _model_for(config: object) -> nn.Module:
@@ -1354,8 +1354,11 @@ def _open(args: argparse.Namespace) -> Brewer:
 def _cmd_new(args: argparse.Namespace) -> None:
     experimental = getattr(args, "experimental", None)
     if experimental:
-        if experimental in ("v3-2", "v32", "3-2", "2"):
-            from ..models.hnx0xv3_2 import PRESETS, preset
+        if experimental in ("v3-3", "v33", "3-3", "3"):
+            from ..models.hnx0xv3_3 import PRESETS, preset  # type: ignore[assignment]
+            label = "HyperNix0xV3-3"
+        elif experimental in ("v3-2", "v32", "3-2", "2"):
+            from ..models.hnx0xv3_2 import PRESETS, preset  # type: ignore[assignment]
             label = "HyperNix0xV3-2"
         else:
             from ..models.hnx0xv3 import PRESETS, preset  # type: ignore[assignment]
@@ -1374,11 +1377,15 @@ def _cmd_new(args: argparse.Namespace) -> None:
         brewer.save_config()
         e = v3.estimates()
         print(f"[brewer] {label} (experimental) '{v3.name}' created at {brewer.save_dir}")
-        if label == "HyperNix0xV3-2":
+        if label in ("HyperNix0xV3-2", "HyperNix0xV3-3"):
             v32: Any = v3
             print(f"[brewer]   {v32.unique_blocks} blocks at depth {v32.effective_depth()}: "
                   f"prelude {v32.n_prelude}, core {v32.n_core} x {v32.n_loops} passes, "
                   f"coda {v32.n_coda}{', tool layer' if v32.tool_layer else ''}")
+        if label == "HyperNix0xV3-3":
+            v33: Any = v3
+            print(f"[brewer]   compact KV cache: {v33.kv_bits:g}-bit TurboQuant "
+                  f"({v33.kv_key_quant} keys), newest {v33.kv_recent} tokens exact")
         print(f"[brewer]   window {v3.window}, chunk {v3.chunk}, {v3.n_slots} state slots; "
               f"cache {e['cache_saving']}x smaller than full attention at {v3.max_seq_len:,} tokens; "
               f"~{e['inference_vram_bytes'] / 2**30:.1f} GiB to run")
@@ -1516,11 +1523,12 @@ def cli_main(argv: list[str] | None = None) -> None:
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
-                       choices=["v3", "v3-2", "v32"],
+                       choices=["v3", "v3-2", "v32", "v3-3", "v33"],
                        help="Build HyperNix0xV3 (Tidepool + Keel layers, experimental) instead "
                             "of HyperNix0xV2; `-E v3-2` builds HyperNix0xV3-2 (looped blocks, "
-                            "layer skipping, a tool-calling layer). Presets: cpu-nano, cpu-tiny, "
-                            "cpu-small, 33m, micro, small, medium, large, xl; v3-2 also gtx1080.")
+                            "layer skipping, a tool-calling layer); `-E v3-3` is V3-2 with a "
+                            "compact TurboQuant KV cache. Presets: cpu-nano, cpu-tiny, "
+                            "cpu-small, 33m, micro, small, medium, large, xl; v3-2/v3-3 also gtx1080.")
     p_new.add_argument("--save-dir", default=None, help="Root directory to save model files.")
 
     # ---- brew list --------------------------------------------------------

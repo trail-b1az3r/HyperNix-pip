@@ -78,7 +78,7 @@ from .hnx0xv3 import PRESETS as V3_PRESETS
 from .hnx0xv3 import HyperNix0xV3Block, HyperNix0xV3Config, RMSNorm, _MoE
 
 __all__ = ["ARCH", "HyperNix0xV32Config", "HyperNix0xV32Model", "PRESETS", "preset",
-           "is_v32_config", "is_v3_family", "config_from_dict", "model_for", "tool_mask"]
+           "is_v32_config", "is_v3_family", "config_from_dict", "model_for", "tool_mask", "V3_FAMILY"]
 
 ARCH = "hypernix0x-v3-2"
 
@@ -154,19 +154,31 @@ def is_v32_config(data: dict[str, Any]) -> bool:
     return str(data.get("arch") or "").lower() == ARCH
 
 
+#: Every ``arch`` tag of the V3 family (V3-3 is V3-2's weights with a compact cache).
+V3_FAMILY = ("hypernix0x-v3", ARCH, "hypernix0x-v3-3")
+
+
 def is_v3_family(data_or_config: Any) -> bool:
-    """V3 or V3-2: a config object or a ``config.json`` dict."""
+    """V3, V3-2 or V3-3: a config object or a ``config.json`` dict."""
     arch = data_or_config.get("arch") if isinstance(data_or_config, dict) else getattr(
         data_or_config, "arch", "")
-    return str(arch or "").lower() in ("hypernix0x-v3", ARCH)
+    return str(arch or "").lower() in V3_FAMILY
 
 
 def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:
-    """The V3 or V3-2 config a ``config.json`` describes."""
+    """The V3, V3-2 or V3-3 config a ``config.json`` describes."""
+    if str(data.get("arch") or "").lower() == "hypernix0x-v3-3":
+        from .hnx0xv3_3 import HyperNix0xV33Config
+
+        return HyperNix0xV33Config.from_dict(data)
     return HyperNix0xV32Config.from_dict(data) if is_v32_config(data) else HyperNix0xV3Config.from_dict(data)
 
 
 def model_for(config: HyperNix0xV3Config) -> nn.Module:
+    if getattr(config, "arch", "") == "hypernix0x-v3-3":
+        from .hnx0xv3_3 import HyperNix0xV33Model
+
+        return HyperNix0xV33Model(config)  # type: ignore[arg-type]
     if isinstance(config, HyperNix0xV32Config) or getattr(config, "arch", "") == ARCH:
         return HyperNix0xV32Model(config)  # type: ignore[arg-type]
     from .hnx0xv3 import HyperNix0xV3Model

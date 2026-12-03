@@ -35,6 +35,64 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.2.dev1 — 2026-12-02
+
+HyperNix0xV3-3: HyperNix0xV3-2 with a compact KV cache after Google's
+TurboQuant, so V3-family models decode one token at a time instead of
+recomputing the whole sequence for each.
+
+### Added
+
+๋࣭⭑ **HyperNix0xV3-3** (`hypernix.models.hnx0xv3_3`, `brew new -E v3-3`):
+  V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a
+  per-layer, per-pass cache of Tidepool's window, its chunk summaries, the
+  chunk in progress, Keel's slots and the skip gates' running sums, kept
+  at `window + T/chunk` entries instead of `T`. The newest `kv_recent`
+  tokens are exact; older window entries and every summary are stored with
+  TurboQuant at `kv_bits` (3 by default; fractional widths give each KV
+  head's outlier channels a bit more). Summaries no query head can rank in
+  its top `max_summaries` again are dropped for good. With `kv_bits=0` the
+  cache is lossless and decodes V3-2's full-pass logits to about 1e-6.
+  Training is cache-aware: with probability `kv_qat`, a step reads its keys
+  and values through the quantizer, straight-through.
+
+✨ **TurboQuant** (`hypernix.models.turbokv`): `TurboQuant_mse` (a fixed
+  random rotation, then a Lloyd-Max codebook for the rotated coordinates'
+  known law, one fp16 norm per vector, no per-block scales) and
+  `TurboQuant_prod` (one QJL sign bit per coordinate on the residual, for
+  unbiased attention scores), bit-packed. Its codebooks and distortion
+  reproduce the paper's (arXiv 2504.19874).
+
+### Changed
+
+𖥔 NeoOven (`complete`, `stream`, and so HyperLink's PyTorch server)
+  decodes a model with a compact cache through it, feeding only the new
+  token each step.
+
+𖥔 `hnx0xv3_2.is_v3_family`, `config_from_dict` and `model_for` know V3-3;
+  the GGUF exporter and the managed llama.cpp path treat it as
+  `hnx0xv3-2`, whose tensors it has.
+
+### Documentation
+
+📚 HyperNix0xV3-3's page: what the cache keeps, TurboQuant, measured KL and
+  sizes at 2–4 bits, exactness, cache-aware training, serving.
+
+### Tests
+
+🧪 `tests/models/test_turbokv.py` (codebooks, distortion bounds,
+  unbiasedness, packing, outlier channels, straight-through) and
+  `tests/models/test_hnx0xv3_3.py` (same weights and full pass as V3-2,
+  exact lossless decoding in every mode, permanent eviction, quantized KL
+  and size, cache-aware training, `generate`, brewer and NeoOven).
+
+### Notes
+
+๋࣭⭑ With `mse` keys, 3-bit decoding measured a KL of 0.0013 to the lossless
+  logits on a small model with sharp attention; with `prod` keys, 0.0036.
+  The QJL sketch's variance costs the softmax more than its bias, so `mse`
+  is the default. Nothing here claims V3-3 models better than V3-2.
+
 ## 0.73.1 — 2026-12-02
 
 ### Beta / Dev → Release Summary
