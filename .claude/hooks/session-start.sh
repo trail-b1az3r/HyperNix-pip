@@ -26,9 +26,14 @@ fi
 hashes="$venv/.session-start.sha256"
 if ! sha256sum --check --status "$hashes" 2>/dev/null; then
   rm -f "$hashes"
+  # The repository tracks src/hypernix.egg-info, which an editable install rewrites:
+  # put it back afterwards unless someone had changed it on purpose.
+  egg_clean=false
+  if git diff --quiet -- src/hypernix.egg-info 2>/dev/null; then egg_clean=true; fi
   "$venv/bin/python" -m pip install --quiet --upgrade pip
   "$venv/bin/python" -m pip install --quiet --index-url https://download.pytorch.org/whl/cpu torch
   "$venv/bin/python" -m pip install --quiet -e ".[dev,security,t1api]" "rich>=13"
+  if [ "$egg_clean" = true ]; then git checkout -- src/hypernix.egg-info 2>/dev/null || true; fi
   sha256sum .claude/hooks/session-start.sh pyproject.toml setup.cfg > "$hashes"
 fi
 
