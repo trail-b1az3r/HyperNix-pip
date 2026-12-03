@@ -222,6 +222,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--chat-template", action="store_true", help="wrap prompts in the model's chat format")
     p.add_argument("--log-samples", action="store_true", help="keep every scored sample with the run")
     p.add_argument("--json", action="store_true")
+    p = sub.add_parser("models", help="the HyperNix models on the Hub (the HyperNix collection)")
+    p.add_argument("--collection", default=None, help="another collection's slug")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("pull", help="download a HyperNix model from the Hub (or find it here)")
     p.add_argument("model")
     p.add_argument("--refresh", action="store_true", help="download it again")
@@ -260,6 +263,18 @@ def main(argv: list[str] | None = None) -> int:
             return _run(args)
         if args.cmd == "lm-eval":
             return _lm_eval(args)
+        if args.cmd == "models":
+            from .hnx import collection_models
+
+            found = collection_models(args.collection)
+            if args.json:
+                print(json.dumps(found, indent=2))
+                return 0
+            for m in found:
+                mark = "✓" if m["downloaded"] else " "
+                print(f"{mark} {m['repo']:56s} {m['kind']:34s} runs in: {m['runs']}")
+            print("✓ downloaded.  benchie lm-eval NAME --tasks hellaswag  |  benchie run gsm8k --hnx NAME")
+            return 0
         if args.cmd == "pull":
             from .hnx import resolve
 

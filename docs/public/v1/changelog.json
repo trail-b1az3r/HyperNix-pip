@@ -19,10 +19,10 @@
       "highlights": [
         "HyperNix0xV3-3 (hypernix.models.hnx0xv3_3, brew new -E v3-3): V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a per-layer, per-pass cache of Tidepool's window, its chunk summaries, the chunk in progress, Keel's slots and the skip gates' running sums, kept\u2026",
         "TurboQuant (hypernix.models.turbokv): TurboQuant_mse (a fixed random rotation, then a Lloyd-Max codebook for the rotated coordinates' known law, one fp16 norm per vector, no per-block scales) and TurboQuant_prod (one QJL sign bit per coordinate on the residual, for unbiased\u2026",
-        "NeoOven (complete, stream, and so HyperLink's PyTorch server) decodes a model with a compact cache through it, feeding only the new token each step.",
-        "hnx0xv3_2.is_v3_family, config_from_dict and model_for know V3-3; the GGUF exporter and the managed llama.cpp path treat it as hnx0xv3-2, whose tensors it has.",
-        "HyperNix0xV3-3's page: what the cache keeps, TurboQuant, measured KL and sizes at 2\u20134 bits, exactness, cache-aware training, serving.",
-        "tests/models/test_turbokv.py (codebooks, distortion bounds, unbiasedness, packing, outlier channels, straight-through) and tests/models/test_hnx0xv3_3.py (same weights and full pass as V3-2, exact lossless decoding in every mode, permanent eviction, quantized KL and size\u2026"
+        "Benchie on HyperNix models (benchie run BENCH --hnx MODEL): a HyperNix0xV2, V3, V3-2 or V3-3 model by folder, by the name hnx brew gave it, by Hub repo, or by its name in the HyperNix collection, downloaded once (weights, config and tokenizer only). --runtime torch runs it in\u2026",
+        "benchie lm-eval (pip install hypernix[lmeval]): any lm-evaluation-harness task on a HyperNix model, in this process; each task saved as a Benchie run (lm-eval:<task>) with its main metric and 95% interval. The model is registered with lm-eval as hypernix. On hyperNix.4-nano\u2026",
+        "benchie models lists the HyperNix collection on the Hub: what each model is, where it runs, which are downloaded. benchie pull downloads one. A repo with no config.json has its config read, tensors only, from the run's model.pt.",
+        "NeoOven (complete, stream, and so HyperLink's PyTorch server) decodes a model with a compact cache through it, feeding only the new token each step."
       ],
       "changes": [
         {
@@ -40,6 +40,27 @@
           "details": []
         },
         {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "Benchie on HyperNix models (benchie run BENCH --hnx MODEL): a HyperNix0xV2, V3, V3-2 or V3-3 model by folder, by the name hnx brew gave it, by Hub repo, or by its name in the HyperNix collection, downloaded once (weights, config and tokenizer only). --runtime torch runs it in\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "benchie lm-eval (pip install hypernix[lmeval]): any lm-evaluation-harness task on a HyperNix model, in this process; each task saved as a Benchie run (lm-eval:<task>) with its main metric and 95% interval. The model is registered with lm-eval as hypernix. On hyperNix.4-nano\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "benchie models lists the HyperNix collection on the Hub: what each model is, where it runs, which are downloaded. benchie pull downloads one. A repo with no config.json has its config read, tensors only, from the run's model.pt.",
+          "details": []
+        },
+        {
           "symbol": "\ud81a\udd54",
           "label": "minor",
           "category": "Changed",
@@ -54,6 +75,13 @@
           "details": []
         },
         {
+          "symbol": "\ud83d\udd27",
+          "label": "internal",
+          "category": "Dependencies and Packaging",
+          "text": "The lmeval extra: lm-eval>=0.4.5, for benchie lm-eval only.",
+          "details": []
+        },
+        {
           "symbol": "\ud83d\udcda",
           "label": "docs",
           "category": "Documentation",
@@ -61,10 +89,24 @@
           "details": []
         },
         {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "Benchie's page: --hnx and its runtimes, benchie models/pull, and lm-eval.",
+          "details": []
+        },
+        {
           "symbol": "\ud83e\uddea",
           "label": "tests",
           "category": "Tests",
           "text": "tests/models/test_turbokv.py (codebooks, distortion bounds, unbiasedness, packing, outlier channels, straight-through) and tests/models/test_hnx0xv3_3.py (same weights and full pass as V3-2, exact lossless decoding in every mode, permanent eviction, quantized KL and size\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/benchie/test_benchie_hnx.py: finding, fetching and refusing models with the Hub replaced; scoring against the model's own logits; rolling windows; stops; the cached V3-3 decode; the server runtime started and stopped; the lm-eval adapter against a stand-in lm_eval and\u2026",
           "details": []
         },
         {

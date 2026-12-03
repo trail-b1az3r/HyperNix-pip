@@ -39,7 +39,9 @@ Historical wording and technical detail are retained during format normalization
 
 HyperNix0xV3-3: HyperNix0xV3-2 with a compact KV cache after Google's
 TurboQuant, so V3-family models decode one token at a time instead of
-recomputing the whole sequence for each.
+recomputing the whole sequence for each. Benchie runs HyperNix's own
+models by name, folder or Hub repo, with no GGUF or server to set up, and
+runs EleutherAI's lm-eval on them.
 
 ### Added
 
@@ -63,6 +65,29 @@ recomputing the whole sequence for each.
   unbiased attention scores), bit-packed. Its codebooks and distortion
   reproduce the paper's (arXiv 2504.19874).
 
+๋࣭⭑ **Benchie on HyperNix models** (`benchie run BENCH --hnx MODEL`): a
+  HyperNix0xV2, V3, V3-2 or V3-3 model by folder, by the name `hnx brew`
+  gave it, by Hub repo, or by its name in the HyperNix collection,
+  downloaded once (weights, config and tokenizer only). `--runtime torch`
+  runs it in Benchie's process; `--runtime server` has HyperLink convert it
+  to GGUF and serve it with the llama.cpp fork for the run, then stops it.
+  No manual conversion or server either way. The TUI gains the `hypernix`
+  backend.
+
+๋࣭⭑ **`benchie lm-eval`** (`pip install hypernix[lmeval]`): any
+  lm-evaluation-harness task on a HyperNix model, in this process; each
+  task saved as a Benchie run (`lm-eval:<task>`) with its main metric and
+  95% interval. The model is registered with lm-eval as `hypernix`. On
+  `hyperNix.4-nano`, every log-likelihood, rolling perplexity and generation
+  equalled lm-eval's own `hf` model on the transformers conversion. A
+  transformers model in the collection (the Qwen2 ones) goes to lm-eval's
+  `hf` model, found out from its config before any weights download.
+
+✨ `benchie models` lists the HyperNix collection on the Hub: what each
+  model is, where it runs, which are downloaded. `benchie pull` downloads
+  one. A repo with no `config.json` has its config read, tensors only, from
+  the run's `model.pt`.
+
 ### Changed
 
 𖥔 NeoOven (`complete`, `stream`, and so HyperLink's PyTorch server)
@@ -73,10 +98,17 @@ recomputing the whole sequence for each.
   the GGUF exporter and the managed llama.cpp path treat it as
   `hnx0xv3-2`, whose tensors it has.
 
+### Dependencies and Packaging
+
+🔧 The `lmeval` extra: `lm-eval>=0.4.5`, for `benchie lm-eval` only.
+
 ### Documentation
 
 📚 HyperNix0xV3-3's page: what the cache keeps, TurboQuant, measured KL and
   sizes at 2–4 bits, exactness, cache-aware training, serving.
+
+📚 Benchie's page: `--hnx` and its runtimes, `benchie models`/`pull`, and
+  lm-eval.
 
 ### Tests
 
@@ -85,6 +117,12 @@ recomputing the whole sequence for each.
   `tests/models/test_hnx0xv3_3.py` (same weights and full pass as V3-2,
   exact lossless decoding in every mode, permanent eviction, quantized KL
   and size, cache-aware training, `generate`, brewer and NeoOven).
+
+🧪 `tests/benchie/test_benchie_hnx.py`: finding, fetching and refusing
+  models with the Hub replaced; scoring against the model's own logits;
+  rolling windows; stops; the cached V3-3 decode; the server runtime
+  started and stopped; the lm-eval adapter against a stand-in `lm_eval`
+  and, where installed, the real one.
 
 ### Notes
 

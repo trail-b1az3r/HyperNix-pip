@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "d6872f22495d2e199be5497d6ea59049c5fe4f61",
+  "commit": "0e65f4469b1eaee0384d883248e7b85d2bc7d9d8",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -17,6 +17,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": []
+        },
         {
           "sha": "43e0bd28",
           "date": "2026-12-02",
@@ -64,13 +71,6 @@
           "date": "2026-11-14",
           "author": "Claude",
           "subject": "0.73.0a1.post1: Strife fixes from alpha 1's CI",
-          "api_changes": []
-        },
-        {
-          "sha": "de229114",
-          "date": "2026-11-12",
-          "author": "Claude",
-          "subject": "0.73.0a1: Strife GPU offload, the full benchmark, CI smoke jobs; alpha 1",
           "api_changes": []
         }
       ]
@@ -2190,7 +2190,7 @@
     {
       "module": "hypernix.benchie.bridge",
       "source": "src/hypernix/benchie/bridge.py",
-      "line_count": 110,
+      "line_count": 113,
       "summary": "hypernix.benchie.bridge \u2014 the Python side of the Benchie TUI.",
       "api": [
         {
@@ -2224,7 +2224,7 @@
           "kind": "function",
           "name": "serve",
           "signature": "def servestdin: TextIO=sys.stdin, stdout: TextIO=sys.stdout -> int",
-          "line": 112,
+          "line": 115,
           "doc": ""
         }
       ],
@@ -2232,6 +2232,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "0e65f446",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "Benchie: HyperNix models by name or Hub repo, and lm-eval (in progress)",
+          "api_changes": []
+        },
         {
           "sha": "24ff7b8f",
           "date": "2026-12-01",
@@ -2281,21 +2288,21 @@
     {
       "module": "hypernix.benchie.cli",
       "source": "src/hypernix/benchie/cli.py",
-      "line_count": 195,
+      "line_count": 292,
       "summary": "hypernix.benchie.cli \u2014 ``benchie`` and ``hnx benchie``.",
       "api": [
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 120,
+          "line": 173,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] -> int",
-          "line": 215,
+          "line": 321,
           "doc": ""
         }
       ],
@@ -2303,6 +2310,26 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "0e65f446",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "Benchie: HyperNix models by name or Hub repo, and lm-eval (in progress)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _run_with(args: argparse.Namespace, bench: Any, model: Any, judge: Any) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def _lm_eval(args: argparse.Namespace) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def progress(kind: str, done: int, total: int) -> None:"
+            }
+          ]
+        },
         {
           "sha": "24ff7b8f",
           "date": "2026-12-01",
@@ -2441,6 +2468,212 @@
             {
               "kind": "added",
               "text": "def rows(dataset: str, config: str | None = None, split: str = \"test\", *, limit: int | None = None,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.benchie.hnx",
+      "source": "src/hypernix/benchie/hnx.py",
+      "line_count": 330,
+      "summary": "hypernix.benchie.hnx \u2014 HyperNix's own models, found, fetched and run in this process.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "models_dir",
+          "signature": "def models_dir -> Path",
+          "line": 47,
+          "doc": ""
+        },
+        {
+          "kind": "class",
+          "name": "NotNative",
+          "signature": "class NotNative",
+          "line": 71,
+          "doc": "A Hub repo that is a model, but not one of HyperNix's own (a Qwen2, a Llama, ...).",
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "hub_repo",
+          "signature": "def hub_reposource: str -> tuple[str, str | None] | None",
+          "line": 79,
+          "doc": "The Hub repo (and revision) *source* names: an id, a link, or a name from the collection."
+        },
+        {
+          "kind": "function",
+          "name": "resolve",
+          "signature": "def resolvesource: str, *, download: bool=True, refresh: bool=False -> Path",
+          "line": 104,
+          "doc": "The model folder *source* names, downloading it when it is a Hub repo."
+        },
+        {
+          "kind": "function",
+          "name": "collection_models",
+          "signature": "def collection_modelsslug: str | None=None, *, describe: bool=True -> list[dict[str, Any]]",
+          "line": 191,
+          "doc": "The models in the HyperNix collection: repo, what each is, and whether it is downloaded."
+        },
+        {
+          "kind": "class",
+          "name": "HyperNixRunner",
+          "signature": "class HyperNixRunner",
+          "line": 241,
+          "doc": "A native HyperNix model, loaded in this process.",
+          "methods": [
+            {
+              "name": "encode",
+              "signature": "def encodeself, text: str -> list[int]",
+              "line": 270,
+              "doc": ""
+            },
+            {
+              "name": "decode",
+              "signature": "def decodeself, ids: list[int] -> str",
+              "line": 273,
+              "doc": ""
+            },
+            {
+              "name": "eos_ids",
+              "signature": "def eos_idsself -> tuple[int, ...]",
+              "line": 277,
+              "doc": "The end-of-text tokens generation stops at."
+            },
+            {
+              "name": "eot_id",
+              "signature": "def eot_idself -> int",
+              "line": 293,
+              "doc": "The token before an empty context: the EOS, or a newline for a vocabulary without one."
+            },
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 300,
+              "doc": ""
+            },
+            {
+              "name": "loglikelihood",
+              "signature": "def loglikelihoodself, context: list[int], continuation: list[int] -> tuple[float, bool]",
+              "line": 313,
+              "doc": "``log P(continuation | context)`` and whether greedy decoding would produce it."
+            },
+            {
+              "name": "rolling_loglikelihood",
+              "signature": "def rolling_loglikelihoodself, tokens: list[int] -> float",
+              "line": 327,
+              "doc": "Log-likelihood of a whole text, in windows of the model's length (lm-eval's perplexity tasks)."
+            },
+            {
+              "name": "generate",
+              "signature": "def generateself, context: list[int], *, max_tokens: int=256, stop: list[str] | tuple[str, ...]=(), temperature: float=0.0 -> str",
+              "line": 342,
+              "doc": "A plain continuation of *context*, cut at the first of *stop*."
+            },
+            {
+              "name": "chat",
+              "signature": "def chatself, messages: list[dict[str, str]], *, max_tokens: int=512, temperature: float=0.0 -> str",
+              "line": 365,
+              "doc": ""
+            }
+          ]
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "0e65f446",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "Benchie: HyperNix models by name or Hub repo, and lm-eval (in progress)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def models_dir() -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def _is_model_dir(path: Path) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def _hub_parts(source: str) -> tuple[str, str | None] | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def resolve(source: str, *, download: bool = True, refresh: bool = False) -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "class CharTokenizer:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, chars: list[str]) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def encode(self, text: str) -> list[int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def decode(self, ids: list[int]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "class HyperNixRunner:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, source: str, *, device: str | None = None, dtype: str = \"float32\","
+            },
+            {
+              "kind": "added",
+              "text": "def encode(self, text: str) -> list[int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def decode(self, ids: list[int]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def eot_id(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def describe(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _logits(self, ids: list[int]) -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "def loglikelihood(self, context: list[int], continuation: list[int]) -> tuple[float, bool]:"
+            },
+            {
+              "kind": "added",
+              "text": "def rolling_loglikelihood(self, tokens: list[int]) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def generate(self, context: list[int], *, max_tokens: int = 256, stop: list[str] | tuple[str, ...] = (),"
+            },
+            {
+              "kind": "added",
+              "text": "def chat(self, messages: list[dict[str, str]], *, max_tokens: int = 512, temperature: float = 0.0) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _continue(self, ids: list[int], max_tokens: int, temperature: float) -> list[int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _parameters(fn: Any) -> set[str]:"
             }
           ]
         }
@@ -2630,88 +2863,39 @@
       ]
     },
     {
-      "module": "hypernix.benchie.models",
-      "source": "src/hypernix/benchie/models.py",
-      "line_count": 110,
-      "summary": "hypernix.benchie.models \u2014 the model under test.",
+      "module": "hypernix.benchie.lmeval",
+      "source": "src/hypernix/benchie/lmeval.py",
+      "line_count": 200,
+      "summary": "hypernix.benchie.lmeval \u2014 EleutherAI's lm-evaluation-harness on HyperNix's own models.",
       "api": [
         {
           "kind": "class",
-          "name": "Reply",
-          "signature": "class Reply",
-          "line": 29,
+          "name": "LMEvalMissing",
+          "signature": "class LMEvalMissing",
+          "line": 39,
           "doc": "",
           "methods": []
         },
         {
-          "kind": "class",
-          "name": "Model",
-          "signature": "class Model",
-          "line": 37,
-          "doc": "",
-          "methods": [
-            {
-              "name": "ask",
-              "signature": "def askself, messages: list[dict[str, str]] -> Reply",
-              "line": 40,
-              "doc": ""
-            },
-            {
-              "name": "describe",
-              "signature": "def describeself -> dict[str, Any]",
-              "line": 42,
-              "doc": ""
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "OpenAIModel",
-          "signature": "class OpenAIModel",
-          "line": 45,
-          "doc": "",
-          "methods": [
-            {
-              "name": "describe",
-              "signature": "def describeself -> dict[str, Any]",
-              "line": 59,
-              "doc": ""
-            },
-            {
-              "name": "ask",
-              "signature": "def askself, messages: list[dict[str, str]] -> Reply",
-              "line": 63,
-              "doc": ""
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "StrifeModel",
-          "signature": "class StrifeModel",
-          "line": 90,
-          "doc": "",
-          "methods": [
-            {
-              "name": "describe",
-              "signature": "def describeself -> dict[str, Any]",
-              "line": 102,
-              "doc": ""
-            },
-            {
-              "name": "ask",
-              "signature": "def askself, messages: list[dict[str, str]] -> Reply",
-              "line": 106,
-              "doc": ""
-            }
-          ]
+          "kind": "function",
+          "name": "lm_class",
+          "signature": "def lm_class -> Any",
+          "line": 46,
+          "doc": "The ``lm_eval`` model class for HyperNix models (registered as ``hypernix``)."
         },
         {
           "kind": "function",
-          "name": "open_model",
-          "signature": "def open_modelspec: dict[str, Any] -> Model",
-          "line": 116,
-          "doc": "``{\"backend\": \"openai\", \"url\": ..., \"model\": ..., \"key_env\": ...}`` or ``{\"backend\": \"strife\", \"path\": ...}``, plus ``max_tokens``/``temperature``."
+          "name": "primary_metric",
+          "signature": "def primary_metrictask_result: dict[str, Any] -> tuple[str, float, float | None] | None",
+          "line": 144,
+          "doc": "``(metric, value, stderr)`` a task's run is ranked by."
+        },
+        {
+          "kind": "function",
+          "name": "run",
+          "signature": "def runsource: str, tasks: list[str], *, num_fewshot: int | None=None, limit: int | float | None=None, device: str | None=None, dtype: str='float32', loops: int | None=None, max_length: int | None=None, max_gen_toks: int=256, apply_chat_template: bool=False, log_samples: bool=False, root: Path | None=None, progress: Callable[[str, int, int], None] | None=None -> list[dict[str, Any]]",
+          "line": 176,
+          "doc": "Run lm-eval *tasks* on a HyperNix model; save and return one Benchie run per task."
         }
       ],
       "errors": [
@@ -2720,6 +2904,226 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "0e65f446",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "Benchie: HyperNix models by name or Hub repo, and lm-eval (in progress)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class LMEvalMissing(RuntimeError):"
+            },
+            {
+              "kind": "added",
+              "text": "def lm_class() -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "\"\"\"The ``lm_eval`` model class for HyperNix models (registered as ``hypernix``).\"\"\""
+            },
+            {
+              "kind": "added",
+              "text": "class HyperNixLM(LM):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, pretrained: str, device: str | None = None, dtype: str = \"float32\","
+            },
+            {
+              "kind": "added",
+              "text": "def create_from_arg_string(cls, arg_string: str, additional_config: dict | None = None) -> HyperNixLM:"
+            },
+            {
+              "kind": "added",
+              "text": "def tokenizer_name(self) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def apply_chat_template(self, chat_history: list[dict[str, str]], add_generation_prompt: bool = True) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _tick(self, kind: str, done: int, total: int) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _pair(self, context: str, continuation: str) -> tuple[list[int], list[int]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def loglikelihood(self, requests: list[Any], disable_tqdm: bool = False) -> list[tuple[float, bool]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def loglikelihood_rolling(self, requests: list[Any], disable_tqdm: bool = False) -> list[float]:"
+            },
+            {
+              "kind": "added",
+              "text": "def generate_until(self, requests: list[Any], disable_tqdm: bool = False) -> list[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def primary_metric(task_result: dict[str, Any]) -> tuple[str, float, float | None] | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _record(task: str, result: dict[str, Any], samples: int | None, model: dict[str, Any],"
+            },
+            {
+              "kind": "added",
+              "text": "def run(source: str, tasks: list[str], *, num_fewshot: int | None = None, limit: int | float | None = None,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.benchie.models",
+      "source": "src/hypernix/benchie/models.py",
+      "line_count": 182,
+      "summary": "hypernix.benchie.models \u2014 the model under test.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "Reply",
+          "signature": "class Reply",
+          "line": 36,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "Model",
+          "signature": "class Model",
+          "line": 44,
+          "doc": "",
+          "methods": [
+            {
+              "name": "ask",
+              "signature": "def askself, messages: list[dict[str, str]] -> Reply",
+              "line": 47,
+              "doc": ""
+            },
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 49,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "OpenAIModel",
+          "signature": "class OpenAIModel",
+          "line": 52,
+          "doc": "",
+          "methods": [
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 66,
+              "doc": ""
+            },
+            {
+              "name": "ask",
+              "signature": "def askself, messages: list[dict[str, str]] -> Reply",
+              "line": 70,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "StrifeModel",
+          "signature": "class StrifeModel",
+          "line": 97,
+          "doc": "",
+          "methods": [
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 109,
+              "doc": ""
+            },
+            {
+              "name": "ask",
+              "signature": "def askself, messages: list[dict[str, str]] -> Reply",
+              "line": 113,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "HyperNixModel",
+          "signature": "class HyperNixModel",
+          "line": 123,
+          "doc": "A native HyperNix model, in this process or behind a server Benchie starts and stops.",
+          "methods": [
+            {
+              "name": "describe",
+              "signature": "def describeself -> dict[str, Any]",
+              "line": 162,
+              "doc": ""
+            },
+            {
+              "name": "ask",
+              "signature": "def askself, messages: list[dict[str, str]] -> Reply",
+              "line": 170,
+              "doc": ""
+            },
+            {
+              "name": "close",
+              "signature": "def closeself -> None",
+              "line": 181,
+              "doc": "Stop the server Benchie started, if it started one."
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "open_model",
+          "signature": "def open_modelspec: dict[str, Any] -> Model",
+          "line": 188,
+          "doc": "``{\"backend\": \"openai\", \"url\": ..., \"model\": ..., \"key_env\": ...}``, ``{\"backend\": \"strife\", \"path\": ...}`` or ``{\"backend\": \"hypernix\", \"source\": ..., \"runtime\": \"torch\"|\"server\", \"device\", \"dtype\", \"loops\"}``, plus ``max_tokens``/``temperature``."
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "0e65f446",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "Benchie: HyperNix models by name or Hub repo, and lm-eval (in progress)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class HyperNixModel:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, source: str, *, runtime: str = \"torch\", device: str | None = None,"
+            },
+            {
+              "kind": "added",
+              "text": "def describe(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def ask(self, messages: list[dict[str, str]]) -> Reply:"
+            },
+            {
+              "kind": "added",
+              "text": "def close(self) -> None:"
+            }
+          ]
+        },
         {
           "sha": "7136d4c0",
           "date": "2026-12-01",
@@ -12414,6 +12818,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": []
+        },
+        {
           "sha": "24cd305a",
           "date": "2026-12-01",
           "author": "Claude",
@@ -15294,6 +15705,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": []
+        },
         {
           "sha": "0459264a",
           "date": "2026-12-02",
@@ -23150,6 +23568,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": []
+        },
+        {
           "sha": "24cd305a",
           "date": "2026-12-01",
           "author": "Claude",
@@ -24838,6 +25263,13 @@
       ],
       "changes": [
         {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": []
+        },
+        {
           "sha": "0e80f57d",
           "date": "2026-12-02",
           "author": "Claude",
@@ -25163,7 +25595,112 @@
           "requirement": "torch>=1.13,<3"
         }
       ],
-      "changes": []
+      "changes": [
+        {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV33Config(HyperNix0xV32Config):"
+            },
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def quantizers(self) -> tuple[KVQuantizer | None, KVQuantizer | None]:"
+            },
+            {
+              "kind": "added",
+              "text": "def approx_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def cache_bytes(self, context: int | None = None) -> dict[str, int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def estimates(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def is_v33_config(data: dict[str, Any]) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def _cat(a: torch.Tensor | None, b: torch.Tensor, dim: int = 2) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "class TidepoolCache:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, kq: KVQuantizer | None, vq: KVQuantizer | None) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def window_len(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def window(self) -> tuple[torch.Tensor | None, torch.Tensor | None]:"
+            },
+            {
+              "kind": "added",
+              "text": "def push_window(self, k: torch.Tensor, v: torch.Tensor, keep: int, recent: int) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def summaries(self) -> tuple[torch.Tensor, ...] | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def push_summaries(self, k: torch.Tensor, v: torch.Tensor, lse: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def evict(self, keep: torch.Tensor) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def nbytes(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "class KeelCache:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def nbytes(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "class _LayerCache:"
+            },
+            {
+              "kind": "added",
+              "text": "class CompactCache:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV33Config, loops: int) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def layer(self, name: str) -> _LayerCache:"
+            }
+          ]
+        }
+      ]
     },
     {
       "module": "hypernix.models.hnx0xv3_gguf",
@@ -25206,6 +25743,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": []
+        },
         {
           "sha": "0e80f57d",
           "date": "2026-12-02",
@@ -26900,6 +27444,26 @@
       ],
       "changes": [
         {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _next_logits(self) -> Callable[[torch.Tensor], torch.Tensor]:"
+            },
+            {
+              "kind": "added",
+              "text": "def full(ctx: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def cached(ctx: torch.Tensor) -> torch.Tensor:"
+            }
+          ]
+        },
+        {
           "sha": "ad0512d8",
           "date": "2026-11-12",
           "author": "Claude",
@@ -27437,7 +28001,112 @@
           "requirement": "torch>=1.13,<3"
         }
       ],
-      "changes": []
+      "changes": [
+        {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _lloyd_max(dim: int, bits: int) -> tuple[float, ...]:"
+            },
+            {
+              "kind": "added",
+              "text": "def codebook(dim: int, bits: int) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _haar(dim: int, seed: int) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _gaussian(dim: int, seed: int) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def pack_bits(codes: torch.Tensor, bits: int) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def unpack_bits(packed: torch.Tensor, bits: int, n: int) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "class TurboQuant:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, dim: int, bits: int, kind: str = \"mse\", seed: int = 0) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def bytes_per_vector(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def quantize(self, x: torch.Tensor) -> dict[str, torch.Tensor]:"
+            },
+            {
+              "kind": "added",
+              "text": "def dequantize(self, q: dict[str, torch.Tensor]) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def roundtrip(self, x: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "class KVQuantizer:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, dim: int, bits: float, kind: str = \"mse\", seed: int = 0) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def effective_bits(self) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def channels(self, x: torch.Tensor) -> torch.Tensor | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _split(self, x: torch.Tensor, order: torch.Tensor | None) -> tuple[torch.Tensor, ...]:"
+            },
+            {
+              "kind": "added",
+              "text": "def quantize(self, x: torch.Tensor, order: torch.Tensor | None) -> list[dict[str, torch.Tensor]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def dequantize(self, q: list[dict[str, torch.Tensor]], order: torch.Tensor | None) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def roundtrip(self, x: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def fake(self, x: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _cat(a: torch.Tensor | None, b: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "class PackedStore:"
+            },
+            {
+              "kind": "added",
+              "text": "def __len__(self) -> int:"
+            }
+          ]
+        }
+      ]
     },
     {
       "module": "hypernix.models.whisk",
@@ -73723,6 +74392,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "cef25574",
+          "date": "2026-12-03",
+          "author": "Claude",
+          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
+          "api_changes": []
+        },
         {
           "sha": "0459264a",
           "date": "2026-12-02",

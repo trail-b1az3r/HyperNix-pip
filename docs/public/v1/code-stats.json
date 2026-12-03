@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 284301,
-  "code_files": 988,
+  "total_lines": 285335,
+  "code_files": 991,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -127,12 +127,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 365109,
-      "deletions": 7902,
-      "net": 357207,
-      "changes": 373011,
-      "commits": 45,
-      "files": 1087
+      "additions": 367043,
+      "deletions": 7951,
+      "net": 359092,
+      "changes": 374994,
+      "commits": 47,
+      "files": 1093
     },
     {
       "author": "trail-b1az3r",
@@ -154,6 +154,6 @@
     }
   ],
   "history_available": true,
-  "commit": "d6872f22495d2e199be5497d6ea59049c5fe4f61",
+  "commit": "0e65f4469b1eaee0384d883248e7b85d2bc7d9d8",
   "generated_at": null
 }

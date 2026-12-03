@@ -149,7 +149,11 @@ class HyperNixModel:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         self.server = ManagedRunner(port=port)
-        served = self.server.load(folder, model_id=folder.name.lower(),
+        try:
+            label = str(json.loads((folder / "config.json").read_text(encoding="utf-8")).get("name") or "")
+        except (OSError, ValueError):
+            label = ""
+        served = self.server.load(folder, model_id=(label or folder.name).lower(),
                                   backend={"cpu": "cpu", "cuda": "cuda"}.get(device or "", "auto"))
         self.name = served.model_id
         self.served = served
@@ -186,7 +190,7 @@ def open_model(spec: dict[str, Any]) -> Model:
     ``{"backend": "strife", "path": ...}`` or ``{"backend": "hypernix", "source": ...,
     "runtime": "torch"|"server", "device", "dtype", "loops"}``, plus ``max_tokens``/``temperature``."""
     backend = spec.get("backend", "openai")
-    common = {"max_tokens": int(spec.get("max_tokens", 512)),
+    common: dict[str, Any] = {"max_tokens": int(spec.get("max_tokens", 512)),
               "temperature": float(spec.get("temperature", 0.0))}
     if backend == "openai":
         if not spec.get("url") or not spec.get("model"):

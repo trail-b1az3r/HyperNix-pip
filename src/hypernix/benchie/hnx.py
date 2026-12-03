@@ -12,7 +12,10 @@ type instead and returns a model folder:
 * a Hugging Face repo: ``owner/name``, ``hf:owner/name``,
   ``owner/name@revision`` or its ``https://huggingface.co/...`` link —
   downloaded once (weights, config and tokenizer only) into
-  ``~/.cache/hypernix/benchie/models``.
+  ``~/.hypernix/benchie/data/models``;
+* just a name from the HyperNix collection on the Hub
+  (``hyperNix.4-nano``; :data:`COLLECTION`, or ``$BENCHIE_HNX_COLLECTION``),
+  which ``benchie models`` lists.
 
 :class:`HyperNixRunner` loads that folder (through NeoOven, so a V3-3 model
 decodes through its compact cache) and exposes what the benchmarks need:
@@ -27,7 +30,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-__all__ = ["resolve", "HyperNixRunner", "CharTokenizer", "models_dir", "MODEL_FILES"]
+__all__ = ["resolve", "hub_repo", "NotNative", "HyperNixRunner", "models_dir", "MODEL_FILES", "COLLECTION",
+           "collection_models"]
+
+#: The HyperNix models on the Hub (huggingface.co/collections/ray0rf1re/hyper-nix-v0x).
+COLLECTION = "ray0rf1re/hyper-nix-v0x-69c0a5e89e9ee14d336fa6ae"
 
 #: What a download fetches: never other checkpoints, optimizer state or GGUFs.
 MODEL_FILES = ("config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
@@ -61,6 +68,39 @@ def _hub_parts(source: str) -> tuple[str, str | None] | None:
     return None
 
 
+class NotNative(ValueError):
+    """A Hub repo that is a model, but not one of HyperNix's own (a Qwen2, a Llama, ...)."""
+
+    def __init__(self, repo: str, revision: str | None, kind: str) -> None:
+        super().__init__(f"{repo} is {kind}, not a HyperNix model; lm-eval runs it as a transformers model")
+        self.repo, self.revision, self.kind = repo, revision, kind
+
+
+def hub_repo(source: str) -> tuple[str, str | None] | None:
+    """The Hub repo (and revision) *source* names: an id, a link, or a name from the collection."""
+    hub = _hub_parts(source)
+    if hub is None and source.strip() and "/" not in source:
+        named = [m["repo"] for m in collection_models(describe=False)
+                 if m["repo"].split("/")[1].lower() == source.strip().lower()]
+        hub = (named[0], None) if named else None
+    return hub
+
+
+def _remote_config(repo: str, revision: str | None) -> dict[str, Any] | None:
+    from huggingface_hub import hf_hub_download
+
+    from .data import hf_token
+
+    try:
+        path = hf_hub_download(repo, "config.json", revision=revision, token=hf_token())
+    except Exception:  # noqa: BLE001 - absent (weights-only upload), gated, offline: decided after download
+        return None
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def resolve(source: str, *, download: bool = True, refresh: bool = False) -> Path:
     """The model folder *source* names, downloading it when it is a Hub repo."""
     if not source or not source.strip():
@@ -76,15 +116,21 @@ def resolve(source: str, *, download: bool = True, refresh: bool = False) -> Pat
     for root in roots:
         if _is_model_dir(root / source):
             return (root / source).resolve()
-    hub = _hub_parts(source)
+    hub = hub_repo(source) if download else _hub_parts(source)
     if hub is None:
-        raise ValueError(f"{source!r} is not a model folder, a brewed model here, or a Hugging Face repo id")
+        raise ValueError(f"{source!r} is not a model folder, a brewed model here, a Hugging Face repo id, "
+                         "or a model in the HyperNix collection (benchie models lists them)")
     repo, revision = hub
     dest = models_dir() / (repo.replace("/", "--") + (f"@{revision}" if revision else ""))
     if _is_model_dir(dest) and not refresh:
+        if not (dest / "config.json").is_file() and download:
+            _config_from_checkpoint(repo, revision, dest)
         return dest
     if not download:
         raise ValueError(f"{repo} is not downloaded yet ({dest})")
+    kind = _kind(_remote_config(repo, revision))
+    if kind.startswith("not native"):  # found out from config.json, before fetching any weights
+        raise NotNative(repo, revision, kind)
     from huggingface_hub import snapshot_download
 
     from .data import hf_token
@@ -95,32 +141,101 @@ def resolve(source: str, *, download: bool = True, refresh: bool = False) -> Pat
                           allow_patterns=list(MODEL_FILES), token=hf_token())
     except Exception as exc:  # noqa: BLE001 - the Hub's errors are many and all mean "not fetched"
         raise ValueError(f"could not download {repo}: {type(exc).__name__}: {exc}") from exc
+    if not (dest / "config.json").is_file():
+        _config_from_checkpoint(repo, revision, dest)
     if not _is_model_dir(dest):
         raise ValueError(f"{repo} is not a HyperNix model (no config.json and model.safetensors in it)")
     return dest
 
 
-class CharTokenizer:
-    """The vocabulary of a character-level model ``hnx brew train`` made
-    (``char_vocab.json``). A character it never saw becomes a space when
-    it knows one, and is dropped otherwise."""
+def _config_from_checkpoint(repo: str, revision: str | None, dest: Path) -> None:
+    """Weights uploaded straight from a training run, with no config.json: the run's
+    ``model.pt`` carries the config. Fetch it, write ``config.json``, and drop the
+    checkpoint (it is the weights again, plus optimizer state). Loaded tensors-only
+    (:func:`hypernix.security.safeload.load_checkpoint`), so nothing in it runs."""
+    from huggingface_hub import hf_hub_download
 
-    def __init__(self, chars: list[str]) -> None:
-        self.chars = list(chars)
-        self.index = {c: i for i, c in enumerate(self.chars)}
-        self.fallback = self.index.get(" ")
-        self.eos_token_id = None
+    from ..security.safeload import UntrustedCheckpoint, load_checkpoint
+    from .data import hf_token
 
-    def encode(self, text: str) -> list[int]:
-        out = []
-        for ch in text:
-            i = self.index.get(ch, self.fallback)
-            if i is not None:
-                out.append(i)
-        return out
+    try:
+        path = Path(hf_hub_download(repo, "model.pt", revision=revision, token=hf_token(), local_dir=str(dest)))
+    except Exception:  # noqa: BLE001 - no checkpoint either: the loader will say what is missing
+        return
+    try:
+        checkpoint = load_checkpoint(path)
+        config = checkpoint.get("config") if isinstance(checkpoint, dict) else None
+        if isinstance(config, dict):
+            (dest / "config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
+    except UntrustedCheckpoint as exc:
+        raise ValueError(
+            f"{repo} has no config.json. Its model.pt carries the config, but holds Python objects, and "
+            "loading it would run code from the file. Upload the training run's config.json beside the "
+            "weights, or, if you trust the repo, set HYPERNIX_TRUST_PICKLE=1 and run this again."
+        ) from exc
+    finally:
+        path.unlink(missing_ok=True)
 
-    def decode(self, ids: list[int]) -> str:
-        return "".join(self.chars[i] for i in ids if 0 <= i < len(self.chars))
+
+def _kind(config: dict[str, Any] | None) -> str:
+    """What a model's config.json says it is, for the listing."""
+    if config is None:
+        return "no config.json"
+    if config.get("arch"):
+        return str(config["arch"])
+    if {"d_model", "n_layers", "n_heads", "vocab_size"} <= set(config):
+        return "hypernix0x-v2"
+    return f"not native ({config.get('model_type') or 'unknown'})"
+
+
+def collection_models(slug: str | None = None, *, describe: bool = True) -> list[dict[str, Any]]:
+    """The models in the HyperNix collection: repo, what each is, and whether it is downloaded."""
+    from huggingface_hub import HfApi
+
+    from .data import hf_token
+
+    slug = slug or os.environ.get("BENCHIE_HNX_COLLECTION") or COLLECTION
+    token = hf_token()
+    api = HfApi(token=token)
+    try:
+        items = api.get_collection(slug).items
+    except Exception as exc:  # noqa: BLE001 - offline, renamed, private
+        raise ValueError(f"could not read the collection {slug}: {type(exc).__name__}: {exc}") from exc
+    out = []
+    for item in items:
+        if item.item_type != "model":
+            continue
+        entry: dict[str, Any] = {"repo": item.item_id,
+                                 "downloaded": _is_model_dir(models_dir() / item.item_id.replace("/", "--"))}
+        if describe:
+            config = _remote_config(item.item_id, None)
+            entry["kind"] = _kind(config)
+            entry["native"] = entry["kind"].startswith("hypernix0x-")
+            if config is None:
+                entry.update(_without_config(api, item.item_id))
+            else:
+                entry["name"] = config.get("name")
+            entry["runs"] = "benchie" if entry["native"] else (
+                "lm-eval (transformers)" if entry["kind"].startswith("not native") else entry.get("runs", "no"))
+        out.append(entry)
+    return out
+
+
+def _without_config(api: Any, repo: str) -> dict[str, Any]:
+    """A repo with no readable config.json: gated, empty, or Brewer weights uploaded alone."""
+    try:
+        files = set(api.list_repo_files(repo))
+    except Exception as exc:  # noqa: BLE001
+        gated = "gated" in type(exc).__name__.lower() or "401" in str(exc) or "403" in str(exc)
+        return {"kind": "gated: accept its terms and set HF_TOKEN" if gated else "unreadable", "runs": "no"}
+    if "config.json" in files:  # listed, but not readable: the repo is gated
+        return {"kind": "gated: accept its terms and set HF_TOKEN", "runs": "after access"}
+    if "model.safetensors" in files:
+        # Brewer's own uploads sometimes carry no config.json; the loader reads the weights' names.
+        return {"kind": "weights only (no config.json)", "runs": "benchie, if they are Brewer's"}
+    if not files - {".gitattributes", "README.md"}:
+        return {"kind": "empty", "runs": "no"}
+    return {"kind": "no config.json", "runs": "no"}
 
 
 class HyperNixRunner:
@@ -130,14 +245,11 @@ class HyperNixRunner:
                  loops: int | None = None, max_length: int | None = None) -> None:
         import torch
 
-        from ..models.brewer_gguf import CHAR_VOCAB_FILE, read_char_vocab
         from ..models.neo_oven import preheat_brewed
 
         self.folder = resolve(source)
+        # NeoOven reads tokenizer.json, or a character model's char_vocab.json.
         self.oven = preheat_brewed(self.folder, device=device, dtype=dtype)
-        if self.oven.tokenizer is None and (self.folder / CHAR_VOCAB_FILE).is_file():
-            self.oven.tokenizer = CharTokenizer(read_char_vocab(self.folder / CHAR_VOCAB_FILE))
-            self.oven.tokenizer_kind = "char"
         if self.oven.tokenizer is None:
             raise ValueError(f"{self.folder} has no tokenizer.json or char_vocab.json: nothing to read text with")
         self.inner = getattr(self.oven.model, "inner", self.oven.model)
@@ -162,10 +274,26 @@ class HyperNixRunner:
         return self.oven._decode(list(ids))
 
     @property
-    def eot_id(self) -> int:
-        eos = self.oven._eos_ids()
+    def eos_ids(self) -> tuple[int, ...]:
+        """The end-of-text tokens generation stops at."""
+        eos = tuple(self.oven._eos_ids())
         if eos:
-            return int(eos[0])
+            return eos
+        # A tokenizer.json with no tokenizer_config.json names no EOS; its vocabulary still has one.
+        lookup = getattr(self.oven.tokenizer, "convert_tokens_to_ids", None)
+        if callable(lookup):
+            unk = getattr(self.oven.tokenizer, "unk_token_id", None)
+            for token in ("<|endoftext|>", "</s>", "<eos>", "<|end_of_text|>"):
+                tid = lookup(token)
+                if isinstance(tid, int) and tid != unk:
+                    return (tid,)
+        return ()
+
+    @property
+    def eot_id(self) -> int:
+        """The token before an empty context: the EOS, or a newline for a vocabulary without one."""
+        if self.eos_ids:
+            return self.eos_ids[0]
         newline = self.encode("\n")
         return int(newline[0]) if newline else 0
 
@@ -214,10 +342,25 @@ class HyperNixRunner:
     def generate(self, context: list[int], *, max_tokens: int = 256, stop: list[str] | tuple[str, ...] = (),
                  temperature: float = 0.0) -> str:
         """A plain continuation of *context*, cut at the first of *stop*."""
-        ids = context[-self.max_length:] or [self.eot_id]
-        text = self.decode(self._continue(ids, max_tokens, temperature))
-        cut = min((text.find(s) for s in stop if s and s in text), default=-1)
+        # Room for what it generates, as lm-eval's own models leave: the prompt loses its oldest tokens.
+        ids = context[-max(1, self.max_length - max_tokens):] or [self.eot_id]
+        out = self._continue(ids, max_tokens, temperature)
+        stops = [s for s in stop if s]
+        if stops:
+            # A stop can be a special token (<|im_end|>), which decoding drops: look for it in the
+            # text with special tokens kept, end there, then cut the plain text (as lm-eval does).
+            for n in range(1, len(out) + 1):
+                if any(s in self._raw_decode(out[:n]) for s in stops):
+                    out = out[:n]
+                    break
+        text = self.decode(out)
+        cut = min((text.find(s) for s in stops if s in text), default=-1)
         return text[:cut] if cut >= 0 else text
+
+    def _raw_decode(self, ids: list[int]) -> str:
+        if self.oven.tokenizer_kind == "hf":
+            return self.oven.tokenizer.decode(list(ids), skip_special_tokens=False)
+        return self.decode(ids)
 
     def chat(self, messages: list[dict[str, str]], *, max_tokens: int = 512, temperature: float = 0.0) -> str:
         ids = self.oven._format_chat(messages) or [self.eot_id]
@@ -229,10 +372,10 @@ class HyperNixRunner:
         if self.loops is None:
             # NeoOven's loop: a V3-3 model decodes through its compact cache.
             return self.oven._run(ids, max_new_tokens=max_tokens, temperature=temperature,
-                                  top_k=0, top_p=1.0, eos_ids=self.oven._eos_ids())
+                                  top_k=0, top_p=1.0, eos_ids=self.eos_ids)
         from ..models.generate import _sample_next
 
-        eos, out = set(self.oven._eos_ids()), []
+        eos, out = set(self.eos_ids), list[int]()
         with torch.no_grad():
             for _ in range(max_tokens):
                 logits = self._logits((ids + out)[-self.max_length:])[-1].float()

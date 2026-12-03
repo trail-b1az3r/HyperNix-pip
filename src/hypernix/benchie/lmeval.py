@@ -49,6 +49,9 @@ def lm_class() -> Any:
     if _LM_CLASS is not None:
         return _LM_CLASS
     try:
+        # lm-eval fills its registry with its own models only while the registry is
+        # empty; registering first would hide "hf", "vllm" and the rest.
+        import lm_eval.models  # noqa: F401
         from lm_eval.api.model import LM
         from lm_eval.api.registry import register_model
     except ImportError as exc:
@@ -184,16 +187,33 @@ def run(source: str, tasks: list[str], *, num_fewshot: int | None = None, limit:
 
     if not tasks:
         raise ValueError("name at least one lm-eval task (lm-eval --tasks list shows them)")
+    from .hnx import NotNative, resolve
+
     started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    lm = lm_class()(pretrained=source, device=device, dtype=dtype, loops=loops, max_length=max_length,
-                    max_gen_toks=max_gen_toks, progress=progress)
-    results = lm_eval.simple_evaluate(model=lm, tasks=list(tasks), num_fewshot=num_fewshot, limit=limit,
-                                      log_samples=log_samples, apply_chat_template=apply_chat_template)
+    common = dict(tasks=list(tasks), num_fewshot=num_fewshot, limit=limit, log_samples=log_samples,
+                  apply_chat_template=apply_chat_template)
+    try:
+        folder = resolve(source)
+    except NotNative as other:
+        # A transformers model in the collection (a Qwen2, say): lm-eval's own "hf" model runs it.
+        args: dict[str, Any] = {"pretrained": other.repo, "dtype": dtype}
+        if other.revision:
+            args["revision"] = other.revision
+        if device:
+            args["device"] = device
+        if max_length:
+            args["max_length"] = max_length
+        results = lm_eval.simple_evaluate(model="hf", model_args=args, **common)
+        model = {"backend": "lm-eval hf", "model": other.repo, "kind": other.kind, "device": device}
+    else:
+        lm = lm_class()(pretrained=str(folder), device=device, dtype=dtype, loops=loops,
+                        max_length=max_length, max_gen_toks=max_gen_toks, progress=progress)
+        results = lm_eval.simple_evaluate(model=lm, **common)
+        model = lm.runner.describe()
     if not results:
         return []
     settings = {"tasks": list(tasks), "num_fewshot": num_fewshot, "limit": limit,
                 "apply_chat_template": apply_chat_template, "lm_eval": getattr(lm_eval, "__version__", "")}
-    model = lm.runner.describe()
     root = root or runs_dir()
     records = []
     for task, result in (results.get("results") or {}).items():
