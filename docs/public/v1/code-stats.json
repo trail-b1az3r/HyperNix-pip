@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 285335,
-  "code_files": 991,
+  "total_lines": 282481,
+  "code_files": 981,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -33,7 +33,7 @@
     },
     {
       "path": "src/hypernix/models/neo_oven.py",
-      "lines": 1564
+      "lines": 1546
     },
     {
       "path": "src/hypernix/quant/hyprslug.py",
@@ -49,7 +49,7 @@
     },
     {
       "path": "src/hypernix/training/brewer.py",
-      "lines": 1364
+      "lines": 1356
     },
     {
       "path": "src/hypernix/hyperlink/web/app.js",
@@ -77,7 +77,7 @@
     },
     {
       "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1081
+      "lines": 1080
     },
     {
       "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
@@ -127,12 +127,48 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 367043,
-      "deletions": 7951,
-      "net": 359092,
-      "changes": 374994,
-      "commits": 47,
-      "files": 1093
+      "additions": 277592,
+      "deletions": 27114,
+      "net": 250478,
+      "changes": 304706,
+      "commits": 356,
+      "files": 1902
+    },
+    {
+      "author": "minerofthesoal",
+      "additions": 85768,
+      "deletions": 11881,
+      "net": 73887,
+      "changes": 97649,
+      "commits": 54,
+      "files": 492
+    },
+    {
+      "author": "Ray0ffire",
+      "additions": 38220,
+      "deletions": 30435,
+      "net": 7785,
+      "changes": 68655,
+      "commits": 64,
+      "files": 50
+    },
+    {
+      "author": "t",
+      "additions": 12090,
+      "deletions": 568,
+      "net": 11522,
+      "changes": 12658,
+      "commits": 16,
+      "files": 123
+    },
+    {
+      "author": "Mason",
+      "additions": 11658,
+      "deletions": 216,
+      "net": 11442,
+      "changes": 11874,
+      "commits": 7,
+      "files": 48
     },
     {
       "author": "trail-b1az3r",
@@ -145,15 +181,33 @@
     },
     {
       "author": "Rayla",
-      "additions": 1951,
-      "deletions": 191,
-      "net": 1760,
-      "changes": 2142,
-      "commits": 19,
-      "files": 18
+      "additions": 4734,
+      "deletions": 1438,
+      "net": 3296,
+      "changes": 6172,
+      "commits": 111,
+      "files": 53
+    },
+    {
+      "author": "qwen.ai[bot]",
+      "additions": 947,
+      "deletions": 126,
+      "net": 821,
+      "changes": 1073,
+      "commits": 12,
+      "files": 407
+    },
+    {
+      "author": "github-actions[bot]",
+      "additions": 103,
+      "deletions": 66,
+      "net": 37,
+      "changes": 169,
+      "commits": 58,
+      "files": 9
     }
   ],
   "history_available": true,
-  "commit": "0e65f4469b1eaee0384d883248e7b85d2bc7d9d8",
+  "commit": "d6872f22495d2e199be5497d6ea59049c5fe4f61",
   "generated_at": null
 }
