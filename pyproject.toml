@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hypernix"
-version = "0.73.1"
+version = "0.73.2.dev1"
 description = "Download and quantize the HyperNix PyTorch model to GGUF (fp32/fp16/Q8_0/Q6_K/Q4_K_M). and train models with a massive ai toolkit "
 readme = { file = "README.md", content-type = "text/markdown" }
 # A PEP 639 SPDX expression: the TOML-table form is deprecated and stops
@@ -72,6 +72,8 @@ dependencies = [
 [project.optional-dependencies]
 llama-cpp = ["llama-cpp-python>=0.2.90"]
 train = ["transformers>=5.10", "accelerate>=0.33"]
+# 0.73.2: `benchie lm-eval` (EleutherAI's lm-evaluation-harness on HyperNix models).
+lmeval = ["lm-eval>=0.4.5"]
 dev = ["pytest>=9.0.3", "ruff>=0.5", "mypy>=1.11", "build>=1.2", "twine>=5", "psutil>=5.9"]
 # 0.72.5.post16: magnesium reads and renices other processes through
 # psutil. Every other psutil use in HyperNix is optional and degrades;

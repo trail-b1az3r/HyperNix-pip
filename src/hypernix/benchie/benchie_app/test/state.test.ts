@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import { Bridge, pythonCommand, type Transport } from "../src/bridge.ts"
 import { parseArgs, USAGE } from "../src/index.ts"
 import {
-  applyEvent, boardLines, EMPTY_FORM, filterBenchmarks, formFields, listRow, modelSpec, newRun, pad, percent,
+  applyEvent, boardLines, EMPTY_FORM, filterBenchmarks, formFields, listRow, modelSpec, newRun, nextBackend, pad, percent,
   progressBar, runLines, spinner, SPINNER, type Benchmark,
 } from "../src/state.ts"
 import { palette, TEXT_COLOURS, theme } from "../src/theme.ts"
@@ -80,6 +80,20 @@ describe("the model form", () => {
     expect(formFields(form)).toEqual(["gguf", "limit"])
     expect(modelSpec(form).error).toContain("gguf")
     expect(modelSpec({ ...form, gguf: "m.gguf" }).spec).toEqual({ backend: "strife", path: "m.gguf" })
+  })
+
+  test("hypernix names a model and a runtime; ctrl+b cycles through all three backends", () => {
+    const form = { ...EMPTY_FORM, backend: "hypernix" as const }
+    expect(formFields(form)).toEqual(["hnx", "runtime", "limit"])
+    expect(modelSpec(form).error).toContain("owner/name")
+    expect(modelSpec({ ...form, hnx: "owner/my-v33" }).spec).toEqual({
+      backend: "hypernix", source: "owner/my-v33", runtime: "torch",
+    })
+    expect(modelSpec({ ...form, hnx: "./m", runtime: "server" }).spec?.runtime).toBe("server")
+    expect(modelSpec({ ...form, hnx: "./m", runtime: "gpu" }).error).toContain("torch or server")
+    expect(nextBackend("openai")).toBe("strife")
+    expect(nextBackend("strife")).toBe("hypernix")
+    expect(nextBackend("hypernix")).toBe("openai")
   })
 })
 

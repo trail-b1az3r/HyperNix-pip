@@ -156,25 +156,38 @@ export function runLines(state: RunState): string[] {
 // -- the model form -----------------------------------------------------------
 
 export interface ModelForm {
-  backend: "openai" | "strife"
+  backend: "openai" | "strife" | "hypernix"
   url: string
   model: string
   keyEnv: string
   gguf: string
+  // hypernix: a folder, a brewed model's name, or owner/name on the Hub (downloaded when needed)
+  hnx: string
+  // hypernix: "torch" runs it in the Python process, "server" has HyperLink serve it with llama.cpp
+  runtime: string
   limit: string
 }
 
+export const BACKENDS: ModelForm["backend"][] = ["openai", "strife", "hypernix"]
+
+export function nextBackend(backend: ModelForm["backend"]): ModelForm["backend"] {
+  return BACKENDS[(BACKENDS.indexOf(backend) + 1) % BACKENDS.length]
+}
+
 export const EMPTY_FORM: ModelForm = {
-  backend: "openai", url: "http://localhost:8000", model: "", keyEnv: "BENCHIE_API_KEY", gguf: "", limit: "",
+  backend: "openai", url: "http://localhost:8000", model: "", keyEnv: "BENCHIE_API_KEY", gguf: "", hnx: "",
+  runtime: "torch", limit: "",
 }
 
 export function formFields(form: ModelForm): (keyof ModelForm)[] {
+  if (form.backend === "hypernix") return ["hnx", "runtime", "limit"]
   return form.backend === "openai" ? ["url", "model", "keyEnv", "limit"] : ["gguf", "limit"]
 }
 
 export const FIELD_LABEL: Record<keyof ModelForm, string> = {
   backend: "backend", url: "endpoint URL", model: "model name", keyEnv: "key from env var",
-  gguf: "GGUF file", limit: "first N items (empty: all)",
+  gguf: "GGUF file", hnx: "HyperNix model or owner/name", runtime: "runtime (torch or server)",
+  limit: "first N items (empty: all)",
 }
 
 // The bridge's model spec, or what is missing.
@@ -184,6 +197,12 @@ export function modelSpec(form: ModelForm): { spec?: Record<string, unknown>; li
     const n = Number(form.limit.trim())
     if (!Number.isInteger(n) || n < 1) return { error: "first N items must be a whole number above 0" }
     limit = n
+  }
+  if (form.backend === "hypernix") {
+    if (!form.hnx.trim()) return { error: "name the model: a folder, a brewed model, or owner/name on the Hub" }
+    const runtime = form.runtime.trim() || "torch"
+    if (runtime !== "torch" && runtime !== "server") return { error: "the runtime is torch or server" }
+    return { spec: { backend: "hypernix", source: form.hnx.trim(), runtime }, limit }
   }
   if (form.backend === "strife") {
     if (!form.gguf.trim()) return { error: "name the .gguf file to run" }

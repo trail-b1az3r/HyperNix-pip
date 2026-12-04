@@ -142,7 +142,8 @@ def _adapter_class() -> type:
             # ask what it is without importing brewer.
             self.config = getattr(model, "cfg", None)
             self.arch = {"HyperNix0xV3Model": "hyperNix0x-v3",
-                         "HyperNix0xV32Model": "hyperNix0x-v3-2"}.get(type(model).__name__, ARCH_NAME)
+                         "HyperNix0xV32Model": "hyperNix0x-v3-2",
+                         "HyperNix0xV33Model": "hyperNix0x-v3-3"}.get(type(model).__name__, ARCH_NAME)
 
         # -- the convention NeoOven expects ------------------------------
 
@@ -221,7 +222,8 @@ def wrap(model: Any) -> Any:
         return None
     if getattr(model, "arch", None) == ARCH_NAME:
         return model
-    if type(model).__name__ not in ("BrewerModel", "HyperNix0xV3Model", "HyperNix0xV32Model"):
+    if type(model).__name__ not in ("BrewerModel", "HyperNix0xV3Model", "HyperNix0xV32Model",
+                                    "HyperNix0xV33Model"):
         return model
     return _adapter_class()(model)
 

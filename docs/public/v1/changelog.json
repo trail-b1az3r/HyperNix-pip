@@ -3,6 +3,122 @@
   "source": "docs/subsystems/core/pages/Changelog.md",
   "entries": [
     {
+      "version": "0.73.2.dev1",
+      "key": "0.73.2.dev1",
+      "aliases": [
+        "0.73.2.dev1",
+        "0.73.2dev1"
+      ],
+      "kind": "dev",
+      "heading": "0.73.2.dev1 \u2014 2026-12-02",
+      "date": "2026-12-02",
+      "title": "",
+      "summary": "HyperNix0xV3-3 (hypernix.models.hnx0xv3_3, brew new -E v3-3): V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a per-layer, per-pass cache of Tidepool's window, its chunk summaries, the chunk in progress, Keel's slots and the skip gates' running sums, kept\u2026",
+      "patch": null,
+      "headline": "",
+      "highlights": [
+        "HyperNix0xV3-3 (hypernix.models.hnx0xv3_3, brew new -E v3-3): V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a per-layer, per-pass cache of Tidepool's window, its chunk summaries, the chunk in progress, Keel's slots and the skip gates' running sums, kept\u2026",
+        "TurboQuant (hypernix.models.turbokv): TurboQuant_mse (a fixed random rotation, then a Lloyd-Max codebook for the rotated coordinates' known law, one fp16 norm per vector, no per-block scales) and TurboQuant_prod (one QJL sign bit per coordinate on the residual, for unbiased\u2026",
+        "Benchie on HyperNix models (benchie run BENCH --hnx MODEL): a HyperNix0xV2, V3, V3-2 or V3-3 model by folder, by the name hnx brew gave it, by Hub repo, or by its name in the HyperNix collection, downloaded once (weights, config and tokenizer only). --runtime torch runs it in\u2026",
+        "benchie lm-eval (pip install hypernix[lmeval]): any lm-evaluation-harness task on a HyperNix model, in this process; each task saved as a Benchie run (lm-eval:<task>) with its main metric and 95% interval. The model is registered with lm-eval as hypernix. On hyperNix.4-nano\u2026",
+        "benchie models lists the HyperNix collection on the Hub: what each model is, where it runs, which are downloaded. benchie pull downloads one. A repo with no config.json has its config read, tensors only, from the run's model.pt.",
+        "NeoOven (complete, stream, and so HyperLink's PyTorch server) decodes a model with a compact cache through it, feeding only the new token each step."
+      ],
+      "changes": [
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "HyperNix0xV3-3 (hypernix.models.hnx0xv3_3, brew new -E v3-3): V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a per-layer, per-pass cache of Tidepool's window, its chunk summaries, the chunk in progress, Keel's slots and the skip gates' running sums, kept\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "TurboQuant (hypernix.models.turbokv): TurboQuant_mse (a fixed random rotation, then a Lloyd-Max codebook for the rotated coordinates' known law, one fp16 norm per vector, no per-block scales) and TurboQuant_prod (one QJL sign bit per coordinate on the residual, for unbiased\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "Benchie on HyperNix models (benchie run BENCH --hnx MODEL): a HyperNix0xV2, V3, V3-2 or V3-3 model by folder, by the name hnx brew gave it, by Hub repo, or by its name in the HyperNix collection, downloaded once (weights, config and tokenizer only). --runtime torch runs it in\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "benchie lm-eval (pip install hypernix[lmeval]): any lm-evaluation-harness task on a HyperNix model, in this process; each task saved as a Benchie run (lm-eval:<task>) with its main metric and 95% interval. The model is registered with lm-eval as hypernix. On hyperNix.4-nano\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "benchie models lists the HyperNix collection on the Hub: what each model is, where it runs, which are downloaded. benchie pull downloads one. A repo with no config.json has its config read, tensors only, from the run's model.pt.",
+          "details": []
+        },
+        {
+          "symbol": "\ud81a\udd54",
+          "label": "minor",
+          "category": "Changed",
+          "text": "NeoOven (complete, stream, and so HyperLink's PyTorch server) decodes a model with a compact cache through it, feeding only the new token each step.",
+          "details": []
+        },
+        {
+          "symbol": "\ud81a\udd54",
+          "label": "minor",
+          "category": "Changed",
+          "text": "hnx0xv3_2.is_v3_family, config_from_dict and model_for know V3-3; the GGUF exporter and the managed llama.cpp path treat it as hnx0xv3-2, whose tensors it has.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd27",
+          "label": "internal",
+          "category": "Dependencies and Packaging",
+          "text": "The lmeval extra: lm-eval>=0.4.5, for benchie lm-eval only.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "HyperNix0xV3-3's page: what the cache keeps, TurboQuant, measured KL and sizes at 2\u20134 bits, exactness, cache-aware training, serving.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "Benchie's page: --hnx and its runtimes, benchie models/pull, and lm-eval.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/models/test_turbokv.py (codebooks, distortion bounds, unbiasedness, packing, outlier channels, straight-through) and tests/models/test_hnx0xv3_3.py (same weights and full pass as V3-2, exact lossless decoding in every mode, permanent eviction, quantized KL and size\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/benchie/test_benchie_hnx.py: finding, fetching and refusing models with the Hub replaced; scoring against the model's own logits; rolling windows; stops; the cached V3-3 decode; the server runtime started and stopped; the lm-eval adapter against a stand-in lm_eval and\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Notes",
+          "text": "With mse keys, 3-bit decoding measured a KL of 0.0013 to the lossless logits on a small model with sharp attention; with prod keys, 0.0036. The QJL sketch's variance costs the softmax more than its bias, so mse is the default. Nothing here claims V3-3 models better than V3-2.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.1",
       "key": "0.73.1",
       "aliases": [
@@ -646,190 +762,7 @@
         "hnx optimizer benchmark compares AdamW, V5, V5+, V5S, V6, V6V, V7, V7Mini, V7Q, V7S and V7M on the same models, seeds, batches and steps, over one learning-rate grid. It reports the optimizer's step() alone and the whole training step separately, state bytes counted from the\u2026",
         "--ablations adds V7, V7S and V7M with one mechanism changed at a time. --band times step() alone at parameter counts around V7Mini's band (by default 30M, 39M, 39.1M and 150M), skipping a size that would not fit in available memory and saying so. The band-transformer workload\u2026"
       ],
-      "changes": [
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "Pressure Cooker V7 (hypernix.optimizers.pressure_cooker_v7). One momentum buffer per parameter, stored as fp32, bf16, fp16 or int8; factored row and column statistics for matrices; a stability score from the gradient-momentum cosine at three timescales; Adaptive Pressure; a\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "Optimizer Framework V2 (hypernix.optimizers.optimizer_framework_v2). OptimizerFrameworkV2.create(key, params) builds AdamW or any Pressure Cooker from V1 to V7 through one call, using the existing classes unchanged. auto_select(...) returns the choice with a stable reason_code\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "The V7 family, all on the same engine: PressureCookerV7V (torch.compile and CUDA-graph replay where available, the same foreach step everywhere else, with the fallback reasons recorded), PressureCookerV7Mini (for more than 39,000,000 and fewer than 750,000,000 parameters)\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "V7M's training features are explicit calls (hypernix.optimizers.v7m_features): attach_qat, quantization_sensitivity, mixed_precision_plan, make_mtp_head, mtp_loss, ema_weights. None of them runs unless called.",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "CLI and UX",
-          "text": "hnx optimizer benchmark compares AdamW, V5, V5+, V5S, V6, V6V, V7, V7Mini, V7Q, V7S and V7M on the same models, seeds, batches and steps, over one learning-rate grid. It reports the optimizer's step() alone and the whole training step separately, state bytes counted from the\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "CLI and UX",
-          "text": "--ablations adds V7, V7S and V7M with one mechanism changed at a time. --band times step() alone at parameter counts around V7Mini's band (by default 30M, 39M, 39.1M and 150M), skipping a size that would not fit in available memory and saying so. The band-transformer workload\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "CLI and UX",
-          "text": "hnx optimizer select prints what auto-selection would choose and why, without building anything. hnx optimizer list prints the optimizers with their target ratings, and measured figures when given a benchmark file.",
-          "details": []
-        },
-        {
-          "symbol": "\u26a1",
-          "label": "performance",
-          "category": "Performance",
-          "text": "Measured, averaged over six workloads (200 steps each, at each optimizer's best rate from 3e-4 to 3e-2): | Optimizer | Step only, ms | Full step, ms | State bytes/param | Final training loss | Held-out loss | |---|---|---|---|---|---| | AdamW | 1.58 | 10.07 | 8.00 | 0.370 |\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u26a1",
-          "label": "performance",
-          "category": "Performance",
-          "text": "V7 Balanced's training step costs what AdamW's and V6's do, with half of AdamW's state, and it reached a lower loss than V6 on every workload. V7Q has the cheapest step() and the fastest training step on every workload. V7S's step() is about seven times cheaper than V5S's at\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd17",
-          "label": "API",
-          "category": "Compatibility",
-          "text": "V1 to V6V are unchanged: the same classes, arguments, update rules and checkpoints. V7 checkpoints carry a \"v7\" entry; loading one into a different state_dtype converts the momentum and warns. State from AdamW, V5, V5+, V5S or V6 is refused by V7, not reinterpreted.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udcda",
-          "label": "docs",
-          "category": "Documentation",
-          "text": "New wiki page: Pressure Cooker V7 and Optimizer Framework V2, with the comparison matrix (ratings labelled as targets) beside the measured tables. Optimizers, CLI and Home link to it.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udcda",
-          "label": "docs",
-          "category": "Documentation",
-          "text": "The measured tables are rendered from the committed results by scripts/render_optimizer_results.py; the commands that produced each result are in that folder's README.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "tests/optimizers/: V7 (presets, every state dtype, foreach against per-tensor, factored state, diffusion, trust ratio, Adaptive Pressure, non-finite steps, accumulation, GradScaler, mixed dtypes, checkpoint resume, conversion and refusal), V7V fallbacks, V7Mini's strict band\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "tests/docs/test_optimizer_results.py fails when the V7 page's tables and the result files disagree.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "Nothing was run on a GPU. V7V's compiled step and CUDA graphs, the automatic choice of compressed momentum on CUDA, and V6V in the comparison are implemented and unmeasured. V7V's CUDA-graph test is skipped without CUDA.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "AdamW reached the lowest training loss on every workload, and the lowest held-out loss on all three transformers. The V7 family had the lowest held-out loss only on the MLP and the mixed model.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "V7S and V7M do not beat their V5 lineage on training loss everywhere. Each at its best rate, they had a lower held-out loss than V5S, V5 and V5+ on five of six workloads, but a lower training loss on three.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "V7Q trades quality for speed. At each one's best rate its final loss was worse than V6's on five workloads and equal on the sixth.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "V7Mini's advantage is not shown to be specific to its band. Its step() was cheaper than Balanced's at every size measured, below the band as well as inside it, and at 749M and 750M the spreads overlap. In the 41.6M training run its full step was not faster. That run (30 steps\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "Pressure diffusion is untested by these runs. Its gate opens only on oscillation, and on these tasks it never opened: turning diffusion off changed nothing to four decimals in V7 or V7S.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "V6's and V7Q's best rate on the transformers was still the largest tried (1.0), so their rows may understate them.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udec8",
-          "label": "caveat",
-          "category": "Caveats",
-          "text": "On a CPU, V7 Balanced holds as much state as V6 (about 4 bytes per parameter): int8 momentum measured 1.6 to 1.8 times slower there, so auto keeps fp32 unless fp32 would take more than half the available memory (a quarter on CUDA). Use state_dtype=\"int8\" or the memory preset\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udec8",
-          "label": "caveat",
-          "category": "Caveats",
-          "text": "The optimizers do not share a learning-rate scale: AdamW and the V7 family did best at 1e-3 to 1e-2, V5, V5+ and V5S at 3e-2 to 1e-1, V6 and V7Q at 1e-1 to 1.0.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udec8",
-          "label": "caveat",
-          "category": "Caveats",
-          "text": "V7S does not reproduce V5S's trajectory, and V7M does not read V5 checkpoints. V5, V5+ and V5S remain available.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udec8",
-          "label": "caveat",
-          "category": "Caveats",
-          "text": "V7Q has no gradient clipping and no non-finite check by default.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udec8",
-          "label": "caveat",
-          "category": "Caveats",
-          "text": "Studio controls for the V7 family are not part of this alpha.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.0a1.post1",

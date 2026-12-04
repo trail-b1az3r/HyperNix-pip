@@ -67,7 +67,9 @@ def _strip_prefix(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def gguf_arch(config: Any) -> str:
-    return "hnx0xv3-2" if getattr(config, "arch", "") == "hypernix0x-v3-2" else "hnx0xv3"
+    """The fork's architecture for a config. V3-3 is V3-2's tensors with a
+    compact cache llama.cpp does not have, so it exports as hnx0xv3-2."""
+    return "hnx0xv3-2" if getattr(config, "arch", "") in ("hypernix0x-v3-2", "hypernix0x-v3-3") else "hnx0xv3"
 
 
 def _block_prefixes(config: Any) -> list[str]:

@@ -1169,7 +1169,7 @@ def brewed_gguf_for(folder: Path) -> Path | None:
         arch = str(_json.loads((folder / "config.json").read_text(encoding="utf-8")).get("arch") or "")
     except (OSError, ValueError, AttributeError):
         arch = ""
-    v3 = arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2")
+    v3 = arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3")
     try:
         from ..quant.runtime_bridge import BridgeError, find_build
 
@@ -1179,9 +1179,10 @@ def brewed_gguf_for(folder: Path) -> Path | None:
             raise ManagedError(f"{BREWED_BACKEND_ENV}=llama, but there is no llama.cpp build: {exc}") from exc
         return None
     if v3:
-        # V3 and V3-2 (brew new -E) need the fork's architectures, which
-        # native/ggml-hnx/build.sh adds; a stock build cannot run them.
-        gguf_arch = "hnx0xv3-2" if arch.lower() == "hypernix0x-v3-2" else "hnx0xv3"
+        # V3, V3-2 and V3-3 (brew new -E) need the fork's architectures,
+        # which native/ggml-hnx/build.sh adds; a stock build cannot run
+        # them. V3-3 has V3-2's tensors, and runs as hnx0xv3-2.
+        gguf_arch = "hnx0xv3-2" if arch.lower() in ("hypernix0x-v3-2", "hypernix0x-v3-3") else "hnx0xv3"
         if gguf_arch not in getattr(build, "hnx_archs", frozenset()):
             if mode == "llama":
                 raise ManagedError(

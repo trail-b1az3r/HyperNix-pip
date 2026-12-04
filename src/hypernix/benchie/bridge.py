@@ -105,6 +105,9 @@ class Bridge:
                 self.reply(rid, error=f"{type(exc).__name__}: {exc}", code="BENCHIE-RUN")
             finally:
                 self.cancels.pop(int(rid), None)
+                close = getattr(model, "close", None)  # a server Benchie started for this run
+                if callable(close):
+                    close()
 
         threading.Thread(target=work, daemon=True).start()
 
