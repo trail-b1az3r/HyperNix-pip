@@ -364,7 +364,9 @@ class HyperNixModel(nn.Module):
     def forward(self, input_ids: torch.Tensor, labels: torch.Tensor | None = None, *,
                 cu_seqlens: torch.Tensor | None = None, max_seqlen: int | None = None,
                 position_ids: torch.Tensor | None = None,
-                shift_labels: bool = True) -> dict[str, torch.Tensor]:
+                shift_labels: bool = True,
+                loss_chunk_size: int | None = None,
+                return_logits: bool = True) -> dict[str, torch.Tensor]:
         """Logits, and the loss when *labels* are given.
 
         A packed batch (``hypernix.training.packing``) passes ``cu_seqlens``
@@ -398,8 +400,49 @@ class HyperNixModel(nn.Module):
         for block in self.layers:
             x = block(x, cos, sin, cu_seqlens, max_seqlen)
         x = self.norm(x)
+        out: dict[str, torch.Tensor] = {}
+
+        # A full [batch, sequence, vocab] logits tensor is wasteful for
+        # small-VRAM FP32 pretraining. Chunking the LM head and checkpointing
+        # each loss chunk recomputes its logits in backward instead of
+        # retaining the entire vocabulary projection for all positions.
+        if labels is not None and shift_labels and loss_chunk_size:
+            if loss_chunk_size < 1:
+                raise ValueError("loss_chunk_size must be >= 1")
+            hidden = x[..., :-1, :].contiguous()
+            targets = labels[..., 1:].contiguous()
+            valid_targets = targets.ne(-100).sum().clamp_min(1)
+
+            def _chunk_loss(hidden_chunk: torch.Tensor, target_chunk: torch.Tensor) -> torch.Tensor:
+                chunk_logits = self.lm_head(hidden_chunk)
+                return F.cross_entropy(
+                    chunk_logits.reshape(-1, chunk_logits.size(-1)),
+                    target_chunk.reshape(-1),
+                    ignore_index=-100,
+                    reduction="sum",
+                )
+
+            total_loss = hidden.new_zeros(())
+            for start in range(0, hidden.size(1), loss_chunk_size):
+                end = min(start + loss_chunk_size, hidden.size(1))
+                hidden_chunk = hidden[:, start:end, :]
+                target_chunk = targets[:, start:end]
+                if torch.is_grad_enabled() and hidden_chunk.requires_grad:
+                    from torch.utils.checkpoint import checkpoint
+                    part = checkpoint(
+                        _chunk_loss, hidden_chunk, target_chunk, use_reentrant=False
+                    )
+                else:
+                    part = _chunk_loss(hidden_chunk, target_chunk)
+                total_loss = total_loss + part
+            out["loss"] = total_loss / valid_targets
+            if return_logits:
+                out["logits"] = self.lm_head(x)
+            return out
+
         logits = self.lm_head(x)
-        out = {"logits": logits}
+        if return_logits:
+            out["logits"] = logits
         if labels is not None and not shift_labels:
             out["loss"] = F.cross_entropy(logits.view(-1, logits.size(-1)), labels.view(-1),
                                           ignore_index=-100)
