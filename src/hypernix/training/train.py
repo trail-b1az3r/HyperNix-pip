@@ -68,6 +68,12 @@ class HyperNixConfig:
     # or "fused" -- see hypernix.runtime.attention_backend. A kernel that is
     # not installed falls back to SDPA with one warning.
     attn_implementation: str = "sdpa"
+    # Optional 500k-parameter hashed trigram table used by HyperNix 4.1.
+    # The 4-D table is projected through a fixed buffer, so only the table
+    # contributes trainable parameters (125,000 x 4 = exactly 500,000).
+    use_ngram_embeddings: bool = False
+    ngram_vocab_size: int = 125_000
+    ngram_embedding_dim: int = 4
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -335,6 +341,25 @@ class HyperNixModel(nn.Module):
         self.lm_head = nn.Linear(cfg.hidden_size, cfg.vocab_size, bias=False)
         if cfg.tie_word_embeddings:
             self.lm_head.weight = self.embed_tokens.weight
+        if cfg.use_ngram_embeddings:
+            if cfg.ngram_vocab_size * cfg.ngram_embedding_dim != 500_000:
+                raise ValueError(
+                    "HyperNix 4.1 n-gram table must contain exactly 500,000 "
+                    "parameters (ngram_vocab_size * ngram_embedding_dim)"
+                )
+            self.ngram_embeddings = nn.Embedding(
+                cfg.ngram_vocab_size, cfg.ngram_embedding_dim
+            )
+            nn.init.zeros_(self.ngram_embeddings.weight)
+            # Fixed projection keeps the learned n-gram table exactly 500k params.
+            gen = torch.Generator(device="cpu").manual_seed(4101)
+            projection = torch.randn(
+                cfg.hidden_size, cfg.ngram_embedding_dim, generator=gen
+            ) * (0.05 / (cfg.ngram_embedding_dim ** 0.5))
+            self.register_buffer("ngram_projection", projection, persistent=True)
+        else:
+            self.ngram_embeddings = None
+            self.register_buffer("ngram_projection", torch.empty(0), persistent=False)
 
     def forward(self, input_ids: torch.Tensor, labels: torch.Tensor | None = None, *,
                 cu_seqlens: torch.Tensor | None = None, max_seqlen: int | None = None,
@@ -348,6 +373,20 @@ class HyperNixModel(nn.Module):
         already the next tokens.
         """
         x = self.embed_tokens(input_ids)
+        if self.ngram_embeddings is not None:
+            # Hash each preceding-token/current-token trigram into the fixed table.
+            ids = input_ids.to(torch.int64)
+            prev1 = F.pad(ids[:, :-1], (1, 0), value=0)
+            prev2 = F.pad(ids[:, :-2], (2, 0), value=0)
+            ngram_ids = (
+                (ids * 1_000_003) ^ (prev1 * 9_176) ^ (prev2 * 6_361)
+            ).remainder(self.config.ngram_vocab_size)
+            ngram_features = F.embedding(ngram_ids, self.ngram_embeddings.weight)
+            ngram_features = F.linear(
+                ngram_features,
+                self.ngram_projection.to(device=x.device, dtype=x.dtype),
+            )
+            x = x + ngram_features
         if position_ids is None:
             cos, sin = _rope_cache(input_ids.size(1), self.config.head_dim, self.config.rope_theta,
                                    x.device, x.dtype)
