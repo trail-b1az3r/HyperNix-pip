@@ -155,6 +155,8 @@ with PyTorch's (a prompt at once, in ubatches, a token at a time) when
 `hnx runtime status` lists the architectures a build has, and the runner
 uses them by itself: a brewed V2 goes to `hnx0xv2`, V3 to `hnx0xv3`, and V3-2/V3-3 to `hnx0xv3-2`.
 
+`MultiLlama` defaults to `backend="auto"` and reads `general.architecture` from the GGUF. HNX files route to this local build; it will not silently pick a stock `llama-server` that cannot load the custom architecture or tensor types.
+
 ## How it is put together
 
 | file | what |
