@@ -23,7 +23,7 @@ pub mod qobject {
         #[qinvokable]
         fn request(self: Pin<&mut Lab>, id: i32, method: &QString, args: &QString);
 
-        /// Starts forwarding the core's events as `event(kind, json)`.
+        /// Starts forwarding the core's events as `labEvent(kind, json)`.
         #[qinvokable]
         fn start(self: Pin<&mut Lab>);
 
@@ -37,7 +37,9 @@ pub mod qobject {
         fn replied(self: Pin<&mut Lab>, id: i32, json: QString);
 
         #[qsignal]
-        fn event(self: Pin<&mut Lab>, kind: QString, json: QString);
+        // Not "event": that name would hide QObject::event(QEvent *), which Qt dispatches through.
+        #[cxx_name = "labEvent"]
+        fn lab_event(self: Pin<&mut Lab>, kind: QString, json: QString);
     }
 
     impl cxx_qt::Threading for Lab {}
@@ -91,7 +93,7 @@ extern "C" fn forward(ctx: *mut c_void, kind: *const c_char, json: *const c_char
     let kind = unsafe { c_text(kind) };
     let json = unsafe { c_text(json) };
     let _ = thread.queue(move |lab| {
-        lab.event(QString::from(&kind), QString::from(&json));
+        lab.lab_event(QString::from(&kind), QString::from(&json));
     });
 }
 

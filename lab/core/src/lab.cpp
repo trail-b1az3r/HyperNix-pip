@@ -194,6 +194,7 @@ void Lab::register_methods() {
         return json(true);
     };
     m["presets.import"] = [this, str](const json &a) { return chat_->import_preset(str(a, "path")); };
+    m["chat.truncate"] = [this, id64](const json &a) { return chat_->truncate(id64(a, "message")); };
     m["chat.duplicate"] = [this, id64](const json &a) { return chat_->duplicate(id64(a, "id")); };
     m["presets.delete"] = [this, id64](const json &a) { chat_->remove_preset(id64(a, "id")); return json(true); };
 

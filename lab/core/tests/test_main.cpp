@@ -406,7 +406,11 @@ static void test_end_to_end(const std::string &engine_dir, const std::string &mo
 
     // A copy of a chat carries its messages.
     json dup = lab.call("chat.duplicate", {{"id", conv["id"]}});
-    CHECK(lab.call("chat.messages", {{"conversation", dup["id"]}}).size() == 2);
+    json dm = lab.call("chat.messages", {{"conversation", dup["id"]}});
+    CHECK(dm.size() == 2);
+    // Undo: the user's message and everything after it go; the text comes back to the caller.
+    json undone = lab.call("chat.truncate", {{"message", dm[0]["id"]}});
+    CHECK(undone["removed"]["role"] == "user" && lab.call("chat.messages", {{"conversation", dup["id"]}}).empty());
 
     // Per-model settings apply at load; the model as its own draft (same vocabulary).
     lab.call("models.setDefaults", {{"model", model}, {"params", {{"context", 1024}, {"gpu_layers", 0}}}});

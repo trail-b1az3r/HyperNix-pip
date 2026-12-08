@@ -90,7 +90,7 @@ ApplicationWindow {
             else if (p.err) p.err(r.error);
             else root.notify(r.error);
         }
-        onEvent: (kind, json) => {
+        onLabEvent: (kind, json) => {
             var e = JSON.parse(json);
             switch (kind) {
             case "chat.token": root.chatToken(e); break;

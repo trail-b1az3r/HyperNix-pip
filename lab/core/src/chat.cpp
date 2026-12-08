@@ -372,6 +372,20 @@ json Chat::duplicate(int64_t id) {
     return ctx_.store->query("SELECT * FROM conversations WHERE id=?", {copy})[0];
 }
 
+json Chat::truncate(int64_t message) {
+    json m = ctx_.store->query("SELECT * FROM messages WHERE id=?", {message});
+    if (m.empty()) throw LabError("no message " + std::to_string(message));
+    int64_t conv = m[0]["conversation_id"];
+    {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = running_.find(conv);
+        if (it != running_.end() && !it->second->load()) throw LabError("this chat is still answering");
+    }
+    ctx_.store->exec("DELETE FROM messages WHERE conversation_id=? AND id>=?", {conv, message});
+    ctx_.store->exec("UPDATE conversations SET updated=? WHERE id=?", {now_ms(), conv});
+    return {{"conversation", conv}, {"removed", m[0]}};
+}
+
 static const char *PRESET_FORMAT = "hnxlab-preset/1";
 
 void Chat::export_preset(int64_t id, const fs::path &path) const {

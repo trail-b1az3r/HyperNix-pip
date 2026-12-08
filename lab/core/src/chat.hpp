@@ -30,7 +30,8 @@ public:
     json messages(int64_t conversation) const;
     // Adds the user's message and streams the reply ("chat.token", then "chat.done").
     json send(const json &args);
-    json duplicate(int64_t id);                      // a copy with every message, unpinned
+    json duplicate(int64_t id);
+    json truncate(int64_t message);                  // that message and every later one; {conversation, removed}                      // a copy with every message, unpinned
     void export_preset(int64_t id, const fs::path &path) const;
     json import_preset(const fs::path &path);                      // {conversation, text, attachments?: [paths]}
     json regenerate(int64_t conversation);
