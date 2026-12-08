@@ -217,6 +217,17 @@ _NEVER_QUANTIZE: tuple[tuple[str, str], ...] = (
     ("time_mix_decay_w1", "an RWKV decay constant: small and read directly"),
     ("time_mix_decay_w2", "an RWKV decay constant: small and read directly"),
     ("time_mix_lerp", "an RWKV interpolation constant: small and read directly"),
+    # HyperNix0xV3 / V3-2 / V3-3 (native/ggml-hnx/arch/hnx0xv3.cpp): the Keel
+    # slots are the graph's initial state and are fed to a mul_mat as the
+    # activation (src1, which ggml needs to be F32 or the weight's own
+    # vec-dot type, so a Q5_0 copy aborts the scheduler); the others are read
+    # element-wise. The exporter writes all of them F32.
+    ("keel_slots", "a HyperNix0xV3 state: the graph's activation, not a weight"),
+    ("tp_salience", "a HyperNix0xV3 salience score: read element-wise"),
+    ("keel_persist", "a HyperNix0xV3 gate: read element-wise"),
+    ("skip_gate", "a HyperNix0xV3-2 gate: read element-wise"),
+    ("tool_gate", "a HyperNix0xV3-2 gate: read element-wise"),
+    ("loop_embd", "a HyperNix0xV3-2 loop embedding: added, not multiplied"),
 )
 
 
@@ -1322,6 +1333,19 @@ def plan_tensors(
             reason = "" if do_it else (
                 f"source type {tensor.ggml_type} is one hyprslug cannot read"
             )
+            if do_it and spec.width != "FP32" and str(
+                    model.metadata.get("general.architecture", "")).lower().startswith("hnx0x"):
+                # The HyperNix architectures (native/ggml-hnx) multiply by their
+                # norms, gates, biases and Keel slots element-wise, and ggml's CPU
+                # mul has no F16/BF16 second operand: a narrowed copy aborts at the
+                # first token. So narrowing leaves those in F32, as llama.cpp's own
+                # converter does. (Other architectures keep the full conversion.)
+                keep = (
+                    "1-D (norm or bias): kept F32, ggml cannot multiply by it narrower"
+                    if len(tensor.shape) < 2 else never_quantize_reason(lowered)
+                )
+                if keep:
+                    do_it, reason = False, keep
             if do_it and not quantize_embeddings and _is_embedding(lowered):
                 do_it, reason = False, "token embeddings (--no-quantize-embeddings)"
             if do_it and not quantize_output and _is_output_head(lowered):

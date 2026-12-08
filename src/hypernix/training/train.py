@@ -68,6 +68,12 @@ class HyperNixConfig:
     # or "fused" -- see hypernix.runtime.attention_backend. A kernel that is
     # not installed falls back to SDPA with one warning.
     attn_implementation: str = "sdpa"
+    # Optional 500k-parameter hashed trigram table used by HyperNix 4.1.
+    # The 4-D table is projected through a fixed buffer, so only the table
+    # contributes trainable parameters (125,000 x 4 = exactly 500,000).
+    use_ngram_embeddings: bool = False
+    ngram_vocab_size: int = 125_000
+    ngram_embedding_dim: int = 4
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -335,11 +341,32 @@ class HyperNixModel(nn.Module):
         self.lm_head = nn.Linear(cfg.hidden_size, cfg.vocab_size, bias=False)
         if cfg.tie_word_embeddings:
             self.lm_head.weight = self.embed_tokens.weight
+        if cfg.use_ngram_embeddings:
+            if cfg.ngram_vocab_size * cfg.ngram_embedding_dim != 500_000:
+                raise ValueError(
+                    "HyperNix 4.1 n-gram table must contain exactly 500,000 "
+                    "parameters (ngram_vocab_size * ngram_embedding_dim)"
+                )
+            self.ngram_embeddings = nn.Embedding(
+                cfg.ngram_vocab_size, cfg.ngram_embedding_dim
+            )
+            nn.init.zeros_(self.ngram_embeddings.weight)
+            # Fixed projection keeps the learned n-gram table exactly 500k params.
+            gen = torch.Generator(device="cpu").manual_seed(4101)
+            projection = torch.randn(
+                cfg.hidden_size, cfg.ngram_embedding_dim, generator=gen
+            ) * (0.05 / (cfg.ngram_embedding_dim ** 0.5))
+            self.register_buffer("ngram_projection", projection, persistent=True)
+        else:
+            self.ngram_embeddings = None
+            self.register_buffer("ngram_projection", torch.empty(0), persistent=False)
 
     def forward(self, input_ids: torch.Tensor, labels: torch.Tensor | None = None, *,
                 cu_seqlens: torch.Tensor | None = None, max_seqlen: int | None = None,
                 position_ids: torch.Tensor | None = None,
-                shift_labels: bool = True) -> dict[str, torch.Tensor]:
+                shift_labels: bool = True,
+                loss_chunk_size: int | None = None,
+                return_logits: bool = True) -> dict[str, torch.Tensor]:
         """Logits, and the loss when *labels* are given.
 
         A packed batch (``hypernix.training.packing``) passes ``cu_seqlens``
@@ -348,6 +375,20 @@ class HyperNixModel(nn.Module):
         already the next tokens.
         """
         x = self.embed_tokens(input_ids)
+        if self.ngram_embeddings is not None:
+            # Hash each preceding-token/current-token trigram into the fixed table.
+            ids = input_ids.to(torch.int64)
+            prev1 = F.pad(ids[:, :-1], (1, 0), value=0)
+            prev2 = F.pad(ids[:, :-2], (2, 0), value=0)
+            ngram_ids = (
+                (ids * 1_000_003) ^ (prev1 * 9_176) ^ (prev2 * 6_361)
+            ).remainder(self.config.ngram_vocab_size)
+            ngram_features = F.embedding(ngram_ids, self.ngram_embeddings.weight)
+            ngram_features = F.linear(
+                ngram_features,
+                self.ngram_projection.to(device=x.device, dtype=x.dtype),
+            )
+            x = x + ngram_features
         if position_ids is None:
             cos, sin = _rope_cache(input_ids.size(1), self.config.head_dim, self.config.rope_theta,
                                    x.device, x.dtype)
@@ -359,8 +400,49 @@ class HyperNixModel(nn.Module):
         for block in self.layers:
             x = block(x, cos, sin, cu_seqlens, max_seqlen)
         x = self.norm(x)
+        out: dict[str, torch.Tensor] = {}
+
+        # A full [batch, sequence, vocab] logits tensor is wasteful for
+        # small-VRAM FP32 pretraining. Chunking the LM head and checkpointing
+        # each loss chunk recomputes its logits in backward instead of
+        # retaining the entire vocabulary projection for all positions.
+        if labels is not None and shift_labels and loss_chunk_size:
+            if loss_chunk_size < 1:
+                raise ValueError("loss_chunk_size must be >= 1")
+            hidden = x[..., :-1, :].contiguous()
+            targets = labels[..., 1:].contiguous()
+            valid_targets = targets.ne(-100).sum().clamp_min(1)
+
+            def _chunk_loss(hidden_chunk: torch.Tensor, target_chunk: torch.Tensor) -> torch.Tensor:
+                chunk_logits = self.lm_head(hidden_chunk)
+                return F.cross_entropy(
+                    chunk_logits.reshape(-1, chunk_logits.size(-1)),
+                    target_chunk.reshape(-1),
+                    ignore_index=-100,
+                    reduction="sum",
+                )
+
+            total_loss = hidden.new_zeros(())
+            for start in range(0, hidden.size(1), loss_chunk_size):
+                end = min(start + loss_chunk_size, hidden.size(1))
+                hidden_chunk = hidden[:, start:end, :]
+                target_chunk = targets[:, start:end]
+                if torch.is_grad_enabled() and hidden_chunk.requires_grad:
+                    from torch.utils.checkpoint import checkpoint
+                    part = checkpoint(
+                        _chunk_loss, hidden_chunk, target_chunk, use_reentrant=False
+                    )
+                else:
+                    part = _chunk_loss(hidden_chunk, target_chunk)
+                total_loss = total_loss + part
+            out["loss"] = total_loss / valid_targets
+            if return_logits:
+                out["logits"] = self.lm_head(x)
+            return out
+
         logits = self.lm_head(x)
-        out = {"logits": logits}
+        if return_logits:
+            out["logits"] = logits
         if labels is not None and not shift_labels:
             out["loss"] = F.cross_entropy(logits.view(-1, logits.size(-1)), labels.view(-1),
                                           ignore_index=-100)

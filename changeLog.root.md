@@ -1,6 +1,16 @@
 ### non web and non python package and non hyperlink changelog here (mainly for security issues and breaking changes)
 ### empty as of public release of 0.72.7.post1
 
+## 0.73.2.dev1
+
+<details>
+<summary>0.73.2.dev1 — pre-release: breaking changes and security</summary>
+
+- **Breaking changes:** none for released versions. HyperNix0xV3-3 is new; V3 and V3-2 are unchanged. V3-3 GGUFs are written as `hnx0xv3-3`, which needs a llama.cpp fork built from this version's `native/ggml-hnx` (it was `hnx0xv3-2` earlier in this dev cycle).
+- **Security:** `hnx-wrap export` folders load with `trust_remote_code=True`; their `modeling_hypernix.py` only imports the installed HyperNix package.
+
+</details>
+
 ## 0.73.1
 
 <details>

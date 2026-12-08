@@ -28,6 +28,7 @@ import {
   KIND_HINT,
   listRow,
   modelSpec,
+  nextBackend,
   newRun,
   pad,
   percent,
@@ -40,7 +41,7 @@ import {
 } from "./state.ts"
 import { theme } from "./theme.ts"
 
-export const VERSION = "0.73.1"
+export const VERSION = "0.73.2-dev1"
 
 type Screen = "list" | "form" | "run" | "board" | "history"
 
@@ -314,7 +315,7 @@ export class App {
       return this.loadField()
     }
     if (key.ctrl && key.name === "b") {
-      this.form.backend = this.form.backend === "openai" ? "strife" : "openai"
+      this.form.backend = nextBackend(this.form.backend)
       this.field = 0
       return this.loadField()
     }

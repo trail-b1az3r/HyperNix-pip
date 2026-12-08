@@ -54,9 +54,74 @@ works without the screen.
   never typed on the command line.
 - **A local GGUF** with `--gguf`, run in-process by [Strife](Strife.md).
   Nothing is downloaded.
+- **One of HyperNix's own models** with `--hnx` (0.73.2): HyperNix0xV2, V3,
+  V3-2 or V3-3. No GGUF to make and no server to start:
+  - `--hnx ./my-v3`: a folder `hnx brew` saved (`config.json`,
+    `model.safetensors` and a `tokenizer.json` or `char_vocab.json`);
+  - `--hnx my-v3`: a model `hnx brew` made, found in `./brewer_models` or
+    `$HNX_BREWER_MODELS`;
+  - `--hnx owner/name` (also `hf:owner/name`, `owner/name@revision` or the
+    `https://huggingface.co/...` link): downloaded once, the weights, config
+    and tokenizer only, into `~/.hypernix/benchie/data/models`;
+  - `--hnx hyperNix.4-nano`: a name from the
+    [HyperNix collection](https://huggingface.co/collections/ray0rf1re/hyper-nix-v0x).
+    `benchie models` lists it, says which models Benchie runs, and marks the
+    ones already downloaded. `benchie pull NAME` only downloads.
+
+  `--runtime torch` (the default) runs the model in Benchie's own process
+  (`--device`, `--dtype`, `--loops` for a V3-2 or V3-3 core). A V3-3 model
+  decodes through its compact cache. `--runtime server` has HyperLink's
+  managed runner convert the model to GGUF (cached) and serve it with the
+  llama.cpp fork, or with its PyTorch server when there is no fork build,
+  for the length of the run, then stops it. The TUI has the same choice
+  (ctrl+b: openai → strife → hypernix).
+
+  A repo uploaded straight from a training run, with no `config.json`, has
+  its config read from the run's `model.pt`, tensors only. A `model.pt`
+  that holds Python objects is refused, with how to allow it.
 
 Every model is asked at temperature 0 unless told otherwise, so a run can be
 repeated.
+
+## lm-eval
+
+`benchie lm-eval MODEL --tasks hellaswag,arc_easy` runs any task of
+EleutherAI's [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)
+(`pip install hypernix[lmeval]`). *MODEL* is anything `--hnx` takes:
+
+```bash
+benchie models                                   # the HyperNix collection
+benchie lm-eval hyperNix.4-nano --tasks arc_easy,lambada_openai --limit 200
+benchie lm-eval ./my-v33 --tasks gsm8k --num-fewshot 5 --loops 4
+benchie lm-eval hyper-Nix.2 --tasks hellaswag    # a transformers model in the collection
+```
+
+A HyperNix model runs in this process. Its log-likelihoods, rolling
+perplexities and generations are what lm-eval's own `hf` model computes on
+the same model converted to transformers: on `hyperNix.4-nano`, `arc_easy`,
+`lambada_openai`, `wikitext` and `gsm8k` gave identical numbers, request by
+request. A model in the collection that is not HyperNix's own format (a
+Qwen2, say) is found out from its `config.json` before any weights are
+fetched, and run with lm-eval's `hf` model instead.
+
+Each task becomes a Benchie run (`lm-eval:<task>`), ranked by its main metric
+(`acc_norm`, else `acc`, `exact_match`, ...), with a 95% interval from
+lm-eval's standard error. So `benchie runs`, `benchie show` and
+`benchie leaderboard lm-eval:arc_easy` list them beside Benchie's own, and
+the full lm-eval result is kept in the run's `lm_eval.json` (with every
+sample, given `--log-samples`).
+
+The model is also registered with lm-eval as `hypernix`, so lm-eval's own
+calls take it once `hypernix.benchie.lmeval` is imported:
+
+```python
+import lm_eval
+import hypernix.benchie.lmeval  # noqa: F401
+lm_eval.simple_evaluate(model="hypernix", model_args="pretrained=hyperNix.4-nano", tasks=["hellaswag"])
+```
+
+Requests run one at a time, on the whole sequence: V3 and V3-2 keep no KV
+cache, and a padded batch would pool padding into their chunk summaries.
 
 ## Scoring
 

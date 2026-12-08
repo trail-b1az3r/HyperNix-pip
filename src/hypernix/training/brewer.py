@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import shutil
 import sys
 import time
 from collections.abc import Callable
@@ -760,6 +761,51 @@ class _SimpleTextDataset:
         return torch.stack(xs).to(device), torch.stack(ys).to(device)
 
 
+class _TokenTextDataset(_SimpleTextDataset):
+    """Token-level text dataset: a model's own ``tokenizer.json`` (BPE or any
+    other ``tokenizers`` model) over a UTF-8 file, for training a model that
+    was trained on those tokens (a Hub model, say) further.
+
+    Each non-empty line is a piece of text; pieces are joined with the
+    tokenizer's end-of-text token when it has one, so the model learns where
+    one ends, as it would have in pretraining.
+    """
+
+    def __init__(self, path: str | Path, seq_len: int, tokenizer: str | Path) -> None:
+        from tokenizers import Tokenizer
+
+        tok = Tokenizer.from_file(str(tokenizer))
+        eos = next((tok.token_to_id(t) for t in ("<|endoftext|>", "</s>", "<eos>", "<|end_of_text|>")
+                    if tok.token_to_id(t) is not None), None)
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+        pieces = [p for p in text.split("\n\n") if p.strip()] or [text]
+        ids: list[int] = []
+        for i in range(0, len(pieces), 1024):
+            for enc in tok.encode_batch(pieces[i:i + 1024], add_special_tokens=False):
+                ids.extend(enc.ids)
+                if eos is not None:
+                    ids.append(eos)
+        self.chars = []                       # no character vocabulary: the tokenizer is the vocabulary
+        self.vocab_size = (max(ids) + 1) if ids else 0
+        self.tokenizer = str(tokenizer)
+        data = torch.tensor(ids, dtype=torch.long)
+        n_chunks = (len(data) - 1) // seq_len
+        if n_chunks < 1:
+            raise ValueError(f"Data file too short for seq_len={seq_len}: it is {len(data)} tokens, "
+                             f"and needs at least {seq_len + 1}.")
+        self.data = data[: n_chunks * seq_len + 1]
+        self.seq_len = seq_len
+        self.n_chunks = n_chunks
+
+
+def model_tokenizer(folder: str | Path) -> Path | None:
+    """The ``tokenizer.json`` a model folder carries (beside its weights, or in ``tokenizer/``)."""
+    for candidate in (Path(folder) / "tokenizer.json", Path(folder) / "tokenizer" / "tokenizer.json"):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def train_model(
     model: BrewerModel,
     config: BrewerConfig,
@@ -771,6 +817,7 @@ def train_model(
     checkpoint_dir: str | Path | None = None,
     log_callback: Callable[[int, float], None] | None = None,
     char_vocab: list[str] | None = None,
+    tokenizer: str | Path | None = None,
 ) -> list[str]:
     """Train *model* in-place on a plain-text corpus.
 
@@ -792,11 +839,14 @@ def train_model(
                         every logging step (every 100 steps).
         char_vocab:     The character vocabulary of a model being trained
                         further, so its ids stay the same.
+        tokenizer:      A ``tokenizer.json``: train on its tokens instead of
+                        characters (fine-tuning a model trained on them).
 
     Returns:
         The character vocabulary, id order. Keep it: without it the model's
         output ids cannot be turned back into text, anywhere. ``Brewer``
         saves it as ``char_vocab.json``, and it goes into every checkpoint.
+        Empty when training on a *tokenizer*'s tokens.
     """
     # ---- Device selection -------------------------------------------------
     if device == "auto":
@@ -814,7 +864,18 @@ def train_model(
 
     # ---- Dataset ----------------------------------------------------------
     seq_len = min(config.max_seq_len, 512)   # cap training length for RAM
-    dataset = _SimpleTextDataset(data_path, seq_len, vocab=char_vocab)
+    dataset: _SimpleTextDataset
+    if tokenizer is not None:
+        if char_vocab:
+            raise ValueError("a model trained on characters (char_vocab) cannot be trained on a tokenizer's tokens")
+        dataset = _TokenTextDataset(data_path, seq_len, tokenizer)
+        if dataset.vocab_size > config.vocab_size:
+            raise ValueError(
+                f"{tokenizer} gives token ids up to {dataset.vocab_size - 1}, past this model's "
+                f"vocab_size={config.vocab_size}: it is not this model's tokenizer."
+            )
+    else:
+        dataset = _SimpleTextDataset(data_path, seq_len, vocab=char_vocab)
 
     # More characters than embeddings is not a warning: the first id past
     # the table is an IndexError on CPU and a device-side assert on CUDA,
@@ -826,8 +887,9 @@ def train_model(
         )
 
     # ---- Optimizer --------------------------------------------------------
+    groups = model.param_groups(lr) if callable(getattr(model, "param_groups", None)) else model.parameters()
     optimizer = AdamW(
-        model.parameters(),
+        groups,
         lr=lr,
         betas=(0.9, 0.95),
         weight_decay=0.1,
@@ -855,7 +917,8 @@ def train_model(
     print(
         f"[brewer] Training '{config.name}' — "
         f"{model.num_params():,} params on {_device} "
-        f"for {steps} steps (seq_len={seq_len}, batch={batch_size}).",
+        f"for {steps} steps (seq_len={seq_len}, batch={batch_size}"
+        + (f", {len(dataset.data):,} tokens of its tokenizer" if tokenizer is not None else "") + ").",
         flush=True,
     )
     t0 = time.perf_counter()
@@ -1001,8 +1064,14 @@ def _export_hnxg(model: BrewerModel, config: BrewerConfig, out_path: Path) -> No
 # ---------------------------------------------------------------------------
 
 def _is_v3(config: object) -> bool:
-    """V3 or V3-2: the experimental family built with ``-E``."""
-    return getattr(config, "arch", "") in ("hypernix0x-v3", "hypernix0x-v3-2")
+    """V3, V3-2, V3-3, V4 or V4-MoE: the experimental models built with ``-E``."""
+    from ..models.hnx0xv3_2 import is_native_family
+
+    return is_native_family(config)
+
+
+def _is_v4(config: object) -> bool:
+    return str(getattr(config, "arch", "")) in ("hypernix0x-v4", "hypernix0x-v4-moe")
 
 
 def _model_for(config: object) -> nn.Module:
@@ -1018,9 +1087,9 @@ def _model_for(config: object) -> nn.Module:
 def load_config(path: str | Path) -> object:
     """A ``config.json`` as the config class its ``arch`` names."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    from ..models.hnx0xv3_2 import config_from_dict, is_v3_family
+    from ..models.hnx0xv3_2 import config_from_dict, is_native_family
 
-    return config_from_dict(data) if is_v3_family(data) else BrewerConfig.from_dict(data)
+    return config_from_dict(data) if is_native_family(data) else BrewerConfig.from_dict(data)
 
 
 def _arch_name(config: object) -> str:
@@ -1090,6 +1159,12 @@ class Brewer:
         :meth:`train` and :meth:`export`.
         """
         self._model = _model_for(self.config)  # type: ignore[assignment]
+        setter = getattr(self._model, "set_compression", None)
+        tok_file = model_tokenizer(self.save_dir) if callable(setter) else None
+        if tok_file is not None:
+            from tokenizers import Tokenizer
+
+            setter(Tokenizer.from_file(str(tok_file)))  # type: ignore[misc]   # V4's n-gram ids
         self._model = self._model.to(torch.device(device))
         BREWER_REGISTRY[self.name]["built"] = True
         params = self._model.num_params()
@@ -1123,10 +1198,15 @@ class Brewer:
         """Train the model on a text corpus.  Builds if not yet built."""
         if self._model is None:
             self.build()
-        self.char_vocab = train_model(
+        # A folder with its own tokenizer.json (a Hub model's BPE, say) is
+        # trained on that tokenizer's tokens: renumbering them as characters
+        # would teach it the wrong ids. Only a character model has char_vocab.
+        tokenizer = None if self.char_vocab else model_tokenizer(self.save_dir)
+        vocab = train_model(
             model=self.model,
             config=self.config,
             char_vocab=self.char_vocab,
+            tokenizer=tokenizer,
             data_path=data_path,
             steps=steps,
             lr=lr,
@@ -1135,6 +1215,8 @@ class Brewer:
             checkpoint_dir=self.save_dir / "checkpoints",
             log_callback=log_callback,
         )
+        if tokenizer is None:
+            self.char_vocab = vocab
         BREWER_REGISTRY[self.name]["trained"] = True
 
     # ------------------------------------------------------------------
@@ -1173,6 +1255,18 @@ class Brewer:
             out_path = self.save_dir / f"{self.name}.{ext}"
         out = Path(out_path)
 
+        if fmt_lower == "hnxg" and _is_v4(self.config):
+            raise ValueError("HyperNix0xV4 has no HNXG form; export --format gguf (hnx0xv4, which "
+                             "Strife and the llama.cpp fork run) or pt.")
+        if fmt_lower == "gguf" and _is_v4(self.config):
+            from ..models.hnx0xv4_gguf import export_v4_gguf
+
+            report = export_v4_gguf(self.model.state_dict(), self.config, out, tokenizer=tokenizer,
+                                    folder=self.save_dir if tokenizer is None else None,
+                                    outtype=outtype, name=self.name)
+            print(f"[brewer] {report.path}: hnx0xv4 for Strife (hnx strife serve) and the llama.cpp "
+                  "fork (native/ggml-hnx/build.sh); stock llama.cpp cannot load it")
+            return out
         if fmt_lower == "hnxg" and _is_v3(self.config):
             raise ValueError("HyperNix0xV3 has no HNXG form; export --format gguf (for the "
                              "llama.cpp fork that native/ggml-hnx/build.sh makes) or pt.")
@@ -1279,7 +1373,8 @@ class Brewer:
         """Restore a :class:`Brewer` (with built model) from a ``.pt`` checkpoint."""
         from ..security.safeload import load_checkpoint
         ckpt = load_checkpoint(ckpt_path)
-        from ..models.hnx0xv3_2 import config_from_dict, is_v3_family
+        from ..models.hnx0xv3_2 import config_from_dict
+        from ..models.hnx0xv3_2 import is_native_family as is_v3_family
 
         cfg = (config_from_dict(ckpt["config"]) if is_v3_family(ckpt["config"])
                else BrewerConfig.from_dict(ckpt["config"]))
@@ -1351,11 +1446,49 @@ def _open(args: argparse.Namespace) -> Brewer:
     return Brewer.from_dir(folder, name=getattr(args, "name", None))
 
 
+def _new_v4(args: argparse.Namespace, *, moe: bool) -> None:
+    """brew new -E v4 / v4-moe: the model, with the hnx47847 tokenizer beside it."""
+    from ..models import hnx0xv4
+
+    presets = hnx0xv4.MOE_PRESETS if moe else hnx0xv4.PRESETS
+    label = "HyperNix0xV4-MoE" if moe else "HyperNix0xV4"
+    if args.preset.lower() not in presets:
+        print(f"[brewer] Unknown {label} preset {args.preset!r}. Available: {', '.join(presets)}", file=sys.stderr)
+        sys.exit(1)
+    cfg = (hnx0xv4.preset_moe if moe else hnx0xv4.preset)(args.preset)
+    if args.name:
+        cfg.name = args.name
+    save_dir = Path(args.save_dir) / cfg.name if args.save_dir else None
+    brewer = Brewer(cfg, name=cfg.name, save_dir=save_dir)  # type: ignore[arg-type]
+    brewer.save_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        from ..vocab import hnx47847_path, write_tokenizer_files
+
+        if hnx47847_path().is_file():
+            write_tokenizer_files(brewer.save_dir)
+    except ImportError:          # transformers missing: the plain tokenizer.json still trains
+        from ..vocab import hnx47847_path
+
+        shutil.copy(hnx47847_path(), brewer.save_dir / "tokenizer.json")
+    brewer.build()
+    brewer.save()
+    e = cfg.estimates()
+    print(f"[brewer] {label} (experimental) '{cfg.name}' created at {brewer.save_dir}")
+    print(f"[brewer]   {e['layers']}; {e['params'] / 1e6:.1f} M params, {e['active_params'] / 1e6:.1f} M per token")
+    print(f"[brewer]   n-gram memory: {e['ngram_tables']} tables x {e['ngram_rows_per_table']:,} rows "
+          f"at layers {e['ngram_layers']}; tokenizer hnx47847 ({cfg.vocab_size:,} tokens)")
+
+
 def _cmd_new(args: argparse.Namespace) -> None:
     experimental = getattr(args, "experimental", None)
     if experimental:
-        if experimental in ("v3-2", "v32", "3-2", "2"):
-            from ..models.hnx0xv3_2 import PRESETS, preset
+        if experimental in ("v4", "4", "v4-moe", "v4moe", "4-moe"):
+            return _new_v4(args, moe="moe" in experimental)
+        if experimental in ("v3-3", "v33", "3-3", "3"):
+            from ..models.hnx0xv3_3 import PRESETS, preset
+            label = "HyperNix0xV3-3"
+        elif experimental in ("v3-2", "v32", "3-2", "2"):
+            from ..models.hnx0xv3_2 import PRESETS, preset  # type: ignore[assignment]
             label = "HyperNix0xV3-2"
         else:
             from ..models.hnx0xv3 import PRESETS, preset  # type: ignore[assignment]
@@ -1374,11 +1507,15 @@ def _cmd_new(args: argparse.Namespace) -> None:
         brewer.save_config()
         e = v3.estimates()
         print(f"[brewer] {label} (experimental) '{v3.name}' created at {brewer.save_dir}")
-        if label == "HyperNix0xV3-2":
+        if label in ("HyperNix0xV3-2", "HyperNix0xV3-3"):
             v32: Any = v3
             print(f"[brewer]   {v32.unique_blocks} blocks at depth {v32.effective_depth()}: "
                   f"prelude {v32.n_prelude}, core {v32.n_core} x {v32.n_loops} passes, "
                   f"coda {v32.n_coda}{', tool layer' if v32.tool_layer else ''}")
+        if label == "HyperNix0xV3-3":
+            v33: Any = v3
+            print(f"[brewer]   compact KV cache: {v33.kv_bits:g}-bit TurboQuant "
+                  f"({v33.kv_key_quant} keys), newest {v33.kv_recent} tokens exact")
         print(f"[brewer]   window {v3.window}, chunk {v3.chunk}, {v3.n_slots} state slots; "
               f"cache {e['cache_saving']}x smaller than full attention at {v3.max_seq_len:,} tokens; "
               f"~{e['inference_vram_bytes'] / 2**30:.1f} GiB to run")
@@ -1434,13 +1571,17 @@ def _cmd_list(_args: argparse.Namespace) -> None:
 
 def _cmd_train(args: argparse.Namespace) -> None:
     brewer = _open(args)
-    brewer.train(
-        data_path=args.data,
-        steps=int(args.steps),
-        lr=float(args.lr),
-        batch_size=int(args.batch_size),
-        device=args.device,
-    )
+    try:
+        brewer.train(
+            data_path=args.data,
+            steps=int(args.steps),
+            lr=float(args.lr),
+            batch_size=int(args.batch_size),
+            device=args.device,
+        )
+    except ValueError as exc:
+        print(f"[brewer] {exc}", file=sys.stderr)
+        sys.exit(1)
     # Saved every time: training that ends without writing its weights is
     # training that has to be done again.
     brewer.save()
@@ -1516,11 +1657,12 @@ def cli_main(argv: list[str] | None = None) -> None:
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
-                       choices=["v3", "v3-2", "v32"],
+                       choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe"],
                        help="Build HyperNix0xV3 (Tidepool + Keel layers, experimental) instead "
                             "of HyperNix0xV2; `-E v3-2` builds HyperNix0xV3-2 (looped blocks, "
-                            "layer skipping, a tool-calling layer). Presets: cpu-nano, cpu-tiny, "
-                            "cpu-small, 33m, micro, small, medium, large, xl; v3-2 also gtx1080.")
+                            "layer skipping, a tool-calling layer); `-E v3-3` is V3-2 with a "
+                            "compact TurboQuant KV cache. Presets: cpu-nano, cpu-tiny, "
+                            "cpu-small, 33m, micro, small, medium, large, xl; v3-2/v3-3 also gtx1080.")
     p_new.add_argument("--save-dir", default=None, help="Root directory to save model files.")
 
     # ---- brew list --------------------------------------------------------

@@ -1,6 +1,6 @@
 {
- "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b12774/include/llama.h",
- "llama_ref": "b12774",
+ "source": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13056/include/llama.h",
+ "llama_ref": "b13056",
  "functions": [
   "llama_adapter_get_alora_invocation_tokens",
   "llama_adapter_get_alora_n_invocation_tokens",

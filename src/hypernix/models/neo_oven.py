@@ -976,14 +976,12 @@ class NeoOven:
                 f"NeoOven._run expected list[int], got {type(input_ids[0]).__name__}"
             )
         ctx = torch.tensor([input_ids], dtype=torch.long, device=self.device)
-        max_ctx = self._max_context()
+        next_logits = self._next_logits()
         generated: list[int] = []
         for _ in range(max_new_tokens):
-            if ctx.size(1) > max_ctx:
-                ctx = ctx[:, -max_ctx:]
             if should_stop is not None and should_stop():
                 break
-            logits = self.model(ctx)["logits"][:, -1, :].float()
+            logits = next_logits(ctx)
             nxt = _sample_next(logits[0], temperature=temperature, top_k=top_k, top_p=top_p)
             tok = int(nxt.item())
             # EOS terminates the sequence, it isn't part of it. Appending it
@@ -995,6 +993,34 @@ class NeoOven:
             generated.append(tok)
             ctx = torch.cat([ctx, nxt.view(1, 1)], dim=1)
         return generated
+
+    def _next_logits(self) -> Callable[[torch.Tensor], torch.Tensor]:
+        """A step function: the whole context so far → the last position's logits.
+
+        A model with a compact KV cache (HyperNix0xV3-3's ``new_cache``) is
+        fed only the tokens it has not seen yet and keeps its own state, so
+        a token costs the same however long the conversation (0.73.2). Any
+        other model is given the context, cut to its window, every step.
+        """
+        inner = getattr(self.model, "inner", self.model)
+        new_cache = getattr(inner, "new_cache", None)
+        if not callable(new_cache) or getattr(inner, "training", False):
+            max_ctx = self._max_context()
+
+            def full(ctx: torch.Tensor) -> torch.Tensor:
+                return self.model(ctx[:, -max_ctx:])["logits"][:, -1, :].float()
+
+            return full
+        cache = new_cache()
+        fed = 0
+
+        def cached(ctx: torch.Tensor) -> torch.Tensor:
+            nonlocal fed
+            logits = inner(ctx[:, fed:], cache=cache)[:, -1, :].float()
+            fed = ctx.size(1)
+            return logits
+
+        return cached
 
     def _prompt_ids(self, prompt: str) -> list[int]:
         """Encode *prompt* the way every generation entry point should.
@@ -1178,11 +1204,15 @@ class NeoOven:
         if seed is not None:
             torch.manual_seed(seed)
         ctx = torch.tensor([self._prompt_ids(prompt)], dtype=torch.long, device=self.device)
-        max_ctx = self._max_context()
+        next_logits = self._next_logits()
         eos = self._eos_ids()
 
         generated: list[int] = []
         emitted = ""
+        # Why it ended: "length" when the budget ran out, "stop" for EOS,
+        # a stop marker or should_stop. Returned, so a caller that needs
+        # an OpenAI finish_reason gets it from the generator's value.
+        finish = "length"
 
         def _advance(text: str) -> str:
             """The chunk to yield for *text*, given what's already out."""
@@ -1192,13 +1222,13 @@ class NeoOven:
 
         for _ in range(max_new_tokens):
             if should_stop is not None and should_stop():
+                finish = "stop"
                 break
-            if ctx.size(1) > max_ctx:
-                ctx = ctx[:, -max_ctx:]
-            logits = self.model(ctx)["logits"][:, -1, :].float()
+            logits = next_logits(ctx)
             nxt = _sample_next(logits[0], temperature=temperature, top_k=top_k, top_p=top_p)
             tok = int(nxt.item())
             if tok in eos:
+                finish = "stop"
                 break
             generated.append(tok)
             ctx = torch.cat([ctx, nxt.view(1, 1)], dim=1)
@@ -1211,7 +1241,7 @@ class NeoOven:
                 chunk = _advance(trimmed)
                 if chunk:
                     yield chunk
-                return
+                return "stop"
             stable = self._stable_prefix(text)
             chunk = _advance(stable[:self._emit_safe_length(stable, stop)])
             if chunk:
@@ -1224,6 +1254,7 @@ class NeoOven:
         chunk = _advance(_trim_at_stop(self._decode(generated), stop))
         if chunk:
             yield chunk
+        return finish
 
     def generate_batch(
         self,

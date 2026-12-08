@@ -1,0 +1,3 @@
+core/build/
+app/target/
+*.part

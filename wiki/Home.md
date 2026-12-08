@@ -26,6 +26,8 @@ reachable if you already knew the filename. Fixed.)
 | [Strife](Strife.md) | HyperNix's own GGUF inference runtime (`hnx strife`): inspection, tokenizer, CPU forward pass, sessions and streaming, the capability matrix and what is not there yet. 0.73.0 alpha 1, in progress. |
 | [HyperNix0xV3](HyperNix0xV3.md) | The experimental architecture after hyperNix0x-v2: Tidepool attention, Keel state, presets up to the `xl` mixture of experts. `brew new -E`. |
 | [HyperNix0xV3-2](HyperNix0xV3-2.md) | V3's layers looped with shared weights, three ways to skip layers, and one gated tool-calling layer; a `gtx1080` preset. `brew new -E v3-2`. 0.73.1. |
+| [HyperNix0xV3-3](HyperNix0xV3-3.md) | V3-2 with a compact KV cache: TurboQuant keys and values (3 bits by default), an exact recent window, permanent salience eviction of chunk summaries, cache-aware training; decodes a token at a time. `brew new -E v3-3`. 0.73.2.dev1. |
+| [HyperNix0xV4](HyperNix0xV4.md) | Gated DeltaNet-2 (separate erase and write gates) with sliding-window attention, Engram n-gram memory that grows with the model, a V4-MoE variant, and the 47,847-token hnx47847 tokenizer. `brew new -E v4` / `-E v4-moe`. 0.73.2.dev1. |
 | [llama-easy](Llama-Easy.md) | Make any Llama model faster in one line: the Hugging Face Hub kernel (Triton RMSNorm, RoPE, SwiGLU), its three ways in, and how it auto-publishes. |
 | [Context relay](Context-Relay.md) | Prompts longer than a model's context, read in hops by several small-context instances — in Python and as `POST /inference/relay`, with its cost. |
 | [Browser Agent](Browser-Agent.md) | The Firefox extension: a model on T1, your machine, OpenAI or Anthropic searches, reads, clicks and types in your browser, asking first. |
@@ -71,6 +73,8 @@ reachable if you already knew the filename. Fixed.)
 | [Pressure Cooker V7](Pressure-Cooker-V7.md) | The V7 family (Balanced, V7V, Mini, Q, S, M), `OptimizerFrameworkV2` (create any optimizer, explained auto-selection) and `hnx optimizer benchmark`. |
 | [FlashLegacy](FlashLegacy.md) | Attention and Canon+RoPE kernels for the GTX 1080 (`hnx flash`), after "Outrageously Fast Training on Volta" and FlashAttention-3; compiled with NVRTC and used only once verified on your GPU; the paper's decoder and `hnx flash train`. 0.73.1 part one. |
 | [Benchie](Benchie.md) | Bench a model on any benchmark (`benchie`): an OpenTUI screen, Hub datasets, OpenAI-compatible endpoints or a local GGUF, published leaderboards. 0.73.1 part one. |
+| [Wrap](Wrap.md) | HyperNix0xV3, V3-2 and V3-3 as a Transformers `PreTrainedModel` (`generate`, `pipeline`, `Trainer`, `save_pretrained`, `AutoModelForCausalLM`) and in lm-eval's `hf` model; `hnx-wrap`. 0.73.2.dev1. |
+| [HyperNix Lab](HyperNix-Lab.md) | Desktop app (C++ core, Rust + Qt/QML, dark monochrome) for local models on any llama.cpp engine from a GitHub URL or folder: discover and download, chat, assistants with datasets, an OpenAI-compatible API with keys; `hnxlab-cli`. 0.73.2.dev1. |
 | [Simmer](Simmer.md) | Train on less GPU (`--gpu-use 50%`) or less memory (`--vram-limit 6GiB`) at the cost of time: a step that runs out of memory is re-run split, with the same gradient, instead of failing. 0.73.1. |
 | [MTP](MTP.md) | Multi-Token Prediction — predict several future tokens at once for sample efficiency + speculative decoding. |
 | [STML](STML.md) | Short Term Memory Loss — `STML` context manager and `calculate_vram_context` VRAM calculator. |
@@ -149,7 +153,7 @@ reachable if you already knew the filename. Fixed.)
 
 | Guide | Covers |
 |---|---|
-| [T1-API](T1-API.md) | `hypernix.t1api` — controlled HTTP gateway into HyperNix-pip (model registry, auth, routing, modules, servers, jobs, events, billing, the LM Studio bridge, HyperLink and HyperLink on the web, web accounts, MCP both ways, Net, the Anthropic Messages API for Claude Code, backups, governed inference), every route and every setting. Current: **T1 v1.2.26.11.0.0** in 0.73.1. |
+| [T1-API](T1-API.md) | `hypernix.t1api` — controlled HTTP gateway into HyperNix-pip (model registry, auth, routing, modules, servers, jobs, events, billing, the LM Studio bridge, HyperLink and HyperLink on the web, web accounts, MCP both ways, Net, the Anthropic Messages API for Claude Code, backups, governed inference), every route and every setting. Current: **T1 v1.2.26.11.0.0** in 0.73.2.dev1. |
 | [T1-API Security Checklist](T1-API-Security-Checklist.md) | What to check before exposing a deployment — one page, per-item, with the config field each maps to, including every opt-in feature and keeping the server current. |
 | [HyperLink-OnDevice](HyperLink-OnDevice.md) | HyperLink's on-phone models: search Hugging Face, download a GGUF and run it on the iPhone. |
 | [HyperLink-Sync](HyperLink-Sync.md) | HyperLink's sync, push notifications and search — how a phone that sleeps catches up. |

@@ -77,8 +77,9 @@ import torch.nn.functional as F
 from .hnx0xv3 import PRESETS as V3_PRESETS
 from .hnx0xv3 import HyperNix0xV3Block, HyperNix0xV3Config, RMSNorm, _MoE
 
-__all__ = ["ARCH", "ARCH_V33", "HyperNix0xV32Config", "HyperNix0xV33Config", "HyperNix0xV32Model", "PRESETS", "preset",
-           "is_v32_config", "is_v33_config", "is_v3_family", "config_from_dict", "model_for", "tool_mask"]
+__all__ = ["ARCH", "ARCH_V33", "HyperNix0xV32Config", "HyperNix0xV32Model", "PRESETS",
+           "preset", "is_v32_config", "is_v33_config", "is_v3_family", "config_from_dict", "model_for",
+           "tool_mask", "V3_FAMILY", "NATIVE_FAMILY", "is_native_family"]
 
 ARCH = "hypernix0x-v3-2"
 ARCH_V33 = "hypernix0x-v3-3"
@@ -150,36 +151,24 @@ class HyperNix0xV32Config(HyperNix0xV3Config):
         out["effective_depth"] = self.effective_depth()
         return out
 
-@dataclass
-class HyperNix0xV33Config(HyperNix0xV32Config):
-    """V3-3: V3-2 weights plus the TurboQuant serving-cache settings.
-
-    The PyTorch model remains weight-compatible with V3-2. Cache settings
-    are runtime metadata; backends without TurboQuant use exact full-history
-    decoding rather than pretending to apply the compressed cache.
-    """
-    kv_bits: float = 3.0
-    kv_key_quant: str = "mse"
-    kv_recent: int = 32
-    kv_qat: float = 0.25
-    kv_seed: int = 0
-    name: str = "hypernix0x-v3-3-custom"
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        self.arch = ARCH_V33
-        if not 0.0 <= float(self.kv_bits) <= 8.0:
-            raise ValueError("kv_bits must be between 0 and 8 (0 disables cache quantization)")
-        if self.kv_key_quant not in ("mse", "prod"):
-            raise ValueError("kv_key_quant must be 'mse' or 'prod'")
-        if self.kv_recent < 1:
-            raise ValueError("kv_recent must be at least 1")
-        if not 0.0 <= float(self.kv_qat) <= 1.0:
-            raise ValueError("kv_qat must be a probability between 0 and 1")
-
-
 def is_v32_config(data: dict[str, Any]) -> bool:
     return str(data.get("arch") or "").lower() == ARCH
+
+
+#: Every ``arch`` tag of the V3 family (V3-3 is V3-2's weights with a compact cache).
+V3_FAMILY = ("hypernix0x-v3", ARCH, "hypernix0x-v3-3")
+
+
+#: Every architecture built from config.json + model.safetensors with ``hnx brew new -E``:
+#: the V3 family and V4 / V4-MoE (hypernix.models.hnx0xv4).
+NATIVE_FAMILY = (*V3_FAMILY, "hypernix0x-v4", "hypernix0x-v4-moe")
+
+
+def is_native_family(data_or_config: Any) -> bool:
+    """V3, V3-2, V3-3, V4 or V4-MoE: a config object or a ``config.json`` dict."""
+    arch = data_or_config.get("arch") if isinstance(data_or_config, dict) else getattr(
+        data_or_config, "arch", "")
+    return str(arch or "").lower() in NATIVE_FAMILY
 
 
 def is_v33_config(data: dict[str, Any]) -> bool:
@@ -187,23 +176,35 @@ def is_v33_config(data: dict[str, Any]) -> bool:
 
 
 def is_v3_family(data_or_config: Any) -> bool:
-    """V3 or V3-2: a config object or a ``config.json`` dict."""
+    """V3, V3-2 or V3-3: a config object or a ``config.json`` dict."""
     arch = data_or_config.get("arch") if isinstance(data_or_config, dict) else getattr(
         data_or_config, "arch", "")
-    return str(arch or "").lower() in ("hypernix0x-v3", ARCH, ARCH_V33)
+    return str(arch or "").lower() in V3_FAMILY
 
 
 def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:
-    """The V3 or V3-2 config a ``config.json`` describes."""
+    """The V3, V3-2, V3-3 (or V4 / V4-MoE) config a ``config.json`` describes."""
+    if str(data.get("arch") or "").lower() in ("hypernix0x-v4", "hypernix0x-v4-moe"):
+        from .hnx0xv4 import config_from_dict as v4_config
+
+        return v4_config(data)  # type: ignore[return-value]
     if is_v33_config(data):
+        from .hnx0xv3_3 import HyperNix0xV33Config
+
         return HyperNix0xV33Config.from_dict(data)
-    if is_v32_config(data):
-        return HyperNix0xV32Config.from_dict(data)
-    return HyperNix0xV3Config.from_dict(data)
+    return HyperNix0xV32Config.from_dict(data) if is_v32_config(data) else HyperNix0xV3Config.from_dict(data)
 
 
 def model_for(config: HyperNix0xV3Config) -> nn.Module:
-    if isinstance(config, HyperNix0xV32Config) or getattr(config, "arch", "") in (ARCH, ARCH_V33):
+    if str(getattr(config, "arch", "")) in ("hypernix0x-v4", "hypernix0x-v4-moe"):
+        from .hnx0xv4 import HyperNix0xV4Model
+
+        return HyperNix0xV4Model(config)  # type: ignore[arg-type]
+    if getattr(config, "arch", "") == ARCH_V33:
+        from .hnx0xv3_3 import HyperNix0xV33Model
+
+        return HyperNix0xV33Model(config)  # type: ignore[arg-type]
+    if isinstance(config, HyperNix0xV32Config) or getattr(config, "arch", "") == ARCH:
         return HyperNix0xV32Model(config)  # type: ignore[arg-type]
     from .hnx0xv3 import HyperNix0xV3Model
 
@@ -478,3 +479,13 @@ def preset(name: str) -> HyperNix0xV32Config:
     if key not in PRESETS:
         raise ValueError(f"Unknown V3-2 preset {name!r}. Choose: {', '.join(PRESETS)}")
     return HyperNix0xV32Config(name=f"hypernix0x-v3-2-{key}", **PRESETS[key])
+
+
+def __getattr__(name: str) -> Any:
+    # V3-3's config lives with its model (it builds the cache quantizers);
+    # it is importable from here too, without an import cycle.
+    if name == "HyperNix0xV33Config":
+        from .hnx0xv3_3 import HyperNix0xV33Config
+
+        return HyperNix0xV33Config
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -2,9 +2,10 @@
 :mod:`.archs`.
 
 One loop over the plan's layers. Each layer has a *mixer* -- attention,
-LFM's gated short convolution, or Qwen3.5's gated delta net -- and a
-feed-forward -- dense SwiGLU or a mixture of experts -- arranged in one of
-three norm topologies:
+LFM's gated short convolution, Qwen3.5's gated delta net, or HyperNix0xV4's
+Gated DeltaNet-2 -- and a feed-forward -- dense SwiGLU or a mixture of
+experts -- arranged in one of three norm topologies (HyperNix0xV4 layers
+may also add their hashed n-gram memory to the stream before the mixer):
 
 * ``pre``: ``x += mix(norm(x)); x += ffn(ffn_norm(x))``
 * ``sandwich`` (LFM3): both blocks' outputs normalised again before the
@@ -30,7 +31,7 @@ from typing import Any
 
 import numpy as np
 
-from .archs import AttnSpec, LayerSpec, Plan, build_plan
+from .archs import AttnSpec, EngramSpec, LayerSpec, Plan, build_plan
 from .errors import StrifeError
 from .weights import WeightStore
 
@@ -69,6 +70,13 @@ def state_bytes(plan: Plan, n_ctx: int) -> dict[str, int]:
             g = layer.gdn
             conv += (g.kernel - 1) * g.conv_dim * 4
             rec += g.n_v_heads * g.head_k * g.head_v * 4
+        elif layer.gdn2 is not None:
+            g2 = layer.gdn2
+            conv += (g2.kernel - 1) * g2.conv_dim * 4
+            rec += g2.n_heads * g2.head_dim * g2.head_dim * 4
+        if layer.engram is not None:
+            conv += layer.engram.span * plan.n_embd * 4
+            rec += layer.engram.history * 4
     return {"kv_cache": kv, "conv_state": conv, "recurrent_state": rec,
             "total": kv + conv + rec, "checkpoints_max": (conv + rec) * _MAX_CHECKPOINTS}
 
@@ -84,8 +92,10 @@ class SeqState:
         self.tokens: list[int] = []
         self.k: dict[int, np.ndarray] = {}
         self.v: dict[int, np.ndarray] = {}
-        self.conv: dict[int, np.ndarray] = {}
-        self.rec: dict[int, np.ndarray] = {}
+        self.conv: dict[int | str, np.ndarray] = {}
+        self.rec: dict[int | str, np.ndarray] = {}
+        #: What a recurrent array holds before the first token (0 unless listed).
+        self._fill: dict[int | str, float] = {}
         for layer in plan.layers:
             i = layer.index
             if layer.attn is not None:
@@ -98,7 +108,18 @@ class SeqState:
                 g = layer.gdn
                 self.conv[i] = np.zeros((g.kernel - 1, g.conv_dim), dtype=np.float32)
                 self.rec[i] = np.zeros((g.n_v_heads, g.head_k, g.head_v), dtype=np.float32)
-        self._checkpoints: dict[int, tuple[dict[int, np.ndarray], dict[int, np.ndarray]]] = {}
+            elif layer.gdn2 is not None:
+                g2 = layer.gdn2
+                self.conv[i] = np.zeros((g2.kernel - 1, g2.conv_dim), dtype=np.float32)
+                self.rec[i] = np.zeros((g2.n_heads, g2.head_dim, g2.head_dim), dtype=np.float32)
+            if layer.engram is not None:
+                e = layer.engram
+                # The n-gram memory: its convolution's tail, and the last folded token ids
+                # (float64 holds every id exactly).
+                self.conv[f"engram{i}"] = np.zeros((e.span, plan.n_embd), dtype=np.float32)
+                self.rec[f"history{i}"] = np.full((e.history,), float(e.pad), dtype=np.float64)
+                self._fill[f"history{i}"] = float(e.pad)
+        self._checkpoints: dict[int, tuple[dict[int | str, np.ndarray], dict[int | str, np.ndarray]]] = {}
 
     @property
     def n(self) -> int:
@@ -124,8 +145,8 @@ class SeqState:
             del self._checkpoints[min(self._checkpoints)]
 
     def _reset_recurrent(self) -> None:
-        for a in [*self.conv.values(), *self.rec.values()]:
-            a.fill(0.0)
+        for key, a in [*self.conv.items(), *self.rec.items()]:
+            a.fill(self._fill.get(key, 0.0))
 
     def rewind(self, n: int, *, force: bool = False) -> int:
         """Go back to position *n* or the nearest earlier one this state can
@@ -178,6 +199,8 @@ class Transformer:
         self.plan: Plan = build_plan(weights.gguf.metadata, shapes_of(weights.gguf))
         self._out_name = "token_embd.weight" if self.plan.tied else "output.weight"
         self._freq_cache: dict[tuple[Any, ...], np.ndarray] = {}
+        self._token_map = (np.asarray(self.plan.token_map, dtype=np.int64)
+                           if self.plan.token_map is not None else None)
 
     @property
     def hp(self) -> Plan:  # the alpha-1 attribute name
@@ -326,6 +349,73 @@ class Transformer:
         normed = _rms(out, self.w.get(p + "ssm_norm.weight"), self.plan.eps) * _silu(z)
         return self.w.matmul(normed.reshape(T, g.value_dim), p + "ssm_out.weight")
 
+    def _gdn2(self, layer: LayerSpec, h: np.ndarray, state: SeqState) -> np.ndarray:
+        """Gated DeltaNet-2: S = (I - k (b*k)^T) Diag(exp g) S + k (w*v)^T, o = S^T q."""
+        g = layer.gdn2
+        assert g is not None
+        p, T, H, D = f"blk.{layer.index}.", h.shape[0], g.n_heads, g.head_dim
+        qkv = self.w.matmul(h, p + "attn_qkv.weight")
+        mixed = _silu(self._causal_conv(qkv, self.w.get(p + "ssm_conv1d.weight"), state.conv[layer.index]))
+        q = mixed[:, :g.inner].reshape(T, H, D)
+        k = mixed[:, g.inner:2 * g.inner].reshape(T, H, D)
+        v = mixed[:, 2 * g.inner:].reshape(T, H, D)
+        q = q / np.maximum(np.sqrt(np.sum(q * q, axis=-1, keepdims=True)), 1e-12) * (D ** -0.5)
+        k = k / np.maximum(np.sqrt(np.sum(k * k, axis=-1, keepdims=True)), 1e-12)
+        erase = (_sigmoid(self.w.matmul(h, p + "ssm_erase.weight")) * g.erase_range).reshape(T, H, D) * k
+        written = _sigmoid(self.w.matmul(h, p + "ssm_write.weight")).reshape(T, H, D) * v
+        rate = np.repeat(self.w.get(p + "ssm_a"), D)[None, :]
+        decay = rate * _softplus(self.w.matmul(h, p + "ssm_alpha.weight") + self.w.get(p + "ssm_dt.bias"))
+        alpha = np.exp(np.maximum(decay, g.decay_floor)).astype(np.float32).reshape(T, H, D)
+        s = state.rec[layer.index]
+        out = np.empty((T, H, D), dtype=np.float32)
+        for t in range(T):
+            s *= alpha[t][:, :, None]
+            read = np.einsum("hkv,hk->hv", s, erase[t])
+            s += k[t][:, :, None] * (written[t] - read)[:, None, :]
+            out[t] = np.einsum("hkv,hk->hv", s, q[t])
+        gate = _silu(self.w.matmul(h, p + "attn_gate.weight"))
+        normed = _rms(out, self.w.get(p + "ssm_norm.weight"), self.plan.eps).reshape(T, g.inner) * gate
+        return self.w.matmul(normed, p + "ssm_out.weight")
+
+    def _engram(self, layer: LayerSpec, x: np.ndarray, folded: np.ndarray, state: SeqState) -> np.ndarray:
+        """Hashed n-gram lookups, gated by the stream, through a dilated causal convolution."""
+        e: EngramSpec | None = layer.engram
+        assert e is not None
+        i, T, eps = layer.index, x.shape[0], self.plan.eps
+        p = f"blk.{i}."
+        hist = state.rec[f"history{i}"]
+        n_back = e.history
+        full = np.concatenate([hist.astype(np.int64), folded])
+        mult = np.asarray(e.multipliers, dtype=np.int64)
+        offsets = e.offsets
+        ids = np.empty((T, e.n_tables), dtype=np.int64)
+        for o, n in enumerate(e.orders):
+            mix = full[n_back:] * mult[0]
+            for j in range(1, n):
+                mix = np.bitwise_xor(mix, full[n_back - j:n_back - j + T] * mult[j])
+            for hh in range(e.heads):
+                slot = o * e.heads + hh
+                ids[:, slot] = np.remainder(mix, e.sizes[slot]) + offsets[slot]
+        emb = self.w.rows(p + "engram_table.weight", ids.reshape(-1)).reshape(T, e.width)
+        key = self.w.matmul(emb, p + "engram_key.weight")
+        value = self.w.matmul(emb, p + "engram_value.weight")
+        score = np.sum(_rms(x, self.w.get(p + "engram_h_norm.weight"), eps)
+                       * _rms(key, self.w.get(p + "engram_k_norm.weight"), eps), axis=-1) / math.sqrt(x.shape[-1])
+        score = np.sqrt(np.maximum(np.abs(score), 1e-6)) * np.sign(score)
+        gated = (_sigmoid(score)[:, None] * value).astype(np.float32)
+        normed = _rms(gated, self.w.get(p + "engram_v_norm.weight"), eps)
+        weight = self.w.get(p + "engram_conv.weight")          # (channels, K)
+        tail = state.conv[f"engram{i}"]
+        seq = np.concatenate([tail, normed], axis=0)
+        conv = np.zeros_like(normed)
+        for j in range(e.kernel):
+            conv += seq[j * e.dilation:j * e.dilation + T] * weight[:, j]
+        if e.span:
+            tail[...] = seq[-e.span:]
+        if n_back:
+            hist[...] = full[-n_back:]
+        return _silu(conv) + gated
+
     # -- feed-forward ----------------------------------------------------------
 
     def _dense(self, h: np.ndarray, prefix: str, suffix: str = "") -> np.ndarray:
@@ -389,16 +479,21 @@ class Transformer:
             raise StrifeError("strife.runtime.bad_token", "a token id is outside the vocabulary")
         positions = np.arange(start, start + T)
         x = self.w.rows("token_embd.weight", ids).astype(np.float32, copy=False)
+        folded = self._token_map[ids] if self._token_map is not None else ids
         eps = plan.eps
         for layer in plan.layers:
             if cancelled is not None and cancelled():
                 raise StrifeError("strife.runtime.cancelled", "cancelled")
             p = f"blk.{layer.index}."
+            if layer.engram is not None:
+                x = x + self._engram(layer, x, folded, cache)
             h = _rms(x, self.w.get(p + "attn_norm.weight"), eps)
             if layer.mixer == "attn":
                 y = self._attention(layer, h, positions, cache)
             elif layer.mixer == "conv":
                 y = self._shortconv(layer, h, cache)
+            elif layer.mixer == "gdn2":
+                y = self._gdn2(layer, h, cache)
             else:
                 y = self._gdn(layer, h, cache)
             if plan.norm_style == "sandwich":

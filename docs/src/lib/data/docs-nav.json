@@ -57,6 +57,8 @@
         "Architecture",
         "HNX0xV2Image",
         "HyperNix0xV3-2",
+        "HyperNix0xV3-3",
+        "HyperNix0xV4",
         "C4",
         "MTP",
         "Ovens",
@@ -111,7 +113,9 @@
         "TvTopPro",
         "HyperLog",
         "Vera",
-        "Benchie"
+        "Benchie",
+        "Wrap",
+        "HyperNix-Lab"
       ]
     },
     {

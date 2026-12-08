@@ -48,3 +48,6 @@ docs/public/v1/security.json
 
 # The self-test build that native/ggml-hnx/build.sh makes
 native/ggml-hnx/build-selftest/
+
+# Claude Code agent worktrees (temporary checkouts)
+.claude/worktrees/

@@ -160,8 +160,10 @@ def describe(path: str | Path) -> dict[str, Any]:
     name = str(config.get("name") or folder.name)
     # Read the arch tag without importing the V3 module (it needs torch).
     arch_tag = str(config.get("arch") or "").lower()
-    v3 = arch_tag in ("hypernix0x-v3", "hypernix0x-v3-2")
-    arch = ("hyperNix0x-v3-2" if arch_tag == "hypernix0x-v3-2" else "hyperNix0x-v3") if v3 else "hyperNix0x-v2"
+    v3 = arch_tag in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3", "hypernix0x-v4", "hypernix0x-v4-moe")
+    arch = {"hypernix0x-v3-2": "hyperNix0x-v3-2", "hypernix0x-v3-3": "hyperNix0x-v3-3",
+            "hypernix0x-v4": "hyperNix0x-v4", "hypernix0x-v4-moe": "hyperNix0x-v4-moe"}.get(
+        arch_tag, "hyperNix0x-v3") if v3 else "hyperNix0x-v2"
     try:
         if v3:
             from ..models.hnx0xv3_2 import config_from_dict
@@ -176,8 +178,10 @@ def describe(path: str | Path) -> dict[str, Any]:
     detail = ("native HyperNix model (hyperNix0x-v2); the runner serves it through "
               "llama.cpp when there is a build, converting it once, else in PyTorch")
     if v3:
-        detail = ("experimental HyperNix model (hyperNix0x-v3, brewed with -E); the runner "
-                  "serves it in PyTorch only: there is no GGUF form of this architecture yet")
+        detail = (f"experimental HyperNix model ({arch}, brewed with -E); the runner serves it "
+                  "in PyTorch, or through the llama.cpp fork (native/ggml-hnx) as a GGUF")
+        if arch_tag.startswith("hypernix0x-v4"):
+            detail += "; Strife (backend strife) runs it too"
     if matches_default(name) or folder.name == DEFAULT_MODEL_DIR:
         detail = ("the default model: a small base model that completes text. "
                   "It does not follow instructions or call tools")

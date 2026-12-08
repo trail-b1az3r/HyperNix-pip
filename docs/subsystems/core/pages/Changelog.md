@@ -35,6 +35,192 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.2.dev1 — 2026-12-02
+
+HyperNix0xV3-3: HyperNix0xV3-2 with a compact KV cache after Google's
+TurboQuant, so V3-family models decode one token at a time instead of
+recomputing the whole sequence for each. Benchie runs HyperNix's own
+models by name, folder or Hub repo, with no GGUF or server to set up, and
+runs EleutherAI's lm-eval on them.
+
+### Added
+
+๋࣭⭑ **HyperNix0xV3-3** (`hypernix.models.hnx0xv3_3`, `brew new -E v3-3`):
+  V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a
+  per-layer, per-pass cache of Tidepool's window, its chunk summaries, the
+  chunk in progress, Keel's slots and the skip gates' running sums, kept
+  at `window + T/chunk` entries instead of `T`. The newest `kv_recent`
+  tokens are exact; older window entries and every summary are stored with
+  TurboQuant at `kv_bits` (3 by default; fractional widths give each KV
+  head's outlier channels a bit more). Summaries no query head can rank in
+  its top `max_summaries` again are dropped for good. With `kv_bits=0` the
+  cache is lossless and decodes V3-2's full-pass logits to about 1e-6.
+  Training is cache-aware: with probability `kv_qat`, a step reads its keys
+  and values through the quantizer, straight-through.
+
+✨ **TurboQuant** (`hypernix.models.turbokv`): `TurboQuant_mse` (a fixed
+  random rotation, then a Lloyd-Max codebook for the rotated coordinates'
+  known law, one fp16 norm per vector, no per-block scales) and
+  `TurboQuant_prod` (one QJL sign bit per coordinate on the residual, for
+  unbiased attention scores), bit-packed. Its codebooks and distortion
+  reproduce the paper's (arXiv 2504.19874).
+
+๋࣭⭑ **Benchie on HyperNix models** (`benchie run BENCH --hnx MODEL`): a
+  HyperNix0xV2, V3, V3-2 or V3-3 model by folder, by the name `hnx brew`
+  gave it, by Hub repo, or by its name in the HyperNix collection,
+  downloaded once (weights, config and tokenizer only). `--runtime torch`
+  runs it in Benchie's process; `--runtime server` has HyperLink convert it
+  to GGUF and serve it with the llama.cpp fork for the run, then stops it.
+  No manual conversion or server either way. The TUI gains the `hypernix`
+  backend.
+
+๋࣭⭑ **`benchie lm-eval`** (`pip install hypernix[lmeval]`): any
+  lm-evaluation-harness task on a HyperNix model, in this process; each
+  task saved as a Benchie run (`lm-eval:<task>`) with its main metric and
+  95% interval. The model is registered with lm-eval as `hypernix`. On
+  `hyperNix.4-nano`, every log-likelihood, rolling perplexity and generation
+  equalled lm-eval's own `hf` model on the transformers conversion. A
+  transformers model in the collection (the Qwen2 ones) goes to lm-eval's
+  `hf` model, found out from its config before any weights download.
+
+๋࣭⭑ **`hypernix.wrap`** (`pip install hypernix[wrap]`, `hnx-wrap`):
+  HyperNix0xV3, V3-2 and V3-3 as a Transformers `PreTrainedModel`
+  (`HyperNixForCausalLM`, model type `hypernix_native`) whose forward pass
+  is the native model's: `generate()`, `pipeline`, `Trainer` and PEFT
+  (`labels=` gives the loss), `save_pretrained`, `AutoModelForCausalLM`,
+  `loops=` for the looped core, padded batches on either side. `hnx-wrap
+  export` writes a folder that loads with `trust_remote_code=True` wherever
+  HyperNix is installed, and `--push` uploads it. lm-eval's own `hf` model
+  runs on it as `hypernix-hf`, or `benchie lm-eval --engine hf`. On
+  `hyperNix.4-nano` its logits equal the native model's exactly, and its
+  lm-eval results equal the native runner's.
+
+๋࣭⭑ **`hypernix.wrap`** (`pip install hypernix[wrap]`, `hnx-wrap`):
+  HyperNix0xV3, V3-2 and V3-3 as a Transformers `PreTrainedModel`
+  (`HyperNixForCausalLM`, model type `hypernix_native`) whose forward pass
+  is the native model's: `generate()`, `pipeline`, `Trainer` and PEFT
+  (`labels=` gives the loss), `save_pretrained`, `AutoModelForCausalLM`,
+  `loops=` for the looped core, padded batches on either side. `hnx-wrap
+  export` writes a folder that loads with `trust_remote_code=True` wherever
+  HyperNix is installed, and `--push` uploads it. lm-eval's own `hf` model
+  runs on it as `hypernix-hf`, or `benchie lm-eval --engine hf`. On
+  `hyperNix.4-nano` its logits equal the native model's exactly, and its
+  lm-eval results equal the native runner's.
+
+๋࣭⭑ **HyperNix0xV4 and V4-MoE** (`hypernix.models.hnx0xv4`, `brew new -E v4` /
+  `-E v4-moe`): Gated DeltaNet-2 (separate channel-wise erase and write
+  gates; chunkwise training, recurrent decoding) with sliding-window
+  attention, and Engram n-gram memory (hashed 2- and 3-grams after
+  tokenizer compression, gated and convolved) whose tables grow with the
+  model. V4-MoE adds shared and routed experts. `V4Cache` decodes a token
+  at a time, equal to the full pass. No GGUF form yet: it runs in PyTorch.
+  See [HyperNix0xV4](HyperNix0xV4.md).
+
+๋࣭⭑ **hnx47847** (`hypernix.vocab`): V4's tokenizer, a byte-level BPE of
+  exactly 47,847 tokens with digits split and ChatML, tool, think and FIM
+  tokens at fixed ids; `python -m hypernix.vocab.train` rebuilds it.
+
+๋࣭⭑ **HyperNix Lab** (`lab/`): a desktop app (C++ core, Rust + Qt/QML,
+  dark monochrome) for local models on any llama.cpp engine, from a GitHub
+  URL or a folder: Hugging Face discovery and downloads, a model library,
+  chat, assistants answering from datasets with citations, an
+  OpenAI-compatible API with keys and a request log, and `hnxlab-cli`.
+  See [HyperNix Lab](HyperNix-Lab.md).
+
+๋࣭⭑ **`hnx-v3convert`** (`hypernix.models.v3convert`): move a model between
+  HyperNix0xV3, V3-2 and V3-3 (3.0, 3.2, 3.3). 3.0 to 3.2/3.3 and back is
+  the same function (hyperNix.4-nano: logits within 1.7e-4); 3.2 and 3.3
+  swap configs over the same tensors; a looped model becomes a V3 only when
+  it is one in disguise (or with `--force`).
+
+✨ `hypernix.wrap`'s `generate()` decodes through V3-3's compact cache:
+  V3 and V3-2 through a lossless V3-3 view of their own weights, padded
+  batches with a cache per row; identical output, about 33x faster on a
+  1,531-token prompt.
+
+✨ `brew train` fine-tunes a model that has its own `tokenizer.json` (a
+  Hub model) on that tokenizer's tokens instead of refusing it.
+
+✨ `benchie models` lists the HyperNix collection on the Hub: what each
+  model is, where it runs, which are downloaded. `benchie pull` downloads
+  one. A repo with no `config.json` has its config read, tensors only, from
+  the run's `model.pt`.
+
+### Changed
+
+𖥔 NeoOven (`complete`, `stream`, and so HyperLink's PyTorch server)
+  decodes a model with a compact cache through it, feeding only the new
+  token each step.
+
+𖥔 `hnx0xv3_2.is_v3_family`, `config_from_dict` and `model_for` know V3-3,
+  and `HyperNix0xV33Config` imports from `hnx0xv3_2` as well as
+  `hnx0xv3_3` (there is one V3-3 config, not two). The GGUF exporter and
+  the managed llama.cpp path use the fork's `hnx0xv3-3` architecture:
+  V3-2's graph with exact KV, since llama.cpp has no TurboQuant cache.
+
+### Dependencies and Packaging
+
+🔧 The `lmeval` extra: `lm-eval>=0.4.5`, for `benchie lm-eval` only.
+
+🔧 iOS: the llama.cpp pin follows the desktop fork to `b13056` (same 240
+  functions in `llama.h`; the API manifest is regenerated).
+
+🔧 New console scripts: `hnx-v3convert`. The hnx47847 tokenizer ships as
+  package data.
+
+🔧 The `wrap` extra: `transformers>=5.10` and `safetensors`, for
+  `hypernix.wrap`. New console script: `hnx-wrap`.
+
+🔧 The `wrap` extra: `transformers>=5.10` and `safetensors`, for
+  `hypernix.wrap`. New console script: `hnx-wrap`.
+
+### Documentation
+
+📚 HyperNix0xV3-3's page: what the cache keeps, TurboQuant, measured KL and
+  sizes at 2–4 bits, exactness, cache-aware training, serving.
+
+📚 Benchie's page: `--hnx` and its runtimes, `benchie models`/`pull`, and
+  lm-eval.
+
+📚 Wrap's page: the Transformers model, `hnx-wrap`, the lm-eval engines,
+  and how the wrapper differs from a stock Transformers model.
+
+📚 Wrap's page: the Transformers model, `hnx-wrap`, the lm-eval engines,
+  and how the wrapper differs from a stock Transformers model.
+
+### Tests
+
+🧪 `tests/models/test_turbokv.py` (codebooks, distortion bounds,
+  unbiasedness, packing, outlier channels, straight-through) and
+  `tests/models/test_hnx0xv3_3.py` (same weights and full pass as V3-2,
+  exact lossless decoding in every mode, permanent eviction, quantized KL
+  and size, cache-aware training, `generate`, brewer and NeoOven).
+
+🧪 `tests/wrap/test_wrap_hf.py`: for V3, V3-2 and V3-3, logits equal to the
+  native model's, padded batches, `generate` equal to native greedy
+  decoding, the loss, `loops`, export and reload (with and without
+  `trust_remote_code`), the CLI, and lm-eval's `hf` model against Benchie's
+  native runner.
+
+🧪 `tests/wrap/test_wrap_hf.py`: for V3, V3-2 and V3-3, logits equal to the
+  native model's, padded batches, `generate` equal to native greedy
+  decoding, the loss, `loops`, export and reload (with and without
+  `trust_remote_code`), the CLI, and lm-eval's `hf` model against Benchie's
+  native runner.
+
+🧪 `tests/benchie/test_benchie_hnx.py`: finding, fetching and refusing
+  models with the Hub replaced; scoring against the model's own logits;
+  rolling windows; stops; the cached V3-3 decode; the server runtime
+  started and stopped; the lm-eval adapter against a stand-in `lm_eval`
+  and, where installed, the real one.
+
+### Notes
+
+๋࣭⭑ With `mse` keys, 3-bit decoding measured a KL of 0.0013 to the lossless
+  logits on a small model with sharp attention; with `prod` keys, 0.0036.
+  The QJL sketch's variance costs the softmax more than its bias, so `mse`
+  is the default. Nothing here claims V3-3 models better than V3-2.
+
 ## 0.73.1 — 2026-12-02
 
 ### Beta / Dev → Release Summary

@@ -5,7 +5,7 @@
 //  ios/vendor/LocalLlama.xcconfig. Without it this file is empty and
 //  LocalInference uses EchoRunner, which says so.
 //
-//  Written against include/llama.h at b12774, the ref
+//  Written against include/llama.h at b13056, the ref
 //  native/ggml-hnx/build.sh pins and ios/scripts/build_llama_xcframework.sh
 //  clones. That matters more than usual here: llama.cpp's C API churns,
 //  and several of the names a reader might expect are gone.

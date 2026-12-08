@@ -1,8 +1,8 @@
 """hypernix.models.hnx0xv3_gguf — HyperNix0xV3, V3-2 and V3-3 as GGUF for the llama.cpp fork.
 
 Stock llama.cpp does not know Tidepool or Keel; the fork built by
-``native/ggml-hnx/build.sh`` registers two architectures for them,
-``hnx0xv3`` and ``hnx0xv3-2`` (``native/ggml-hnx/arch/hnx0xv3.cpp``). This
+``native/ggml-hnx/build.sh`` registers three architectures for them,
+``hnx0xv3``, ``hnx0xv3-2`` and ``hnx0xv3-3`` (``native/ggml-hnx/arch/hnx0xv3.cpp``). This
 writes the files it reads: the standard keys where llama.cpp has one, the
 architecture's own under ``<arch>.tidepool.*``, ``<arch>.keel.*``,
 ``<arch>.loop.*``, ``<arch>.skip.*`` and ``<arch>.tool.*``, and every tensor
@@ -68,6 +68,7 @@ def _strip_prefix(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def gguf_arch(config: Any) -> str:
+    """The fork\'s architecture for a config (V3-3 has the tensors of V3-2)."""
     arch = str(getattr(config, "arch", "")).lower()
     if arch == "hypernix0x-v3-3":
         return "hnx0xv3-3"

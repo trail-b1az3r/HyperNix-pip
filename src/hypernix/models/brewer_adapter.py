@@ -142,7 +142,8 @@ def _adapter_class() -> type:
             # ask what it is without importing brewer.
             self.config = getattr(model, "cfg", None)
             self.arch = {"HyperNix0xV3Model": "hyperNix0x-v3",
-                         "HyperNix0xV32Model": "hyperNix0x-v3-2"}.get(type(model).__name__, ARCH_NAME)
+                         "HyperNix0xV32Model": "hyperNix0x-v3-2",
+                         "HyperNix0xV33Model": "hyperNix0x-v3-3"}.get(type(model).__name__, ARCH_NAME)
 
         # -- the convention NeoOven expects ------------------------------
 
@@ -221,7 +222,8 @@ def wrap(model: Any) -> Any:
         return None
     if getattr(model, "arch", None) == ARCH_NAME:
         return model
-    if type(model).__name__ not in ("BrewerModel", "HyperNix0xV3Model", "HyperNix0xV32Model"):
+    if type(model).__name__ not in ("BrewerModel", "HyperNix0xV3Model", "HyperNix0xV32Model",
+                                    "HyperNix0xV33Model"):
         return model
     return _adapter_class()(model)
 
@@ -292,7 +294,8 @@ def _load_v3(folder: Path, *, device: str | None) -> tuple[Any, Any] | None:
     config_path = folder / "config.json"
     if not (folder.is_dir() and config_path.is_file()):
         return None
-    from .hnx0xv3_2 import config_from_dict, is_v3_family, model_for
+    from .hnx0xv3_2 import config_from_dict, model_for
+    from .hnx0xv3_2 import is_native_family as is_v3_family
 
     try:
         data = json.loads(config_path.read_text(encoding="utf-8"))

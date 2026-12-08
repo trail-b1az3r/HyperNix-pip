@@ -1,0 +1,381 @@
+// HyperNix Lab core tests. Pure logic always; with HNXLAB_TEST_ENGINE (a folder holding a
+// llama-server, or a llama.cpp checkout) and HNXLAB_TEST_MODEL (a GGUF chat model) also the
+// whole path: engine -> load -> chat -> datasets -> gateway, against a real llama-server.
+
+#include "chat.hpp"
+#include "engines.hpp"
+#include "gateway.hpp"
+#include "gguf.hpp"
+#include "http.hpp"
+#include "lab.hpp"
+#include "process.hpp"
+#include "rag.hpp"
+#include "runtime.hpp"
+#include "store.hpp"
+#include "util.hpp"
+
+#include <unistd.h>
+
+#include <atomic>
+#include <cstdio>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <mutex>
+#include <vector>
+
+using namespace hnxlab;
+
+static int failures = 0, checks = 0;
+#define CHECK(cond)                                                                   \
+    do {                                                                              \
+        ++checks;                                                                     \
+        if (!(cond)) {                                                                \
+            ++failures;                                                               \
+            std::cerr << __FILE__ << ":" << __LINE__ << ": CHECK failed: " #cond "\n"; \
+        }                                                                             \
+    } while (0)
+#define CHECK_THROWS(expr)                     \
+    do {                                       \
+        bool threw = false;                    \
+        try { (void)(expr); } catch (...) { threw = true; } \
+        CHECK(threw);                          \
+    } while (0)
+
+static fs::path temp_dir(const std::string &name) {
+    fs::path p = fs::temp_directory_path() / ("hnxlab-test-" + name + "-" + std::to_string(::getpid()));
+    fs::remove_all(p);
+    fs::create_directories(p);
+    return p;
+}
+
+// --- a minimal GGUF writer, for the reader's test --------------------------------------
+struct GgufWriter {
+    std::string buf;
+    template <typename T> void put(T v) { buf.append(reinterpret_cast<const char *>(&v), sizeof v); }
+    void str(const std::string &s) { put<uint64_t>(s.size()); buf += s; }
+    void kv_u32(const std::string &k, uint32_t v) { str(k); put<uint32_t>(4); put<uint32_t>(v); }
+    void kv_str(const std::string &k, const std::string &v) { str(k); put<uint32_t>(8); str(v); }
+    void kv_strings(const std::string &k, const std::vector<std::string> &v) {
+        str(k); put<uint32_t>(9); put<uint32_t>(8); put<uint64_t>(v.size());
+        for (const auto &s : v) str(s);
+    }
+};
+
+static void test_util() {
+    CHECK(quant_from_name("Qwen2.5-7B-Instruct-Q4_K_M.gguf") == "Q4_K_M");
+    CHECK(quant_from_name("model-IQ3_XXS.gguf") == "IQ3_XXS");
+    CHECK(quant_from_name("llama-3-8b.f16.gguf") == "F16");
+    CHECK(quant_from_name("tiny-q8_0.gguf") == "Q8_0");
+    CHECK(quant_from_name("plain.gguf").empty());
+    auto s = shard_of("big-model-Q4_K_M-00002-of-00005.gguf");
+    CHECK(s.base == "big-model-Q4_K_M" && s.index == 2 && s.count == 5);
+    CHECK(shard_of("single.gguf").count == 0 && shard_of("single.gguf").base == "single");
+    CHECK(human_bytes(1536) == "1.50 KB");
+    CHECK(sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    CHECK(random_token(40).size() == 40 && random_token(8) != random_token(8));
+}
+
+static void test_engine_sources() {
+    auto a = parse_engine_source("https://github.com/ggml-org/llama.cpp");
+    CHECK(a.kind == EngineSource::Git && a.url == "https://github.com/ggml-org/llama.cpp" && a.ref.empty());
+    auto b = parse_engine_source("https://github.com/ikawrakow/ik_llama.cpp/tree/main");
+    CHECK(b.url == "https://github.com/ikawrakow/ik_llama.cpp" && b.ref == "main");
+    auto c = parse_engine_source("https://github.com/ggml-org/llama.cpp.git#b6000");
+    CHECK(c.url == "https://github.com/ggml-org/llama.cpp.git" && c.ref == "b6000");
+    auto d = parse_engine_source("github.com/owner/fork/releases/tag/v1.2");
+    CHECK(d.url == "https://github.com/owner/fork" && d.ref == "v1.2");
+    fs::path dir = temp_dir("engine");
+    auto f = parse_engine_source(dir.string());
+    CHECK(f.kind == EngineSource::Folder);
+    CHECK_THROWS(parse_engine_source("/no/such/folder/here"));
+    CHECK(!find_server_binary(dir));
+    fs::create_directories(dir / "build" / "bin");
+    std::ofstream(dir / "build" / "bin" / "llama-server") << "#!/bin/sh\necho version: 42 \\(abcdef1\\)\n";
+    fs::permissions(dir / "build" / "bin" / "llama-server", fs::perms::owner_all);
+    CHECK(find_server_binary(dir) && find_server_binary(dir)->filename() == "llama-server");
+    CHECK(backend_flags("cuda") == std::vector<std::string>{"-DGGML_CUDA=ON"});
+    CHECK(backend_flags("cpu").empty());
+    CHECK_THROWS(backend_flags("quantum"));
+}
+
+static void test_gguf() {
+    GgufWriter w;
+    w.buf = "GGUF";
+    w.put<uint32_t>(3);
+    w.put<uint64_t>(2);    // tensors
+    w.put<uint64_t>(9);    // kv pairs
+    w.kv_str("general.architecture", "llama");
+    w.kv_str("general.name", "Tiny Test");
+    w.kv_u32("llama.context_length", 4096);
+    w.kv_u32("llama.block_count", 8);
+    w.kv_u32("llama.embedding_length", 512);
+    w.kv_u32("llama.attention.head_count", 8);
+    w.kv_u32("llama.attention.head_count_kv", 2);
+    w.kv_str("tokenizer.chat_template", "{{ messages }}");
+    w.kv_strings("tokenizer.ggml.tokens", {"a", "b", "c"});
+    for (auto [name, dims] : std::vector<std::pair<std::string, std::vector<uint64_t>>>{
+             {"tok.weight", {512, 3}}, {"out.weight", {512, 3}}}) {
+        w.str(name);
+        w.put<uint32_t>(static_cast<uint32_t>(dims.size()));
+        for (auto d : dims) w.put<uint64_t>(d);
+        w.put<uint32_t>(1);
+        w.put<uint64_t>(0);
+    }
+    fs::path file = temp_dir("gguf") / "tiny-Q4_K_M.gguf";
+    std::ofstream(file, std::ios::binary) << w.buf;
+    GgufInfo g = read_gguf(file);
+    CHECK(g.architecture == "llama" && g.name == "Tiny Test");
+    CHECK(g.context_length == 4096 && g.block_count == 8 && g.head_count_kv == 2);
+    CHECK(g.vocab_size == 3 && g.parameters == 2 * 512 * 3 && !g.chat_template.empty());
+    MemoryEstimate m = estimate_memory(g, 1000, 1024);
+    CHECK(m.kv_cache == 8ull * 1024 * 2 * (64 + 64) * 2);
+    std::ofstream(file.parent_path() / "bad.gguf") << "nope";
+    CHECK_THROWS(read_gguf(file.parent_path() / "bad.gguf"));
+}
+
+static void test_text() {
+    std::string text;
+    for (int i = 0; i < 40; ++i) text += "Sentence number " + std::to_string(i) + " is about tide pools. ";
+    auto chunks = chunk_text(text, 200, 40);
+    CHECK(chunks.size() > 5);
+    for (const auto &c : chunks) CHECK(c.size() <= 240);
+    CHECK(chunk_text("", 200, 40).empty());
+    std::string utf8;
+    for (int i = 0; i < 300; ++i) utf8 += "日本語";
+    for (const auto &c : chunk_text(utf8, 100, 10)) CHECK((static_cast<unsigned char>(c[0]) & 0xC0) != 0x80);
+    CHECK(keyword_score("tide pools crabs", "crabs live in tide pools") > keyword_score("tide pools crabs", "the stock market"));
+    fs::path html = temp_dir("text") / "page.html";
+    std::ofstream(html) << "<html><script>var x=1;</script><p>Hello &amp; <b>world</b></p></html>";
+    CHECK(extract_text(html) == "Hello & world");
+}
+
+static void test_store() {
+    Store s(temp_dir("store") / "t.db");
+    int64_t id = s.exec("INSERT INTO datasets(name, created) VALUES(?, ?)", {"d", 1});
+    std::vector<float> v = {0.5f, -1.25f, 3.0f};
+    s.exec("INSERT INTO documents(dataset_id, path, name, bytes, created) VALUES(?,?,?,?,?)", {id, "/x", "x", 3, 1});
+    s.exec("INSERT INTO chunks(document_id, dataset_id, ord, text, embedding) VALUES(1, ?, 0, 't', ?)",
+           {id, json{{"$blob", floats_to_blob(v)}}});
+    json rows = s.query("SELECT embedding FROM chunks");
+    CHECK(rows.size() == 1 && blob_to_floats(rows[0]["embedding"]["$blob"]) == v);
+    CHECK_THROWS(s.query("SELECT * FROM no_such_table"));
+}
+
+static void test_http_parse() {
+    HttpRequest r;
+    size_t used = 0;
+    CHECK(!parse_http_request("POST /v1/chat/completions HTTP/1.1\r\nContent-Length: 5\r\n\r\nab", r, used));
+    CHECK(parse_http_request("POST /v1/x?y=1 HTTP/1.1\r\nContent-Length: 5\r\nAuthorization: Bearer k\r\n\r\nabcde", r, used));
+    CHECK(r.method == "POST" && r.path == "/v1/x" && r.query == "y=1" && r.body == "abcde");
+    CHECK(r.headers["authorization"] == "Bearer k");
+    CHECK_THROWS(parse_http_request("GET / HTTP/1.1\r\nContent-Length: 99999999999\r\n\r\n", r, used));
+    std::vector<std::string> got;
+    SseParser p([&](const std::string &d) { got.push_back(d); });
+    std::string stream = "data: {\"a\":1}\n\ndata: [DONE]\n\n";
+    for (char c : stream) p.feed(&c, 1);
+    CHECK(got.size() == 2 && got[0] == "{\"a\":1}" && got[1] == "[DONE]");
+}
+
+static void test_chat_request() {
+    json history = json::array({{{"role", "user"}, {"content", "hi"}}, {{"role", "assistant"}, {"content", "hello"}},
+                                {{"role", "tool"}, {"content", "x"}}});
+    json req = build_chat_request("m", "be brief", history, {{"temperature", 0.2}, {"max_tokens", 0}, {"junk", 1}});
+    CHECK(req["model"] == "m" && req["stream"] == true && req["messages"].size() == 3);
+    CHECK(req["messages"][0]["role"] == "system" && req["temperature"] == 0.2);
+    CHECK(!req.contains("max_tokens") && !req.contains("junk"));
+    std::string ex = excerpts_block(json::array({{{"name", "a.md"}, {"text", "Crabs hide."}}}));
+    CHECK(ex.find("[1] (a.md)") != std::string::npos);
+    json caps = {{"flags", {"--flash-attn", "--jinja", "--no-webui", "--embeddings", "--parallel"}},
+                 {"flash_attn_value", true}};
+    LoadParams lp;
+    lp.context = 2048;
+    lp.gpu_layers = 0;
+    lp.embedding = true;
+    lp.pooling = "mean";
+    auto args = server_args("/e/llama-server", "/m.gguf", "m", 9000, lp, caps);
+    auto has = [&](const std::string &a, const std::string &b) {
+        for (size_t i = 0; i + 1 < args.size(); ++i)
+            if (args[i] == a && args[i + 1] == b) return true;
+        return false;
+    };
+    CHECK(has("-c", "2048") && has("-ngl", "0") && has("-fa", "auto") && has("--pooling", "mean"));
+    CHECK(std::find(args.begin(), args.end(), "--embeddings") != args.end());
+    CHECK(std::find(args.begin(), args.end(), "--no-webui") != args.end());
+}
+
+static void test_lab_and_gateway() {
+    fs::path dir = temp_dir("lab");
+    Lab lab(dir);
+    json s = lab.call("settings.set", {{"hf_token", "hf_secret"}, {"jit_load", false}});
+    CHECK(s["hf_token"] == "set");          // never handed back
+    CHECK(lab.call("settings.get", {})["jit_load"] == false);
+    CHECK((fs::status(dir / "settings.json").permissions() & fs::perms::others_read) == fs::perms::none);
+    CHECK(lab.call("models.list", {}).empty());
+    CHECK_THROWS(lab.call("no.such", {}));
+    json conv = lab.call("chat.create", {{"system_prompt", "hi"}});
+    CHECK(conv["title"] == "New chat");
+    CHECK_THROWS(lab.call("chat.send", {{"conversation", conv["id"]}, {"text", "   "}}));
+
+    int port = free_port();
+    json st = lab.call("gateway.start", {{"port", port}, {"require_key", true}});
+    CHECK(st["running"] == true);
+    std::string base = "http://127.0.0.1:" + std::to_string(port);
+    CHECK(http_request("GET", base + "/health", "").status == 200);
+    CHECK(http_request("GET", base + "/v1/models", "").status == 401);
+    json key = lab.call("keys.create", {{"name", "ci"}, {"rate_per_minute", 3}});
+    std::string k = key["key"];
+    CHECK(starts_with(k, "hnx-") && k.size() == 44);
+    HttpOptions o;
+    o.headers["Authorization"] = "Bearer " + k;
+    CHECK(http_request("GET", base + "/v1/models", "", o).status == 200);
+    CHECK(http_request("GET", base + "/v1/models", "", o).status == 200);
+    CHECK(http_request("GET", base + "/v1/models", "", o).status == 200);
+    CHECK(http_request("GET", base + "/v1/models", "", o).status == 429);     // 3 a minute
+    o.headers["Content-Type"] = "application/json";
+    HttpResponse nf = http_request("POST", base + "/v1/chat/completions", "{\"model\":\"nothing\"}", o);
+    CHECK(nf.status == 429 || nf.status == 404);
+    lab.call("keys.revoke", {{"id", key["id"]}});
+    CHECK(http_request("GET", base + "/v1/models", "", o).status == 401);
+    CHECK(http_request("GET", base + "/nope", "").status == 401 || http_request("GET", base + "/nope", "").status == 404);
+    CHECK(!lab.call("gateway.log", {}).empty());
+    lab.call("gateway.stop", {});
+    CHECK(lab.call("gateway.status", {})["running"] == false);
+}
+
+// --- the whole path, with a real engine and model ----------------------------------------
+static json wait_for(const std::function<json()> &poll, const std::function<bool(const json &)> &done, int seconds) {
+    for (int i = 0; i < seconds * 10; ++i) {
+        json j = poll();
+        if (done(j)) return j;
+        ::usleep(100000);
+    }
+    return nullptr;
+}
+
+static void test_end_to_end(const std::string &engine_dir, const std::string &model) {
+    std::cerr << "end to end with " << engine_dir << " and " << model << "\n";
+    fs::path dir = temp_dir("e2e");
+    Lab lab(dir);
+    std::mutex mu;
+    std::vector<std::pair<std::string, json>> events;
+    lab.set_event_sink([&](const std::string &k, const json &p) {
+        std::lock_guard<std::mutex> lock(mu);
+        events.emplace_back(k, p);
+    });
+    lab.call("models.addFolder", {{"path", fs::path(model).parent_path().string()}});
+    json eng = lab.call("engines.add", {{"source", engine_dir}});
+    json ready = wait_for([&] { return lab.call("engines.list", {})[0]; },
+                          [](const json &e) { return e["state"] == "ready" || e["state"] == "failed"; }, 3600);
+    CHECK(!ready.is_null() && ready["state"] == "ready");
+    if (ready.is_null() || ready["state"] != "ready") { std::cerr << ready.dump(2) << "\n"; return; }
+    CHECK(!ready["version"].get<std::string>().empty() && ready["capabilities"]["jinja"].is_boolean());
+    json models = lab.call("models.list", {});
+    CHECK(!models.empty());
+    json info = lab.call("models.info", {{"path", model}});
+    CHECK(info["gguf"]["layers"].get<int>() > 0 && info["estimate"]["total"].get<uint64_t>() > 0);
+
+    json rt = lab.call("runtime.load", {{"model", model}, {"alias", "e2e"}, {"params", {{"context", 2048}, {"gpu_layers", 0}}}});
+    json loaded = wait_for([&] { return lab.call("runtime.list", {})[0]; },
+                           [](const json &r) { return r["state"] != "loading"; }, 300);
+    CHECK(!loaded.is_null() && loaded["state"] == "ready");
+    if (loaded.is_null() || loaded["state"] != "ready") {
+        std::cerr << (loaded.is_null() ? "timeout" : loaded.dump(2)) << "\n";
+        return;
+    }
+
+    json conv = lab.call("chat.create", {{"model", "e2e"}, {"params", {{"temperature", 0}, {"max_tokens", 24}}}});
+    json sent = lab.call("chat.send", {{"conversation", conv["id"]}, {"text", "Say hello in one short sentence."}});
+    json msgs = wait_for([&] { return lab.call("chat.messages", {{"conversation", conv["id"]}}); },
+                         [](const json &m) { return m.size() == 2 && !m[1]["meta"].contains("streaming"); }, 300);
+    CHECK(!msgs.is_null());
+    if (!msgs.is_null()) {
+        std::cerr << "reply: " << msgs[1]["content"] << " meta " << msgs[1]["meta"].dump() << "\n";
+        CHECK(!msgs[1]["content"].get<std::string>().empty() && !msgs[1]["meta"].contains("error"));
+        CHECK(msgs[1]["meta"].value("tokens_per_second", 0.0) > 0);
+    }
+    {
+        std::lock_guard<std::mutex> lock(mu);
+        int tokens = 0;
+        for (const auto &[k, p] : events) tokens += k == "chat.token";
+        CHECK(tokens > 1);   // it streamed
+    }
+    CHECK(lab.call("chat.conversations", {})[0]["title"] == "Say hello in one short sentence.");
+    CHECK(lab.call("chat.export", {{"conversation", conv["id"]}}).get<std::string>().find("**You**") != std::string::npos);
+
+    // A dataset with the chat model as its embedding model, and an assistant that retrieves from it.
+    fs::path docs = dir / "docs";
+    fs::create_directories(docs);
+    std::ofstream(docs / "tides.md") << "# Tides\n\nThe secret harbour code is BLUE-HERON-42. Tides follow the moon.\n";
+    std::ofstream(docs / "cooking.txt") << "Boil pasta in salted water for nine minutes.\n";
+    json ds = lab.call("datasets.create", {{"name", "notes"}, {"embed_model", model}});
+    lab.call("datasets.ingest", {{"dataset", ds["id"]}, {"paths", {docs.string()}}});
+    json docs_ready = wait_for([&] { return lab.call("datasets.documents", {{"dataset", ds["id"]}}); },
+                               [](const json &d) {
+                                   if (d.size() != 2) return false;
+                                   for (const auto &x : d) if (x["status"] != "ready" && x["status"] != "failed") return false;
+                                   return true;
+                               }, 600);
+    CHECK(!docs_ready.is_null());
+    if (!docs_ready.is_null()) for (const auto &d : docs_ready) { CHECK(d["status"] == "ready"); if (d["status"] != "ready") std::cerr << d.dump() << "\n"; }
+    json hits = lab.call("datasets.search", {{"datasets", {ds["id"]}}, {"query", "harbour code"}, {"k", 1}});
+    CHECK(hits.size() == 1 && hits[0]["name"] == "tides.md");
+    json asst = lab.call("assistants.save", {{"name", "Harbour"}, {"system_prompt", "Answer briefly."},
+                                             {"model", "e2e"}, {"datasets", {ds["id"]}}, {"top_k", 1}});
+    json c2 = lab.call("chat.create", {{"assistant_id", asst["id"]}, {"params", {{"temperature", 0}, {"max_tokens", 16}}}});
+    lab.call("chat.send", {{"conversation", c2["id"]}, {"text", "What is the harbour code?"}});
+    json m2 = wait_for([&] { return lab.call("chat.messages", {{"conversation", c2["id"]}}); },
+                       [](const json &m) { return m.size() == 2 && !m[1]["meta"].contains("streaming"); }, 300);
+    CHECK(!m2.is_null() && m2[1]["meta"].contains("citations") && m2[1]["meta"]["citations"][0]["name"] == "tides.md");
+
+    // The gateway in front of it, with a key, streaming and not.
+    int port = free_port();
+    lab.call("gateway.start", {{"port", port}, {"require_key", true}});
+    std::string key = lab.call("keys.create", {{"name", "e2e"}})["key"];
+    HttpOptions o;
+    o.headers["Authorization"] = "Bearer " + key;
+    json body = {{"model", "e2e"}, {"messages", {{{"role", "user"}, {"content", "Count to three."}}}}, {"max_tokens", 12}};
+    json r = http_json("POST", "http://127.0.0.1:" + std::to_string(port) + "/v1/chat/completions", body, o);
+    CHECK(!r["choices"][0]["message"]["content"].get<std::string>().empty());
+    body["stream"] = true;
+    int chunks = 0;
+    http_sse("http://127.0.0.1:" + std::to_string(port) + "/v1/chat/completions", body.dump(), o,
+             [&](const std::string &d) { chunks += d != "[DONE]"; });
+    CHECK(chunks > 1);
+    json log = lab.call("gateway.log", {});
+    CHECK(log.size() >= 2 && log[0]["key_name"] == "e2e" && log[0]["completion_tokens"].get<int>() > 0);
+    lab.call("runtime.unloadAll", {});
+    CHECK(lab.call("runtime.list", {}).empty());
+}
+
+// An engine from a GitHub URL: cloned and built by the core (slow: a full llama.cpp build).
+static void test_engine_from_url(const std::string &url) {
+    std::cerr << "engine from " << url << "\n";
+    fs::path dir = temp_dir("url");
+    Lab lab(dir);
+    json e = lab.call("engines.add", {{"source", url}});
+    CHECK(e["kind"] == "git");
+    json done = wait_for([&] { return lab.call("engines.list", {})[0]; },
+                         [](const json &x) { return x["state"] == "ready" || x["state"] == "failed"; }, 7200);
+    CHECK(!done.is_null() && done["state"] == "ready");
+    if (!done.is_null()) std::cerr << "state " << done["state"] << " version " << done["version"] << " server " << done["server"] << "\n";
+    if (!done.is_null() && done["state"] != "ready") std::cerr << lab.call("engines.log", {{"id", e["id"]}}).get<std::string>().substr(0, 4000) << "\n";
+}
+
+int main() {
+    test_util();
+    test_engine_sources();
+    test_gguf();
+    test_text();
+    test_store();
+    test_http_parse();
+    test_chat_request();
+    test_lab_and_gateway();
+    const char *engine = std::getenv("HNXLAB_TEST_ENGINE");
+    const char *model = std::getenv("HNXLAB_TEST_MODEL");
+    if (engine && model) test_end_to_end(engine, model);
+    else std::cerr << "(set HNXLAB_TEST_ENGINE and HNXLAB_TEST_MODEL for the end-to-end test)\n";
+    if (const char *url = std::getenv("HNXLAB_TEST_ENGINE_URL")) test_engine_from_url(url);
+    std::cerr << checks - failures << "/" << checks << " checks passed\n";
+    return failures ? 1 : 0;
+}
