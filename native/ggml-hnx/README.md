@@ -126,8 +126,8 @@ next. Set `HNX_FORCE_STDINT=0` to turn that off — MSVC spells the flag
 `/FI`.
 
 If you already have a checkout, `build.sh` reuses it rather than
-re-cloning, and now says so along with the pin it expected. To move to
-the pinned revision:
+re-cloning, and now says so along with the pin it expected. The default
+pin is `b13056` (override with `LLAMA_REF`). To move to the pinned revision:
 
 ```bash
 rm -rf native/ggml-hnx/llama.cpp && ./build.sh
