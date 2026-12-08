@@ -1004,14 +1004,20 @@ def _run_fetch_llama_quantize(raw: list[str]) -> int:
     if existing and not ns.force:
         print(f"[hypernix] already cached: {existing}", file=sys.stderr)
         return 0
-    if ns.auto:
-        # Route through the resolver so the PyPI fallback is engaged when
-        # the GitHub fetch legitimately fails.
-        path = _find_llama_quantize(auto_fetch=True, auto=True, quiet=ns.quiet)
-    else:
-        path = str(fetch_llama_quantize(
-            force=ns.force, quiet=ns.quiet, search_releases=ns.search_releases,
-        ))
+    try:
+        if ns.auto:
+            # Route through the resolver so the PyPI fallback is engaged when
+            # the GitHub fetch legitimately fails.
+            path = _find_llama_quantize(auto_fetch=True, auto=True, quiet=ns.quiet)
+        else:
+            path = str(fetch_llama_quantize(
+                force=ns.force, quiet=ns.quiet, search_releases=ns.search_releases,
+            ))
+    except RuntimeError as exc:
+        # The fetcher's RuntimeErrors already say what to do next (name the
+        # --llama-quantize flag, the env var); show that, not a traceback.
+        print(f"hypernix fetch-llama-quantize: {exc}", file=sys.stderr)
+        return 1
     print(f"[hypernix] {path}", file=sys.stderr)
     print(f"[hypernix] cache dir: {cache_dir()}", file=sys.stderr)
     return 0

@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -51,14 +52,25 @@ from hypernix.timing.bell import Bell
 
 def interactive_cli(use_rich: bool = True) -> int:
     """Interactive TUI/CLI menu for all HyperNix operations.
-    
+
     Args:
         use_rich: If True, use rich-based TUI. Otherwise use simple text menu.
-    
+
     Returns:
         Exit code (0 for success, non-zero for error/exit)
     """
-    
+    try:
+        return _menu(use_rich)
+    except EOFError:
+        # Ctrl-D, or stdin closed, at a prompt: that is leaving the menu.
+        print(file=sys.stderr)
+        return 0
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+        return 130
+
+
+def _menu(use_rich: bool) -> int:
     if use_rich:
         try:
             from rich.console import Console
@@ -106,13 +118,13 @@ def interactive_cli(use_rich: bool = True) -> int:
                 elif choice == "7":
                     console.print("[yellow]Assistant - use: hypernix assistant --help[/yellow]")
                 elif choice == "8":
-                    console.print("[yellow]Web UI - use: hypernix webui --help[/yellow]")
+                    console.print("[yellow]Web UI - not available in this build[/yellow]")
                 elif choice == "9":
                     console.print("[yellow]Info - use: hypernix info[/yellow]")
                     
         except ImportError:
-            console = Console(stderr=True)
-            console.print("[red]Rich not installed. Falling back to simple mode.[/red]")
+            # Rich failed to import, so there is no Console to print with.
+            print("Rich not installed. Falling back to simple mode.", file=sys.stderr)
             return _simple_cli()
     else:
         return _simple_cli()
@@ -153,10 +165,12 @@ def _simple_cli() -> int:
                 "5": "hypernix chat --help",
                 "6": "hypernix pipeline --help",
                 "7": "hypernix assistant --help",
-                "8": "hypernix webui --help",
                 "9": "hypernix info",
             }
-            print(f"\nRun: {commands[choice]}")
+            if choice == "8":
+                print("\nWeb UI is not available in this build.")
+            else:
+                print(f"\nRun: {commands[choice]}")
         else:
             print("Invalid option. Try again.")
     
