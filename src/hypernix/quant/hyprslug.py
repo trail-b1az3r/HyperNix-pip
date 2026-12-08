@@ -1713,7 +1713,7 @@ def _quantize_brewer(
                 export_v3_folder(source, staged, outtype="f16")
             else:
                 export_gguf(source, staged, outtype="f16")
-        except (GGUFExportError, OSError, ValueError) as exc)
+        except (GGUFExportError, OSError, ValueError) as exc:
             raise HyprslugError(f"Could not convert {source} to GGUF: {exc}") from exc
         report = quantize_gguf(staged, destination, tier, **options)
     report.converted_from = source_arch
