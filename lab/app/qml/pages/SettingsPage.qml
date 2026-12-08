@@ -87,6 +87,11 @@ Item {
                     LLabel { text: "Loading"; kind: "heading" }
                     LSwitch { text: "Load a model when a chat or API request names it"; checked: page.s.jit_load !== false
                               onToggled: page.save({ jit_load: checked }) }
+                    ParamRow { label: "Unload an idle model after"; hint: "Models loaded on demand; 0 keeps them"
+                               enabled: page.s.jit_load !== false; from: 0; to: 240; step: 5; decimals: 0; suffix: " min"
+                               value: page.s.jit_ttl_minutes ?? 60; onMoved: (v) => page.save({ jit_ttl_minutes: Math.round(v) }) }
+                    LSwitch { text: "Keep one on-demand model: loading another unloads it"; checked: page.s.jit_auto_evict !== false
+                              enabled: page.s.jit_load !== false; onToggled: page.save({ jit_auto_evict: checked }) }
                     LSwitch { text: "Start the API server when the app opens"; checked: !!(page.s.gateway || {}).autostart
                               onToggled: page.save({ gateway: { autostart: checked } }) }
                     ParamRow { label: "Default context length"; hint: "0 uses the model's, up to 8192"; from: 0; to: 32768; step: 512; decimals: 0

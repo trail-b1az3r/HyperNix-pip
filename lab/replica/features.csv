@@ -6,7 +6,7 @@ Edit a message and continue from it,chat,should,yes,yes,chat.edit
 Conversation list with search,chat,must,yes,yes,chat.conversations with query
 Folders for conversations,chat,should,yes,yes,folder column + update
 Pin a conversation,chat,could,yes,yes,
-Duplicate a conversation,chat,could,yes,no,
+Duplicate a conversation,chat,could,yes,yes,chat.duplicate + menu
 Side-by-side split view of two chats,chat,could,yes,no,
 Per-chat system prompt,chat,must,yes,yes,
 Per-chat sampling parameters,chat,must,yes,yes,params on conversation
@@ -14,9 +14,9 @@ Reasoning (thinking) shown separately,chat,should,yes,yes,MessageItem mreason
 Tokens per second and token counts per reply,chat,should,yes,yes,mmeta
 Export a conversation,chat,could,yes,yes,chat.export
 Attach documents to a chat (full text or retrieval when long),documents,must,yes,yes,attachments + rag
-Structured output via JSON schema,chat,should,yes,partial,response_format passed through to llama-server; no UI
+Structured output via JSON schema,chat,should,yes,yes,schema field in the chat settings panel
 Presets: named system prompt + parameters,presets,must,yes,yes,presets.*
-Import and export presets as files,presets,could,yes,no,
+Import and export presets as files,presets,could,yes,yes,presets.import / export
 Search Hugging Face for GGUF models,discover,must,yes,yes,hub.search
 Paste a user/model id or URL to find a model,discover,should,yes,yes,
 Pick a quantisation file and download it with progress,discover,must,yes,yes,downloads.*
@@ -27,18 +27,18 @@ Delete a model,models,should,yes,yes,
 Model info from GGUF metadata (arch context params),models,should,yes,yes,models.info
 Load a model with context length GPU offload flash attention,loading,must,yes,yes,LoadDialog
 Default load settings for every model,loading,should,yes,yes,load_defaults
-Per-model saved load settings,loading,should,yes,no,
+Per-model saved load settings,loading,should,yes,yes,models.setDefaults + load dialog
 Several models loaded at once,loading,must,yes,yes,one llama-server per model
 Unload one or all models,loading,must,yes,yes,
 JIT load on first API or chat use,loading,should,yes,yes,jit_load setting
-Idle TTL unload for JIT-loaded models,loading,should,yes,no,
-Auto-evict the previous JIT model,loading,could,yes,no,
-Speculative decoding with a draft model,loading,should,yes,no,
+Idle TTL unload for JIT-loaded models,loading,should,yes,yes,jit_ttl_minutes or request ttl
+Auto-evict the previous JIT model,loading,could,yes,yes,jit_auto_evict
+Speculative decoding with a draft model,loading,should,yes,yes,draft in the load dialog
 Vision models with a projector,loading,could,yes,yes,mmproj found beside the model
 Run on any llama.cpp engine (git URL or folder),engines,must,no,yes,our own requirement: not in either original
 Engine manager: add update rebuild remove select default,engines,must,yes,yes,engines.*
 Engine capability probe and build log,engines,should,yes,yes,engines.probe / log
-HyperNix's own Strife runtime as an engine,engines,should,no,no,our own requirement: V4 GGUFs run on Strife
+HyperNix's own Strife runtime as an engine,engines,should,no,yes,our own requirement: V4 GGUFs run on Strife
 OpenAI-compatible local server (models chat completions embeddings),developer,must,yes,yes,gateway
 Server on the local network with CORS,developer,should,yes,yes,host + cors
 API keys with per-key rate limits and model allow-list,developer,must,yes,yes,keys.* (Bionic)
