@@ -135,7 +135,7 @@ rm -rf native/ggml-hnx/llama.cpp && ./build.sh
 
 ## The HyperNix architectures
 
-The same patcher teaches llama.cpp three model architectures, each a graph
+The same patcher teaches llama.cpp four model architectures, each a graph
 in one file under `arch/` that is copied into `src/models/`:
 
 | arch | model | how it runs |
