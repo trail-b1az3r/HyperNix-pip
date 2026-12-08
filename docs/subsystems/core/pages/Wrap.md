@@ -55,7 +55,10 @@ On any machine with HyperNix installed, it loads with:
 AutoModelForCausalLM.from_pretrained("./nano-hf", trust_remote_code=True)
 ```
 
-Once `hypernix.wrap` is imported, `trust_remote_code` is not needed.
+Once `hypernix.wrap.hf` is imported (`from hypernix.wrap import from_pretrained`
+does this), `trust_remote_code` is not needed. Importing `hypernix.wrap` alone does not
+register the model type, and `AutoTokenizer.from_pretrained` on the folder asks whether to
+run its custom code, so pass `trust_remote_code=True` there too.
 `--push` uploads the folder with your `HF_TOKEN`.
 
 ## lm-eval

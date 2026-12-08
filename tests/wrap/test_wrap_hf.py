@@ -122,6 +122,25 @@ def test_loops_reach_the_looped_core(tmp_path):
     assert out.shape[1] == ids.shape[1] + 4
 
 
+def test_loops_on_a_v3_model_is_an_error(tmp_path):
+    # V3 has no looped core: loops= must fail loudly, not be silently ignored.
+    folder, _ = _native(tmp_path / "v3", "v3")
+    model, tokenizer = hf.from_pretrained(folder)
+    ids = _ids(tokenizer, "around and around")
+    with pytest.raises(ValueError, match="loops is for HyperNix0xV3-2 and V3-3"):
+        model(ids, loops=2)
+    with pytest.raises(ValueError, match="loops is for"):
+        model.generate(ids, max_new_tokens=2, do_sample=False, loops=2)
+
+
+def test_from_pretrained_takes_torch_dtype(tmp_path):
+    folder, _ = _native(tmp_path / "v3", "v3")
+    model, _ = hf.from_pretrained(folder, torch_dtype=torch.bfloat16)
+    assert next(model.parameters()).dtype == torch.bfloat16
+    with pytest.raises(ValueError, match="not both"):
+        hf.from_pretrained(folder, dtype="float32", torch_dtype="float32")
+
+
 def test_export_reloads_through_auto_classes(native, tmp_path):
     folder, ref = native
     out = hf.export(folder, tmp_path / "exported")
