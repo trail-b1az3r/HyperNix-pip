@@ -2,11 +2,12 @@
 
 New in 0.73.1, experimental. Module: `hypernix.models.hnx0xv3_2`;
 built with `hnx brew new --preset NAME -E v3-2` (`-E` alone is still
-[HyperNix0xV3](HyperNix0xV3.md)).
+[HyperNix0xV3](HyperNix0xV3.md); `-E v3-3` builds HyperNix0xV3-3, which uses
+the same layers and adds TurboQuant cache settings).
 
 ```bash
 hnx brew new --preset gtx1080 -E v3-2 --name my-v32
-hnx brew train my-v32 --data corpus.txt
+hnx brew train --name my-v32 --data corpus.txt
 ```
 
 V3-2 uses V3's layers unchanged (Tidepool attention, Keel state, SwiGLU or

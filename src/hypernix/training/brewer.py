@@ -1123,6 +1123,15 @@ class Brewer:
         """Train the model on a text corpus.  Builds if not yet built."""
         if self._model is None:
             self.build()
+        # Brew trains character-level. A folder that carries its own
+        # tokenizer.json (a BPE model, say) would have its ids renumbered
+        # to characters and learn the wrong ones, silently. Refused here.
+        if self.char_vocab is None and (self.save_dir / "tokenizer.json").is_file():
+            raise ValueError(
+                f"{self.save_dir} has its own tokenizer (tokenizer.json) but no char_vocab.json. "
+                "brew trains character-level and would renumber the token ids, so the model "
+                "would learn the wrong ones. Fine-tune it with a token-level script instead."
+            )
         self.char_vocab = train_model(
             model=self.model,
             config=self.config,
@@ -1441,13 +1450,17 @@ def _cmd_list(_args: argparse.Namespace) -> None:
 
 def _cmd_train(args: argparse.Namespace) -> None:
     brewer = _open(args)
-    brewer.train(
-        data_path=args.data,
-        steps=int(args.steps),
-        lr=float(args.lr),
-        batch_size=int(args.batch_size),
-        device=args.device,
-    )
+    try:
+        brewer.train(
+            data_path=args.data,
+            steps=int(args.steps),
+            lr=float(args.lr),
+            batch_size=int(args.batch_size),
+            device=args.device,
+        )
+    except ValueError as exc:
+        print(f"[brewer] {exc}", file=sys.stderr)
+        sys.exit(1)
     # Saved every time: training that ends without writing its weights is
     # training that has to be done again.
     brewer.save()
