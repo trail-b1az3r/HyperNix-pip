@@ -172,6 +172,8 @@ tvtop-max = "hypernix.monitoring.tvtop_max:cli_main"
 benchie = "hypernix.benchie.cli:main"
 # 0.73.2: HyperNix0xV3-family models through Transformers and lm-eval.
 hnx-wrap = "hypernix.wrap.cli:cli_main"
+# 0.73.2: move a model between HyperNix0xV3, V3-2 and V3-3 (3.0 / 3.2 / 3.3).
+hnx-v3convert = "hypernix.models.v3convert:cli_main"
 tvtopmax = "hypernix.monitoring.tvtop_max:cli_main"
 eth = "hypernix.system.ethanol:cli_main"
 # v0.71.5b3: ups had no entry point at all — a complete module that
