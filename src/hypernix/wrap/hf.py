@@ -53,6 +53,10 @@ logger = logging.getLogger(__name__)
 
 MODEL_TYPE = "hypernix_native"
 END_OF_TEXT = ("<|endoftext|>", "</s>", "<eos>", "<|end_of_text|>")
+#: A model with no chat template of its own is prompted the way NeoOven (and so
+#: Benchie's native runner) prompts it: ``role: content`` lines, then ``assistant: `` (the cookbook's plain format).
+PLAIN_CHAT_TEMPLATE = ("{% for message in messages %}{{ message['role'] }}: {{ message['content'] }}\n"
+                       "{% endfor %}{% if add_generation_prompt %}assistant: {% endif %}")
 _V5 = int(transformers.__version__.split(".")[0]) >= 5
 
 #: Written beside an exported model, so ``trust_remote_code=True`` finds the classes.
@@ -269,6 +273,8 @@ def load_tokenizer(source: str | Path) -> PreTrainedTokenizerFast:
             tokenizer.eos_token = eos
     if tokenizer.pad_token is None and tokenizer.eos_token is not None:
         tokenizer.pad_token = tokenizer.eos_token
+    if not getattr(tokenizer, "chat_template", None):
+        tokenizer.chat_template = PLAIN_CHAT_TEMPLATE
     try:
         limit = int(_read_config(folder).get("max_seq_len") or 0)
     except ValueError:

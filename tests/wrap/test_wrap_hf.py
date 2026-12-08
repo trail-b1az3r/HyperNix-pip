@@ -202,3 +202,15 @@ def test_cli_generate_export_and_lm_eval_engine(tmp_path, capsys, monkeypatch):
     main(["lm-eval", str(folder), "--tasks", "arc_easy", "--limit", "5", "--batch-size", "4"])
     assert seen["argv"][:6] == ["lm-eval", str(folder), "--tasks", "arc_easy", "--engine", "hf"]
     assert "--limit" in seen["argv"] and "4" in seen["argv"]
+
+
+def test_a_tokenizer_without_a_chat_template_gets_the_native_plain_format(tmp_path):
+    from hypernix.models.neo_oven import preheat_brewed
+
+    folder, _ = _native(tmp_path / "v3", "v3")
+    tokenizer = hf.load_tokenizer(folder)
+    messages = [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi there"}]
+    text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    assert text == "system: be brief\nuser: hi there\nassistant: "
+    oven = preheat_brewed(folder, device="cpu")
+    assert list(oven._format_chat(messages)) == tokenizer(text, add_special_tokens=False).input_ids
