@@ -99,7 +99,7 @@ static void test_engine_sources() {
     CHECK_THROWS(backend_flags("quantum"));
 }
 
-static void test_gguf() {
+static void write_tiny_gguf(const fs::path &file) {
     GgufWriter w;
     w.buf = "GGUF";
     w.put<uint32_t>(3);
@@ -122,8 +122,12 @@ static void test_gguf() {
         w.put<uint32_t>(1);
         w.put<uint64_t>(0);
     }
-    fs::path file = temp_dir("gguf") / "tiny-Q4_K_M.gguf";
     std::ofstream(file, std::ios::binary) << w.buf;
+}
+
+static void test_gguf() {
+    fs::path file = temp_dir("gguf") / "tiny-Q4_K_M.gguf";
+    write_tiny_gguf(file);
     GgufInfo g = read_gguf(file);
     CHECK(g.architecture == "llama" && g.name == "Tiny Test");
     CHECK(g.context_length == 4096 && g.block_count == 8 && g.head_count_kv == 2);
@@ -202,6 +206,31 @@ static void test_chat_request() {
     CHECK(has("-c", "2048") && has("-ngl", "0") && has("-fa", "auto") && has("--pooling", "mean"));
     CHECK(std::find(args.begin(), args.end(), "--embeddings") != args.end());
     CHECK(std::find(args.begin(), args.end(), "--no-webui") != args.end());
+
+    // Speculative decoding: a draft model, only on an engine that has it.
+    LoadParams sp;
+    sp.draft = "/d.gguf";
+    sp.draft_max = 8;
+    CHECK_THROWS(server_args("/e/llama-server", "/m.gguf", "m", 9000, sp, caps));
+    caps["flags"].push_back("--model-draft");
+    args = server_args("/e/llama-server", "/m.gguf", "m", 9000, sp, caps);
+    CHECK(has("-md", "/d.gguf") && has("-ngld", "999") && has("--draft-max", "8"));
+    CHECK(LoadParams::from_json(sp.to_json()).draft == "/d.gguf");
+    caps["flags"].push_back("--spec-draft-n-max");
+    args = server_args("/e/llama-server", "/m.gguf", "m", 9000, sp, caps);
+    CHECK(has("--spec-draft-n-max", "8"));
+
+    // Strife: HyperNix's own runtime, started as python -m hypernix.strife.server.
+    EngineSource st = parse_engine_source("strife:/opt/py/bin/python3");
+    CHECK(st.kind == EngineSource::Strife && st.path == "/opt/py/bin/python3");
+    CHECK(parse_engine_source("strife").kind == EngineSource::Strife);
+    LoadParams p2;
+    p2.context = 1024;
+    auto sa = strife_args("/opt/py/bin/python3", "/m.gguf", "v4", 9001, p2);
+    CHECK(sa[0] == "/opt/py/bin/python3" && sa[1] == "-m" && sa[2] == "hypernix.strife.server");
+    CHECK(std::find(sa.begin(), sa.end(), "--ctx") != sa.end() && std::find(sa.begin(), sa.end(), "1024") != sa.end());
+    p2.embedding = true;
+    CHECK_THROWS(strife_args("/py", "/m.gguf", "v4", 9001, p2));
 }
 
 static void test_lab_and_gateway() {
@@ -216,6 +245,34 @@ static void test_lab_and_gateway() {
     json conv = lab.call("chat.create", {{"system_prompt", "hi"}});
     CHECK(conv["title"] == "New chat");
     CHECK_THROWS(lab.call("chat.send", {{"conversation", conv["id"]}, {"text", "   "}}));
+
+    // Duplicating a chat, and presets as files.
+    json copy = lab.call("chat.duplicate", {{"id", conv["id"]}});
+    CHECK(copy["title"] == "New chat (copy)" && copy["system_prompt"] == "hi" && copy["id"] != conv["id"]);
+    json pre = lab.call("presets.save", {{"name", "terse"}, {"body", {{"system_prompt", "Be brief."},
+                                                                       {"params", {{"temperature", 0.1}}}}}});
+    fs::path pf = dir / "terse.json";
+    lab.call("presets.export", {{"id", pre["id"]}, {"path", pf.string()}});
+    lab.call("presets.delete", {{"id", pre["id"]}});
+    json back = lab.call("presets.import", {{"path", pf.string()}});
+    CHECK(back["name"] == "terse" && back["body"]["params"]["temperature"] == 0.1);
+    std::ofstream(dir / "junk.json") << "{\"name\": \"x\"}";
+    CHECK_THROWS(lab.call("presets.import", {{"path", (dir / "junk.json").string()}}));
+
+    // Per-model load settings: saved, read back, replaced, cleared.
+    fs::path mdir = dir / "models";
+    fs::create_directories(mdir);
+    write_tiny_gguf(mdir / "tiny-Q4_K_M.gguf");
+    lab.call("models.addFolder", {{"path", mdir.string()}});
+    std::string mpath = (mdir / "tiny-Q4_K_M.gguf").string();
+    json d = lab.call("models.setDefaults", {{"model", mpath}, {"params", {{"context", 1024}, {"gpu_layers", 0},
+                                                                           {"junk", 1}}}});
+    CHECK(d["context"] == 1024 && d["gpu_layers"] == 0 && !d.contains("junk"));
+    d = lab.call("models.setDefaults", {{"model", mpath}, {"params", {{"flash_attn", "on"}}}});
+    CHECK(d.size() == 1 && d["flash_attn"] == "on");                  // replaced, not merged
+    CHECK(lab.call("models.defaults", {{"model", mpath}})["flash_attn"] == "on");
+    CHECK(lab.call("models.setDefaults", {{"model", mpath}, {"params", nullptr}}).empty());
+    CHECK(lab.call("settings.get", {})["jit_ttl_minutes"] == 60 && lab.call("settings.get", {})["jit_auto_evict"] == true);
 
     int port = free_port();
     json st = lab.call("gateway.start", {{"port", port}, {"require_key", true}});
@@ -346,6 +403,66 @@ static void test_end_to_end(const std::string &engine_dir, const std::string &mo
     CHECK(log.size() >= 2 && log[0]["key_name"] == "e2e" && log[0]["completion_tokens"].get<int>() > 0);
     lab.call("runtime.unloadAll", {});
     CHECK(lab.call("runtime.list", {}).empty());
+
+    // A copy of a chat carries its messages.
+    json dup = lab.call("chat.duplicate", {{"id", conv["id"]}});
+    CHECK(lab.call("chat.messages", {{"conversation", dup["id"]}}).size() == 2);
+
+    // Per-model settings apply at load; the model as its own draft (same vocabulary).
+    lab.call("models.setDefaults", {{"model", model}, {"params", {{"context", 1024}, {"gpu_layers", 0}}}});
+    auto wait_ready = [&](const std::string &id) {
+        return wait_for([&] { return lab.call("runtime.list", {}); }, [&](const json &l) {
+            for (const auto &r : l) if (r["id"] == id) return r["state"] != "loading";
+            return true;
+        }, 300);
+    };
+    json sd = lab.call("runtime.load", {{"model", model}, {"alias", "spec"}, {"params", {{"draft", model}, {"draft_max", 4}}}});
+    wait_ready(sd["id"]);
+    json spec = lab.call("runtime.list", {})[0];
+    CHECK(spec["state"] == "ready" && spec["params"]["context"] == 1024 && spec["params"]["draft"] == model);
+    if (spec["state"] != "ready") std::cerr << spec.dump(2).substr(0, 3000) << "\n";
+    bool md = false;
+    for (const auto &a : spec["argv"]) md = md || a == "-md";
+    CHECK(md);
+    lab.call("runtime.unloadAll", {});
+    lab.call("models.setDefaults", {{"model", model}, {"params", nullptr}});
+
+    // JIT models: a new one evicts the previous; an idle one unloads after its TTL.
+    json j1 = lab.call("runtime.load", {{"model", model}, {"alias", "j1"}, {"jit", true}, {"ttl", 0.0}});
+    wait_ready(j1["id"]);
+    json j2 = lab.call("runtime.load", {{"model", model}, {"alias", "j2"}, {"jit", true}, {"ttl", 0.03}});
+    json l2 = lab.call("runtime.list", {});
+    CHECK(l2.size() == 1 && l2[0]["alias"] == "j2");
+    wait_ready(j2["id"]);
+    json gone = wait_for([&] { return lab.call("runtime.list", {}); }, [](const json &l) { return l.empty(); }, 30);
+    CHECK(!gone.is_null());                                            // 1.8 s idle, then unloaded
+}
+
+// Strife as an engine: a V4 GGUF (or any GGUF Strife runs) served by python -m hypernix.strife.server.
+static void test_strife(const std::string &python, const std::string &model) {
+    std::cerr << "strife with " << python << " and " << model << "\n";
+    fs::path dir = temp_dir("strife");
+    Lab lab(dir);
+    lab.call("models.addFolder", {{"path", fs::path(model).parent_path().string()}});
+    json e = lab.call("engines.add", {{"source", "strife:" + python}});
+    CHECK(e["kind"] == "strife" && e["name"] == "Strife");
+    json ready = wait_for([&] { return lab.call("engines.list", {})[0]; },
+                          [](const json &x) { return x["state"] == "ready" || x["state"] == "failed"; }, 120);
+    CHECK(!ready.is_null() && ready["state"] == "ready" && ready["capabilities"]["strife"] == true);
+    if (ready.is_null() || ready["state"] != "ready") { std::cerr << (ready.is_null() ? "timeout" : ready.dump(2)) << "\n"; return; }
+    lab.call("runtime.load", {{"model", model}, {"alias", "v4"}, {"params", {{"context", 512}}}});
+    json loaded = wait_for([&] { return lab.call("runtime.list", {})[0]; },
+                           [](const json &r) { return r["state"] != "loading"; }, 300);
+    CHECK(!loaded.is_null() && loaded["state"] == "ready");
+    if (loaded.is_null() || loaded["state"] != "ready") { std::cerr << (loaded.is_null() ? "timeout" : loaded.dump(2)) << "\n"; return; }
+    json conv = lab.call("chat.create", {{"model", "v4"}, {"params", {{"temperature", 0}, {"max_tokens", 8}}}});
+    lab.call("chat.send", {{"conversation", conv["id"]}, {"text", "The tide"}});
+    json msgs = wait_for([&] { return lab.call("chat.messages", {{"conversation", conv["id"]}}); },
+                         [](const json &m) { return m.size() == 2 && !m[1]["meta"].contains("streaming"); }, 300);
+    CHECK(!msgs.is_null() && !msgs[1]["meta"].contains("error"));
+    if (!msgs.is_null()) std::cerr << "strife reply: " << msgs[1]["content"] << " meta " << msgs[1]["meta"].dump() << "\n";
+    CHECK_THROWS(lab.call("runtime.load", {{"model", model}, {"alias", "emb"}, {"params", {{"embedding", true}}}}));
+    lab.call("runtime.unloadAll", {});
 }
 
 // An engine from a GitHub URL: cloned and built by the core (slow: a full llama.cpp build).
@@ -376,6 +493,10 @@ int main() {
     if (engine && model) test_end_to_end(engine, model);
     else std::cerr << "(set HNXLAB_TEST_ENGINE and HNXLAB_TEST_MODEL for the end-to-end test)\n";
     if (const char *url = std::getenv("HNXLAB_TEST_ENGINE_URL")) test_engine_from_url(url);
+    const char *py = std::getenv("HNXLAB_TEST_STRIFE_PYTHON");
+    const char *sm = std::getenv("HNXLAB_TEST_STRIFE_MODEL");
+    if (py && sm) test_strife(py, sm);
+    else std::cerr << "(set HNXLAB_TEST_STRIFE_PYTHON and HNXLAB_TEST_STRIFE_MODEL for the Strife test)\n";
     std::cerr << checks - failures << "/" << checks << " checks passed\n";
     return failures ? 1 : 0;
 }

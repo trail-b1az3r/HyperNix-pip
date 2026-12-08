@@ -12,13 +12,15 @@
 namespace hnxlab {
 
 struct EngineSource {
-    enum Kind { Git, Folder } kind = Folder;
+    enum Kind { Git, Folder, Strife } kind = Folder;
     std::string url;       // Git: the clone URL
     std::string ref;       // Git: a branch, tag or commit ("" = default branch)
-    fs::path path;         // Folder
+    fs::path path;         // Folder; Strife: the Python that has the hypernix package
 };
 
-// "https://github.com/ikawrakow/ik_llama.cpp", ".../tree/b6000", "...git#main", "git@...", or a folder.
+// "https://github.com/ikawrakow/ik_llama.cpp", ".../tree/b6000", "...git#main", "git@...", a folder,
+// or "strife" / "strife:/path/to/python": HyperNix's own GGUF runtime (python -m hypernix.strife.server),
+// which runs what no llama.cpp does, such as hnx0xv4 on any machine.
 EngineSource parse_engine_source(const std::string &source);
 
 // The llama-server (or older "server") binary under *dir*, searched a few levels deep.

@@ -131,7 +131,7 @@ std::string Chat::runtime_for(const std::string &model) {
         throw LabError("no model is loaded: pick one at the top to load it");
     }
     if (!ctx_.settings().value("jit_load", true)) throw LabError(model + " is not loaded");
-    return runtimes_.load_and_wait({{"model", model}})["id"];
+    return runtimes_.load_and_wait({{"model", model}, {"jit", true}})["id"];
 }
 
 json Chat::send(const json &args) {
@@ -348,9 +348,48 @@ json Chat::save_preset(const json &args) {
     if (name.empty()) throw LabError("a preset needs a name");
     ctx_.store->exec("INSERT INTO presets(name, body, created) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET body=excluded.body",
                      {name, args.value("body", json::object()).dump(), now_ms()});
-    return ctx_.store->query("SELECT * FROM presets WHERE name=?", {name})[0];
+    json row = ctx_.store->query("SELECT * FROM presets WHERE name=?", {name})[0];
+    row["body"] = json::parse(row["body"].get<std::string>());
+    return row;
 }
 
 void Chat::remove_preset(int64_t id) { ctx_.store->exec("DELETE FROM presets WHERE id=?", {id}); }
+
+json Chat::duplicate(int64_t id) {
+    json cur = ctx_.store->query("SELECT * FROM conversations WHERE id=?", {id});
+    if (cur.empty()) throw LabError("no conversation " + std::to_string(id));
+    const json &c = cur[0];
+    int64_t t = now_ms();
+    int64_t copy = ctx_.store->exec(
+        "INSERT INTO conversations(title, folder, assistant_id, model, system_prompt, params, pinned, created, updated)"
+        " VALUES(?,?,?,?,?,?,0,?,?)",
+        {c["title"].get<std::string>() + " (copy)", c["folder"], c["assistant_id"], c["model"], c["system_prompt"],
+         c["params"], t, t});
+    // Messages in order, attachments (in meta) included.
+    ctx_.store->exec("INSERT INTO messages(conversation_id, role, content, meta, created)"
+                     " SELECT ?, role, content, meta, created FROM messages WHERE conversation_id=? ORDER BY id",
+                     {copy, id});
+    return ctx_.store->query("SELECT * FROM conversations WHERE id=?", {copy})[0];
+}
+
+static const char *PRESET_FORMAT = "hnxlab-preset/1";
+
+void Chat::export_preset(int64_t id, const fs::path &path) const {
+    json rows = ctx_.store->query("SELECT * FROM presets WHERE id=?", {id});
+    if (rows.empty()) throw LabError("no preset " + std::to_string(id));
+    write_json(path, {{"format", PRESET_FORMAT}, {"name", rows[0]["name"]},
+                      {"body", json::parse(rows[0]["body"].get<std::string>())}});
+}
+
+json Chat::import_preset(const fs::path &path) {
+    json j = read_json(path, json());
+    if (!j.is_object() || j.value("format", "") != PRESET_FORMAT || !j.contains("body") || !j["body"].is_object())
+        throw LabError(path.string() + " is not a HyperNix Lab preset");
+    // Only what a preset holds: a system prompt and sampling parameters.
+    json body = json::object();
+    for (const char *k : {"system_prompt", "params"})
+        if (j["body"].contains(k)) body[k] = j["body"][k];
+    return save_preset({{"name", j.value("name", path.stem().string())}, {"body", body}});
+}
 
 }  // namespace hnxlab
