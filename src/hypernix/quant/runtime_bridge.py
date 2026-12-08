@@ -131,8 +131,7 @@ class Build:
     #: build patched before a type was added is patched and still
     #: cannot read that type: gguf.cpp refuses the whole file.
     hnx_types: frozenset[int] = frozenset()
-    #: The HyperNix architectures its libllama registers ("hnx0xv3",
-    #: "hnx0xv3-2"), read from the binary like the types.
+    #: The HyperNix architectures its libllama registers, read from the binary like the types.
     hnx_archs: frozenset[str] = frozenset()
 
     def missing(self, types: set[int] | frozenset[int]) -> list[int]:
@@ -228,7 +227,7 @@ def _registered_types(library: Path) -> frozenset[int]:
 
 
 #: Architecture names the fork's libllama registers (native/ggml-hnx/arch).
-HNX_ARCHS = ("hnx0xv2", "hnx0xv3", "hnx0xv3-2")
+HNX_ARCHS = ("hnx0xv2", "hnx0xv3", "hnx0xv3-2", "hnx0xv3-3")
 
 
 def _registered_archs(library: Path | None) -> frozenset[str]:
