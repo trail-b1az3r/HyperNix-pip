@@ -83,6 +83,30 @@ runs EleutherAI's lm-eval on them.
   transformers model in the collection (the Qwen2 ones) goes to lm-eval's
   `hf` model, found out from its config before any weights download.
 
+๋࣭⭑ **`hypernix.wrap`** (`pip install hypernix[wrap]`, `hnx-wrap`):
+  HyperNix0xV3, V3-2 and V3-3 as a Transformers `PreTrainedModel`
+  (`HyperNixForCausalLM`, model type `hypernix_native`) whose forward pass
+  is the native model's: `generate()`, `pipeline`, `Trainer` and PEFT
+  (`labels=` gives the loss), `save_pretrained`, `AutoModelForCausalLM`,
+  `loops=` for the looped core, padded batches on either side. `hnx-wrap
+  export` writes a folder that loads with `trust_remote_code=True` wherever
+  HyperNix is installed, and `--push` uploads it. lm-eval's own `hf` model
+  runs on it as `hypernix-hf`, or `benchie lm-eval --engine hf`. On
+  `hyperNix.4-nano` its logits equal the native model's exactly, and its
+  lm-eval results equal the native runner's.
+
+๋࣭⭑ **`hypernix.wrap`** (`pip install hypernix[wrap]`, `hnx-wrap`):
+  HyperNix0xV3, V3-2 and V3-3 as a Transformers `PreTrainedModel`
+  (`HyperNixForCausalLM`, model type `hypernix_native`) whose forward pass
+  is the native model's: `generate()`, `pipeline`, `Trainer` and PEFT
+  (`labels=` gives the loss), `save_pretrained`, `AutoModelForCausalLM`,
+  `loops=` for the looped core, padded batches on either side. `hnx-wrap
+  export` writes a folder that loads with `trust_remote_code=True` wherever
+  HyperNix is installed, and `--push` uploads it. lm-eval's own `hf` model
+  runs on it as `hypernix-hf`, or `benchie lm-eval --engine hf`. On
+  `hyperNix.4-nano` its logits equal the native model's exactly, and its
+  lm-eval results equal the native runner's.
+
 ✨ `benchie models` lists the HyperNix collection on the Hub: what each
   model is, where it runs, which are downloaded. `benchie pull` downloads
   one. A repo with no `config.json` has its config read, tensors only, from
@@ -94,13 +118,21 @@ runs EleutherAI's lm-eval on them.
   decodes a model with a compact cache through it, feeding only the new
   token each step.
 
-𖥔 `hnx0xv3_2.is_v3_family`, `config_from_dict` and `model_for` know V3-3;
-  the GGUF exporter and the managed llama.cpp path treat it as
-  `hnx0xv3-2`, whose tensors it has.
+𖥔 `hnx0xv3_2.is_v3_family`, `config_from_dict` and `model_for` know V3-3,
+  and `HyperNix0xV33Config` imports from `hnx0xv3_2` as well as
+  `hnx0xv3_3` (there is one V3-3 config, not two). The GGUF exporter and
+  the managed llama.cpp path use the fork's `hnx0xv3-3` architecture:
+  V3-2's graph with exact KV, since llama.cpp has no TurboQuant cache.
 
 ### Dependencies and Packaging
 
 🔧 The `lmeval` extra: `lm-eval>=0.4.5`, for `benchie lm-eval` only.
+
+🔧 The `wrap` extra: `transformers>=5.10` and `safetensors`, for
+  `hypernix.wrap`. New console script: `hnx-wrap`.
+
+🔧 The `wrap` extra: `transformers>=5.10` and `safetensors`, for
+  `hypernix.wrap`. New console script: `hnx-wrap`.
 
 ### Documentation
 
@@ -110,6 +142,12 @@ runs EleutherAI's lm-eval on them.
 📚 Benchie's page: `--hnx` and its runtimes, `benchie models`/`pull`, and
   lm-eval.
 
+📚 Wrap's page: the Transformers model, `hnx-wrap`, the lm-eval engines,
+  and how the wrapper differs from a stock Transformers model.
+
+📚 Wrap's page: the Transformers model, `hnx-wrap`, the lm-eval engines,
+  and how the wrapper differs from a stock Transformers model.
+
 ### Tests
 
 🧪 `tests/models/test_turbokv.py` (codebooks, distortion bounds,
@@ -117,6 +155,18 @@ runs EleutherAI's lm-eval on them.
   `tests/models/test_hnx0xv3_3.py` (same weights and full pass as V3-2,
   exact lossless decoding in every mode, permanent eviction, quantized KL
   and size, cache-aware training, `generate`, brewer and NeoOven).
+
+🧪 `tests/wrap/test_wrap_hf.py`: for V3, V3-2 and V3-3, logits equal to the
+  native model's, padded batches, `generate` equal to native greedy
+  decoding, the loss, `loops`, export and reload (with and without
+  `trust_remote_code`), the CLI, and lm-eval's `hf` model against Benchie's
+  native runner.
+
+🧪 `tests/wrap/test_wrap_hf.py`: for V3, V3-2 and V3-3, logits equal to the
+  native model's, padded batches, `generate` equal to native greedy
+  decoding, the loss, `loops`, export and reload (with and without
+  `trust_remote_code`), the CLI, and lm-eval's `hf` model against Benchie's
+  native runner.
 
 🧪 `tests/benchie/test_benchie_hnx.py`: finding, fetching and refusing
   models with the Hub replaced; scoring against the model's own logits;

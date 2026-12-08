@@ -74,6 +74,7 @@ llama-cpp = ["llama-cpp-python>=0.2.90"]
 train = ["transformers>=5.10", "accelerate>=0.33"]
 # 0.73.2: `benchie lm-eval` (EleutherAI's lm-evaluation-harness on HyperNix models).
 lmeval = ["lm-eval>=0.4.5"]
+wrap = ["transformers>=5.10", "safetensors>=0.4"]
 dev = ["pytest>=9.0.3", "ruff>=0.5", "mypy>=1.11", "build>=1.2", "twine>=5", "psutil>=5.9"]
 # 0.72.5.post16: magnesium reads and renices other processes through
 # psutil. Every other psutil use in HyperNix is optional and degrades;
@@ -169,6 +170,8 @@ tvtop-pro = "hypernix.monitoring.tvtoppro:cli_main"
 tvtop-max = "hypernix.monitoring.tvtop_max:cli_main"
 # Benchie: bench a model on any benchmark (TUI with no arguments).
 benchie = "hypernix.benchie.cli:main"
+# 0.73.2: HyperNix0xV3-family models through Transformers and lm-eval.
+hnx-wrap = "hypernix.wrap.cli:cli_main"
 tvtopmax = "hypernix.monitoring.tvtop_max:cli_main"
 eth = "hypernix.system.ethanol:cli_main"
 # v0.71.5b3: ups had no entry point at all — a complete module that

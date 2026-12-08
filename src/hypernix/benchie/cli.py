@@ -152,7 +152,8 @@ def _lm_eval(args: argparse.Namespace) -> int:
         records = run(args.model, tasks, num_fewshot=args.num_fewshot, limit=limit, device=args.device,
                       dtype=args.dtype, loops=args.loops, max_length=args.max_length,
                       max_gen_toks=args.max_gen_toks, apply_chat_template=args.chat_template,
-                      log_samples=args.log_samples, progress=progress)
+                      log_samples=args.log_samples, progress=progress, engine=args.engine,
+                      batch_size=args.batch_size)
     except LMEvalMissing as exc:
         print(f"benchie: {exc}", file=sys.stderr)
         return 2
@@ -221,6 +222,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-gen-toks", type=int, default=256)
     p.add_argument("--chat-template", action="store_true", help="wrap prompts in the model's chat format")
     p.add_argument("--log-samples", action="store_true", help="keep every scored sample with the run")
+    p.add_argument("--engine", default="native", choices=["native", "hf"],
+                   help="native: HyperNix's runner; hf: lm-eval's Transformers model on hypernix.wrap")
+    p.add_argument("--batch-size", default=1, help="requests per batch with --engine hf (or 'auto')")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("models", help="the HyperNix models on the Hub (the HyperNix collection)")
     p.add_argument("--collection", default=None, help="another collection's slug")

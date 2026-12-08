@@ -177,8 +177,15 @@ def run(source: str, tasks: list[str], *, num_fewshot: int | None = None, limit:
         device: str | None = None, dtype: str = "float32", loops: int | None = None,
         max_length: int | None = None, max_gen_toks: int = 256, apply_chat_template: bool = False,
         log_samples: bool = False, root: Path | None = None,
-        progress: Callable[[str, int, int], None] | None = None) -> list[dict[str, Any]]:
-    """Run lm-eval *tasks* on a HyperNix model; save and return one Benchie run per task."""
+        progress: Callable[[str, int, int], None] | None = None, engine: str = "native",
+        batch_size: int | str = 1) -> list[dict[str, Any]]:
+    """Run lm-eval *tasks* on a HyperNix model; save and return one Benchie run per task.
+
+    *engine* ``"native"`` scores with HyperNix's own runner; ``"hf"`` runs
+    lm-eval's Transformers model on :mod:`hypernix.wrap` (batched, *batch_size*).
+    """
+    if engine not in ("native", "hf"):
+        raise ValueError("engine is 'native' or 'hf'")
     try:
         import lm_eval
     except ImportError as exc:
@@ -206,10 +213,23 @@ def run(source: str, tasks: list[str], *, num_fewshot: int | None = None, limit:
         results = lm_eval.simple_evaluate(model="hf", model_args=args, **common)
         model = {"backend": "lm-eval hf", "model": other.repo, "kind": other.kind, "device": device}
     else:
-        lm = lm_class()(pretrained=str(folder), device=device, dtype=dtype, loops=loops,
-                        max_length=max_length, max_gen_toks=max_gen_toks, progress=progress)
-        results = lm_eval.simple_evaluate(model=lm, **common)
-        model = lm.runner.describe()
+        if engine == "hf":
+            from ..wrap.lmeval import hf_lm
+
+            extra: dict[str, Any] = {"max_gen_toks": max_gen_toks}
+            if max_length:
+                extra["max_length"] = max_length
+            hf_model = hf_lm(str(folder), device=device, dtype=dtype, batch_size=batch_size, **extra)
+            results = lm_eval.simple_evaluate(model=hf_model, **common)
+            cfg = getattr(hf_model.model, "native_config", None)
+            model = {"backend": "lm-eval hypernix-hf", "model": getattr(cfg, "name", None) or folder.name,
+                     "arch": getattr(cfg, "arch", None), "source": str(folder),
+                     "device": str(hf_model.model.device), "dtype": dtype}
+        else:
+            lm = lm_class()(pretrained=str(folder), device=device, dtype=dtype, loops=loops,
+                            max_length=max_length, max_gen_toks=max_gen_toks, progress=progress)
+            results = lm_eval.simple_evaluate(model=lm, **common)
+            model = lm.runner.describe()
     if not results:
         return []
     settings = {"tasks": list(tasks), "num_fewshot": num_fewshot, "limit": limit,

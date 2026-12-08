@@ -77,7 +77,7 @@ import torch.nn.functional as F
 from .hnx0xv3 import PRESETS as V3_PRESETS
 from .hnx0xv3 import HyperNix0xV3Block, HyperNix0xV3Config, RMSNorm, _MoE
 
-__all__ = ["ARCH", "ARCH_V33", "HyperNix0xV32Config", "HyperNix0xV33Config", "HyperNix0xV32Model", "PRESETS",
+__all__ = ["ARCH", "ARCH_V33", "HyperNix0xV32Config", "HyperNix0xV32Model", "PRESETS",
            "preset", "is_v32_config", "is_v33_config", "is_v3_family", "config_from_dict", "model_for",
            "tool_mask", "V3_FAMILY"]
 
