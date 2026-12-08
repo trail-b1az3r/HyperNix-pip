@@ -766,8 +766,21 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Clone llama.cpp
-        run: git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
+      - name: Read the pinned llama.cpp ref
+        id: llama-ref
+        shell: bash
+        run: |
+          ref="$(sed -n 's/^LLAMA_REF="${LLAMA_REF:-\([^}]*\)}"$/\1/p' native/ggml-hnx/build.sh)"
+          if [ -z "$ref" ]; then
+            echo "::error::could not read LLAMA_REF from native/ggml-hnx/build.sh"
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Clone the pinned llama.cpp revision
+        env:
+          LLAMA_REF: ${{ steps.llama-ref.outputs.ref }}
+        run: git clone --depth 1 --branch "$LLAMA_REF" https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
 
       - name: Patch it
         run: |
@@ -828,7 +841,7 @@ jobs:
       # built with native/ggml-hnx/arch/hnx0xv3.cpp, and its logits
       # compared with PyTorch's for V3 and V3-2, a prompt at once and a
       # token at a time. HNX_LLAMA_REQUIRE turns a skip into a failure.
-      - name: hnx0xv3 and hnx0xv3-2 against PyTorch
+      - name: V3, V3-2 and V3-3 (V3-2 GGUF alias) against PyTorch
         run: |
           set -euo pipefail
           cmake --build /tmp/llama.cpp/build --target llama -j"$(nproc)"
