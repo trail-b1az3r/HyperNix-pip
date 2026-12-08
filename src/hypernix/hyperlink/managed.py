@@ -1175,6 +1175,12 @@ def brewed_gguf_for(folder: Path) -> Path | None:
         arch = str(_json.loads((folder / "config.json").read_text(encoding="utf-8")).get("arch") or "")
     except (OSError, ValueError, AttributeError):
         arch = ""
+    if arch.lower() in ("hypernix0x-v4", "hypernix0x-v4-moe"):
+        # No llama.cpp graph for Gated DeltaNet-2 with n-gram memory yet: PyTorch serves it.
+        if mode == "llama":
+            raise ManagedError(f"{BREWED_BACKEND_ENV}=llama, but {arch} has no llama.cpp form yet; "
+                               "unset it to serve the model in PyTorch.")
+        return None
     # The V3 family, each with the fork's architecture name. V3-3 is the
     # V3-2 weights plus serving settings, and has its own GGUF arch.
     gguf_arch_for = {"hypernix0x-v3": "hnx0xv3", "hypernix0x-v3-2": "hnx0xv3-2",

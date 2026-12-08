@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import shutil
 import sys
 import time
 from collections.abc import Callable
@@ -886,8 +887,9 @@ def train_model(
         )
 
     # ---- Optimizer --------------------------------------------------------
+    groups = model.param_groups(lr) if callable(getattr(model, "param_groups", None)) else model.parameters()
     optimizer = AdamW(
-        model.parameters(),
+        groups,
         lr=lr,
         betas=(0.9, 0.95),
         weight_decay=0.1,
@@ -1062,8 +1064,14 @@ def _export_hnxg(model: BrewerModel, config: BrewerConfig, out_path: Path) -> No
 # ---------------------------------------------------------------------------
 
 def _is_v3(config: object) -> bool:
-    """V3, V3-2 or V3-3: the experimental family built with ``-E``."""
-    return getattr(config, "arch", "") in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3")
+    """V3, V3-2, V3-3, V4 or V4-MoE: the experimental models built with ``-E``."""
+    from ..models.hnx0xv3_2 import is_native_family
+
+    return is_native_family(config)
+
+
+def _is_v4(config: object) -> bool:
+    return str(getattr(config, "arch", "")) in ("hypernix0x-v4", "hypernix0x-v4-moe")
 
 
 def _model_for(config: object) -> nn.Module:
@@ -1079,9 +1087,9 @@ def _model_for(config: object) -> nn.Module:
 def load_config(path: str | Path) -> object:
     """A ``config.json`` as the config class its ``arch`` names."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    from ..models.hnx0xv3_2 import config_from_dict, is_v3_family
+    from ..models.hnx0xv3_2 import config_from_dict, is_native_family
 
-    return config_from_dict(data) if is_v3_family(data) else BrewerConfig.from_dict(data)
+    return config_from_dict(data) if is_native_family(data) else BrewerConfig.from_dict(data)
 
 
 def _arch_name(config: object) -> str:
@@ -1151,6 +1159,12 @@ class Brewer:
         :meth:`train` and :meth:`export`.
         """
         self._model = _model_for(self.config)  # type: ignore[assignment]
+        setter = getattr(self._model, "set_compression", None)
+        tok_file = model_tokenizer(self.save_dir) if callable(setter) else None
+        if tok_file is not None:
+            from tokenizers import Tokenizer
+
+            setter(Tokenizer.from_file(str(tok_file)))  # type: ignore[misc]   # V4's n-gram ids
         self._model = self._model.to(torch.device(device))
         BREWER_REGISTRY[self.name]["built"] = True
         params = self._model.num_params()
@@ -1241,6 +1255,9 @@ class Brewer:
             out_path = self.save_dir / f"{self.name}.{ext}"
         out = Path(out_path)
 
+        if fmt_lower in ("gguf", "hnxg") and _is_v4(self.config):
+            raise ValueError("HyperNix0xV4 has no GGUF form yet (no llama.cpp graph for Gated DeltaNet-2 "
+                             "with n-gram memory); export --format pt, or serve it in PyTorch.")
         if fmt_lower == "hnxg" and _is_v3(self.config):
             raise ValueError("HyperNix0xV3 has no HNXG form; export --format gguf (for the "
                              "llama.cpp fork that native/ggml-hnx/build.sh makes) or pt.")
@@ -1347,7 +1364,8 @@ class Brewer:
         """Restore a :class:`Brewer` (with built model) from a ``.pt`` checkpoint."""
         from ..security.safeload import load_checkpoint
         ckpt = load_checkpoint(ckpt_path)
-        from ..models.hnx0xv3_2 import config_from_dict, is_v3_family
+        from ..models.hnx0xv3_2 import config_from_dict
+        from ..models.hnx0xv3_2 import is_native_family as is_v3_family
 
         cfg = (config_from_dict(ckpt["config"]) if is_v3_family(ckpt["config"])
                else BrewerConfig.from_dict(ckpt["config"]))
@@ -1419,11 +1437,46 @@ def _open(args: argparse.Namespace) -> Brewer:
     return Brewer.from_dir(folder, name=getattr(args, "name", None))
 
 
+def _new_v4(args: argparse.Namespace, *, moe: bool) -> None:
+    """brew new -E v4 / v4-moe: the model, with the hnx47847 tokenizer beside it."""
+    from ..models import hnx0xv4
+
+    presets = hnx0xv4.MOE_PRESETS if moe else hnx0xv4.PRESETS
+    label = "HyperNix0xV4-MoE" if moe else "HyperNix0xV4"
+    if args.preset.lower() not in presets:
+        print(f"[brewer] Unknown {label} preset {args.preset!r}. Available: {', '.join(presets)}", file=sys.stderr)
+        sys.exit(1)
+    cfg = (hnx0xv4.preset_moe if moe else hnx0xv4.preset)(args.preset)
+    if args.name:
+        cfg.name = args.name
+    save_dir = Path(args.save_dir) / cfg.name if args.save_dir else None
+    brewer = Brewer(cfg, name=cfg.name, save_dir=save_dir)  # type: ignore[arg-type]
+    brewer.save_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        from ..vocab import hnx47847_path, write_tokenizer_files
+
+        if hnx47847_path().is_file():
+            write_tokenizer_files(brewer.save_dir)
+    except ImportError:          # transformers missing: the plain tokenizer.json still trains
+        from ..vocab import hnx47847_path
+
+        shutil.copy(hnx47847_path(), brewer.save_dir / "tokenizer.json")
+    brewer.build()
+    brewer.save()
+    e = cfg.estimates()
+    print(f"[brewer] {label} (experimental) '{cfg.name}' created at {brewer.save_dir}")
+    print(f"[brewer]   {e['layers']}; {e['params'] / 1e6:.1f} M params, {e['active_params'] / 1e6:.1f} M per token")
+    print(f"[brewer]   n-gram memory: {e['ngram_tables']} tables x {e['ngram_rows_per_table']:,} rows "
+          f"at layers {e['ngram_layers']}; tokenizer hnx47847 ({cfg.vocab_size:,} tokens)")
+
+
 def _cmd_new(args: argparse.Namespace) -> None:
     experimental = getattr(args, "experimental", None)
     if experimental:
+        if experimental in ("v4", "4", "v4-moe", "v4moe", "4-moe"):
+            return _new_v4(args, moe="moe" in experimental)
         if experimental in ("v3-3", "v33", "3-3", "3"):
-            from ..models.hnx0xv3_3 import PRESETS, preset  # type: ignore[assignment]
+            from ..models.hnx0xv3_3 import PRESETS, preset
             label = "HyperNix0xV3-3"
         elif experimental in ("v3-2", "v32", "3-2", "2"):
             from ..models.hnx0xv3_2 import PRESETS, preset  # type: ignore[assignment]
@@ -1595,7 +1648,7 @@ def cli_main(argv: list[str] | None = None) -> None:
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
-                       choices=["v3", "v3-2", "v32", "v3-3", "v33"],
+                       choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe"],
                        help="Build HyperNix0xV3 (Tidepool + Keel layers, experimental) instead "
                             "of HyperNix0xV2; `-E v3-2` builds HyperNix0xV3-2 (looped blocks, "
                             "layer skipping, a tool-calling layer); `-E v3-3` is V3-2 with a "

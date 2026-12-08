@@ -79,7 +79,7 @@ from .hnx0xv3 import HyperNix0xV3Block, HyperNix0xV3Config, RMSNorm, _MoE
 
 __all__ = ["ARCH", "ARCH_V33", "HyperNix0xV32Config", "HyperNix0xV32Model", "PRESETS",
            "preset", "is_v32_config", "is_v33_config", "is_v3_family", "config_from_dict", "model_for",
-           "tool_mask", "V3_FAMILY"]
+           "tool_mask", "V3_FAMILY", "NATIVE_FAMILY", "is_native_family"]
 
 ARCH = "hypernix0x-v3-2"
 ARCH_V33 = "hypernix0x-v3-3"
@@ -159,6 +159,18 @@ def is_v32_config(data: dict[str, Any]) -> bool:
 V3_FAMILY = ("hypernix0x-v3", ARCH, "hypernix0x-v3-3")
 
 
+#: Every architecture built from config.json + model.safetensors with ``hnx brew new -E``:
+#: the V3 family and V4 / V4-MoE (hypernix.models.hnx0xv4).
+NATIVE_FAMILY = (*V3_FAMILY, "hypernix0x-v4", "hypernix0x-v4-moe")
+
+
+def is_native_family(data_or_config: Any) -> bool:
+    """V3, V3-2, V3-3, V4 or V4-MoE: a config object or a ``config.json`` dict."""
+    arch = data_or_config.get("arch") if isinstance(data_or_config, dict) else getattr(
+        data_or_config, "arch", "")
+    return str(arch or "").lower() in NATIVE_FAMILY
+
+
 def is_v33_config(data: dict[str, Any]) -> bool:
     return str(data.get("arch") or "").lower() == ARCH_V33
 
@@ -171,7 +183,11 @@ def is_v3_family(data_or_config: Any) -> bool:
 
 
 def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:
-    """The V3, V3-2 or V3-3 config a ``config.json`` describes."""
+    """The V3, V3-2, V3-3 (or V4 / V4-MoE) config a ``config.json`` describes."""
+    if str(data.get("arch") or "").lower() in ("hypernix0x-v4", "hypernix0x-v4-moe"):
+        from .hnx0xv4 import config_from_dict as v4_config
+
+        return v4_config(data)  # type: ignore[return-value]
     if is_v33_config(data):
         from .hnx0xv3_3 import HyperNix0xV33Config
 
@@ -180,6 +196,10 @@ def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:
 
 
 def model_for(config: HyperNix0xV3Config) -> nn.Module:
+    if str(getattr(config, "arch", "")) in ("hypernix0x-v4", "hypernix0x-v4-moe"):
+        from .hnx0xv4 import HyperNix0xV4Model
+
+        return HyperNix0xV4Model(config)  # type: ignore[arg-type]
     if getattr(config, "arch", "") == ARCH_V33:
         from .hnx0xv3_3 import HyperNix0xV33Model
 

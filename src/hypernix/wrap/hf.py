@@ -45,7 +45,8 @@ from transformers import (
 from transformers.cache_utils import Cache
 from transformers.modeling_outputs import CausalLMOutputWithPast
 
-from ..models.hnx0xv3_2 import config_from_dict, is_v3_family, model_for
+from ..models.hnx0xv3_2 import config_from_dict, model_for
+from ..models.hnx0xv3_2 import is_native_family as is_v3_family
 
 __all__ = ["MODEL_TYPE", "HyperNixHFConfig", "HyperNixForCausalLM", "register", "load_model",
            "load_tokenizer", "from_pretrained", "export", "native_folder"]
@@ -219,10 +220,9 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
 
     def _cache_reader(self) -> Any:
         """A V3-3 view of this model's weights for cached decoding (the model itself for V3-3)."""
+        if callable(getattr(self.model, "new_cache", None)):
+            return self.model          # V3-3 and V4 decode through their own caches
         from ..models.hnx0xv3_3 import HyperNix0xV33Model
-
-        if isinstance(self.model, HyperNix0xV33Model):
-            return self.model
         from ..models.v3convert import convert
 
         # Every tensor is shared, not copied (V3's open skip gates and zero

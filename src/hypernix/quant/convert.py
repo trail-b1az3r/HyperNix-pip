@@ -162,9 +162,13 @@ def _is_v3_folder(model_dir: Path) -> bool:
         data = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
         from ..models.hnx0xv3_2 import is_v3_family
 
-        return bool(is_v3_family(data))
-    except (OSError, ValueError, TypeError, ImportError):
+        v4 = str(data.get("arch") or "").lower() in ("hypernix0x-v4", "hypernix0x-v4-moe")
+        v3 = bool(is_v3_family(data))
+    except (OSError, ValueError, TypeError, ImportError, AttributeError):
         return False
+    if v4:
+        raise ValueError(f"{model_dir} is HyperNix0xV4, which has no GGUF form yet; it runs in PyTorch")
+    return v3
 
 
 def convert_to_gguf(

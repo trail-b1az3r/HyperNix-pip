@@ -160,8 +160,9 @@ def describe(path: str | Path) -> dict[str, Any]:
     name = str(config.get("name") or folder.name)
     # Read the arch tag without importing the V3 module (it needs torch).
     arch_tag = str(config.get("arch") or "").lower()
-    v3 = arch_tag in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3")
-    arch = {"hypernix0x-v3-2": "hyperNix0x-v3-2", "hypernix0x-v3-3": "hyperNix0x-v3-3"}.get(
+    v3 = arch_tag in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3", "hypernix0x-v4", "hypernix0x-v4-moe")
+    arch = {"hypernix0x-v3-2": "hyperNix0x-v3-2", "hypernix0x-v3-3": "hyperNix0x-v3-3",
+            "hypernix0x-v4": "hyperNix0x-v4", "hypernix0x-v4-moe": "hyperNix0x-v4-moe"}.get(
         arch_tag, "hyperNix0x-v3") if v3 else "hyperNix0x-v2"
     try:
         if v3:

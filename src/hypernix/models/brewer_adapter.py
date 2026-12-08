@@ -294,7 +294,8 @@ def _load_v3(folder: Path, *, device: str | None) -> tuple[Any, Any] | None:
     config_path = folder / "config.json"
     if not (folder.is_dir() and config_path.is_file()):
         return None
-    from .hnx0xv3_2 import config_from_dict, is_v3_family, model_for
+    from .hnx0xv3_2 import config_from_dict, model_for
+    from .hnx0xv3_2 import is_native_family as is_v3_family
 
     try:
         data = json.loads(config_path.read_text(encoding="utf-8"))
