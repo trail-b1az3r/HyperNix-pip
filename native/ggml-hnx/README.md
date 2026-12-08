@@ -143,6 +143,11 @@ in one file under `arch/` that is copied into `src/models/`:
 | `hnx0xv2` | Brewer's HyperNix0xV2 | llama.cpp's own KV cache, with the sliding window on odd layers (its standard SWA, keys 0..W-1 back). Exact at the whole trained context, where the stock `llama` export stops at the window. `brew export --format gguf --arch hnx0xv2` |
 | `hnx0xv3` | HyperNix0xV3 (Tidepool + Keel) | the token history in the recurrent state, the context recomputed per ubatch: exact, but a token costs more as the context grows. `brew export --format gguf` |
 | `hnx0xv3-2` | HyperNix0xV3-2 (looped core, gates, tool layer) | as `hnx0xv3` |
+| `hnx0xv3-3` | HyperNix0xV3-3 (V3-2 weights + TurboQuant cache settings) | loads through the exact V3-2 graph; this llama.cpp integration recomputes history and does not yet apply the TurboQuant KV cache. |
+
+`hnx0xv3-3` is weight-compatible with V3-2: its cache is a serving optimization, not a new tensor layout. The Transformers backend implements its TurboQuant cache; llama.cpp currently uses the exact full-history fallback, so it loads and computes correctly but does not get V3-3 cache compression or its decode-speed benefit.
+
+`MultiLlama` auto-reads `general.architecture` and routes HNX GGUFs to this local HyperNix build. It deliberately does not accept an arbitrary stock `llama-server` from PATH for these models.
 
 `--archs-only` (on `build.sh` or `tools/patch_llamacpp.py`) registers them
 without the quant types, leaving ggml exactly as upstream has it. The
