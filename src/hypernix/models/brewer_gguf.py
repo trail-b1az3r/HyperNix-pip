@@ -482,10 +482,20 @@ def _json_vocab(folder: Path) -> _Vocab:
         if special and special == (config.get("bos_token") if isinstance(config.get("bos_token"), str)
                                    else (config.get("bos_token") or {}).get("content")):
             add_bos = True
+    eos = _special_id(config.get("eos_token"), by_content)
+    if eos is None:
+        # No eos_token anywhere: llama.cpp's BPE loader then makes token 11
+        # the EOS -- in a byte-level vocab that is ")" or similar, and
+        # generation would stop at the first one. Name the model's own
+        # end-of-text token instead.
+        for name in ("<|endoftext|>", "<|im_end|>", "</s>"):
+            if name in added and added[name].get("special") and name in by_content:
+                eos = by_content[name]
+                break
     return _Vocab(
         "tokenizer.json", tokens, types, merges, pre,
         bos=_special_id(config.get("bos_token"), by_content),
-        eos=_special_id(config.get("eos_token"), by_content),
+        eos=eos,
         pad=_special_id(config.get("pad_token"), by_content),
         add_bos=add_bos, notes=notes,
     )
