@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -135,16 +136,23 @@ def resolve(source: str, *, download: bool = True, refresh: bool = False) -> Pat
 
     from .data import hf_token
 
+    fresh = not dest.exists()
     dest.mkdir(parents=True, exist_ok=True)
     try:
-        snapshot_download(repo_id=repo, revision=revision, local_dir=str(dest),
-                          allow_patterns=list(MODEL_FILES), token=hf_token())
-    except Exception as exc:  # noqa: BLE001 - the Hub's errors are many and all mean "not fetched"
-        raise ValueError(f"could not download {repo}: {type(exc).__name__}: {exc}") from exc
-    if not (dest / "config.json").is_file():
-        _config_from_checkpoint(repo, revision, dest)
-    if not _is_model_dir(dest):
-        raise ValueError(f"{repo} is not a HyperNix model (no config.json and model.safetensors in it)")
+        try:
+            snapshot_download(repo_id=repo, revision=revision, local_dir=str(dest),
+                              allow_patterns=list(MODEL_FILES), token=hf_token())
+        except Exception as exc:  # noqa: BLE001 - the Hub's errors are many and all mean "not fetched"
+            raise ValueError(f"could not download {repo}: {type(exc).__name__}: {exc}") from exc
+        if not (dest / "config.json").is_file():
+            _config_from_checkpoint(repo, revision, dest)
+        if not _is_model_dir(dest):
+            raise ValueError(f"{repo} is not a HyperNix model (no config.json and model.safetensors in it)")
+    except BaseException:
+        # A refused or failed download leaves nothing behind (a refused repo's weights can be large).
+        if fresh:
+            shutil.rmtree(dest, ignore_errors=True)
+        raise
     return dest
 
 

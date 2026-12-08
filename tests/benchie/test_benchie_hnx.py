@@ -86,6 +86,30 @@ def test_hub_ids_are_downloaded_once_and_only_the_model_files(home, monkeypatch)
     assert calls[-1][1] == "v2"
 
 
+def test_a_refused_download_leaves_nothing_behind(home, monkeypatch):
+    import huggingface_hub
+
+    def weights_only(repo_id, revision, local_dir, allow_patterns, token):
+        (Path(local_dir) / "model.safetensors").write_bytes(b"x" * 1024)  # no config.json
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", weights_only)
+    monkeypatch.setattr(hnx, "_remote_config", lambda repo, rev: None)
+    monkeypatch.setattr(hnx, "_config_from_checkpoint", lambda repo, rev, dest: (_ for _ in ()).throw(
+        ValueError("has no config.json; HYPERNIX_TRUST_PICKLE")))
+    with pytest.raises(ValueError, match="HYPERNIX_TRUST_PICKLE"):
+        hnx.resolve("owner/beta")
+    assert not (hnx.models_dir() / "owner--beta").exists()
+
+    def empty(repo_id, revision, local_dir, allow_patterns, token):
+        return None
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", empty)
+    monkeypatch.setattr(hnx, "_config_from_checkpoint", lambda repo, rev, dest: None)
+    with pytest.raises(ValueError, match="not a HyperNix model"):
+        hnx.resolve("owner/empty")
+    assert not (hnx.models_dir() / "owner--empty").exists()
+
+
 def test_a_transformers_repo_is_refused_before_any_weights(home, monkeypatch):
     import huggingface_hub
 
