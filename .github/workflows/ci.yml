@@ -837,10 +837,10 @@ jobs:
             -Wl,-rpath,/tmp/llama.cpp/build/bin
           /tmp/typecheck
 
-      # The HyperNix0xV3 architectures the patcher registers: libllama
-      # built with native/ggml-hnx/arch/hnx0xv3.cpp, and its logits
-      # compared with PyTorch's for V3 and V3-2, a prompt at once and a
-      # token at a time. HNX_LLAMA_REQUIRE turns a skip into a failure.
+      # The V3 family uses native/ggml-hnx/arch/hnx0xv3.cpp. V3-3
+      # deliberately exports with the V3-2 tensor layout, so this test
+      # also checks its metadata and checkpoint conversion. HNX_LLAMA_REQUIRE
+      # turns a missing build into a failure.
       - name: V3, V3-2 and V3-3 (V3-2 GGUF alias) against PyTorch
         run: |
           set -euo pipefail
