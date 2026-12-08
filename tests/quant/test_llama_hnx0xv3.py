@@ -24,8 +24,8 @@ np = pytest.importorskip("numpy")
 
 from hypernix.models.brewer_gguf import GGUFExportError  # noqa: E402
 from hypernix.models.hnx0xv3 import HyperNix0xV3Config, HyperNix0xV3Model  # noqa: E402
-from hypernix.models.hnx0xv3_2 import (HyperNix0xV32Config, HyperNix0xV32Model,
-                                      HyperNix0xV33Config)  # noqa: E402
+from hypernix.models.hnx0xv3_2 import HyperNix0xV32Config, HyperNix0xV32Model  # noqa: E402
+from hypernix.models.hnx0xv3_3 import HyperNix0xV33Config  # noqa: E402
 from hypernix.models.hnx0xv3_gguf import export_v3_gguf, tensor_names  # noqa: E402
 from hypernix.quant import runtime_bridge  # noqa: E402
 
