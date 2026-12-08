@@ -146,7 +146,8 @@ class TestTheServer:
         bridge = LMStudioBridge(served)
         chunks = list(bridge.chat_stream([{"role": "user", "content": "hi"}], max_tokens=6))
         finishes = [c["choices"][0].get("finish_reason") for c in chunks if c.get("choices")]
-        assert finishes[-1] == "stop"
+        # The budget of 6 tokens runs out before any EOS or stop marker.
+        assert finishes[-1] == "length"
 
     def test_a_bad_body_is_a_400(self, served):
         with pytest.raises(urllib.error.HTTPError) as exc:
@@ -368,3 +369,157 @@ class TestServedThroughLlamaCpp:
         monkeypatch.setenv(managed.BREWED_BACKEND_ENV, "llama")
         with pytest.raises(managed.ManagedError, match="no llama.cpp build"):
             managed.brewed_gguf_for(tiny)
+
+
+class _Stub:
+    """A model that answers with *raw*, trimmed at the stops it is given."""
+
+    alias = "stub"
+    context_length = 64
+
+    def __init__(self, raw: str, reason: str = "stop") -> None:
+        self.raw, self.reason = raw, reason
+
+    def stream(self, prompt, *, max_tokens, temperature, top_p, stop, finish=None):
+        from hypernix.models.neo_oven import _trim_at_stop
+
+        yield _trim_at_stop(self.raw, stop)
+        if finish is not None:
+            finish.append(self.reason)
+
+
+def _serve(model):
+    server = build_server(model, host="127.0.0.1", port=0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{server.server_address[1]}", server
+
+
+class TestTheOpenAIContractDetails:
+    """What a client reads off the response beyond the text itself."""
+
+    def test_a_turn_label_on_the_same_line_ends_a_chat_reply(self):
+        url, server = _serve(_Stub(" hi Assistant: Assistant: more"))
+        try:
+            with _post(f"{url}/v1/chat/completions", {
+                "messages": [{"role": "user", "content": "hello"}], "max_tokens": 20,
+            }) as response:
+                body = json.loads(response.read())
+        finally:
+            server.shutdown()
+        assert body["choices"][0]["message"]["content"] == "hi"
+
+    def test_a_budget_that_runs_out_is_finish_reason_length(self):
+        url, server = _serve(_Stub("abc", reason="length"))
+        try:
+            with _post(f"{url}/v1/completions", {"prompt": "x", "max_tokens": 3}) as response:
+                body = json.loads(response.read())
+            with _post(f"{url}/v1/completions", {"prompt": "x", "max_tokens": 3,
+                                                  "stream": True}) as response:
+                raw = response.read().decode()
+        finally:
+            server.shutdown()
+        frames = [json.loads(line[len("data: "):]) for line in raw.split("\n\n")
+                  if line.startswith("data: {")]
+        assert body["choices"][0]["finish_reason"] == "length"
+        assert frames[-1]["choices"][0]["finish_reason"] == "length"
+
+    def test_a_stop_ends_with_finish_reason_stop(self):
+        url, server = _serve(_Stub("abc"))
+        try:
+            with _post(f"{url}/v1/completions", {"prompt": "x", "max_tokens": 9}) as response:
+                body = json.loads(response.read())
+        finally:
+            server.shutdown()
+        assert body["choices"][0]["finish_reason"] == "stop"
+
+    def test_the_real_model_reports_length_when_it_runs_out(self, tiny):
+        model = BrewedModel(tiny, device="cpu")
+        finish: list[str] = []
+        list(model.stream("hi", max_tokens=3, temperature=0.0, top_p=1.0, stop=(), finish=finish))
+        assert finish == ["length"]
+
+
+class TestTheV3FamilyRoutesToItsOwnGGUF:
+    """V3-3 is a V3 model: it must not be exported with the V2 converter."""
+
+    @staticmethod
+    def _folder(tmp_path, arch: str):
+        folder = tmp_path / arch
+        folder.mkdir()
+        (folder / "config.json").write_text(json.dumps({
+            "arch": arch, "vocab_size": 64, "d_model": 32, "n_layers": 2, "n_heads": 2,
+            "n_kv_heads": 1, "max_seq_len": 64, "name": arch,
+        }), encoding="utf-8")
+        (folder / "model.safetensors").write_bytes(b"not read by the fakes")
+        return folder
+
+    def test_v3_3_is_exported_by_the_v3_exporter(self, tmp_path, monkeypatch):
+        from hypernix.hyperlink import managed
+        from hypernix.models import brewer_gguf, hnx0xv3_gguf
+        from hypernix.quant import runtime_bridge
+
+        class Build:
+            hnx_archs = frozenset({"hnx0xv3-3"})
+
+        class Report:
+            def summary(self):
+                return "fake"
+
+        seen: list[str] = []
+
+        def fake_v3(src, out, outtype="f16"):
+            seen.append(outtype)
+            out.write_bytes(b"GGUF")
+            return Report()
+
+        monkeypatch.setattr(runtime_bridge, "find_build", lambda *a, **k: Build())
+        monkeypatch.setattr(hnx0xv3_gguf, "export_v3_folder", fake_v3)
+        monkeypatch.setattr(brewer_gguf, "export_gguf",
+                            lambda *a, **k: pytest.fail("the V2 exporter was used for V3-3"))
+        monkeypatch.setenv("T1_CONFIG_DIR", str(tmp_path / "cfg"))
+        out = managed.brewed_gguf_for(self._folder(tmp_path, "hypernix0x-v3-3"))
+        assert seen == ["f16"] and out is not None and out.is_file()
+
+    def test_v3_3_is_described_as_v3_3(self, tmp_path):
+        from hypernix.hyperlink import brewed
+        from hypernix.models.hnx0xv3_2 import HyperNix0xV33Config
+
+        data = HyperNix0xV33Config(vocab_size=64, d_model=32, n_layers=2, n_heads=2,
+                                   n_kv_heads=1, max_seq_len=64).to_dict()
+        assert data["arch"] == "hypernix0x-v3-3"
+        folder = tmp_path / "v33"
+        folder.mkdir()
+        (folder / "config.json").write_text(json.dumps(data), encoding="utf-8")
+        (folder / "model.safetensors").write_bytes(b"x")
+        assert brewed.describe(folder)["architecture"] == "hyperNix0x-v3-3"
+
+
+class TestTheCpuPlacementIsHonest:
+    def test_no_card_means_every_layer_is_reported_on_the_cpu(self, tmp_path, monkeypatch):
+        from hypernix.hyperlink import managed
+        from hypernix.quant import runtime_bridge
+
+        folder = tmp_path / "cpu-only"
+        folder.mkdir()
+        (folder / "config.json").write_text(json.dumps({
+            "vocab_size": 64, "d_model": 32, "n_layers": 4, "n_heads": 2, "n_kv_heads": 1,
+            "max_seq_len": 64, "name": "cpu-only",
+        }), encoding="utf-8")
+        (folder / "model.safetensors").write_bytes(b"x")
+
+        class Proc:
+            pid = 1
+
+            def poll(self):
+                return None
+
+        def missing(*_a, **_k):
+            raise runtime_bridge.BridgeError("no llama.cpp here")
+
+        monkeypatch.setattr(runtime_bridge, "find_build", missing)
+        monkeypatch.setattr(managed, "_free_vram", lambda: (0, 0))
+        monkeypatch.setattr(managed, "_start_server", lambda argv, **kw: Proc())
+        monkeypatch.setattr(managed.ManagedRunner, "_wait_until_ready", lambda *a, **k: True)
+        record = managed.ManagedRunner(port=18999).load(folder)
+        assert record.placement.gpu_layers == 0
+        assert "on the CPU" in record.placement.reason
