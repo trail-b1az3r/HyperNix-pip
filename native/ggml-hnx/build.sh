@@ -35,7 +35,7 @@ set -euo pipefail
 # errors after it. Upstream fixed that file; the pin was nine months
 # behind it.
 LLAMA_REPO="${LLAMA_REPO:-https://github.com/ggml-org/llama.cpp.git}"
-LLAMA_REF="${LLAMA_REF:-b12774}"
+LLAMA_REF="${LLAMA_REF:-b13056}"
 
 # The same class of bug, defused rather than chased. Upstream still has
 # hundreds of files that get their fixed-width integer types from
@@ -60,7 +60,7 @@ CHECK_ONLY=0
 
 ARCHS_ONLY=""
 if [ "${1:-}" = "--archs-only" ]; then
-  # The HyperNix architectures (hnx0xv2, hnx0xv3, hnx0xv3-2) without the
+  # The HyperNix architectures (hnx0xv2, hnx0xv3, hnx0xv3-2, hnx0xv3-3) without the
   # quant types: ggml is left exactly as upstream has it.
   ARCHS_ONLY="--archs-only"
   shift

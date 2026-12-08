@@ -1,4 +1,4 @@
-"""HyperNix0xV3 and V3-2 in the llama.cpp fork: the GGUF, the patcher, and the logits.
+"""HyperNix0xV3, V3-2 and V3-3 in the llama.cpp fork: GGUF, patcher and logits.
 
 The graph itself (native/ggml-hnx/arch/hnx0xv3.cpp) can only be checked
 against a real llama.cpp. Point ``HNX_LLAMA_SRC`` at a checkout that
@@ -24,7 +24,8 @@ np = pytest.importorskip("numpy")
 
 from hypernix.models.brewer_gguf import GGUFExportError  # noqa: E402
 from hypernix.models.hnx0xv3 import HyperNix0xV3Config, HyperNix0xV3Model  # noqa: E402
-from hypernix.models.hnx0xv3_2 import HyperNix0xV32Config, HyperNix0xV32Model  # noqa: E402
+from hypernix.models.hnx0xv3_2 import (HyperNix0xV32Config, HyperNix0xV32Model,
+                                      HyperNix0xV33Config)  # noqa: E402
 from hypernix.models.hnx0xv3_gguf import export_v3_gguf, tensor_names  # noqa: E402
 from hypernix.quant import runtime_bridge  # noqa: E402
 
@@ -54,6 +55,13 @@ def _v32(**over):
     return cfg, model
 
 
+def _v33(**over):
+    torch.manual_seed(0)
+    cfg = HyperNix0xV33Config(**{**BASE, "n_prelude": 1, "n_core": 2, "n_loops": 2, "n_coda": 1, **over})
+    model = HyperNix0xV32Model(cfg).eval()
+    return cfg, model
+
+
 def _randomise(model):
     with torch.no_grad():
         for name, p in model.named_parameters():
@@ -66,7 +74,7 @@ def _randomise(model):
 # -- the file ---------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("make", [_v3, _v32, lambda: _v32(tool_layer=False)])
+@pytest.mark.parametrize("make", [_v3, _v32, _v33, lambda: _v32(tool_layer=False)])
 def test_every_weight_has_a_gguf_name(make):
     cfg, model = make()
     names = tensor_names(cfg)
@@ -94,6 +102,18 @@ def test_the_gguf_carries_the_architecture(tmp_path):
     assert "tokenizer.ggml.merges" in reader.fields
 
 
+def test_v33_gguf_keeps_cache_metadata_and_uses_v32_tensor_layout(tmp_path):
+    cfg, model = _v33(kv_bits=2.5, kv_key_quant="mse", kv_recent=24, kv_qat=0.1, kv_seed=7)
+    out = tmp_path / "v33.gguf"
+    export_v3_gguf(model.state_dict(), cfg, out, char_vocab=CHARS, outtype="f32")
+    reader = gguf.GGUFReader(str(out))
+    assert bytes(reader.fields["general.architecture"].parts[-1]).decode() == "hnx0xv3-3"
+    for key in ("hnx0xv3-3.loop.core", "hnx0xv3-3.kv.bits", "hnx0xv3-3.kv.key_quant",
+                "hnx0xv3-3.kv.recent", "hnx0xv3-3.kv.qat", "hnx0xv3-3.kv.seed"):
+        assert key in reader.fields
+    assert {"loop_embd", "tool_gate.weight", "blk.0.tp_salience"} <= {t.name for t in reader.tensors}
+
+
 @pytest.mark.parametrize("over, message", [({"n_experts": 4, "experts_active": 2}, "experts"),
                                            ({"max_summaries": 2}, "max_summaries")])
 def test_what_the_fork_cannot_run_is_refused(tmp_path, over, message):
@@ -118,8 +138,8 @@ def test_brewer_exports_v3_gguf(tmp_path):
 
 def test_a_build_reports_its_architectures(tmp_path):
     lib = tmp_path / "libllama.so"
-    lib.write_bytes(b"\0junk\0hnx0xv3\0more\0hnx0xv3-2\0")
-    assert runtime_bridge._registered_archs(lib) == frozenset({"hnx0xv3", "hnx0xv3-2"})
+    lib.write_bytes(b"\0junk\0hnx0xv3\0more\0hnx0xv3-2\0also\0hnx0xv3-3\0")
+    assert runtime_bridge._registered_archs(lib) == frozenset({"hnx0xv3", "hnx0xv3-2", "hnx0xv3-3"})
     lib.write_bytes(b"\0llama\0")
     assert runtime_bridge._registered_archs(lib) == frozenset()
     assert runtime_bridge._registered_archs(None) == frozenset()
@@ -189,11 +209,11 @@ def test_the_architectures_are_registered_and_revert_cleanly(tmp_path):
     originals = {p: p.read_text(encoding="utf-8") for p in (root / "src").glob("*.*")}
     assert patcher.main([str(root)]) == 0
     arch_h = (root / "src" / "llama-arch.h").read_text(encoding="utf-8")
-    assert arch_h.index("LLM_ARCH_HNX0XV3_2") < arch_h.index("LLM_ARCH_UNKNOWN")
+    assert arch_h.index("LLM_ARCH_HNX0XV3_2") < arch_h.index("LLM_ARCH_HNX0XV3_3") < arch_h.index("LLM_ARCH_UNKNOWN")
     assert "LLM_TENSOR_HNX_KEEL_GATE," in arch_h
     arch_cpp = (root / "src" / "llama-arch.cpp").read_text(encoding="utf-8")
-    assert '"hnx0xv3-2"' in arch_cpp and '"blk.%d.keel_read_q"' in arch_cpp
-    assert "LLM_ARCH_HNX0XV3_2) { return true; }" in arch_cpp
+    assert '"hnx0xv3-2"' in arch_cpp and '"hnx0xv3-3"' in arch_cpp and '"blk.%d.keel_read_q"' in arch_cpp
+    assert "LLM_ARCH_HNX0XV3_3) { return true; }" in arch_cpp
     model = (root / "src" / "llama-model.cpp").read_text(encoding="utf-8")
     assert model.index("return llama_hnx_new_model(params);") < model.index("case LLM_ARCH_MAMBA:")
     assert "LLAMA_ROPE_TYPE_NONE" in model

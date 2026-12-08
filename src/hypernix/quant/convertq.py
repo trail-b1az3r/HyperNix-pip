@@ -130,9 +130,23 @@ def convert_and_quantize(
         if kind == "brewer":
             # Exported here, as its own step, rather than inside hyprslug:
             # the quantiser then only ever sees a finished GGUF.
-            from ..models.brewer_gguf import export_gguf
+            config_path = path / "config.json" if path.is_dir() else None
+            source_arch = "hyperNix0x-v2"
+            if config_path is not None and config_path.is_file():
+                import json
 
-            export_gguf(path, staged, outtype=outtype)
+                try:
+                    source_arch = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", source_arch))
+                except (OSError, ValueError, TypeError):
+                    pass
+            if source_arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3"):
+                from ..models.hnx0xv3_gguf import export_v3_folder
+
+                export_v3_folder(path, staged, outtype=outtype)
+            else:
+                from ..models.brewer_gguf import export_gguf
+
+                export_gguf(path, staged, outtype=outtype)
         else:
             from .convert import convert_to_gguf
 
@@ -154,5 +168,13 @@ def convert_and_quantize(
         stage("quantize", canonical)
         report = quantize_gguf(staged, out, canonical, imatrix=imatrix, progress=progress)
     if kind == "brewer":
-        report.converted_from = "hyperNix0x-v2"
+        config_path = path / "config.json" if path.is_dir() else None
+        if config_path is not None and config_path.is_file():
+            try:
+                import json
+                report.converted_from = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", "hyperNix0x-v2"))
+            except (OSError, ValueError, TypeError):
+                report.converted_from = "hyperNix0x-v2"
+        else:
+            report.converted_from = "hyperNix0x-v2"
     return ConvertQuantizeResult(out, kind, canonical, report)
