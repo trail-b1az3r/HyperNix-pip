@@ -138,9 +138,12 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
         return self.config.arch in ("hypernix0x-v3-2", "hypernix0x-v3-3")
 
     def _logits(self, input_ids: torch.Tensor, loops: int | None) -> torch.Tensor:
-        if loops is not None and self.loops_supported:
-            return self.model(input_ids, loops=int(loops))
-        return self.model(input_ids)
+        if loops is None:
+            return self.model(input_ids)
+        if not self.loops_supported:
+            # Refuse rather than drop it: a V3 model has no looped core to re-run.
+            raise ValueError(f"loops is for HyperNix0xV3-2 and V3-3; this model is {self.config.arch!r}")
+        return self.model(input_ids, loops=int(loops))
 
     def _masked_logits(self, input_ids: torch.Tensor, mask: torch.Tensor, loops: int | None) -> torch.Tensor:
         """Each row on its unmasked tokens alone, scattered back into place."""
@@ -321,8 +324,15 @@ def load_model(source: str | Path, *, device: str | None = None, dtype: str | to
 
 
 def from_pretrained(source: str | Path, *, device: str | None = None,
-                    dtype: str | torch.dtype | None = None) -> tuple[HyperNixForCausalLM, PreTrainedTokenizerFast]:
-    """``(model, tokenizer)`` for a HyperNix0xV3-family model: a folder, a brewed model's name or a Hub repo."""
+                    dtype: str | torch.dtype | None = None,
+                    torch_dtype: str | torch.dtype | None = None) -> tuple[HyperNixForCausalLM, PreTrainedTokenizerFast]:
+    """``(model, tokenizer)`` for a HyperNix0xV3-family model: a folder, a brewed model's name or a Hub repo.
+
+    ``torch_dtype`` is accepted as the Transformers spelling of ``dtype``.
+    """
+    if dtype is not None and torch_dtype is not None:
+        raise ValueError("pass dtype or torch_dtype, not both")
+    dtype = dtype if dtype is not None else torch_dtype
     folder = Path(source) if Path(source).is_dir() else native_folder(source)
     tokenizer = load_tokenizer(folder)
     return load_model(folder, device=device, dtype=dtype, tokenizer=tokenizer), tokenizer
@@ -337,7 +347,7 @@ def export(source: str | Path, out_dir: str | Path, *, push_to: str | None = Non
     """Write *source* as a Transformers folder; optionally upload it to the Hub repo *push_to*.
 
     The folder loads with ``AutoModelForCausalLM.from_pretrained(out_dir,
-    trust_remote_code=True)`` (or without it once :mod:`hypernix.wrap` is
+    trust_remote_code=True)`` (or without it once :mod:`hypernix.wrap.hf` is
     imported) on any machine with HyperNix installed.
     """
     model, tokenizer = from_pretrained(source)
