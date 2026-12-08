@@ -1,4 +1,4 @@
-"""hypernix.models.hnx0xv3_gguf — HyperNix0xV3 and V3-2 as GGUF for the llama.cpp fork.
+"""hypernix.models.hnx0xv3_gguf — HyperNix0xV3, V3-2 and V3-3 as GGUF for the llama.cpp fork.
 
 Stock llama.cpp does not know Tidepool or Keel; the fork built by
 ``native/ggml-hnx/build.sh`` registers two architectures for them,
@@ -23,8 +23,9 @@ from .brewer_gguf import OUTTYPES, ExportReport, GGUFExportError, _add_tensor, _
 
 __all__ = ["export_v3_gguf", "export_v3_folder", "gguf_arch", "tensor_names", "SUPPORTED_NOTE"]
 
-SUPPORTED_NOTE = ("the fork runs dense models without max_summaries; a model with experts "
-                  "(n_experts) or max_summaries is refused when it is exported")
+SUPPORTED_NOTE = ("the fork runs dense V3/V3-2/V3-3 models without max_summaries; experts "
+                  "(n_experts) and max_summaries are refused. V3-3 loads through the exact "
+                  "V3-2 graph fallback; TurboQuant KV-cache acceleration is not implemented in llama.cpp.")
 
 _BLOCK = {
     "norm1.weight": "attn_norm.weight",
@@ -67,7 +68,12 @@ def _strip_prefix(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def gguf_arch(config: Any) -> str:
-    return "hnx0xv3-2" if getattr(config, "arch", "") == "hypernix0x-v3-2" else "hnx0xv3"
+    arch = str(getattr(config, "arch", "")).lower()
+    if arch == "hypernix0x-v3-3":
+        return "hnx0xv3-3"
+    if arch == "hypernix0x-v3-2":
+        return "hnx0xv3-2"
+    return "hnx0xv3"
 
 
 def _block_prefixes(config: Any) -> list[str]:
@@ -100,7 +106,7 @@ def tensor_names(config: Any) -> dict[str, str]:
     for n, prefix in enumerate(_gated_prefixes(config)):
         names[prefix + "skip.weight"] = f"blk.{n}.skip_gate.weight"
         names[prefix + "skip.bias"] = f"blk.{n}.skip_gate.bias"
-    if gguf_arch(config) == "hnx0xv3-2":
+    if gguf_arch(config) != "hnx0xv3":
         names.update({"inject_norm.weight": "inject_norm.weight", "inject_scale": "inject_scale",
                       "loop_embed.weight": "loop_embd", "tool_gate.weight": "tool_gate.weight",
                       "tool_gate.bias": "tool_gate.bias"})
@@ -165,7 +171,7 @@ def export_v3_gguf(state_dict: dict[str, Any], config: Any, out_path: str | Path
     writer.add_uint32(f"{arch}.tidepool.chunk", int(config.chunk))
     writer.add_uint32(f"{arch}.keel.slots", int(config.n_slots))
     writer.add_uint32(f"{arch}.keel.slot_dim", int(config.slot_dim))
-    if arch == "hnx0xv3-2":
+    if arch != "hnx0xv3":
         writer.add_uint32(f"{arch}.loop.prelude", int(config.n_prelude))
         writer.add_uint32(f"{arch}.loop.core", int(config.n_core))
         writer.add_uint32(f"{arch}.loop.count", int(config.n_loops))
@@ -175,6 +181,14 @@ def export_v3_gguf(state_dict: dict[str, Any], config: Any, out_path: str | Path
         writer.add_float32(f"{arch}.skip.threshold", float(config.skip_threshold))
         writer.add_uint32(f"{arch}.tool.layer", int(bool(config.tool_layer)))
         writer.add_float32(f"{arch}.tool.threshold", float(config.tool_threshold))
+    if arch == "hnx0xv3-3":
+        # These settings describe the V3-3 serving cache, not model weights.
+        # llama.cpp currently runs the exact V3-2 full-history fallback.
+        writer.add_float32(f"{arch}.kv.bits", float(config.kv_bits))
+        writer.add_string(f"{arch}.kv.key_quant", str(config.kv_key_quant))
+        writer.add_uint32(f"{arch}.kv.recent", int(config.kv_recent))
+        writer.add_float32(f"{arch}.kv.qat", float(config.kv_qat))
+        writer.add_uint32(f"{arch}.kv.seed", int(config.kv_seed))
     file_type = {"f32": gguf.LlamaFileType.ALL_F32, "f16": gguf.LlamaFileType.MOSTLY_F16,
                  "bf16": gguf.LlamaFileType.MOSTLY_BF16, "q8_0": gguf.LlamaFileType.MOSTLY_Q8_0}
     writer.add_file_type(int(file_type[outtype]))
