@@ -78,7 +78,7 @@ from .hnx0xv3 import PRESETS as V3_PRESETS
 from .hnx0xv3 import HyperNix0xV3Block, HyperNix0xV3Config, RMSNorm, _MoE
 
 __all__ = ["ARCH", "ARCH_V33", "HyperNix0xV32Config", "HyperNix0xV33Config", "HyperNix0xV32Model", "PRESETS", "preset",
-           "is_v32_config", "is_v33_config", "is_v3_family", "config_from_dict", "model_for", "tool_mask"]
+           "preset33", "is_v32_config", "is_v33_config", "is_v3_family", "config_from_dict", "model_for", "tool_mask"]
 
 ARCH = "hypernix0x-v3-2"
 ARCH_V33 = "hypernix0x-v3-3"
@@ -478,3 +478,11 @@ def preset(name: str) -> HyperNix0xV32Config:
     if key not in PRESETS:
         raise ValueError(f"Unknown V3-2 preset {name!r}. Choose: {', '.join(PRESETS)}")
     return HyperNix0xV32Config(name=f"hypernix0x-v3-2-{key}", **PRESETS[key])
+
+
+def preset33(name: str) -> HyperNix0xV33Config:
+    """The V3-3 config of a V3-2 size preset (the same weights, plus cache settings)."""
+    key = name.lower().removeprefix("hypernix0x-v3-3-")
+    if key not in PRESETS:
+        raise ValueError(f"Unknown V3-3 preset {name!r}. Choose: {', '.join(PRESETS)}")
+    return HyperNix0xV33Config(name=f"hypernix0x-v3-3-{key}", **PRESETS[key])

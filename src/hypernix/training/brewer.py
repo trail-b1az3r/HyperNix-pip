@@ -1001,8 +1001,8 @@ def _export_hnxg(model: BrewerModel, config: BrewerConfig, out_path: Path) -> No
 # ---------------------------------------------------------------------------
 
 def _is_v3(config: object) -> bool:
-    """V3 or V3-2: the experimental family built with ``-E``."""
-    return getattr(config, "arch", "") in ("hypernix0x-v3", "hypernix0x-v3-2")
+    """V3, V3-2 or V3-3: the experimental family built with ``-E``."""
+    return getattr(config, "arch", "") in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3")
 
 
 def _model_for(config: object) -> nn.Module:
@@ -1123,6 +1123,15 @@ class Brewer:
         """Train the model on a text corpus.  Builds if not yet built."""
         if self._model is None:
             self.build()
+        # Brew trains character-level. A folder that carries its own
+        # tokenizer.json (a BPE model, say) would have its ids renumbered
+        # to characters and learn the wrong ones, silently. Refused here.
+        if self.char_vocab is None and (self.save_dir / "tokenizer.json").is_file():
+            raise ValueError(
+                f"{self.save_dir} has its own tokenizer (tokenizer.json) but no char_vocab.json. "
+                "brew trains character-level and would renumber the token ids, so the model "
+                "would learn the wrong ones. Fine-tune it with a token-level script instead."
+            )
         self.char_vocab = train_model(
             model=self.model,
             config=self.config,
@@ -1354,7 +1363,11 @@ def _open(args: argparse.Namespace) -> Brewer:
 def _cmd_new(args: argparse.Namespace) -> None:
     experimental = getattr(args, "experimental", None)
     if experimental:
-        if experimental in ("v3-2", "v32", "3-2", "2"):
+        if experimental in ("v3-3", "v33"):
+            from ..models.hnx0xv3_2 import PRESETS
+            from ..models.hnx0xv3_2 import preset33 as preset
+            label = "HyperNix0xV3-3"
+        elif experimental in ("v3-2", "v32", "3-2", "2"):
             from ..models.hnx0xv3_2 import PRESETS, preset
             label = "HyperNix0xV3-2"
         else:
@@ -1374,7 +1387,7 @@ def _cmd_new(args: argparse.Namespace) -> None:
         brewer.save_config()
         e = v3.estimates()
         print(f"[brewer] {label} (experimental) '{v3.name}' created at {brewer.save_dir}")
-        if label == "HyperNix0xV3-2":
+        if label != "HyperNix0xV3":
             v32: Any = v3
             print(f"[brewer]   {v32.unique_blocks} blocks at depth {v32.effective_depth()}: "
                   f"prelude {v32.n_prelude}, core {v32.n_core} x {v32.n_loops} passes, "
@@ -1434,13 +1447,17 @@ def _cmd_list(_args: argparse.Namespace) -> None:
 
 def _cmd_train(args: argparse.Namespace) -> None:
     brewer = _open(args)
-    brewer.train(
-        data_path=args.data,
-        steps=int(args.steps),
-        lr=float(args.lr),
-        batch_size=int(args.batch_size),
-        device=args.device,
-    )
+    try:
+        brewer.train(
+            data_path=args.data,
+            steps=int(args.steps),
+            lr=float(args.lr),
+            batch_size=int(args.batch_size),
+            device=args.device,
+        )
+    except ValueError as exc:
+        print(f"[brewer] {exc}", file=sys.stderr)
+        sys.exit(1)
     # Saved every time: training that ends without writing its weights is
     # training that has to be done again.
     brewer.save()
@@ -1516,11 +1533,13 @@ def cli_main(argv: list[str] | None = None) -> None:
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
-                       choices=["v3", "v3-2", "v32"],
+                       choices=["v3", "v3-2", "v32", "v3-3", "v33"],
                        help="Build HyperNix0xV3 (Tidepool + Keel layers, experimental) instead "
                             "of HyperNix0xV2; `-E v3-2` builds HyperNix0xV3-2 (looped blocks, "
-                            "layer skipping, a tool-calling layer). Presets: cpu-nano, cpu-tiny, "
-                            "cpu-small, 33m, micro, small, medium, large, xl; v3-2 also gtx1080.")
+                            "layer skipping, a tool-calling layer); `-E v3-3` builds HyperNix0xV3-3 "
+                            "(V3-2 weights plus TurboQuant cache settings). Presets: cpu-nano, "
+                            "cpu-tiny, cpu-small, 33m, micro, small, medium, large, xl; v3-2 and "
+                            "v3-3 also gtx1080.")
     p_new.add_argument("--save-dir", default=None, help="Root directory to save model files.")
 
     # ---- brew list --------------------------------------------------------
