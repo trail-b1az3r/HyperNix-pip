@@ -111,6 +111,16 @@ class LlamaBackend:
 
 
 BACKENDS: dict[str, LlamaBackend] = {
+    "hypernix": LlamaBackend(
+        name="hypernix", label="HyperNix llama.cpp (V2/V3/V3-2/V3-3 + HyperNix GGUF types)",
+        kind="server-binary", repo=None,
+        binary_names=("llama-server",),
+        docs_url="https://github.com/trail-b1az3r/HyperNix-pip/tree/main/native/ggml-hnx",
+        notes="Uses the locally built HyperNix llama.cpp from hnx runtime; required for "
+              "hnx0xv2, hnx0xv3, hnx0xv3-2 and hnx0xv3-3 architectures.",
+        has_prebuilt_releases=False,
+        build_hint="./native/ggml-hnx/build.sh",
+    ),
     "vanilla": LlamaBackend(
         name="vanilla", label="llama.cpp (upstream, via llama-cpp-python)",
         kind="python-binding", repo="ggml-org/llama.cpp",
@@ -222,9 +232,17 @@ def _which_on_path(backend: LlamaBackend) -> Path | None:
 
 
 def locate_binary(backend: LlamaBackend) -> Path | None:
-    """An already-available binary for ``backend`` — env override, then
-    $PATH, then our own fetch cache. Never triggers a download."""
-    return _which_on_path(backend) or _cached_binary(backend)
+    """An already-available binary for a backend; never triggers a download."""
+    found = _which_on_path(backend) or _cached_binary(backend)
+    if found is not None or backend.name != "hypernix":
+        return found
+    # The HyperNix build is recorded by native/ggml-hnx/build.sh.
+    try:
+        from ..quant.runtime_bridge import find_build
+
+        return find_build().server
+    except Exception:  # noqa: BLE001 - status/list must remain best-effort
+        return None
 
 
 def _detect_asset_tokens() -> tuple[str, list[str]]:
@@ -387,9 +405,18 @@ def fetch_binary(backend: LlamaBackend, *, quiet: bool = False, search_releases:
 
 
 def ensure_binary(backend: LlamaBackend, *, quiet: bool = False) -> Path:
-    """locate_binary(), falling back to fetch_binary() if nothing's found."""
+    """locate_binary(), falling back to fetch_binary() if nothing is found."""
     found = locate_binary(backend)
-    return found if found is not None else fetch_binary(backend, quiet=quiet)
+    if found is not None:
+        return found
+    if backend.name == "hypernix":
+        raise MultiLlamaError(
+            "ML-FETCH-001",
+            "No HyperNix llama.cpp server was found. Build it with:\n"
+            "  ./native/ggml-hnx/build.sh\n"
+            "or set HNX_LLAMA_BUILD to its build directory.",
+        )
+    return fetch_binary(backend, quiet=quiet)
 
 
 # ---------------------------------------------------------------------------
@@ -614,7 +641,7 @@ class MultiLlama:
 def load(
     repo_id: str,
     filename: str,
-    backend: str = "vanilla",
+    backend: str = "auto",
     n_gpu_layers: int = -1,
     n_ctx: int = 8192,
     quiet: bool = False,
@@ -626,8 +653,9 @@ def load(
     in-process one, is handed a path rather than a bare repo id, so
     behavior doesn't depend on any one fork's HF-downloading flag.
     """
-    be = get_backend(backend)
     gguf_path = resolve_gguf(repo_id, filename, quiet=quiet)
+    selected = auto_select_backend(str(gguf_path), "") if backend == "auto" else backend
+    be = get_backend(selected)
 
     if be.kind == "python-binding":
         try:
@@ -658,6 +686,21 @@ def auto_select_backend(repo_id: str, filename: str) -> str:
     this — it's a starting guess, not a resolver.
     """
     hint = f"{repo_id} {filename}".lower()
+    # Architecture metadata wins over filename guesses.
+    candidate = Path(repo_id).expanduser()
+    if filename:
+        candidate = candidate / filename
+    if candidate.is_file() and candidate.suffix.lower() == ".gguf":
+        try:
+            import gguf
+
+            reader = gguf.GGUFReader(str(candidate))
+            field = reader.fields.get("general.architecture")
+            arch = bytes(field.parts[-1]).decode("utf-8") if field is not None else ""
+            if arch in ("hnx0xv2", "hnx0xv3", "hnx0xv3-2", "hnx0xv3-3"):
+                return "hypernix"
+        except Exception:  # noqa: BLE001 - fall back to conservative filename hints
+            pass
     if "bonsai" in hint or "prism-ml" in hint or "q1_0_g128" in hint:
         return "prismml"
     if "nanbeige" in hint:
@@ -711,7 +754,7 @@ def _cli_chat(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="python -m hypernix.multilama chat")
     p.add_argument("--repo-id", required=True)
     p.add_argument("--filename", required=True)
-    p.add_argument("--backend", default="vanilla", choices=list(BACKENDS))
+    p.add_argument("--backend", default="auto", choices=["auto", *BACKENDS])
     p.add_argument("--message", required=True)
     p.add_argument("--n-gpu-layers", type=int, default=-1)
     p.add_argument("--n-ctx", type=int, default=8192)
