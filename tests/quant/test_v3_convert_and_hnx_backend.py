@@ -86,3 +86,19 @@ def test_width_conversions_keep_one_d_tensors_f32(v3_folder, tmp_path, width, wi
     assert types["blk.0.keel_slots"] == "F32"
     assert types["blk.0.attn_q.weight"] == wide
     assert types["token_embd.weight"] == wide
+
+
+def test_a_tokenizer_json_without_an_eos_gets_its_end_of_text_token(v3_folder, tmp_path):
+    """llama.cpp's BPE loader makes token 11 the EOS when the file names none."""
+    (v3_folder / "char_vocab.json").unlink()
+    vocab = {chr(33 + i): 3 + i for i in range(61)}
+    tok = {"version": "1.0",
+           "added_tokens": [{"id": i, "content": c, "special": True}
+                            for i, c in enumerate(["<|endoftext|>", "<|im_start|>", "<|im_end|>"])],
+           "pre_tokenizer": {"type": "ByteLevel", "add_prefix_space": False},
+           "model": {"type": "BPE", "merges": [],
+                     "vocab": {"<|endoftext|>": 0, "<|im_start|>": 1, "<|im_end|>": 2, **vocab}}}
+    (v3_folder / "tokenizer.json").write_text(json.dumps(tok), encoding="utf-8")
+    out = convert_to_gguf(v3_folder, tmp_path / "o.gguf", dtype="fp16")
+    field = gguf.GGUFReader(str(out)).fields["tokenizer.ggml.eos_token_id"]
+    assert int(field.parts[-1][0]) == 0
