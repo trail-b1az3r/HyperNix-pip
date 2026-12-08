@@ -844,7 +844,13 @@ class ManagedRunner:
             raise ManagedError(f"{folder}/config.json is unreadable: {exc}") from exc
         layers = int(config.get("n_layers") or 0)
         context = int(config.get("max_seq_len") or 0)
-        if device == "cpu":
+        # Automatic placement with no card to put layers on: the server runs
+        # on the CPU (preheat_brewed falls back the same way), so say that
+        # rather than claiming every layer is on a GPU. An explicit
+        # --gpu-layers is the caller's request and is recorded as asked.
+        no_card = device == "cpu" or (
+            device == "auto" and gpu_layers is None and not _free_vram()[1])
+        if no_card:
             on_gpu, where = 0, f"all {layers} layers on the CPU"
         elif gpu_layers is None:
             on_gpu, where = layers, "as many layers as fit on the GPU, the rest in RAM"
@@ -856,7 +862,7 @@ class ManagedRunner:
             gpu_layers=on_gpu, total_layers=layers,
             backend=device, explicit=device != "auto" or gpu_layers is not None,
             reason=f"native HyperNix model in PyTorch (no llama.cpp): {where}",
-            offload="" if on_gpu >= layers or device == "cpu" else "later layers in RAM",
+            offload="" if on_gpu >= layers or no_card else "later layers in RAM",
         )
         self.unload()
         alias = model_id or str(config.get("name") or folder.name).lower()
@@ -1169,7 +1175,11 @@ def brewed_gguf_for(folder: Path) -> Path | None:
         arch = str(_json.loads((folder / "config.json").read_text(encoding="utf-8")).get("arch") or "")
     except (OSError, ValueError, AttributeError):
         arch = ""
-    v3 = arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2")
+    # The V3 family, each with the fork's architecture name. V3-3 is the
+    # V3-2 weights plus serving settings, and has its own GGUF arch.
+    gguf_arch_for = {"hypernix0x-v3": "hnx0xv3", "hypernix0x-v3-2": "hnx0xv3-2",
+                     "hypernix0x-v3-3": "hnx0xv3-3"}
+    v3 = arch.lower() in gguf_arch_for
     try:
         from ..quant.runtime_bridge import BridgeError, find_build
 
@@ -1179,9 +1189,9 @@ def brewed_gguf_for(folder: Path) -> Path | None:
             raise ManagedError(f"{BREWED_BACKEND_ENV}=llama, but there is no llama.cpp build: {exc}") from exc
         return None
     if v3:
-        # V3 and V3-2 (brew new -E) need the fork's architectures, which
-        # native/ggml-hnx/build.sh adds; a stock build cannot run them.
-        gguf_arch = "hnx0xv3-2" if arch.lower() == "hypernix0x-v3-2" else "hnx0xv3"
+        # V3 and its successors (brew new -E) need the fork's architectures,
+        # which native/ggml-hnx/build.sh adds; a stock build cannot run them.
+        gguf_arch = gguf_arch_for[arch.lower()]
         if gguf_arch not in getattr(build, "hnx_archs", frozenset()):
             if mode == "llama":
                 raise ManagedError(

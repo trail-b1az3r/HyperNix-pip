@@ -43,7 +43,11 @@ __all__ = ["BrewedModel", "render_chat", "build_server", "main"]
 
 MAX_BODY_BYTES = 8 << 20
 #: Where a continued transcript has moved on to someone else's turn.
-CHAT_STOPS = ("\nUser:", "\nAssistant:", "\nSystem:", "\nTool:", "<|endoftext|>")
+#: The transcript ends in ``Assistant:``, so the continuation often opens
+#: with the next turn's label *on the same line* (`` Assistant: ...``).
+#: The space-prefixed forms catch that; the newline forms catch the rest.
+CHAT_STOPS = ("\nUser:", "\nAssistant:", "\nSystem:", "\nTool:",
+              " User:", " Assistant:", "<|endoftext|>")
 _LABELS = {"user": "User", "assistant": "Assistant", "tool": "Tool", "function": "Tool"}
 
 
@@ -90,14 +94,20 @@ class BrewedModel:
         self._lock = threading.Lock()
 
     def stream(self, prompt: str, *, max_tokens: int, temperature: float, top_p: float,
-               stop: tuple[str, ...]):
-        """Text pieces as they are generated; one generation at a time."""
+               stop: tuple[str, ...], finish: list[str] | None = None):
+        """Text pieces as they are generated; one generation at a time.
+
+        When *finish* is given, the reason generation ended ("stop" or
+        "length") is appended to it once the pieces are exhausted.
+        """
         budget = max(1, min(int(max_tokens), self.context_length))
         with self._lock:
-            yield from self.oven.stream(
+            reason = yield from self.oven.stream(
                 prompt, max_new_tokens=budget, temperature=max(0.0, float(temperature)),
                 top_p=float(top_p), stop=stop,
             )
+        if finish is not None:
+            finish.append(reason or "stop")
 
 
 def build_server(model: Any, *, host: str = "127.0.0.1", port: int = 8781) -> ThreadingHTTPServer:
@@ -171,25 +181,27 @@ def build_server(model: Any, *, host: str = "127.0.0.1", port: int = 8781) -> Th
                 top_p = float(body.get("top_p", 0.95) if body.get("top_p") is not None else 0.95)
             except (TypeError, ValueError):
                 return self._fail(400, "max_tokens, temperature and top_p must be numbers")
+            finish: list[str] = []
             pieces = model.stream(prompt, max_tokens=max_tokens, temperature=temperature,
-                                  top_p=top_p, stop=tuple(stops))
+                                  top_p=top_p, stop=tuple(stops), finish=finish)
             ident = f"{'chatcmpl' if chat else 'cmpl'}-{uuid.uuid4().hex[:24]}"
             created = int(time.time())
             if body.get("stream"):
-                return self._stream(pieces, ident, created, chat, max_tokens)
+                return self._stream(pieces, ident, created, chat, max_tokens, finish)
             text = "".join(pieces).lstrip()
-            finish = "stop"
+            reason = finish[0] if finish else "stop"
             if chat:
                 choice = {"index": 0, "message": {"role": "assistant", "content": text},
-                          "finish_reason": finish}
+                          "finish_reason": reason}
             else:
-                choice = {"index": 0, "text": text, "finish_reason": finish}
+                choice = {"index": 0, "text": text, "finish_reason": reason}
             return self._send(200, {
                 "id": ident, "object": "chat.completion" if chat else "text_completion",
                 "created": created, "model": model.alias, "choices": [choice],
             })
 
-        def _stream(self, pieces, ident: str, created: int, chat: bool, max_tokens: int) -> None:
+        def _stream(self, pieces, ident: str, created: int, chat: bool, max_tokens: int,
+                    finish: list[str]) -> None:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-cache")
@@ -218,7 +230,7 @@ def build_server(model: Any, *, host: str = "127.0.0.1", port: int = 8781) -> Th
                         started = True
                     self.wfile.write(frame({"content": piece}, piece))
                     self.wfile.flush()
-                self.wfile.write(frame({}, "", "stop"))
+                self.wfile.write(frame({}, "", finish[0] if finish else "stop"))
                 self.wfile.write(b"data: [DONE]\n\n")
                 self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):

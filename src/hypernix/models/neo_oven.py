@@ -1183,6 +1183,10 @@ class NeoOven:
 
         generated: list[int] = []
         emitted = ""
+        # Why it ended: "length" when the budget ran out, "stop" for EOS,
+        # a stop marker or should_stop. Returned, so a caller that needs
+        # an OpenAI finish_reason gets it from the generator's value.
+        finish = "length"
 
         def _advance(text: str) -> str:
             """The chunk to yield for *text*, given what's already out."""
@@ -1192,6 +1196,7 @@ class NeoOven:
 
         for _ in range(max_new_tokens):
             if should_stop is not None and should_stop():
+                finish = "stop"
                 break
             if ctx.size(1) > max_ctx:
                 ctx = ctx[:, -max_ctx:]
@@ -1199,6 +1204,7 @@ class NeoOven:
             nxt = _sample_next(logits[0], temperature=temperature, top_k=top_k, top_p=top_p)
             tok = int(nxt.item())
             if tok in eos:
+                finish = "stop"
                 break
             generated.append(tok)
             ctx = torch.cat([ctx, nxt.view(1, 1)], dim=1)
@@ -1211,7 +1217,7 @@ class NeoOven:
                 chunk = _advance(trimmed)
                 if chunk:
                     yield chunk
-                return
+                return "stop"
             stable = self._stable_prefix(text)
             chunk = _advance(stable[:self._emit_safe_length(stable, stop)])
             if chunk:
@@ -1224,6 +1230,7 @@ class NeoOven:
         chunk = _advance(_trim_at_stop(self._decode(generated), stop))
         if chunk:
             yield chunk
+        return finish
 
     def generate_batch(
         self,
