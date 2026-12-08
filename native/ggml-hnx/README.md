@@ -118,11 +118,11 @@ compiler has guessed `int` for the return type nothing lines up any
 more. None of it is the HyperNix patch — the patcher never opens
 `src/llama-mmap.h`.
 
-Two things handle it. The pin moved to a revision where upstream fixed
-that file, and `build.sh` passes `-include cstdint` (and `-include
-stdint.h` for C) so every translation unit gets the declaration before
-its first line, whatever revision you are on and whichever file trips
-next. Set `HNX_FORCE_STDINT=0` to turn that off — MSVC spells the flag
+Two things handle it. The default pin is `b13056`, where upstream fixed
+that file (override it with `LLAMA_REF`), and `build.sh` passes `-include
+cstdint` (and `-include stdint.h` for C) so every translation unit gets
+the declaration before its first line, whatever revision you are on and
+whichever file trips next. Set `HNX_FORCE_STDINT=0` to turn that off — MSVC spells the flag
 `/FI`.
 
 If you already have a checkout, `build.sh` reuses it rather than
