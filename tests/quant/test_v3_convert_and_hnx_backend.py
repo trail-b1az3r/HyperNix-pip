@@ -58,3 +58,31 @@ def test_hnx_backend_writes_upstream_types_and_names_unknown_ones(v3_folder, tmp
 def test_hnx_architectures_need_the_patched_build(arch):
     verdict = which_runtime([0, 1], {"general.architecture": arch})
     assert verdict.runtime == "hnx"
+
+
+def _types(path):
+    return {t.name: t.tensor_type.name for t in gguf.GGUFReader(str(path)).tensors}
+
+
+def test_keel_slots_and_gates_are_never_block_quantised(v3_folder, tmp_path):
+    """keel_slots is the graph's activation in a mul_mat; a Q5_0 copy aborts ggml's scheduler."""
+    f32 = convert_to_gguf(v3_folder, tmp_path / "o.f32.gguf", dtype="fp32")
+    for target in ("Q5_0", "Q8_0"):
+        out = quantize_gguf(f32, tmp_path / f"o.{target}.gguf", target, backend="hnx")
+        types = _types(out)
+        assert types["blk.0.keel_slots"] == "F32", target
+        assert types["blk.0.keel_persist.weight"] == "F32", target
+        assert types["blk.0.tp_salience"] == "F32", target
+        assert types["blk.0.attn_q.weight"] == target, target
+
+
+@pytest.mark.parametrize("width, wide", [("FP16", "F16"), ("BF16", "BF16")])
+def test_width_conversions_keep_one_d_tensors_f32(v3_folder, tmp_path, width, wide):
+    """ggml's CPU mul has no F16/BF16 second operand: a narrowed norm aborts at the first token."""
+    f32 = convert_to_gguf(v3_folder, tmp_path / "o.f32.gguf", dtype="fp32")
+    types = _types(quantize_gguf(f32, tmp_path / "o.w.gguf", width, backend="hnx"))
+    assert types["output_norm.weight"] == "F32"
+    assert types["blk.0.attn_norm.weight"] == "F32"
+    assert types["blk.0.keel_slots"] == "F32"
+    assert types["blk.0.attn_q.weight"] == wide
+    assert types["token_embd.weight"] == wide
