@@ -10,11 +10,11 @@ the ``Auto*`` classes (model type ``hypernix_native``).
 Two things differ from a stock Transformers decoder, both because of what
 the architectures are rather than the wrapper:
 
-* **No KV cache in** ``generate()``: each step reruns the sequence, as the
-  native ``generate`` does. Tidepool's chunk summaries and Keel's slots are
-  not a per-token cache that Transformers' ``Cache`` classes can hold, and
-  V3-3's compact cache is reached through the native model
-  (``model.model.new_cache()``), not through ``past_key_values``.
+* **The cache is V3-3's compact cache** (:class:`HyperNixCache`), not a
+  per-token KV cache: V3 and V3-2 decode through a lossless V3-3 view of
+  their own weights, so ``generate()`` gives exactly the uncached result;
+  V3-3 decodes at its configured ``kv_bits``. Beam search and contexts
+  past ``max_seq_len`` fall back to rerunning the sequence.
 * **Padding is removed, not masked**: a row with masked-out tokens is run on
   its real tokens alone (Tidepool pools whole chunks into summaries, so a
   pad token inside a chunk would leak into them). Logits at padded positions
@@ -42,6 +42,7 @@ from transformers import (
     PreTrainedModel,
     PreTrainedTokenizerFast,
 )
+from transformers.cache_utils import Cache
 from transformers.modeling_outputs import CausalLMOutputWithPast
 
 from ..models.hnx0xv3_2 import config_from_dict, is_v3_family, model_for
@@ -94,6 +95,73 @@ class HyperNixHFConfig(PretrainedConfig):
         return str(self.native.get("arch") or "")
 
 
+class HyperNixCache(Cache):
+    """``generate()``'s cache: V3-3 compact caches, and the model that reads them.
+
+    V3-3 decodes one token at a time through its compact cache (Tidepool's
+    window and summaries, Keel's slots, the gates' running sums). V3 and
+    V3-2 get it too: the wrapper reads their weights, without copying them,
+    as a V3-3 with a lossless cache (``kv_bits=0``; :mod:`hypernix.models.v3convert`),
+    so cached decoding computes what a full pass computes.
+
+    An unpadded batch shares one cache. A padded batch (lm-eval's, or any
+    batch of prompts of different lengths) gets one cache per row, fed only
+    that row's real tokens, so padding never reaches Tidepool's summaries.
+    The cache cannot follow beams being reordered or a row running past
+    ``max_seq_len``; there it marks itself spent, and ``generate()`` goes on
+    without one, rerunning the sequence each step.
+    """
+
+    is_compileable = False
+    is_croppable = False
+
+    def __init__(self, reader: Any, compact: Any = None, rows: list[Any] | None = None) -> None:
+        super().__init__(layers=[])
+        self.reader = reader
+        self.compact = compact            # one cache for the whole (unpadded) batch
+        self.rows = rows                  # or one per row
+        self.columns = 0                  # how many input_ids columns the caches have read
+        self.valid = True
+
+    def get_seq_length(self, layer_idx: int | None = 0) -> int:
+        return self.columns
+
+    def tokens(self, row: int = 0) -> int:
+        """Real tokens the cache holds for *row*."""
+        return int((self.rows[row] if self.rows is not None else self.compact).seen)
+
+    def read(self, input_ids: torch.Tensor, mask: torch.Tensor | None, loops: int | None) -> torch.Tensor:
+        """Logits for the columns *input_ids*, which follow those already read."""
+        if self.compact is None and self.rows is None:
+            if mask is None or bool(mask.bool().all()):
+                self.compact = self.reader.new_cache(loops)
+            else:
+                self.rows = [self.reader.new_cache(loops) for _ in range(input_ids.shape[0])]
+        self.columns += input_ids.shape[1]
+        if self.compact is not None:
+            return self.reader(input_ids, cache=self.compact)
+        assert self.rows is not None and mask is not None
+        out: torch.Tensor | None = None
+        for row, compact in enumerate(self.rows):
+            keep = mask[row].bool()
+            if not bool(keep.any()):
+                continue
+            logits = self.reader(input_ids[row, keep][None], cache=compact)[0]
+            if out is None:
+                out = logits.new_zeros(*input_ids.shape, logits.shape[-1])
+            out[row, keep] = logits
+        if out is None:
+            raise ValueError("every token is masked out")
+        return out
+
+    def reorder_cache(self, beam_idx: torch.LongTensor) -> None:
+        if not torch.equal(beam_idx.cpu(), torch.arange(len(beam_idx))):
+            self.valid = False
+
+    def crop(self, max_length: int) -> None:
+        self.valid = False
+
+
 class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
     """A native HyperNix0xV3 / V3-2 / V3-3 model behind ``PreTrainedModel``."""
 
@@ -115,7 +183,7 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
         self.model: Any = model_for(self.native_config)
         self.post_init()
         if getattr(self, "generation_config", None) is not None:
-            self.generation_config.use_cache = False
+            self.generation_config.use_cache = True
 
     # The native modules initialise themselves; Transformers only has to leave them be.
     def _init_weights(self, module: torch.nn.Module) -> None:
@@ -149,6 +217,28 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
             raise ValueError(f"loops is for HyperNix0xV3-2 and V3-3; this model is {self.config.arch!r}")
         return self.model(input_ids, loops=int(loops))
 
+    def _cache_reader(self) -> Any:
+        """A V3-3 view of this model's weights for cached decoding (the model itself for V3-3)."""
+        from ..models.hnx0xv3_3 import HyperNix0xV33Model
+
+        if isinstance(self.model, HyperNix0xV33Model):
+            return self.model
+        from ..models.v3convert import convert
+
+        # Every tensor is shared, not copied (V3's open skip gates and zero
+        # injection are a few small new ones); built per generate() call, so it
+        # always reads the current weights.
+        converted = convert(self.native_config, self.model.state_dict(), "3.3", kv={"kv_bits": 0.0})
+        with torch.device("meta"):
+            reader = HyperNix0xV33Model(converted.config)  # type: ignore[arg-type]
+        missing, unexpected = reader.load_state_dict(converted.state, strict=False, assign=True)
+        if unexpected or [k for k in missing if k != "lm_head.weight"]:
+            raise RuntimeError(f"cache reader does not fit: missing {missing[:3]}, unexpected {unexpected[:3]}")
+        reader.tie_weights()
+        if "lm_head.weight" in missing and not converted.config.tie_embeddings:
+            raise RuntimeError("cache reader has no output head")
+        return reader.eval()
+
     def _masked_logits(self, input_ids: torch.Tensor, mask: torch.Tensor, loops: int | None) -> torch.Tensor:
         """Each row on its unmasked tokens alone, scattered back into place."""
         out = None
@@ -167,13 +257,27 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
 
     def forward(self, input_ids: torch.LongTensor | None = None, attention_mask: torch.Tensor | None = None,
                 labels: torch.LongTensor | None = None, loops: int | None = None,
+                past_key_values: HyperNixCache | None = None, use_cache: bool | None = None,
                 return_dict: bool | None = None, **kwargs: Any) -> CausalLMOutputWithPast | tuple:
         if input_ids is None:
             raise ValueError("HyperNixForCausalLM takes input_ids (no inputs_embeds)")
         limit = int(self.native_config.max_seq_len)
         if labels is not None and input_ids.shape[1] > limit:
             raise ValueError(f"{input_ids.shape[1]} tokens is longer than this model's {limit}")
-        if attention_mask is not None and not bool(attention_mask.bool().all()):
+        if loops is not None and not self.loops_supported:
+            raise ValueError(f"loops is for HyperNix0xV3-2 and V3-3; this model is {self.config.arch!r}")
+        unpadded = attention_mask is None or bool(attention_mask.bool().all())
+        cache = past_key_values if isinstance(past_key_values, HyperNixCache) and past_key_values.valid else None
+        longest = int(attention_mask.sum(-1).max()) if attention_mask is not None else input_ids.shape[1]
+        if cache is not None:
+            # Only the columns the cache has not read (prepare_inputs_for_generation), and their mask.
+            mask = attention_mask[:, -input_ids.shape[1]:] if attention_mask is not None else None
+            logits = cache.read(input_ids, mask, loops)
+        elif use_cache and not self.training and labels is None and longest <= limit:
+            cache = HyperNixCache(self._cache_reader())
+            logits = cache.read(input_ids, attention_mask, loops)
+        elif not unpadded:
+            assert attention_mask is not None
             logits = self._masked_logits(input_ids, attention_mask, loops)
         else:
             # Past max_seq_len the native model reads the last max_seq_len tokens,
@@ -189,16 +293,27 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
                 loss = loss + aux
         if return_dict is False:
             return (loss, logits) if loss is not None else (logits,)
-        return CausalLMOutputWithPast(loss=loss, logits=logits)
+        return CausalLMOutputWithPast(loss=loss, logits=logits, past_key_values=cache)
 
-    def prepare_inputs_for_generation(self, input_ids: torch.Tensor, attention_mask: torch.Tensor | None = None,
-                                      loops: int | None = None, **kwargs: Any) -> dict[str, Any]:
-        # No cache: every step sees the whole sequence (or its last max_seq_len tokens).
+    def prepare_inputs_for_generation(self, input_ids: torch.Tensor, past_key_values: Any = None,
+                                      attention_mask: torch.Tensor | None = None, loops: int | None = None,
+                                      use_cache: bool | None = None, **kwargs: Any) -> dict[str, Any]:
         limit = int(self.native_config.max_seq_len)
-        if input_ids.shape[1] > limit:
-            input_ids = input_ids[:, -limit:]
-            attention_mask = attention_mask[:, -limit:] if attention_mask is not None else None
-        inputs: dict[str, Any] = {"input_ids": input_ids, "attention_mask": attention_mask}
+        cache = past_key_values if isinstance(past_key_values, HyperNixCache) else None
+        longest = int(attention_mask.sum(-1).max()) if attention_mask is not None else input_ids.shape[1]
+        if cache is not None and cache.valid and longest > limit:
+            cache.valid = False          # past the context: the native model slides its window instead
+        inputs: dict[str, Any]
+        if cache is not None and cache.valid and input_ids.shape[1] > cache.get_seq_length():
+            inputs = {"input_ids": input_ids[:, cache.get_seq_length():], "past_key_values": cache,
+                      "attention_mask": attention_mask}
+        else:
+            # No cache (or a spent one): every step sees the whole sequence, or its last max_seq_len tokens.
+            if input_ids.shape[1] > limit:
+                input_ids = input_ids[:, -limit:]
+                attention_mask = attention_mask[:, -limit:] if attention_mask is not None else None
+            inputs = {"input_ids": input_ids, "attention_mask": attention_mask,
+                      "use_cache": bool(use_cache) and cache is None}
         if loops is not None:
             inputs["loops"] = loops
         return inputs
@@ -301,6 +416,8 @@ def load_model(source: str | Path, *, device: str | None = None, dtype: str | to
     data = _read_config(folder)
     if data.get("model_type") == MODEL_TYPE:  # written by export()
         model = HyperNixForCausalLM.from_pretrained(str(folder))
+        if getattr(model, "generation_config", None) is not None:
+            model.generation_config.use_cache = True   # exports before the cache saved False
     else:
         if not is_v3_family(data):
             raise ValueError(

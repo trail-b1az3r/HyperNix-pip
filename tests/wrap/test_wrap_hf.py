@@ -214,3 +214,63 @@ def test_a_tokenizer_without_a_chat_template_gets_the_native_plain_format(tmp_pa
     assert text == "system: be brief\nuser: hi there\nassistant: "
     oven = preheat_brewed(folder, device="cpu")
     assert list(oven._format_chat(messages)) == tokenizer(text, add_special_tokens=False).input_ids
+
+
+# -- generate() through the compact cache ------------------------------------------------
+
+def _lossless(folder: Path) -> None:
+    """A V3-3 folder's cache made lossless, so cached decoding must equal a full pass."""
+    config = json.loads((folder / "config.json").read_text())
+    if config["arch"] == "hypernix0x-v3-3":
+        config["kv_bits"] = 0
+        (folder / "config.json").write_text(json.dumps(config))
+
+
+def _both(model, **kwargs):
+    torch.manual_seed(7)
+    cached = model.generate(**kwargs, use_cache=True)
+    torch.manual_seed(7)
+    full = model.generate(**kwargs, use_cache=False)
+    return cached, full
+
+
+def test_cached_generation_equals_the_full_pass(native):
+    folder, _ = native
+    _lossless(folder)
+    model, tokenizer = hf.from_pretrained(folder)
+    enc = tokenizer("the tide pool is full of small creatures, and", return_tensors="pt")
+    cached, full = _both(model, **enc, max_new_tokens=30, min_new_tokens=30, do_sample=False)
+    assert torch.equal(cached, full)
+    cached, full = _both(model, **enc, max_new_tokens=12, do_sample=True, top_k=5, temperature=0.9)
+    assert torch.equal(cached, full)
+
+
+def test_cached_generation_shares_the_weights_and_falls_back_where_it_cannot_follow(tmp_path):
+    folder, _ = _native(tmp_path / "v3", "v3")
+    model, tokenizer = hf.from_pretrained(folder)
+    reader = model._cache_reader()
+    assert reader.prelude[0].block.tidepool.q_proj.weight.data_ptr() == \
+        model.model.blocks[0].tidepool.q_proj.weight.data_ptr()
+    enc = tokenizer("the sea and the sand", return_tensors="pt")
+    out = model(**enc, use_cache=True)
+    assert isinstance(out.past_key_values, hf.HyperNixCache) and out.past_key_values.tokens() == 20
+    assert model(**enc).past_key_values is None                      # plain forward: no cache
+    # Beams reorder the cache, padding and a context past max_seq_len (64) cannot use it: same results.
+    cached, full = _both(model, **enc, max_new_tokens=8, num_beams=2, do_sample=False)
+    assert torch.equal(cached, full)
+    tokenizer.padding_side = "left"
+    batch = tokenizer(["a short one", "a longer line of text"], return_tensors="pt", padding=True)
+    rows = model(**batch, use_cache=True).past_key_values       # a padded batch: one cache per row
+    assert rows.rows is not None and [rows.tokens(0), rows.tokens(1)] == [11, 21]
+    cached, full = _both(model, **batch, max_new_tokens=8, do_sample=False)
+    assert torch.equal(cached, full)
+    cached, full = _both(model, **enc, max_new_tokens=60, min_new_tokens=60, do_sample=False)
+    assert cached.shape[1] == 80 and torch.equal(cached, full)
+
+
+def test_cached_generation_with_loops(tmp_path):
+    folder, _ = _native(tmp_path / "v32", "v3-2")
+    model, tokenizer = hf.from_pretrained(folder)
+    enc = tokenizer("around and around", return_tensors="pt")
+    cached, full = _both(model, **enc, max_new_tokens=10, min_new_tokens=10, do_sample=False, loops=3)
+    assert torch.equal(cached, full)

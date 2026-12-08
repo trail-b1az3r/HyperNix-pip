@@ -86,11 +86,19 @@ items each):
 
 ## What is different from a stock Transformers model
 
-* **No KV cache in `generate()`.** Each step reruns the sequence, as the
-  native `generate` does. Tidepool's summaries and Keel's slots are not a
-  per-token cache that Transformers' `Cache` classes can hold. V3-3's
-  compact cache is reached through the native model: `model.model.new_cache()`
-  and `model.model.generate()`.
+* **`generate()`'s cache is V3-3's compact cache** (`HyperNixCache`, in
+  `past_key_values`), not a per-token KV cache: Tidepool's window and
+  summaries, Keel's slots and the gates' running sums. V3 and V3-2 models
+  use it too, through a V3-3 view of the same weights (nothing copied;
+  `hnx-v3convert`'s layout) with a lossless cache, so cached decoding gives
+  exactly the uncached result. On `hyperNix.4-nano` with a 1,531-token
+  prompt, generation goes from 2.6 to 88 tokens a second. A padded batch
+  gets one cache per row. Beam search, and a row running past
+  `max_seq_len`, fall back to rerunning the sequence each step (the same
+  results, at the old speed). A V3-3 model decodes through its own cache
+  at its `kv_bits` (3 by default), which is approximate by design; set
+  `kv_bits` to 0 (`hnx-v3convert --to 3.3 --kv-bits 0`) for exact decoding,
+  or pass `use_cache=False`.
 * **The model type is `hypernix_native`, not `hypernix0x_v3`.** It stays
   usable alongside a Transformers release that adds the upstream port; a
   `hypernix0x_v3` checkpoint (for example `ray0rf1re/hyperNix.4-nano-hf`)
