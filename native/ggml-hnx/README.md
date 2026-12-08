@@ -143,6 +143,7 @@ in one file under `arch/` that is copied into `src/models/`:
 | `hnx0xv2` | Brewer's HyperNix0xV2 | llama.cpp's own KV cache, with the sliding window on odd layers (its standard SWA, keys 0..W-1 back). Exact at the whole trained context, where the stock `llama` export stops at the window. `brew export --format gguf --arch hnx0xv2` |
 | `hnx0xv3` | HyperNix0xV3 (Tidepool + Keel) | the token history in the recurrent state, the context recomputed per ubatch: exact, but a token costs more as the context grows. `brew export --format gguf` |
 | `hnx0xv3-2` | HyperNix0xV3-2 (looped core, gates, tool layer) | as `hnx0xv3` |
+| `hnx0xv3-3` (export alias) | HyperNix0xV3-3 (V3-2 weights + TurboQuant cache) | exports as `hnx0xv3-2`; llama.cpp runs the exact V3-2 graph and does not apply TurboQuant cache compression. |
 
 `--archs-only` (on `build.sh` or `tools/patch_llamacpp.py`) registers them
 without the quant types, leaving ggml exactly as upstream has it. The
@@ -152,8 +153,7 @@ with PyTorch's (a prompt at once, in ubatches, a token at a time) when
 `HNX_LLAMA_SRC` names a built checkout, and CI runs it.
 
 `hnx runtime status` lists the architectures a build has, and the runner
-uses them by itself: a brewed V2 goes to `hnx0xv2` and a V3 folder to its
-own architecture when the build has it, and otherwise as before.
+uses them by itself: a brewed V2 goes to `hnx0xv2`, V3 to `hnx0xv3`, and V3-2/V3-3 to `hnx0xv3-2`.
 
 ## How it is put together
 
