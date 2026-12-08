@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 282481,
-  "code_files": 981,
+  "total_lines": 282699,
+  "code_files": 983,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -37,7 +37,7 @@
     },
     {
       "path": "src/hypernix/quant/hyprslug.py",
-      "lines": 1516
+      "lines": 1537
     },
     {
       "path": "src/hypernix/monitoring/tv.py",
@@ -181,12 +181,12 @@
     },
     {
       "author": "Rayla",
-      "additions": 4734,
-      "deletions": 1438,
-      "net": 3296,
-      "changes": 6172,
-      "commits": 111,
-      "files": 53
+      "additions": 5052,
+      "deletions": 1503,
+      "net": 3549,
+      "changes": 6555,
+      "commits": 127,
+      "files": 67
     },
     {
       "author": "qwen.ai[bot]",
@@ -208,6 +208,6 @@
     }
   ],
   "history_available": true,
-  "commit": "1c7fbfdbd1a40b319b55cfcd6b747392634631bc",
+  "commit": "acd9f075eea7c598527d3a0168fa108547ef4c38",
   "generated_at": null
 }

@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "1c7fbfdbd1a40b319b55cfcd6b747392634631bc",
+  "commit": "acd9f075eea7c598527d3a0168fa108547ef4c38",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -26229,136 +26229,151 @@
     {
       "module": "hypernix.models.hnx0xv3_2",
       "source": "src/hypernix/models/hnx0xv3_2.py",
-      "line_count": 380,
+      "line_count": 411,
       "summary": "hypernix.models.hnx0xv3_2 \u2014 HyperNix0xV3-2 (0.73.1, experimental).",
       "api": [
         {
           "kind": "class",
           "name": "HyperNix0xV32Config",
           "signature": "class HyperNix0xV32Config",
-          "line": 87,
+          "line": 88,
           "doc": "",
           "methods": [
             {
               "name": "unique_blocks",
               "signature": "def unique_blocksself -> int",
-              "line": 128,
+              "line": 129,
               "doc": ""
             },
             {
               "name": "effective_depth",
               "signature": "def effective_depthself, loops: int | None=None -> int",
-              "line": 131,
+              "line": 132,
               "doc": ""
             },
             {
               "name": "approx_params",
               "signature": "def approx_paramsself -> int",
-              "line": 135,
+              "line": 136,
               "doc": ""
             },
             {
               "name": "active_params",
               "signature": "def active_paramsself -> int",
-              "line": 140,
+              "line": 141,
               "doc": ""
             },
             {
               "name": "estimates",
               "signature": "def estimatesself -> dict[str, Any]",
-              "line": 146,
+              "line": 147,
               "doc": ""
             }
           ]
         },
         {
+          "kind": "class",
+          "name": "HyperNix0xV33Config",
+          "signature": "class HyperNix0xV33Config",
+          "line": 154,
+          "doc": "V3-3: V3-2 weights plus the TurboQuant serving-cache settings.",
+          "methods": []
+        },
+        {
           "kind": "function",
           "name": "is_v32_config",
           "signature": "def is_v32_configdata: dict[str, Any] -> bool",
-          "line": 153,
+          "line": 181,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "is_v33_config",
+          "signature": "def is_v33_configdata: dict[str, Any] -> bool",
+          "line": 185,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "is_v3_family",
           "signature": "def is_v3_familydata_or_config: Any -> bool",
-          "line": 157,
+          "line": 189,
           "doc": "V3 or V3-2: a config object or a ``config.json`` dict."
         },
         {
           "kind": "function",
           "name": "config_from_dict",
           "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV3Config",
-          "line": 164,
+          "line": 196,
           "doc": "The V3 or V3-2 config a ``config.json`` describes."
         },
         {
           "kind": "function",
           "name": "model_for",
           "signature": "def model_forconfig: HyperNix0xV3Config -> nn.Module",
-          "line": 169,
+          "line": 205,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "tool_mask",
           "signature": "def tool_maskinput_ids: torch.Tensor, start: int, end: int -> torch.Tensor",
-          "line": 177,
+          "line": 213,
           "doc": "1.0 from each *start* token through its *end* token, 0.0 elsewhere."
         },
         {
           "kind": "class",
           "name": "HyperNix0xV32Model",
           "signature": "class HyperNix0xV32Model",
-          "line": 200,
+          "line": 236,
           "doc": "``forward(input_ids)`` returns logits ``(B, T, V)``, like V3 and V2.",
           "methods": [
             {
               "name": "tie_weights",
               "signature": "def tie_weightsself -> None",
-              "line": 259,
+              "line": 295,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None -> torch.Tensor",
-              "line": 281,
+              "line": 317,
               "doc": ""
             },
             {
               "name": "auxiliary_loss",
               "signature": "def auxiliary_lossself, targets: torch.Tensor -> torch.Tensor",
-              "line": 342,
+              "line": 378,
               "doc": "The losses forward() set up in training: early exits, gates, the tool gate."
             },
             {
               "name": "aux_loss",
               "signature": "def aux_lossself -> torch.Tensor",
-              "line": 374,
+              "line": 410,
               "doc": ""
             },
             {
               "name": "tool_parameters",
               "signature": "def tool_parametersself -> list[nn.Parameter]",
-              "line": 380,
+              "line": 416,
               "doc": ""
             },
             {
               "name": "freeze_all_but_tool_layer",
               "signature": "def freeze_all_but_tool_layerself -> int",
-              "line": 385,
+              "line": 421,
               "doc": "Train only the tool layer and its gate; returns their parameter count."
             },
             {
               "name": "num_params",
               "signature": "def num_paramsself, trainable_only: bool=False -> int",
-              "line": 396,
+              "line": 432,
               "doc": ""
             },
             {
               "name": "generate",
               "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None -> torch.Tensor",
-              "line": 406,
+              "line": 442,
               "doc": ""
             }
           ]
@@ -26367,7 +26382,7 @@
           "kind": "function",
           "name": "preset",
           "signature": "def presetname: str -> HyperNix0xV32Config",
-          "line": 440,
+          "line": 476,
           "doc": ""
         }
       ],
@@ -26383,6 +26398,26 @@
         }
       ],
       "changes": [
+        {
+          "sha": "a8cd7140",
+          "date": "2026-12-07",
+          "author": "Rayla",
+          "subject": "Add V3-3 config compatibility as a V3-2 weight-compatible variant",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV33Config(HyperNix0xV32Config):"
+            },
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def is_v33_config(data: dict[str, Any]) -> bool:"
+            }
+          ]
+        },
         {
           "sha": "0e80f57d",
           "date": "2026-12-02",
@@ -26499,35 +26534,35 @@
     {
       "module": "hypernix.models.hnx0xv3_gguf",
       "source": "src/hypernix/models/hnx0xv3_gguf.py",
-      "line_count": 227,
-      "summary": "hypernix.models.hnx0xv3_gguf \u2014 HyperNix0xV3 and V3-2 as GGUF for the llama.cpp fork.",
+      "line_count": 241,
+      "summary": "hypernix.models.hnx0xv3_gguf \u2014 HyperNix0xV3, V3-2 and V3-3 as GGUF for the llama.cpp fork.",
       "api": [
         {
           "kind": "function",
           "name": "gguf_arch",
           "signature": "def gguf_archconfig: Any -> str",
-          "line": 69,
+          "line": 70,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "tensor_names",
           "signature": "def tensor_namesconfig: Any -> dict[str, str]",
-          "line": 93,
+          "line": 99,
           "doc": "PyTorch state-dict key \u2192 GGUF tensor name, for every tensor the fork reads."
         },
         {
           "kind": "function",
           "name": "export_v3_gguf",
           "signature": "def export_v3_ggufstate_dict: dict[str, Any], config: Any, out_path: str | Path, *, char_vocab: list[str] | None=None, tokenizer: str | Path | None=None, folder: str | Path | None=None, outtype: str='f16', name: str | None=None -> ExportReport",
-          "line": 110,
+          "line": 116,
           "doc": "Write a V3 or V3-2 model as a GGUF the llama.cpp fork loads."
         },
         {
           "kind": "function",
           "name": "export_v3_folder",
           "signature": "def export_v3_folderfolder: str | Path, out_path: str | Path, *, outtype: str='f16' -> ExportReport",
-          "line": 234,
+          "line": 248,
           "doc": "A brewed V3/V3-2 folder (``config.json`` + ``model.safetensors``) as a GGUF."
         }
       ],
@@ -26537,6 +26572,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "7d381c6a",
+          "date": "2026-12-07",
+          "author": "Rayla",
+          "subject": "Export V3-3 GGUF metadata and V3-2-compatible tensors",
+          "api_changes": []
+        },
         {
           "sha": "0e80f57d",
           "date": "2026-12-02",
@@ -27470,7 +27512,7 @@
     {
       "module": "hypernix.models.multilama",
       "source": "src/hypernix/models/multilama.py",
-      "line_count": 638,
+      "line_count": 684,
       "summary": "hypernix.multilama \u2014 one interface over several llama.cpp variants.",
       "api": [
         {
@@ -27493,67 +27535,67 @@
           "kind": "function",
           "name": "get_backend",
           "signature": "def get_backendname: str -> LlamaBackend",
-          "line": 167,
+          "line": 177,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "locate_binary",
           "signature": "def locate_binarybackend: LlamaBackend -> Path | None",
-          "line": 224,
-          "doc": "An already-available binary for ``backend`` \u2014 env override, then $PATH, then our own fetch cache. Never triggers a download."
+          "line": 234,
+          "doc": "An already-available binary for a backend; never triggers a download."
         },
         {
           "kind": "function",
           "name": "fetch_binary",
           "signature": "def fetch_binarybackend: LlamaBackend, *, quiet: bool=False, search_releases: int=10 -> Path",
-          "line": 318,
+          "line": 341,
           "doc": "Download+cache a prebuilt server binary for ``backend``."
         },
         {
           "kind": "function",
           "name": "ensure_binary",
           "signature": "def ensure_binarybackend: LlamaBackend, *, quiet: bool=False -> Path",
-          "line": 389,
-          "doc": "locate_binary(), falling back to fetch_binary() if nothing's found."
+          "line": 412,
+          "doc": "locate_binary(), falling back to fetch_binary() if nothing is found."
         },
         {
           "kind": "function",
           "name": "resolve_gguf",
           "signature": "def resolve_ggufrepo_id: str, filename: str, *, quiet: bool=False -> Path",
-          "line": 402,
+          "line": 434,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "shutdown_all_servers",
           "signature": "def shutdown_all_servers -> None",
-          "line": 507,
+          "line": 539,
           "doc": "Terminate every server subprocess this module has launched."
         },
         {
           "kind": "class",
           "name": "MultiLlama",
           "signature": "class MultiLlama",
-          "line": 545,
+          "line": 577,
           "doc": "A loaded GGUF model, backed by whichever llama.cpp variant answered ``load()``. Construct via :func:`load`, not directly.",
           "methods": [
             {
               "name": "chat_message",
               "signature": "def chat_messageself, messages: list[dict[str, str]], system: str | None=None, max_tokens: int=512, temperature: float=0.7, tools: list[dict[str, Any]] | None=None -> dict[str, Any]",
-              "line": 560,
+              "line": 592,
               "doc": "Like :meth:`chat`, but returns the raw OpenAI-style message dict (``{\"role\": ..., \"content\": ..., \"tool_calls\": [...]}``) instead of just the text \u2014 needed by callers running their own tool-call loop. Tool-calling support depends on the GGUF's chat template actually having one; a model/template without it just never populates ``tool_calls``, same as any OpenAI-compatible server."
             },
             {
               "name": "chat",
               "signature": "def chatself, messages: list[dict[str, str]], system: str | None=None, max_tokens: int=512, temperature: float=0.7 -> str",
-              "line": 596,
+              "line": 628,
               "doc": ""
             },
             {
               "name": "close",
               "signature": "def closeself -> None",
-              "line": 606,
+              "line": 638,
               "doc": ""
             }
           ]
@@ -27561,29 +27603,29 @@
         {
           "kind": "function",
           "name": "load",
-          "signature": "def loadrepo_id: str, filename: str, backend: str='vanilla', n_gpu_layers: int=-1, n_ctx: int=8192, quiet: bool=False -> MultiLlama",
-          "line": 614,
+          "signature": "def loadrepo_id: str, filename: str, backend: str='auto', n_gpu_layers: int=-1, n_ctx: int=8192, quiet: bool=False -> MultiLlama",
+          "line": 646,
           "doc": "Load a GGUF model through ``backend`` (see :data:`BACKENDS`)."
         },
         {
           "kind": "function",
           "name": "auto_select_backend",
           "signature": "def auto_select_backendrepo_id: str, filename: str -> str",
-          "line": 653,
+          "line": 686,
           "doc": "Best-effort default backend for a given GGUF, based on naming conventions already in use across the ecosystem. Callers with better information (a known quant type, a specific fork requirement) should just pass ``backend=`` to :func:`load` directly instead of relying on this \u2014 it's a starting guess, not a resolver."
         },
         {
           "kind": "function",
           "name": "status_json",
           "signature": "def status_json -> dict[str, Any]",
-          "line": 670,
+          "line": 718,
           "doc": "Serializable availability report for every registered backend \u2014 what a `doctor`/`list`-style command shows."
         },
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 729,
+          "line": 777,
           "doc": ""
         }
       ],
@@ -27594,6 +27636,20 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "a568603f",
+          "date": "2026-12-07",
+          "author": "Rayla",
+          "subject": "Prevent MultiLlama from selecting stock llama.cpp for HyperNix GGUFs",
+          "api_changes": []
+        },
+        {
+          "sha": "8d399331",
+          "date": "2026-12-07",
+          "author": "Rayla",
+          "subject": "Auto-route HyperNix GGUF architectures to the native HyperNix llama.cpp backend",
+          "api_changes": []
+        },
         {
           "sha": "d478984e",
           "date": "2026-10-20",
@@ -36999,7 +37055,7 @@
     {
       "module": "hypernix.quant.auto",
       "source": "src/hypernix/quant/auto.py",
-      "line_count": 247,
+      "line_count": 260,
       "summary": "``hnx auto`` \u2014 a Hugging Face repo to the quantised GGUF you asked for.",
       "api": [
         {
@@ -37029,14 +37085,14 @@
           "kind": "function",
           "name": "auto",
           "signature": "def autosource: str, quants: list[str] | None=None, *, output: str | Path | None=None, revision: str | None=None, token: str | None=None, keep_f16: bool=False, keep_download: bool=False, converter: str='auto', log: Callable[[str], None] | None=None -> AutoResult",
-          "line": 150,
+          "line": 165,
           "doc": "Download *source*, convert it if it is not a GGUF, and quantise it to each of *quants*."
         },
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 272,
+          "line": 287,
           "doc": ""
         }
       ],
@@ -37046,6 +37102,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "8c9c9307",
+          "date": "2026-12-07",
+          "author": "Rayla",
+          "subject": "Teach hnx auto to convert V3-family checkpoints before quantization",
+          "api_changes": []
+        },
         {
           "sha": "da36f8dc",
           "date": "2026-10-21",
@@ -37227,7 +37290,7 @@
     {
       "module": "hypernix.quant.convertq",
       "source": "src/hypernix/quant/convertq.py",
-      "line_count": 130,
+      "line_count": 150,
       "summary": "``hypernix convert -P``: safetensors to a quantised GGUF in one step.",
       "api": [
         {
@@ -37274,6 +37337,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "107e9422",
+          "date": "2026-12-07",
+          "author": "Rayla",
+          "subject": "Make hnx convert-quantize export V3-family checkpoints correctly",
+          "api_changes": []
+        },
         {
           "sha": "9d6e235d",
           "date": "2026-10-14",
@@ -38687,7 +38757,7 @@
     {
       "module": "hypernix.quant.hyprslug",
       "source": "src/hypernix/quant/hyprslug.py",
-      "line_count": 1516,
+      "line_count": 1537,
       "summary": "hypernix.quant.hyprslug \u2014 quantise a GGUF without llama.cpp.",
       "api": [
         {
@@ -38926,13 +38996,13 @@
           "name": "is_brewer_source",
           "signature": "def is_brewer_sourcepath: str | Path -> bool",
           "line": 1513,
-          "doc": "True for a ``hyperNix0x-v2`` (Brewer) model folder or ``.pt``."
+          "doc": "True for a HyperNix V2/V3-family model folder or a Brewer ``.pt``."
         },
         {
           "kind": "function",
           "name": "quantize_gguf",
           "signature": "def quantize_ggufsource: str | Path, destination: str | Path, tier: str, *, imatrix: str | Path | dict[str, list[float]] | None=None, quantize_embeddings: bool | None=None, quantize_output: bool | None=None, progress: Callable[[dict], None] | None=None -> QuantizeReport",
-          "line": 1537,
+          "line": 1546,
           "doc": "Quantise *source* to *tier*, writing *destination*."
         }
       ],
@@ -38949,6 +39019,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "cfefecaa",
+          "date": "2026-12-07",
+          "author": "Rayla",
+          "subject": "Route V3-family folders through the correct GGUF exporter in HyprSlug",
+          "api_changes": []
+        },
         {
           "sha": "ce93aa3a",
           "date": "2026-10-27",
@@ -39137,13 +39214,6 @@
               "text": "def _set(key: str, value: Any) -> None:"
             }
           ]
-        },
-        {
-          "sha": "9cc43526",
-          "date": "2026-09-11",
-          "author": "Claude",
-          "subject": "0.72.5 \u2014 hnx_1375bit, and quantisation-aware training",
-          "api_changes": []
         }
       ]
     },
@@ -41444,7 +41514,7 @@
     {
       "module": "hypernix.quant.runtime_bridge",
       "source": "src/hypernix/quant/runtime_bridge.py",
-      "line_count": 629,
+      "line_count": 628,
       "summary": "runtime_bridge \u2014 using the HyperNix llama.cpp from other applications.",
       "api": [
         {
@@ -41486,13 +41556,13 @@
             {
               "name": "missing",
               "signature": "def missingself, types: set[int] | frozenset[int] -> list[int]",
-              "line": 138,
+              "line": 137,
               "doc": "The HNX type ids among *types* this build cannot read."
             },
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, Any]",
-              "line": 142,
+              "line": 141,
               "doc": ""
             }
           ]
@@ -41501,77 +41571,77 @@
           "kind": "function",
           "name": "recorded_build",
           "signature": "def recorded_build -> Path | None",
-          "line": 167,
+          "line": 166,
           "doc": "The build ``native/ggml-hnx/build.sh`` last made, if it said."
         },
         {
           "kind": "function",
           "name": "candidate_build_dirs",
           "signature": "def candidate_build_dirs -> list[Path]",
-          "line": 183,
+          "line": 182,
           "doc": "Where a build might be, most specific first."
         },
         {
           "kind": "function",
           "name": "find_build",
           "signature": "def find_buildexplicit: str | Path | None=None, *, need: set[int] | frozenset[int]=frozenset() -> Build",
-          "line": 245,
+          "line": 244,
           "doc": "Locate a built llama.cpp. Raises if there is not one."
         },
         {
           "kind": "function",
           "name": "model_types",
           "signature": "def model_typespath: str | Path -> frozenset[int]",
-          "line": 338,
+          "line": 337,
           "doc": "The ggml type ids of every tensor in the GGUF at *path*."
         },
         {
           "kind": "function",
           "name": "find_mmproj",
           "signature": "def find_mmprojmodel: str | Path -> Path | None",
-          "line": 356,
+          "line": 355,
           "doc": "The vision projector that goes with *model*, if it has one."
         },
         {
           "kind": "function",
           "name": "serve_argv",
           "signature": "def serve_argvbuild: Build, model: str | Path, *, host: str='127.0.0.1', port: int=8080, gpu_layers: int=0, context: int=0, alias: str='', mmproj: str | Path | None=None, extra: tuple[str, ...] | list[str]=() -> list[str]",
-          "line": 396,
+          "line": 395,
           "doc": "The command line that starts the patched server."
         },
         {
           "kind": "function",
           "name": "lmstudio_runtime_dirs",
           "signature": "def lmstudio_runtime_dirs -> list[Path]",
-          "line": 454,
+          "line": 453,
           "doc": "Directories where LM Studio keeps a llama.cpp runtime."
         },
         {
           "kind": "function",
           "name": "detect_targets",
           "signature": "def detect_targets -> list[dict[str, Any]]",
-          "line": 499,
+          "line": 498,
           "doc": "Applications on this machine that could take the runtime."
         },
         {
           "kind": "function",
           "name": "install",
           "signature": "def installbuild: Build, target_dir: str | Path, *, confirmed: bool=False, dry_run: bool=False -> dict[str, Any]",
-          "line": 534,
+          "line": 533,
           "doc": "Put the patched libraries into *target_dir*, reversibly."
         },
         {
           "kind": "function",
           "name": "restore",
           "signature": "def restore*, confirmed: bool=False, which: str='' -> dict[str, Any]",
-          "line": 642,
+          "line": 641,
           "doc": "Put back what :func:`install` replaced."
         },
         {
           "kind": "function",
           "name": "status",
           "signature": "def statusexplicit_build: str | Path | None=None -> dict[str, Any]",
-          "line": 713,
+          "line": 712,
           "doc": "What is built, what is detected, and what is installed."
         }
       ],
@@ -41581,6 +41651,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "aa26963b",
+          "date": "2026-12-07",
+          "author": "Rayla",
+          "subject": "Detect HyperNix V3-3 in runtime builds",
+          "api_changes": []
+        },
         {
           "sha": "0459264a",
           "date": "2026-12-02",
@@ -41645,42 +41722,6 @@
             {
               "kind": "added",
               "text": "def score(candidate: Path) -> tuple[int, int]:"
-            }
-          ]
-        },
-        {
-          "sha": "e010f8c9",
-          "date": "2026-09-29",
-          "author": "Claude",
-          "subject": "doctor: check what the package needs now; runner: pick a llama.cpp that reads the model",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def missing(self, types: set[int] | frozenset[int]) -> list[int]:"
-            },
-            {
-              "kind": "added",
-              "text": "def recorded_build() -> Path | None:"
-            },
-            {
-              "kind": "removed",
-              "text": "def find_build(explicit: str | Path | None = None) -> Build:"
-            },
-            {
-              "kind": "added",
-              "text": "def _registered_types(library: Path) -> frozenset[int]:"
-            },
-            {
-              "kind": "added",
-              "text": "def find_build(explicit: str | Path | None = None, *,"
-            },
-            {
-              "kind": "added",
-              "text": "def _builds_in(roots: list[Path], tried: list[str]):"
-            },
-            {
-              "kind": "added",
-              "text": "def model_types(path: str | Path) -> frozenset[int]:"
             }
           ]
         }
