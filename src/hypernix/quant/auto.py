@@ -121,8 +121,9 @@ def _convert(model_dir: Path, staged: Path, label: str, converter: str,
     from .hyprslug import is_brewer_source
 
     if is_brewer_source(model_dir):
+        brewer_dir = model_dir.parent if model_dir.is_file() and model_dir.suffix.lower() == ".safetensors" else model_dir
         source_arch = "hyperNix0x-v2"
-        config_path = model_dir / "config.json" if model_dir.is_dir() else None
+        config_path = brewer_dir / "config.json" if brewer_dir.is_dir() else None
         if config_path is not None and config_path.is_file():
             import json
 
@@ -134,12 +135,12 @@ def _convert(model_dir: Path, staged: Path, label: str, converter: str,
             from ..models.hnx0xv3_gguf import export_v3_folder
 
             say(f"converting {label} ({source_arch}) to F16 GGUF")
-            export_v3_folder(model_dir, staged, outtype="f16")
+            export_v3_folder(brewer_dir, staged, outtype="f16")
         else:
             from ..models.brewer_gguf import export_gguf
 
             say(f"converting {label} (hyperNix0x-v2) to F16 GGUF")
-            export_gguf(model_dir, staged, outtype="f16")
+            export_gguf(brewer_dir, staged, outtype="f16")
         result.steps.append(f"converted with HyperNix exporter ({source_arch})")
         return
     if converter in ("auto", "llama.cpp"):
