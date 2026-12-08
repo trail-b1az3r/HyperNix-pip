@@ -1,4 +1,4 @@
-"""hypernix.models.hnx0xv3_gguf — HyperNix0xV3 and V3-2 as GGUF for the llama.cpp fork.
+"""hypernix.models.hnx0xv3_gguf — HyperNix0xV3, V3-2 and V3-3 as GGUF for the llama.cpp fork.
 
 Stock llama.cpp does not know Tidepool or Keel; the fork built by
 ``native/ggml-hnx/build.sh`` registers two architectures for them,
@@ -113,7 +113,7 @@ def export_v3_gguf(state_dict: dict[str, Any], config: Any, out_path: str | Path
                    char_vocab: list[str] | None = None, tokenizer: str | Path | None = None,
                    folder: str | Path | None = None, outtype: str = "f16",
                    name: str | None = None) -> ExportReport:
-    """Write a V3 or V3-2 model as a GGUF the llama.cpp fork loads."""
+    """Write V3/V3-2/V3-3 as GGUF; V3-3 uses the V3-2 tensor layout."""
     import gguf
     import numpy as np
     import torch
@@ -234,7 +234,7 @@ def export_v3_gguf(state_dict: dict[str, Any], config: Any, out_path: str | Path
 
 
 def export_v3_folder(folder: str | Path, out_path: str | Path, *, outtype: str = "f16") -> ExportReport:
-    """A brewed V3/V3-2 folder (``config.json`` + ``model.safetensors``) as a GGUF.
+    """A brewed V3/V3-2/V3-3 folder (``config.json`` + ``model.safetensors``) as a GGUF.
 
     Reads tensors only, never a pickle. The tokenizer is the folder's
     ``tokenizer.json``, else its ``char_vocab.json``.
@@ -247,7 +247,7 @@ def export_v3_folder(folder: str | Path, out_path: str | Path, *, outtype: str =
     folder = Path(folder)
     data = json.loads((folder / "config.json").read_text(encoding="utf-8"))
     if not is_v3_family(data):
-        raise GGUFExportError(f"{folder} is not a HyperNix0xV3 or V3-2 model")
+        raise GGUFExportError(f"{folder} is not a HyperNix0xV3, V3-2 or V3-3 model")
     weights = folder / "model.safetensors"
     if not weights.is_file():
         raise GGUFExportError(f"{folder} has no model.safetensors")
