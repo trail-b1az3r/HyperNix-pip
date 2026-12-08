@@ -23,8 +23,9 @@ from .brewer_gguf import OUTTYPES, ExportReport, GGUFExportError, _add_tensor, _
 
 __all__ = ["export_v3_gguf", "export_v3_folder", "gguf_arch", "tensor_names", "SUPPORTED_NOTE"]
 
-SUPPORTED_NOTE = ("the fork runs dense models without max_summaries; a model with experts "
-                  "(n_experts) or max_summaries is refused when it is exported")
+SUPPORTED_NOTE = ("the fork runs dense V3/V3-2/V3-3 models without max_summaries; experts "
+                  "(n_experts) and max_summaries are refused. V3-3 exports with the V3-2 "
+                  "architecture ID because the trained tensors are identical.")
 
 _BLOCK = {
     "norm1.weight": "attn_norm.weight",
