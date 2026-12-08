@@ -101,7 +101,10 @@ struct llama_model_hnx0xv3 : public llama_model_base {
 
     void load_arch_hparams(llama_model_loader & ml) override {
         const std::string a = llm_arch_name(arch);
-        v32 = arch == LLM_ARCH_HNX0XV3_2;
+        // V3-3 has the same trained weights and forward graph as V3-2.
+        // Its TurboQuant KV cache is a serving optimization; this llama.cpp
+        // graph currently uses the exact full-history fallback instead.
+        v32 = arch == LLM_ARCH_HNX0XV3_2 || arch == LLM_ARCH_HNX0XV3_3;
         ml.get_key(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, hparams.f_norm_rms_eps);
         ml.get_key(LLM_KV_ROPE_FREQ_BASE, theta, false);
         ml.get_key(a + ".tidepool.window", window);

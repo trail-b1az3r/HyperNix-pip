@@ -529,7 +529,7 @@ COPIES = ("ggml-hnx.c", "ggml-hnx.h", "ggml-hnx-shim.c", "ggml-hnx-shim.h")
 
 
 # ---------------------------------------------------------------------------
-# The HyperNix0xV3 architectures: "hnx0xv3" and "hnx0xv3-2"
+# The HyperNix0xV3 architectures: "hnx0xv3", "hnx0xv3-2", and "hnx0xv3-3"
 # ---------------------------------------------------------------------------
 #
 # Applied only to a full llama.cpp checkout (one with src/llama-arch.h); a
@@ -578,6 +578,7 @@ ARCH_TENSORS = (
 ARCH_ENUM_ADDITION = (
     f"    LLM_ARCH_HNX0XV3,   // {MARK_ARCH_ENUM}\n"
     "    LLM_ARCH_HNX0XV3_2,\n"
+    "    LLM_ARCH_HNX0XV3_3,\n"
     "    LLM_ARCH_HNX0XV2,\n"
 )
 ARCH_TENSOR_ENUM_ADDITION = (
@@ -587,6 +588,7 @@ ARCH_TENSOR_ENUM_ADDITION = (
 ARCH_NAMES_ADDITION = (
     f'    {{ LLM_ARCH_HNX0XV3,          "hnx0xv3"          }},   // {MARK_ARCH_NAMES}\n'
     '    { LLM_ARCH_HNX0XV3_2,        "hnx0xv3-2"        },\n'
+    '    { LLM_ARCH_HNX0XV3_3,        "hnx0xv3-3"        },\n'
     '    { LLM_ARCH_HNX0XV2,          "hnx0xv2"          },\n'
 )
 ARCH_TENSOR_NAMES_ADDITION = (
@@ -600,7 +602,7 @@ ARCH_TENSOR_INFOS_ADDITION = (
               for t in ARCH_TENSORS[1:])
 )
 ARCH_RECURRENT_ADDITION = (
-    f"    if (arch == LLM_ARCH_HNX0XV3 || arch == LLM_ARCH_HNX0XV3_2) {{ return true; }}   // {MARK_ARCH_RECURRENT}\n"
+    f"    if (arch == LLM_ARCH_HNX0XV3 || arch == LLM_ARCH_HNX0XV3_2 || arch == LLM_ARCH_HNX0XV3_3) {{ return true; }}   // {MARK_ARCH_RECURRENT}\n"
 )
 ARCH_DECL_ADDITION = (
     f"llama_model * llama_hnx_new_model(const struct llama_model_params & params);   // {MARK_ARCH_DECL}\n"
@@ -609,6 +611,7 @@ ARCH_DECL_ADDITION = (
 ARCH_MODEL_ADDITION = (
     f"        case LLM_ARCH_HNX0XV3:   // {MARK_ARCH_MODEL}\n"
     "        case LLM_ARCH_HNX0XV3_2:\n"
+    "        case LLM_ARCH_HNX0XV3_3:\n"
     "            return llama_hnx_new_model(params);\n"
     "        case LLM_ARCH_HNX0XV2:\n"
     "            return llama_hnx0xv2_new_model(params);\n"
@@ -618,6 +621,7 @@ ARCH_ROPE_ADDITION = (
     "            return LLAMA_ROPE_TYPE_NEOX;   // Brewer rotates the first half against the second\n"
     "        case LLM_ARCH_HNX0XV3:\n"
     "        case LLM_ARCH_HNX0XV3_2:\n"
+    "        case LLM_ARCH_HNX0XV3_3:\n"
     "            return LLAMA_ROPE_TYPE_NONE;   // the graph applies its own (NeoX) rotation\n"
 )
 ARCH_NODES_DECL_ADDITION = (
@@ -625,7 +629,7 @@ ARCH_NODES_DECL_ADDITION = (
     f"uint32_t n_seq_max);   // {MARK_ARCH_NODES_DECL}\n"
 )
 ARCH_NODES_ADDITION = (
-    f"    if (model.arch == LLM_ARCH_HNX0XV3 || model.arch == LLM_ARCH_HNX0XV3_2) {{   // {MARK_ARCH_NODES}\n"
+    f"    if (model.arch == LLM_ARCH_HNX0XV3 || model.arch == LLM_ARCH_HNX0XV3_2 || model.arch == LLM_ARCH_HNX0XV3_3) {{   // {MARK_ARCH_NODES}\n"
     "        res = std::max(res, llama_hnx_graph_max_nodes(model, cparams.n_ctx, cparams.n_seq_max));\n"
     "    }\n"
 )
@@ -976,7 +980,7 @@ def main(argv: list[str] | None = None) -> int:
                       help="report only; change nothing.")
     parser.add_argument("--archs-only", action="store_true",
                         help="register the HyperNix architectures (hnx0xv2, hnx0xv3, "
-                             "hnx0xv3-2) without the quant types.")
+                             "hnx0xv3-2, hnx0xv3-3) without the quant types.")
     mode.add_argument("--revert", action="store_true",
                       help="undo the additions and remove the copied files.")
     args = parser.parse_args(argv)

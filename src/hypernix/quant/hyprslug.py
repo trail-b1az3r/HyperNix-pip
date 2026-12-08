@@ -1511,16 +1511,25 @@ def load_imatrix(path: str | Path) -> dict[str, list[float]]:
 
 
 def is_brewer_source(path: str | Path) -> bool:
-    """True for a ``hyperNix0x-v2`` (Brewer) model folder or ``.pt``.
+    """True for a HyperNix V2/V3-family model folder or a Brewer ``.pt``.
 
-    These are not GGUFs, and they are not Hugging Face folders either --
-    a Brewer ``config.json`` has ``d_model`` where Hugging Face has
-    ``hidden_size`` -- so they need :mod:`hypernix.models.brewer_gguf`
-    before anything here can read them.
+    V3, V3-2 and V3-3 folders have ``d_model`` configs and need the
+    architecture-aware GGUF exporter before the generic HF converter.
     """
     candidate = Path(path)
     if candidate.is_file():
         return candidate.suffix.lower() == ".pt"
+    # The V3 family has its own exporter; do not misroute it through the
+    # V2-only Brewer exporter or the generic Hugging Face converter.
+    config_path = candidate / "config.json"
+    if config_path.is_file():
+        try:
+            import json
+            arch = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", "")).lower()
+        except (OSError, ValueError, TypeError):
+            arch = ""
+        if arch in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3"):
+            return True
     from ..hyperlink.brewed import is_brewed_dir
 
     if is_brewed_dir(candidate):
@@ -1583,8 +1592,8 @@ def quantize_gguf(
                 quantize_output=quantize_output, progress=progress,
             )
         raise HyprslugError(
-            f"{source_path} is a folder. hyprslug quantises a GGUF, a Brewer "
-            f"(hyperNix0x-v2) model folder or a fused hnx0xv2image folder; "
+            f"{source_path} is a folder. hyprslug quantises a GGUF, a HyperNix "
+            f"V2/V3-family model folder or a fused hnx0xv2image folder; "
             f"convert a Hugging Face folder to GGUF first (`hnx convert`)."
         )
 
@@ -1697,13 +1706,27 @@ def _quantize_brewer(
 
     from ..models.brewer_gguf import GGUFExportError, export_gguf
 
+    config_path = source / "config.json" if source.is_dir() else None
+    source_arch = "hyperNix0x-v2"
+    if config_path is not None and config_path.is_file():
+        try:
+            import json
+            source_arch = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", source_arch))
+        except (OSError, ValueError, TypeError):
+            pass
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".hyprslug-", dir=destination.parent) as scratch:
         staged = Path(scratch) / "model.f16.gguf"
         try:
-            export_gguf(source, staged, outtype="f16")
+            if source_arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3"):
+                from ..models.hnx0xv3_gguf import export_v3_folder
+
+                export_v3_folder(source, staged, outtype="f16")
+            else:
+                export_gguf(source, staged, outtype="f16")
         except (GGUFExportError, OSError, ValueError) as exc:
             raise HyprslugError(f"Could not convert {source} to GGUF: {exc}") from exc
         report = quantize_gguf(staged, destination, tier, **options)
-    report.converted_from = "hyperNix0x-v2"
+    report.converted_from = source_arch
     return report

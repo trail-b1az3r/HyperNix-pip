@@ -1181,8 +1181,8 @@ def brewed_gguf_for(folder: Path) -> Path | None:
     if v3:
         # V3, V3-2 and V3-3 (brew new -E) need the fork's architectures,
         # which native/ggml-hnx/build.sh adds; a stock build cannot run
-        # them. V3-3 has V3-2's tensors, and runs as hnx0xv3-2.
-        gguf_arch = "hnx0xv3-2" if arch.lower() in ("hypernix0x-v3-2", "hypernix0x-v3-3") else "hnx0xv3"
+        # them (V3-3 as hnx0xv3-3: V3-2's graph, without the compact cache).
+        gguf_arch = {"hypernix0x-v3-2": "hnx0xv3-2", "hypernix0x-v3-3": "hnx0xv3-3"}.get(arch.lower(), "hnx0xv3")
         if gguf_arch not in getattr(build, "hnx_archs", frozenset()):
             if mode == "llama":
                 raise ManagedError(

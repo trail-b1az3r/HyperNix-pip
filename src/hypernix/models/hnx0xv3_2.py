@@ -77,10 +77,12 @@ import torch.nn.functional as F
 from .hnx0xv3 import PRESETS as V3_PRESETS
 from .hnx0xv3 import HyperNix0xV3Block, HyperNix0xV3Config, RMSNorm, _MoE
 
-__all__ = ["ARCH", "HyperNix0xV32Config", "HyperNix0xV32Model", "PRESETS", "preset",
-           "is_v32_config", "is_v3_family", "config_from_dict", "model_for", "tool_mask", "V3_FAMILY"]
+__all__ = ["ARCH", "ARCH_V33", "HyperNix0xV32Config", "HyperNix0xV33Config", "HyperNix0xV32Model", "PRESETS",
+           "preset", "is_v32_config", "is_v33_config", "is_v3_family", "config_from_dict", "model_for",
+           "tool_mask", "V3_FAMILY"]
 
 ARCH = "hypernix0x-v3-2"
+ARCH_V33 = "hypernix0x-v3-3"
 
 
 @dataclass
@@ -149,13 +151,16 @@ class HyperNix0xV32Config(HyperNix0xV3Config):
         out["effective_depth"] = self.effective_depth()
         return out
 
-
 def is_v32_config(data: dict[str, Any]) -> bool:
     return str(data.get("arch") or "").lower() == ARCH
 
 
 #: Every ``arch`` tag of the V3 family (V3-3 is V3-2's weights with a compact cache).
 V3_FAMILY = ("hypernix0x-v3", ARCH, "hypernix0x-v3-3")
+
+
+def is_v33_config(data: dict[str, Any]) -> bool:
+    return str(data.get("arch") or "").lower() == ARCH_V33
 
 
 def is_v3_family(data_or_config: Any) -> bool:
@@ -167,7 +172,7 @@ def is_v3_family(data_or_config: Any) -> bool:
 
 def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:
     """The V3, V3-2 or V3-3 config a ``config.json`` describes."""
-    if str(data.get("arch") or "").lower() == "hypernix0x-v3-3":
+    if is_v33_config(data):
         from .hnx0xv3_3 import HyperNix0xV33Config
 
         return HyperNix0xV33Config.from_dict(data)
@@ -175,7 +180,7 @@ def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:
 
 
 def model_for(config: HyperNix0xV3Config) -> nn.Module:
-    if getattr(config, "arch", "") == "hypernix0x-v3-3":
+    if getattr(config, "arch", "") == ARCH_V33:
         from .hnx0xv3_3 import HyperNix0xV33Model
 
         return HyperNix0xV33Model(config)  # type: ignore[arg-type]
@@ -454,3 +459,13 @@ def preset(name: str) -> HyperNix0xV32Config:
     if key not in PRESETS:
         raise ValueError(f"Unknown V3-2 preset {name!r}. Choose: {', '.join(PRESETS)}")
     return HyperNix0xV32Config(name=f"hypernix0x-v3-2-{key}", **PRESETS[key])
+
+
+def __getattr__(name: str) -> Any:
+    # V3-3's config lives with its model (it builds the cache quantizers);
+    # it is importable from here too, without an import cycle.
+    if name == "HyperNix0xV33Config":
+        from .hnx0xv3_3 import HyperNix0xV33Config
+
+        return HyperNix0xV33Config
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

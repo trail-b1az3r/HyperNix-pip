@@ -62,7 +62,7 @@ learns to read keys and values the way the cache will hand them to it.
 
 Nothing here claims V3-3 is better than V3-2 at modelling: it is the same
 architecture, made cheaper to serve. The llama.cpp fork serves V3-3
-checkpoints as ``hnx0xv3-2`` (same tensors), without this cache.
+checkpoints as ``hnx0xv3-3``: V3-2's graph with exact (uncompressed) KV.
 """
 from __future__ import annotations
 

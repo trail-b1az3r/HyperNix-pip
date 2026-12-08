@@ -126,7 +126,7 @@ def test_config_validation_and_presets():
     assert small.arch == "hypernix0x-v3-3" and is_v33_config(small.to_dict()) and is_v3_family(small)
     e = small.estimates()
     assert e["cache_saving"] > 20 and e["kv_bits"] == 3.0
-    assert gguf_arch(small) == "hnx0xv3-2"
+    assert gguf_arch(small) == "hnx0xv3-3"
 
 
 def test_brew_new_E_v3_3_roundtrip_and_adapter(tmp_path, capsys):
@@ -162,3 +162,42 @@ def test_neo_oven_decodes_through_the_cache():
     first = step(ids)
     second = step(torch.cat([ids, first.argmax(-1, keepdim=True)], 1))
     assert calls == [9, 1] and second.shape == (1, 97)
+
+
+# Imported the way callers of ``hnx0xv3_2`` import them.
+from hypernix.models.hnx0xv3_2 import HyperNix0xV32Config as _V32Config  # noqa: E402
+from hypernix.models.hnx0xv3_2 import HyperNix0xV32Model as _V32Model  # noqa: E402
+from hypernix.models.hnx0xv3_2 import HyperNix0xV33Config as _V33Config  # noqa: E402
+from hypernix.models.hnx0xv3_2 import config_from_dict, model_for  # noqa: E402
+
+
+def _base():
+    return dict(vocab_size=64, d_model=32, n_layers=4, n_heads=4, n_kv_heads=2,
+                max_seq_len=96, window=16, chunk=8, n_slots=4, slot_dim=16,
+                n_prelude=1, n_core=2, n_loops=2, n_coda=1, name="tiny")
+
+
+def test_v33_config_roundtrip_and_cache_validation():
+    cfg = _V33Config(**_base(), kv_bits=2.5, kv_key_quant="mse",
+                              kv_recent=24, kv_qat=0.1, kv_seed=7)
+    assert cfg.arch == "hypernix0x-v3-3"
+    assert is_v3_family(cfg)
+    restored = config_from_dict(cfg.to_dict())
+    assert isinstance(restored, HyperNix0xV33Config)
+    assert restored.to_dict() == cfg.to_dict()
+    with pytest.raises(ValueError, match="kv_bits"):
+        _V33Config(**_base(), kv_bits=9)
+    with pytest.raises(ValueError, match="kv_key_quant"):
+        _V33Config(**_base(), kv_key_quant="unknown")
+
+
+def test_v33_uses_v32_weight_layout_and_forward():
+    torch.manual_seed(0)
+    cfg = _V33Config(**_base())
+    model = model_for(cfg).eval()
+    baseline_cfg = _V32Config(**_base())
+    baseline = _V32Model(baseline_cfg).eval()
+    baseline.load_state_dict(model.state_dict(), strict=True)
+    ids = torch.randint(0, 64, (1, 24))
+    with torch.no_grad():
+        assert torch.allclose(model(ids), baseline(ids), atol=1e-6)
