@@ -30,7 +30,7 @@ from shell_support import BASH, NO_BASH_REASON
 REPO_ROOT = Path(__file__).resolve().parents[2]
 IOS = REPO_ROOT / "ios"
 RUNNER = IOS / "HyperLink" / "Sources" / "OnDevice" / "LlamaRunner.swift"
-MANIFEST = IOS / "vendor" / "llama-api-b12774.json"
+MANIFEST = IOS / "vendor" / "llama-api-b13056.json"
 BUILD_SCRIPT = IOS / "scripts" / "build_llama_xcframework.sh"
 PROJECT = IOS / "project.yml"
 XCCONFIG = IOS / "vendor" / "LocalLlama.xcconfig"
@@ -84,7 +84,7 @@ class TestEverySymbolExists:
 
     def test_it_calls_nothing_deprecated_at_the_pinned_ref(self, api, runner_code):
         """Deprecated functions still link, and are the next ones to go:
-        at b12774 that was llama_batch_get_one and llama_decode."""
+        at b12774 that was llama_batch_get_one and llama_decode (still so at b13056)."""
         called = set(re.findall(r"\b(llama_[a-z0-9_]+)\s*\(", runner_code))
         used = sorted(called & set(api.get("deprecated_functions", [])))
         assert not used, f"LlamaRunner calls deprecated llama.cpp API: {used}"

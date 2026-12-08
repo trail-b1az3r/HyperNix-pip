@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The public API of a llama.h, for ios/vendor/llama-api-<ref>.json.
 
-    python ios/scripts/llama_api_manifest.py llama.cpp/include/llama.h b12774 > ios/vendor/llama-api-b12774.json
+    python ios/scripts/llama_api_manifest.py llama.cpp/include/llama.h b13056 > ios/vendor/llama-api-b13056.json
 
 Run it on an unpatched header at the ref build_llama_xcframework.sh pins;
 tests/ios/test_ios_llama_link.py checks LlamaRunner.swift against the result.
