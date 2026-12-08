@@ -41,6 +41,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(hnxlab_core PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()
 
+add_executable(hnxlab-cli tools/hnxlab_cli.cpp)
+target_include_directories(hnxlab-cli PRIVATE src)
+target_link_libraries(hnxlab-cli PRIVATE hnxlab_core)
+install(TARGETS hnxlab-cli RUNTIME DESTINATION bin)
+
 option(HNXLAB_TESTS "Build the core's tests" ON)
 if(HNXLAB_TESTS)
     enable_testing()
