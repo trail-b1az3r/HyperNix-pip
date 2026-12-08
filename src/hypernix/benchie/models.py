@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -157,6 +158,10 @@ class HyperNixModel:
                                   backend={"cpu": "cpu", "cuda": "cuda"}.get(device or "", "auto"))
         self.name = served.model_id
         self.served = served
+        # Say what is serving the run: with no llama.cpp fork build it is HyperLink's PyTorch
+        # server, which is not the runtime that was asked for.
+        reason = getattr(served.placement, "reason", "") or ""
+        print(f"benchie: --runtime server: {reason or 'served by HyperLink'}", file=sys.stderr)
         self.remote = OpenAIModel(served.base_url, served.model_id, max_tokens=max_tokens, temperature=temperature)
 
     def describe(self) -> dict[str, Any]:
