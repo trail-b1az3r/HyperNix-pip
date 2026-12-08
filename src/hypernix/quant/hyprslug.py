@@ -1511,14 +1511,20 @@ def load_imatrix(path: str | Path) -> dict[str, list[float]]:
 
 
 def is_brewer_source(path: str | Path) -> bool:
-    """True for a HyperNix V2/V3-family model folder or a Brewer ``.pt``.
+    """True for a HyperNix V2/V3-family folder, its ``.safetensors``, or a Brewer ``.pt``.
 
     These folders use ``d_model`` rather than Hugging Face ``hidden_size``
     and must go through their architecture-aware GGUF exporter first.
     """
     candidate = Path(path)
     if candidate.is_file():
-        return candidate.suffix.lower() == ".pt"
+        if candidate.suffix.lower() == ".pt":
+            return True
+        if candidate.suffix.lower() == ".safetensors":
+            from ..hyperlink.brewed import is_brewed_dir
+
+            return is_brewed_dir(candidate.parent)
+        return False
     from ..hyperlink.brewed import is_brewed_dir
 
     if is_brewed_dir(candidate):
@@ -1694,8 +1700,9 @@ def _quantize_brewer(
 
     from ..models.brewer_gguf import GGUFExportError, export_gguf
 
+    model_dir = source.parent if source.is_file() and source.suffix.lower() == ".safetensors" else source
     source_arch = "hyperNix0x-v2"
-    config_path = source / "config.json" if source.is_dir() else None
+    config_path = model_dir / "config.json" if model_dir.is_dir() else None
     if config_path is not None and config_path.is_file():
         try:
             import json
@@ -1710,9 +1717,9 @@ def _quantize_brewer(
             if source_arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3"):
                 from ..models.hnx0xv3_gguf import export_v3_folder
 
-                export_v3_folder(source, staged, outtype="f16")
+                export_v3_folder(model_dir, staged, outtype="f16")
             else:
-                export_gguf(source, staged, outtype="f16")
+                export_gguf(model_dir, staged, outtype="f16")
         except (GGUFExportError, OSError, ValueError) as exc:
             raise HyprslugError(f"Could not convert {source} to GGUF: {exc}") from exc
         report = quantize_gguf(staged, destination, tier, **options)
