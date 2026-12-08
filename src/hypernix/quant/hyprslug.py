@@ -1511,16 +1511,20 @@ def load_imatrix(path: str | Path) -> dict[str, list[float]]:
 
 
 def is_brewer_source(path: str | Path) -> bool:
-    """True for a ``hyperNix0x-v2`` (Brewer) model folder or ``.pt``.
+    """True for a HyperNix V2/V3-family folder, its ``.safetensors``, or a Brewer ``.pt``.
 
-    These are not GGUFs, and they are not Hugging Face folders either --
-    a Brewer ``config.json`` has ``d_model`` where Hugging Face has
-    ``hidden_size`` -- so they need :mod:`hypernix.models.brewer_gguf`
-    before anything here can read them.
+    These folders use ``d_model`` rather than Hugging Face ``hidden_size``
+    and must go through their architecture-aware GGUF exporter first.
     """
     candidate = Path(path)
     if candidate.is_file():
-        return candidate.suffix.lower() == ".pt"
+        if candidate.suffix.lower() == ".pt":
+            return True
+        if candidate.suffix.lower() == ".safetensors":
+            from ..hyperlink.brewed import is_brewed_dir
+
+            return is_brewed_dir(candidate.parent)
+        return False
     from ..hyperlink.brewed import is_brewed_dir
 
     if is_brewed_dir(candidate):
@@ -1583,8 +1587,8 @@ def quantize_gguf(
                 quantize_output=quantize_output, progress=progress,
             )
         raise HyprslugError(
-            f"{source_path} is a folder. hyprslug quantises a GGUF, a Brewer "
-            f"(hyperNix0x-v2) model folder or a fused hnx0xv2image folder; "
+            f"{source_path} is a folder. hyprslug quantises a GGUF, a HyperNix "
+            f"V2/V3-family model folder or a fused hnx0xv2image folder; "
             f"convert a Hugging Face folder to GGUF first (`hnx convert`)."
         )
 
@@ -1686,24 +1690,38 @@ def _quantize_brewer(
     tier: str,
     **options: Any,
 ) -> QuantizeReport:
-    """A ``hyperNix0x-v2`` model: export to an F16 GGUF, then quantise that.
+    """A HyperNix V2/V3-family folder: export to F16 GGUF, then quantise.
 
-    The intermediate goes beside the destination rather than in the
-    system temp directory, which on a lot of machines is a small tmpfs
-    and a model's F16 copy is the largest file in the pipeline. It is
-    removed afterwards whatever happens.
+    V3, V3-2 and V3-3 must use the V3 exporter; V3-3 deliberately exports
+    with the V3-2 tensor layout and keeps its cache settings in metadata.
+    The intermediate is removed afterwards whatever happens.
     """
     import tempfile
 
     from ..models.brewer_gguf import GGUFExportError, export_gguf
 
+    model_dir = source.parent if source.is_file() and source.suffix.lower() == ".safetensors" else source
+    source_arch = "hyperNix0x-v2"
+    config_path = model_dir / "config.json" if model_dir.is_dir() else None
+    if config_path is not None and config_path.is_file():
+        try:
+            import json
+            source_arch = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", source_arch))
+        except (OSError, ValueError, TypeError):
+            pass
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".hyprslug-", dir=destination.parent) as scratch:
         staged = Path(scratch) / "model.f16.gguf"
         try:
-            export_gguf(source, staged, outtype="f16")
+            if source_arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3"):
+                from ..models.hnx0xv3_gguf import export_v3_folder
+
+                export_v3_folder(model_dir, staged, outtype="f16")
+            else:
+                export_gguf(model_dir, staged, outtype="f16")
         except (GGUFExportError, OSError, ValueError) as exc:
             raise HyprslugError(f"Could not convert {source} to GGUF: {exc}") from exc
         report = quantize_gguf(staged, destination, tier, **options)
-    report.converted_from = "hyperNix0x-v2"
+    report.converted_from = source_arch
     return report

@@ -1,4 +1,4 @@
-"""HyperNix0xV3 and V3-2 in the llama.cpp fork: the GGUF, the patcher, and the logits.
+"""HyperNix0xV3, V3-2 and V3-3 in the llama.cpp fork: GGUF, patcher and logits.
 
 The graph itself (native/ggml-hnx/arch/hnx0xv3.cpp) can only be checked
 against a real llama.cpp. Point ``HNX_LLAMA_SRC`` at a checkout that
@@ -25,6 +25,7 @@ np = pytest.importorskip("numpy")
 from hypernix.models.brewer_gguf import GGUFExportError  # noqa: E402
 from hypernix.models.hnx0xv3 import HyperNix0xV3Config, HyperNix0xV3Model  # noqa: E402
 from hypernix.models.hnx0xv3_2 import HyperNix0xV32Config, HyperNix0xV32Model  # noqa: E402
+from hypernix.models.hnx0xv3_3 import HyperNix0xV33Config, HyperNix0xV33Model  # noqa: E402
 from hypernix.models.hnx0xv3_gguf import export_v3_gguf, tensor_names  # noqa: E402
 from hypernix.quant import runtime_bridge  # noqa: E402
 
@@ -54,6 +55,14 @@ def _v32(**over):
     return cfg, model
 
 
+def _v33(**over):
+    torch.manual_seed(0)
+    cfg = HyperNix0xV33Config(**{**BASE, "n_prelude": 1, "n_core": 2, "n_loops": 2,
+                                 "n_coda": 1, "kv_bits": 2.5, **over})
+    model = HyperNix0xV33Model(cfg).eval()
+    return cfg, model
+
+
 def _randomise(model):
     with torch.no_grad():
         for name, p in model.named_parameters():
@@ -66,13 +75,28 @@ def _randomise(model):
 # -- the file ---------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("make", [_v3, _v32, lambda: _v32(tool_layer=False)])
+@pytest.mark.parametrize("make", [_v3, _v32, _v33, lambda: _v32(tool_layer=False)])
 def test_every_weight_has_a_gguf_name(make):
     cfg, model = make()
     names = tensor_names(cfg)
     state = model.state_dict()
     assert set(state) <= set(names) | {"lm_head.weight"}
     assert len(set(names.values())) == len(names)       # no two weights share a name
+
+
+def test_v33_gguf_uses_v32_tensor_layout_and_preserves_cache_config(tmp_path):
+    cfg, model = _v33(kv_key_quant="mse", kv_recent=24, kv_qat=0.1, kv_seed=7)
+    out = tmp_path / "v33.gguf"
+    report = export_v3_gguf(model.state_dict(), cfg, out, char_vocab=CHARS, outtype="f32")
+    reader = gguf.GGUFReader(str(out))
+    arch = bytes(reader.fields["general.architecture"].parts[-1]).decode()
+    assert arch == "hnx0xv3-2"  # V3-3 and V3-2 have the same trained tensors
+    assert bytes(reader.fields["hypernix.brewer.arch"].parts[-1]).decode() == "hypernix0x-v3-3"
+    config = __import__("json").loads(bytes(reader.fields["hypernix.brewer.config"].parts[-1]).decode())
+    assert config["kv_bits"] == 2.5
+    assert config["kv_key_quant"] == "mse"
+    assert config["kv_recent"] == 24
+    assert report.n_tensors == len(reader.tensors)
 
 
 def test_the_gguf_carries_the_architecture(tmp_path):
