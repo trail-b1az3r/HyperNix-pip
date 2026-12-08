@@ -51,7 +51,25 @@ def lm_class() -> Any:
                     raise ValueError("pass the tokenizer with a model object")
             kwargs.pop("tokenizer", None)
             kwargs.setdefault("max_length", tokenizer.model_max_length)
+            self._stops: list[str] = []
             super().__init__(pretrained=model, tokenizer=tokenizer, backend="causal", **kwargs)
+
+        # A stop can be a special token (<|im_end|>, gsm8k's). HFLM cuts its stops out of text
+        # decoded without special tokens, so in a batch a row that said <|im_end|> ran on past
+        # it. As Benchie's native runner does: end at the first stop in the text with special
+        # tokens kept, then decode plainly.
+        def _model_generate(self, context: Any, max_length: int, stop: list[str], **generation_kwargs: Any) -> Any:
+            self._stops = [s for s in (stop or []) if s]
+            return super()._model_generate(context, max_length, stop, **generation_kwargs)
+
+        def tok_decode(self, tokens: Any, skip_special_tokens: bool = True) -> str:
+            if skip_special_tokens and self._stops and isinstance(tokens, list):
+                for n in range(1, len(tokens) + 1):
+                    raw = super().tok_decode(tokens[:n], skip_special_tokens=False)
+                    if any(stop in raw for stop in self._stops):
+                        tokens = tokens[:n]
+                        break
+            return super().tok_decode(tokens, skip_special_tokens=skip_special_tokens)
 
     _CLASS = register_model("hypernix-hf")(HyperNixHFLM)
     return _CLASS

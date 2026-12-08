@@ -274,3 +274,17 @@ def test_cached_generation_with_loops(tmp_path):
     enc = tokenizer("around and around", return_tensors="pt")
     cached, full = _both(model, **enc, max_new_tokens=10, min_new_tokens=10, do_sample=False, loops=3)
     assert torch.equal(cached, full)
+
+
+def test_lm_eval_stops_at_a_special_token_stop_in_a_batch(tmp_path):
+    pytest.importorskip("lm_eval")
+    from hypernix.wrap.lmeval import hf_lm
+
+    folder, _ = _native(tmp_path / "v3", "v3")
+    lm = hf_lm(str(folder), batch_size=2)
+    ab, cd = lm.tokenizer("ab").input_ids, lm.tokenizer("cd").input_ids
+    lm._stops = [EOS, "Question:"]
+    # The end-of-text token is a stop: the text ends there, as Benchie's native runner ends it.
+    assert lm.tok_decode(ab + [0] + cd) == "ab"
+    assert lm.tok_decode(ab + cd) == "abcd"
+    assert lm.tok_decode(ab + [0] + cd, skip_special_tokens=False) == f"ab{EOS}cd"
