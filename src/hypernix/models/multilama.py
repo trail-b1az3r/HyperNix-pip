@@ -233,16 +233,21 @@ def _which_on_path(backend: LlamaBackend) -> Path | None:
 
 def locate_binary(backend: LlamaBackend) -> Path | None:
     """An already-available binary for a backend; never triggers a download."""
-    found = _which_on_path(backend) or _cached_binary(backend)
-    if found is not None or backend.name != "hypernix":
-        return found
-    # The HyperNix build is recorded by native/ggml-hnx/build.sh.
-    try:
-        from ..quant.runtime_bridge import find_build
+    if backend.name == "hypernix":
+        # Never accept a stock llama-server from PATH: it will not know the HNX
+        # architecture IDs or quant types. Only an explicit override or the
+        # build registered by native/ggml-hnx/build.sh is valid.
+        override = os.environ.get("HYPERNIX_MULTILAMA_HYPERNIX_BIN")
+        if override:
+            candidate = Path(override).expanduser()
+            return candidate if candidate.is_file() else None
+        try:
+            from ..quant.runtime_bridge import find_build
 
-        return find_build().server
-    except Exception:  # noqa: BLE001 - status/list must remain best-effort
-        return None
+            return find_build().server
+        except Exception:  # noqa: BLE001 - status/list must remain best-effort
+            return None
+    return _which_on_path(backend) or _cached_binary(backend)
 
 
 def _detect_asset_tokens() -> tuple[str, list[str]]:
