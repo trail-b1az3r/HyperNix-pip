@@ -760,6 +760,51 @@ class _SimpleTextDataset:
         return torch.stack(xs).to(device), torch.stack(ys).to(device)
 
 
+class _TokenTextDataset(_SimpleTextDataset):
+    """Token-level text dataset: a model's own ``tokenizer.json`` (BPE or any
+    other ``tokenizers`` model) over a UTF-8 file, for training a model that
+    was trained on those tokens (a Hub model, say) further.
+
+    Each non-empty line is a piece of text; pieces are joined with the
+    tokenizer's end-of-text token when it has one, so the model learns where
+    one ends, as it would have in pretraining.
+    """
+
+    def __init__(self, path: str | Path, seq_len: int, tokenizer: str | Path) -> None:
+        from tokenizers import Tokenizer
+
+        tok = Tokenizer.from_file(str(tokenizer))
+        eos = next((tok.token_to_id(t) for t in ("<|endoftext|>", "</s>", "<eos>", "<|end_of_text|>")
+                    if tok.token_to_id(t) is not None), None)
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+        pieces = [p for p in text.split("\n\n") if p.strip()] or [text]
+        ids: list[int] = []
+        for i in range(0, len(pieces), 1024):
+            for enc in tok.encode_batch(pieces[i:i + 1024], add_special_tokens=False):
+                ids.extend(enc.ids)
+                if eos is not None:
+                    ids.append(eos)
+        self.chars = []                       # no character vocabulary: the tokenizer is the vocabulary
+        self.vocab_size = (max(ids) + 1) if ids else 0
+        self.tokenizer = str(tokenizer)
+        data = torch.tensor(ids, dtype=torch.long)
+        n_chunks = (len(data) - 1) // seq_len
+        if n_chunks < 1:
+            raise ValueError(f"Data file too short for seq_len={seq_len}: it is {len(data)} tokens, "
+                             f"and needs at least {seq_len + 1}.")
+        self.data = data[: n_chunks * seq_len + 1]
+        self.seq_len = seq_len
+        self.n_chunks = n_chunks
+
+
+def model_tokenizer(folder: str | Path) -> Path | None:
+    """The ``tokenizer.json`` a model folder carries (beside its weights, or in ``tokenizer/``)."""
+    for candidate in (Path(folder) / "tokenizer.json", Path(folder) / "tokenizer" / "tokenizer.json"):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def train_model(
     model: BrewerModel,
     config: BrewerConfig,
@@ -771,6 +816,7 @@ def train_model(
     checkpoint_dir: str | Path | None = None,
     log_callback: Callable[[int, float], None] | None = None,
     char_vocab: list[str] | None = None,
+    tokenizer: str | Path | None = None,
 ) -> list[str]:
     """Train *model* in-place on a plain-text corpus.
 
@@ -792,11 +838,14 @@ def train_model(
                         every logging step (every 100 steps).
         char_vocab:     The character vocabulary of a model being trained
                         further, so its ids stay the same.
+        tokenizer:      A ``tokenizer.json``: train on its tokens instead of
+                        characters (fine-tuning a model trained on them).
 
     Returns:
         The character vocabulary, id order. Keep it: without it the model's
         output ids cannot be turned back into text, anywhere. ``Brewer``
         saves it as ``char_vocab.json``, and it goes into every checkpoint.
+        Empty when training on a *tokenizer*'s tokens.
     """
     # ---- Device selection -------------------------------------------------
     if device == "auto":
@@ -814,7 +863,18 @@ def train_model(
 
     # ---- Dataset ----------------------------------------------------------
     seq_len = min(config.max_seq_len, 512)   # cap training length for RAM
-    dataset = _SimpleTextDataset(data_path, seq_len, vocab=char_vocab)
+    dataset: _SimpleTextDataset
+    if tokenizer is not None:
+        if char_vocab:
+            raise ValueError("a model trained on characters (char_vocab) cannot be trained on a tokenizer's tokens")
+        dataset = _TokenTextDataset(data_path, seq_len, tokenizer)
+        if dataset.vocab_size > config.vocab_size:
+            raise ValueError(
+                f"{tokenizer} gives token ids up to {dataset.vocab_size - 1}, past this model's "
+                f"vocab_size={config.vocab_size}: it is not this model's tokenizer."
+            )
+    else:
+        dataset = _SimpleTextDataset(data_path, seq_len, vocab=char_vocab)
 
     # More characters than embeddings is not a warning: the first id past
     # the table is an IndexError on CPU and a device-side assert on CUDA,
@@ -855,7 +915,8 @@ def train_model(
     print(
         f"[brewer] Training '{config.name}' — "
         f"{model.num_params():,} params on {_device} "
-        f"for {steps} steps (seq_len={seq_len}, batch={batch_size}).",
+        f"for {steps} steps (seq_len={seq_len}, batch={batch_size}"
+        + (f", {len(dataset.data):,} tokens of its tokenizer" if tokenizer is not None else "") + ").",
         flush=True,
     )
     t0 = time.perf_counter()
@@ -1123,19 +1184,15 @@ class Brewer:
         """Train the model on a text corpus.  Builds if not yet built."""
         if self._model is None:
             self.build()
-        # Brew trains character-level. A folder that carries its own
-        # tokenizer.json (a BPE model, say) would have its ids renumbered
-        # to characters and learn the wrong ones, silently. Refused here.
-        if self.char_vocab is None and (self.save_dir / "tokenizer.json").is_file():
-            raise ValueError(
-                f"{self.save_dir} has its own tokenizer (tokenizer.json) but no char_vocab.json. "
-                "brew trains character-level and would renumber the token ids, so the model "
-                "would learn the wrong ones. Fine-tune it with a token-level script instead."
-            )
-        self.char_vocab = train_model(
+        # A folder with its own tokenizer.json (a Hub model's BPE, say) is
+        # trained on that tokenizer's tokens: renumbering them as characters
+        # would teach it the wrong ids. Only a character model has char_vocab.
+        tokenizer = None if self.char_vocab else model_tokenizer(self.save_dir)
+        vocab = train_model(
             model=self.model,
             config=self.config,
             char_vocab=self.char_vocab,
+            tokenizer=tokenizer,
             data_path=data_path,
             steps=steps,
             lr=lr,
@@ -1144,6 +1201,8 @@ class Brewer:
             checkpoint_dir=self.save_dir / "checkpoints",
             log_callback=log_callback,
         )
+        if tokenizer is None:
+            self.char_vocab = vocab
         BREWER_REGISTRY[self.name]["trained"] = True
 
     # ------------------------------------------------------------------
