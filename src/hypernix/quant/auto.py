@@ -121,11 +121,26 @@ def _convert(model_dir: Path, staged: Path, label: str, converter: str,
     from .hyprslug import is_brewer_source
 
     if is_brewer_source(model_dir):
-        from ..models.brewer_gguf import export_gguf
+        config_path = model_dir / "config.json" if model_dir.is_dir() else None
+        source_arch = "hyperNix0x-v2"
+        if config_path is not None and config_path.is_file():
+            import json
 
-        say(f"converting {label} (hyperNix0x-v2) to F16 GGUF")
-        export_gguf(model_dir, staged, outtype="f16")
-        result.steps.append("converted with HyperNix's Brewer exporter (llama)")
+            try:
+                source_arch = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", source_arch))
+            except (OSError, ValueError, TypeError):
+                pass
+        if source_arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3"):
+            from ..models.hnx0xv3_gguf import export_v3_folder
+
+            say(f"converting {label} ({source_arch}) to F16 GGUF")
+            export_v3_folder(model_dir, staged, outtype="f16")
+        else:
+            from ..models.brewer_gguf import export_gguf
+
+            say(f"converting {label} (hyperNix0x-v2) to F16 GGUF")
+            export_gguf(model_dir, staged, outtype="f16")
+        result.steps.append(f"converted with HyperNix exporter ({source_arch})")
         return
     if converter in ("auto", "llama.cpp"):
         from .llamaconvert import LlamaConvertError, convert_hf
