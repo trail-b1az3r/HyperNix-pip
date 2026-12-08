@@ -93,6 +93,10 @@ def which_runtime(types: Iterable[int], metadata: Mapping[str, Any] | None = Non
     if architecture in _FORK_ARCHITECTURES:
         fork = _FORK_ARCHITECTURES[architecture]
         return Verdict(fork, why=f"general.architecture={architecture} is only in the {fork} fork")
+    if architecture.startswith("hnx0x"):
+        # hnx0xv2 / hnx0xv3 / hnx0xv3-2 / hnx0xv3-3: architectures only the
+        # patched build (native/ggml-hnx) registers, whatever the tensor types.
+        return Verdict("hnx", why=f"general.architecture={architecture} is only in the patched build (hnx llama mod)")
     written_by_hyprslug = any(str(key).startswith("hypernix.") for key in metadata)
     hnx = found & _HNX
     ik_only = {t for t in found if t in IK_TYPES and t not in AMBIGUOUS}

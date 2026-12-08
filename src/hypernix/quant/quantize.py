@@ -511,14 +511,18 @@ def quantize_gguf(
     hnx_tier = next(
         (name for name in _HNX_TIERS if name.lower() == requested.lower()), None
     )
+    if backend == "hnx" and hnx_tier is None:
+        # hyprslug also writes every upstream llama.cpp type and the
+        # hybrid recipes (see wiki/Quantization.md); only a name it does
+        # not know is an error.
+        from .hyprslug import HyprslugError, resolve_target
+
+        try:
+            resolve_target(requested)
+        except HyprslugError as exc:
+            raise ValueError(f"backend='hnx': {exc}") from exc
+        hnx_tier = requested
     if backend == "hnx" or (backend == "auto" and hnx_tier):
-        if hnx_tier is None:
-            raise ValueError(
-                f"backend='hnx' quantises the HyperNix sub-bit tiers "
-                f"({', '.join(_HNX_TIERS)}); {requested!r} is a llama.cpp type. "
-                "Full llama-type support in hyprslug is not here yet — use "
-                "backend='llama' for those."
-            )
         from .hyprslug import quantize_gguf as _hnx_quantize
 
         print(

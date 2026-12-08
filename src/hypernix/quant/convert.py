@@ -156,6 +156,17 @@ def _iter_named_tensors(state_dict: dict[str, torch.Tensor]) -> Iterable[tuple[s
         yield key, mapped, tensor
 
 
+def _is_v3_folder(model_dir: Path) -> bool:
+    """True for a brewed HyperNix0xV3 family folder (by ``config.json``'s ``arch``)."""
+    try:
+        data = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
+        from ..models.hnx0xv3_2 import is_v3_family
+
+        return bool(is_v3_family(data))
+    except (OSError, ValueError, TypeError, ImportError):
+        return False
+
+
 def convert_to_gguf(
     model_dir: Path | str,
     output: Path | str,
@@ -192,6 +203,14 @@ def convert_to_gguf(
     output.parent.mkdir(parents=True, exist_ok=True)
 
     from .hyprslug import is_brewer_source
+
+    if is_brewer_source(model_dir) and _is_v3_folder(model_dir):
+        # HyperNix0xV3 / V3-2 / V3-3 have their own exporter and GGUF
+        # architectures (hnx0xv3...); the V2 one below would refuse them.
+        from ..models.hnx0xv3_gguf import export_v3_folder
+
+        export_v3_folder(model_dir, output, outtype="f16" if dtype in {"fp16", "f16"} else "f32")
+        return output
 
     if is_brewer_source(model_dir):
         # A hyperNix0x-v2 (Brewer) model is a Llama block with its RoPE
