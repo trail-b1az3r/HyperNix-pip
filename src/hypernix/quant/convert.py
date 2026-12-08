@@ -156,19 +156,22 @@ def _iter_named_tensors(state_dict: dict[str, torch.Tensor]) -> Iterable[tuple[s
         yield key, mapped, tensor
 
 
-def _is_v3_folder(model_dir: Path) -> bool:
-    """True for a brewed HyperNix0xV3 family folder (by ``config.json``'s ``arch``)."""
+def _native_arch(model_dir: Path) -> str:
+    """``"v3"`` for a brewed HyperNix0xV3-family folder, ``"v4"`` for V4 / V4-MoE, else ``""``."""
     try:
         data = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
         from ..models.hnx0xv3_2 import is_v3_family
 
-        v4 = str(data.get("arch") or "").lower() in ("hypernix0x-v4", "hypernix0x-v4-moe")
-        v3 = bool(is_v3_family(data))
+        if str(data.get("arch") or "").lower() in ("hypernix0x-v4", "hypernix0x-v4-moe"):
+            return "v4"
+        return "v3" if is_v3_family(data) else ""
     except (OSError, ValueError, TypeError, ImportError, AttributeError):
-        return False
-    if v4:
-        raise ValueError(f"{model_dir} is HyperNix0xV4, which has no GGUF form yet; it runs in PyTorch")
-    return v3
+        return ""
+
+
+def _is_v3_folder(model_dir: Path) -> bool:
+    """True for a brewed HyperNix0xV3 family folder (by ``config.json``'s ``arch``)."""
+    return _native_arch(model_dir) == "v3"
 
 
 def convert_to_gguf(
@@ -207,6 +210,13 @@ def convert_to_gguf(
     output.parent.mkdir(parents=True, exist_ok=True)
 
     from .hyprslug import is_brewer_source
+
+    if is_brewer_source(model_dir) and _native_arch(model_dir) == "v4":
+        # HyperNix0xV4 / V4-MoE: the hnx0xv4 architecture (Strife, the llama.cpp fork).
+        from ..models.hnx0xv4_gguf import export_v4_folder
+
+        export_v4_folder(model_dir, output, outtype="f16" if dtype in {"fp16", "f16"} else "f32")
+        return output
 
     if is_brewer_source(model_dir) and _is_v3_folder(model_dir):
         # HyperNix0xV3 / V3-2 / V3-3 have their own exporter and GGUF

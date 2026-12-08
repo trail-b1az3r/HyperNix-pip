@@ -1255,9 +1255,18 @@ class Brewer:
             out_path = self.save_dir / f"{self.name}.{ext}"
         out = Path(out_path)
 
-        if fmt_lower in ("gguf", "hnxg") and _is_v4(self.config):
-            raise ValueError("HyperNix0xV4 has no GGUF form yet (no llama.cpp graph for Gated DeltaNet-2 "
-                             "with n-gram memory); export --format pt, or serve it in PyTorch.")
+        if fmt_lower == "hnxg" and _is_v4(self.config):
+            raise ValueError("HyperNix0xV4 has no HNXG form; export --format gguf (hnx0xv4, which "
+                             "Strife and the llama.cpp fork run) or pt.")
+        if fmt_lower == "gguf" and _is_v4(self.config):
+            from ..models.hnx0xv4_gguf import export_v4_gguf
+
+            report = export_v4_gguf(self.model.state_dict(), self.config, out, tokenizer=tokenizer,
+                                    folder=self.save_dir if tokenizer is None else None,
+                                    outtype=outtype, name=self.name)
+            print(f"[brewer] {report.path}: hnx0xv4 for Strife (hnx strife serve) and the llama.cpp "
+                  "fork (native/ggml-hnx/build.sh); stock llama.cpp cannot load it")
+            return out
         if fmt_lower == "hnxg" and _is_v3(self.config):
             raise ValueError("HyperNix0xV3 has no HNXG form; export --format gguf (for the "
                              "llama.cpp fork that native/ggml-hnx/build.sh makes) or pt.")

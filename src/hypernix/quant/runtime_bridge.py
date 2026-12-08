@@ -227,7 +227,7 @@ def _registered_types(library: Path) -> frozenset[int]:
 
 
 #: Architecture names the fork's libllama registers (native/ggml-hnx/arch).
-HNX_ARCHS = ("hnx0xv2", "hnx0xv3", "hnx0xv3-2", "hnx0xv3-3")
+HNX_ARCHS = ("hnx0xv2", "hnx0xv3", "hnx0xv3-2", "hnx0xv3-3", "hnx0xv4")
 
 
 def _registered_archs(library: Path | None) -> frozenset[str]:

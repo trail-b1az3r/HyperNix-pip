@@ -178,8 +178,10 @@ def describe(path: str | Path) -> dict[str, Any]:
     detail = ("native HyperNix model (hyperNix0x-v2); the runner serves it through "
               "llama.cpp when there is a build, converting it once, else in PyTorch")
     if v3:
-        detail = ("experimental HyperNix model (hyperNix0x-v3, brewed with -E); the runner "
-                  "serves it in PyTorch only: there is no GGUF form of this architecture yet")
+        detail = (f"experimental HyperNix model ({arch}, brewed with -E); the runner serves it "
+                  "in PyTorch, or through the llama.cpp fork (native/ggml-hnx) as a GGUF")
+        if arch_tag.startswith("hypernix0x-v4"):
+            detail += "; Strife (backend strife) runs it too"
     if matches_default(name) or folder.name == DEFAULT_MODEL_DIR:
         detail = ("the default model: a small base model that completes text. "
                   "It does not follow instructions or call tools")

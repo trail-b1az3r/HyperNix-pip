@@ -158,12 +158,3 @@ def test_brew_new_train_reload_and_wrap(tmp_path, variant, capsys):
     cached = model.generate(**enc, max_new_tokens=6, min_new_tokens=6, do_sample=False)
     full = model.generate(**enc, max_new_tokens=6, min_new_tokens=6, do_sample=False, use_cache=False)
     assert torch.equal(cached, full)
-
-
-def test_v4_has_no_gguf_form_yet(tmp_path):
-    from hypernix.training.brewer import Brewer
-
-    brewer = Brewer(v4.HyperNix0xV4Config(**TINY), name="t", save_dir=tmp_path / "t")
-    brewer.build()
-    with pytest.raises(ValueError, match="no GGUF form"):
-        brewer.export(tmp_path / "t.gguf", fmt="gguf")
