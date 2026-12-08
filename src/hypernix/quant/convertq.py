@@ -124,21 +124,21 @@ def convert_and_quantize(
     model_dir = path.parent if path.is_file() and path.suffix.lower() == ".safetensors" else path
     label = name or (model_dir.stem if model_dir.is_file() else model_dir.name)
     outtype = "f32" if dtype in ("fp32", "f32") else "f16"
+    source_arch = "hyperNix0x-v2"
+    if kind == "brewer" and model_dir.is_dir():
+        config_path = model_dir / "config.json"
+        if config_path.is_file():
+            try:
+                import json
+                source_arch = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", source_arch))
+            except (OSError, ValueError, TypeError):
+                pass
 
     def convert(staged: Path) -> None:
         stage("convert", f"{label} to {outtype.upper()} GGUF")
         if kind == "brewer":
             # Exported here, as its own step, rather than inside hyprslug:
             # the quantiser then only ever sees a finished GGUF.
-            source_arch = "hyperNix0x-v2"
-            config_path = model_dir / "config.json" if model_dir.is_dir() else None
-            if config_path is not None and config_path.is_file():
-                import json
-
-                try:
-                    source_arch = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", source_arch))
-                except (OSError, ValueError, TypeError):
-                    pass
             if source_arch.lower() in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3"):
                 from ..models.hnx0xv3_gguf import export_v3_folder
 
@@ -159,6 +159,8 @@ def convert_and_quantize(
         convert(staged)
         stage("quantize", canonical)
         report = quantize_gguf(staged, out, canonical, imatrix=imatrix, progress=progress)
+        if kind == "brewer":
+            report.converted_from = source_arch
         return ConvertQuantizeResult(out, kind, canonical, report, staged)
     # Beside the output, not in /tmp: the F16 copy is the biggest file in
     # the pipeline and /tmp is often a small tmpfs.
@@ -168,13 +170,5 @@ def convert_and_quantize(
         stage("quantize", canonical)
         report = quantize_gguf(staged, out, canonical, imatrix=imatrix, progress=progress)
     if kind == "brewer":
-        config_path = model_dir / "config.json" if model_dir.is_dir() else None
-        if config_path is not None and config_path.is_file():
-            try:
-                import json
-                report.converted_from = str(json.loads(config_path.read_text(encoding="utf-8")).get("arch", "hyperNix0x-v2"))
-            except (OSError, ValueError, TypeError):
-                report.converted_from = "hyperNix0x-v2"
-        else:
-            report.converted_from = "hyperNix0x-v2"
+        report.converted_from = source_arch
     return ConvertQuantizeResult(out, kind, canonical, report)
