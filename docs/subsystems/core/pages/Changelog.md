@@ -107,6 +107,40 @@ runs EleutherAI's lm-eval on them.
   `hyperNix.4-nano` its logits equal the native model's exactly, and its
   lm-eval results equal the native runner's.
 
+๋࣭⭑ **HyperNix0xV4 and V4-MoE** (`hypernix.models.hnx0xv4`, `brew new -E v4` /
+  `-E v4-moe`): Gated DeltaNet-2 (separate channel-wise erase and write
+  gates; chunkwise training, recurrent decoding) with sliding-window
+  attention, and Engram n-gram memory (hashed 2- and 3-grams after
+  tokenizer compression, gated and convolved) whose tables grow with the
+  model. V4-MoE adds shared and routed experts. `V4Cache` decodes a token
+  at a time, equal to the full pass. No GGUF form yet: it runs in PyTorch.
+  See [HyperNix0xV4](HyperNix0xV4.md).
+
+๋࣭⭑ **hnx47847** (`hypernix.vocab`): V4's tokenizer, a byte-level BPE of
+  exactly 47,847 tokens with digits split and ChatML, tool, think and FIM
+  tokens at fixed ids; `python -m hypernix.vocab.train` rebuilds it.
+
+๋࣭⭑ **HyperNix Lab** (`lab/`): a desktop app (C++ core, Rust + Qt/QML,
+  dark monochrome) for local models on any llama.cpp engine, from a GitHub
+  URL or a folder: Hugging Face discovery and downloads, a model library,
+  chat, assistants answering from datasets with citations, an
+  OpenAI-compatible API with keys and a request log, and `hnxlab-cli`.
+  See [HyperNix Lab](HyperNix-Lab.md).
+
+๋࣭⭑ **`hnx-v3convert`** (`hypernix.models.v3convert`): move a model between
+  HyperNix0xV3, V3-2 and V3-3 (3.0, 3.2, 3.3). 3.0 to 3.2/3.3 and back is
+  the same function (hyperNix.4-nano: logits within 1.7e-4); 3.2 and 3.3
+  swap configs over the same tensors; a looped model becomes a V3 only when
+  it is one in disguise (or with `--force`).
+
+✨ `hypernix.wrap`'s `generate()` decodes through V3-3's compact cache:
+  V3 and V3-2 through a lossless V3-3 view of their own weights, padded
+  batches with a cache per row; identical output, about 33x faster on a
+  1,531-token prompt.
+
+✨ `brew train` fine-tunes a model that has its own `tokenizer.json` (a
+  Hub model) on that tokenizer's tokens instead of refusing it.
+
 ✨ `benchie models` lists the HyperNix collection on the Hub: what each
   model is, where it runs, which are downloaded. `benchie pull` downloads
   one. A repo with no `config.json` has its config read, tensors only, from
@@ -127,6 +161,12 @@ runs EleutherAI's lm-eval on them.
 ### Dependencies and Packaging
 
 🔧 The `lmeval` extra: `lm-eval>=0.4.5`, for `benchie lm-eval` only.
+
+🔧 iOS: the llama.cpp pin follows the desktop fork to `b13056` (same 240
+  functions in `llama.h`; the API manifest is regenerated).
+
+🔧 New console scripts: `hnx-v3convert`. The hnx47847 tokenizer ships as
+  package data.
 
 🔧 The `wrap` extra: `transformers>=5.10` and `safetensors`, for
   `hypernix.wrap`. New console script: `hnx-wrap`.

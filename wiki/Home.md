@@ -74,6 +74,7 @@ reachable if you already knew the filename. Fixed.)
 | [FlashLegacy](FlashLegacy.md) | Attention and Canon+RoPE kernels for the GTX 1080 (`hnx flash`), after "Outrageously Fast Training on Volta" and FlashAttention-3; compiled with NVRTC and used only once verified on your GPU; the paper's decoder and `hnx flash train`. 0.73.1 part one. |
 | [Benchie](Benchie.md) | Bench a model on any benchmark (`benchie`): an OpenTUI screen, Hub datasets, OpenAI-compatible endpoints or a local GGUF, published leaderboards. 0.73.1 part one. |
 | [Wrap](Wrap.md) | HyperNix0xV3, V3-2 and V3-3 as a Transformers `PreTrainedModel` (`generate`, `pipeline`, `Trainer`, `save_pretrained`, `AutoModelForCausalLM`) and in lm-eval's `hf` model; `hnx-wrap`. 0.73.2.dev1. |
+| [HyperNix Lab](HyperNix-Lab.md) | Desktop app (C++ core, Rust + Qt/QML, dark monochrome) for local models on any llama.cpp engine from a GitHub URL or folder: discover and download, chat, assistants with datasets, an OpenAI-compatible API with keys; `hnxlab-cli`. 0.73.2.dev1. |
 | [Simmer](Simmer.md) | Train on less GPU (`--gpu-use 50%`) or less memory (`--vram-limit 6GiB`) at the cost of time: a step that runs out of memory is re-run split, with the same gradient, instead of failing. 0.73.1. |
 | [MTP](MTP.md) | Multi-Token Prediction — predict several future tokens at once for sample efficiency + speculative decoding. |
 | [STML](STML.md) | Short Term Memory Loss — `STML` context manager and `calculate_vram_context` VRAM calculator. |
