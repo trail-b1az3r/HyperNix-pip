@@ -140,5 +140,18 @@ Its properties:
 * **Decoding:** generation decodes one token at a time through `V4Cache`:
   the DeltaNet-2 states, the attention window and the n-gram history.
   Cached decoding equals the full pass.
-* **No GGUF yet:** there is no llama.cpp graph for V4. Exporting to GGUF
-  is refused, and HyperLink serves V4 in PyTorch.
+* **GGUF:** `brew export --format gguf` (or `hnx quant convert`) writes
+  the `hnx0xv4` architecture (`hypernix.models.hnx0xv4_gguf`): the
+  DeltaNet-2 tensors, the attention, the experts and the n-gram tables,
+  with the hashing (table sizes, int64 multipliers, token folding), the
+  hnx47847 tokenizer and its chat template in the metadata.
+* **Strife:** runs `hnx0xv4` files on the CPU, and its OpenAI-compatible
+  server serves them (`python -m hypernix.strife.server --model m.gguf`,
+  HyperLink's `strife` backend, the Lab's Strife engine). Logits equal
+  PyTorch's to 1e-5, for whole prompts and token by token.
+* **llama.cpp fork:** `native/ggml-hnx/build.sh` adds `hnx0xv4`
+  (`arch/hnx0xv4.cpp`). It uses hybrid memory: a sliding-window KV cache,
+  plus recurrent rows for the DeltaNet-2 and n-gram state. The recurrence
+  and the hashing run as CPU custom ops. Logits equal PyTorch's within the
+  f16 KV window, and `llama-server` serves it. Stock llama.cpp cannot load
+  it.

@@ -58,17 +58,17 @@ Single sign-on,teams,could,yes,skip,server product feature; not for a desktop ap
 Text-to-speech playback,chat,could,yes,no,
 Model catalogue and hub publishing,models,could,yes,skip,the original's own hub service
 Apple MLX engine,engines,could,yes,skip,Apple-only engine; the Lab targets llama.cpp engines
-Terminal app: transcript with a prompt at the bottom and a status line,tui,must,yes,no,opencode's layout
-Streaming replies in the terminal with markdown and code blocks,tui,must,yes,no,
-Leader key (ctrl+x) bindings,tui,must,yes,no,
-Slash commands with a filtered menu,tui,must,yes,no,/new /sessions /models /engines /ps /unload /system /export /help /quit
-Command palette (ctrl+p),tui,should,yes,no,
-Session list: switch rename delete pin,tui,must,yes,no,
-Model picker that loads the model,tui,must,yes,no,
-Interrupt a reply with esc,tui,must,yes,no,
-Multi-line prompt and prompt history,tui,should,yes,no,
-Sidebar with session details,tui,could,yes,no,
-Undo the last exchange,tui,should,yes,no,
-Open the prompt in $EDITOR,tui,could,yes,no,
-Export a session,tui,could,yes,no,
+Terminal app: transcript with a prompt at the bottom and a status line,tui,must,yes,yes,opencode's layout
+Streaming replies in the terminal with markdown and code blocks,tui,must,yes,yes,
+Leader key (ctrl+x) bindings,tui,must,yes,yes,
+Slash commands with a filtered menu,tui,must,yes,yes,/new /sessions /models /engines /ps /unload /system /export /help /quit
+Command palette (ctrl+p),tui,should,yes,yes,
+Session list: switch rename delete pin,tui,must,yes,yes,"ctrl+x l; ctrl+d delete, ctrl+f pin, /rename"
+Model picker that loads the model,tui,must,yes,yes,
+Interrupt a reply with esc,tui,must,yes,yes,
+Multi-line prompt and prompt history,tui,should,yes,yes,
+Sidebar with session details,tui,could,yes,yes,
+Undo the last exchange,tui,should,yes,yes,
+Open the prompt in $EDITOR,tui,could,yes,yes,
+Export a session,tui,could,yes,yes,
 Coding agent tools (edit files run shells share sessions),tui,could,yes,skip,opencode's agent; the Lab TUI chats with local models
