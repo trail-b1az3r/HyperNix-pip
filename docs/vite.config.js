@@ -92,6 +92,8 @@ function buildIndex() {
     pages[name] = pageInfo(name, fs.readFileSync(filePath, 'utf-8'))
     if (moved[name]) pages[name].path = moved[name]
     else if (subsystemMarkdown[name]) pages[name].path = subsystemMarkdown[name].path
+    // The Markdown pages live in wiki/: "View source" and "Edit on GitHub" open the real file.
+    if (!moved[name] && fs.existsSync(path.join(WIKI, `${name}.md`))) pages[name].sourcePath = `wiki/${name}.md`
   }
   const listed = new Set()
   const groups = nav.groups.map((g) => {
@@ -205,6 +207,12 @@ function wikiPlugin() {
           res.end(JSON.stringify(GENERATED[url]()))
           return
         }
+        const diagram = /^\/wiki\/architecture\/([A-Za-z0-9._-]+\.html)$/.exec(url)
+        if (diagram && fs.existsSync(path.join(WIKI, 'architecture', diagram[1]))) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.end(fs.readFileSync(path.join(WIKI, 'architecture', diagram[1])))
+          return
+        }
         const m = /^\/wiki\/([A-Za-z0-9._-]+\.md)$/.exec(url)
         if (m && fs.existsSync(path.join(WIKI, m[1]))) {
           res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
@@ -218,6 +226,13 @@ function wikiPlugin() {
       if (fs.existsSync(WIKI)) {
         for (const file of fs.readdirSync(WIKI).filter((f) => f.endsWith('.md'))) {
           this.emitFile({ type: 'asset', fileName: `wiki/${file}`, source: fs.readFileSync(path.join(WIKI, file)) })
+        }
+        // The layer diagrams (scripts/render_arch_diagrams.py), linked from the model pages.
+        const diagrams = path.join(WIKI, 'architecture')
+        if (fs.existsSync(diagrams)) {
+          for (const file of fs.readdirSync(diagrams).filter((f) => f.endsWith('.html'))) {
+            this.emitFile({ type: 'asset', fileName: `wiki/architecture/${file}`, source: fs.readFileSync(path.join(diagrams, file)) })
+          }
         }
       }
       const subsystemPages = JSON.parse(fs.readFileSync(SUBSYSTEM_PAGES_FILE, 'utf-8'))

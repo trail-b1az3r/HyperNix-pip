@@ -1,174 +1,138 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 282699,
-  "code_files": 983,
+  "total_lines": 1372594,
+  "code_files": 3648,
   "top_files": [
     {
-      "path": "src/hypernix/t1api/routers/hyperlink.py",
-      "lines": 3271
+      "path": "native/ggml-hnx/llama.cpp/vendor/miniaudio/miniaudio.h",
+      "lines": 83076
     },
     {
-      "path": "src/hypernix/waiter/cli.py",
-      "lines": 2172
+      "path": "native/ggml-hnx/llama.cpp/vendor/nlohmann/json.hpp",
+      "lines": 22996
     },
     {
-      "path": "src/hypernix/interfaces/hyped.py",
-      "lines": 2141
+      "path": "native/ggml-hnx/llama.cpp/vendor/cpp-httplib/httplib.cpp",
+      "lines": 17771
     },
     {
-      "path": "src/hypernix/hyped_pro.js",
-      "lines": 1924
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-vulkan/ggml-vulkan.cpp",
+      "lines": 16646
     },
     {
-      "path": "src/hypernix/t1api/schemas.py",
-      "lines": 1855
+      "path": "native/ggml-hnx/llama.cpp/ui/apps/chat/src/lib/vendors/nerdamer-prime/nerdamer.core.js",
+      "lines": 16577
     },
     {
-      "path": "src/hypernix/interfaces/cli.py",
-      "lines": 1806
+      "path": "native/ggml-hnx/llama.cpp/tests/test-backend-ops.cpp",
+      "lines": 15142
     },
     {
-      "path": "src/hypernix/hyped_pro.ts",
-      "lines": 1803
+      "path": "native/ggml-hnx/llama.cpp/src/unicode-data.cpp",
+      "lines": 12219
     },
     {
-      "path": "src/hypernix/models/neo_oven.py",
-      "lines": 1546
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/ops.cpp",
+      "lines": 10347
     },
     {
-      "path": "src/hypernix/quant/hyprslug.py",
-      "lines": 1537
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-opencl/ops/mul_mat_adreno.cpp",
+      "lines": 9573
     },
     {
-      "path": "src/hypernix/monitoring/tv.py",
-      "lines": 1389
+      "path": "native/ggml-hnx/llama.cpp/tests/test-chat.cpp",
+      "lines": 9124
     },
     {
-      "path": "src/hypernix/interfaces/hyped_pro_core.py",
-      "lines": 1381
+      "path": "native/ggml-hnx/llama.cpp/gguf-py/gguf/constants.py",
+      "lines": 7834
     },
     {
-      "path": "src/hypernix/training/brewer.py",
-      "lines": 1356
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-sycl/ggml-sycl.cpp",
+      "lines": 7394
     },
     {
-      "path": "src/hypernix/hyperlink/web/app.js",
-      "lines": 1344
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml.c",
+      "lines": 7135
     },
     {
-      "path": "src/hypernix/data/gather.py",
-      "lines": 1330
+      "path": "native/ggml-hnx/llama.cpp/vendor/stb/stb_image.h",
+      "lines": 6968
     },
     {
-      "path": "src/hypernix/system/fusebox.py",
-      "lines": 1176
+      "path": "native/ggml-hnx/llama.cpp/vendor/hash/xxhash/xxhash.h",
+      "lines": 6493
     },
     {
-      "path": "tests/t1api/test_hypernix_t1_service.py",
-      "lines": 1146
+      "path": "native/ggml-hnx/llama.cpp/tools/server/server-context.cpp",
+      "lines": 6168
     },
     {
-      "path": "src/hypernix/monitoring/map.py",
-      "lines": 1122
+      "path": "native/ggml-hnx/llama.cpp/tools/mtmd/mtmd.cpp",
+      "lines": 6166
     },
     {
-      "path": "docs/src/lib/data/learn-lessons.ts",
-      "lines": 1112
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-hexagon/htp-kparams.cpp",
+      "lines": 5900
     },
     {
-      "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1080
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-opencl/ops/mul_mat.cpp",
+      "lines": 5880
     },
     {
-      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
-      "lines": 1079
+      "path": "native/ggml-hnx/llama.cpp/ui/apps/chat/src/lib/vendors/nerdamer-prime/Algebra.js",
+      "lines": 5777
     },
     {
-      "path": "tests/ios/test_hyperlink_ios_wiring.py",
-      "lines": 1065
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/arch/arm/repack.cpp",
+      "lines": 5736
     },
     {
-      "path": "src/hypernix/monitoring/tvtoppro.py",
-      "lines": 1063
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/arch/riscv/quants.c",
+      "lines": 5374
     },
     {
-      "path": "src/hypernix/models/hnxrun.py",
-      "lines": 1061
+      "path": "native/ggml-hnx/llama.cpp/tools/mtmd/mtmd-helper-gen.cpp",
+      "lines": 5321
     },
     {
-      "path": "src/hypernix/security/gkey_cli.py",
-      "lines": 1058
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-metal/ggml-metal-ops.cpp",
+      "lines": 5295
     },
     {
-      "path": "src/hypernix/scriptgen/app.py",
-      "lines": 1056
+      "path": "native/ggml-hnx/llama.cpp/tools/mtmd/mtmd-model.cpp",
+      "lines": 5146
     },
     {
-      "path": "src/hypernix/training/train.py",
-      "lines": 1034
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-quants.c",
+      "lines": 5145
     },
     {
-      "path": "tests/repo/test_install_script.py",
-      "lines": 1030
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/spacemit/ime2_kernels.cpp",
+      "lines": 4999
     },
     {
-      "path": "src/hypernix/optimizers/pressure_cooker_v5s.py",
-      "lines": 1016
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/arch/x86/repack.cpp",
+      "lines": 4986
     },
     {
-      "path": "src/hypernix/security/keymaster.py",
-      "lines": 999
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-webgpu/ggml-webgpu.cpp",
+      "lines": 4978
     },
     {
-      "path": "src/hypernix/__init__.py",
-      "lines": 984
+      "path": "native/ggml-hnx/llama.cpp/tests/test-mtmd-model.cpp",
+      "lines": 4771
     }
   ],
   "contributors": [
     {
       "author": "Claude",
-      "additions": 277592,
-      "deletions": 27114,
-      "net": 250478,
-      "changes": 304706,
-      "commits": 356,
-      "files": 1902
-    },
-    {
-      "author": "minerofthesoal",
-      "additions": 85768,
-      "deletions": 11881,
-      "net": 73887,
-      "changes": 97649,
-      "commits": 54,
-      "files": 492
-    },
-    {
-      "author": "Ray0ffire",
-      "additions": 38220,
-      "deletions": 30435,
-      "net": 7785,
-      "changes": 68655,
-      "commits": 64,
-      "files": 50
-    },
-    {
-      "author": "t",
-      "additions": 12090,
-      "deletions": 568,
-      "net": 11522,
-      "changes": 12658,
-      "commits": 16,
-      "files": 123
-    },
-    {
-      "author": "Mason",
-      "additions": 11658,
-      "deletions": 216,
-      "net": 11442,
-      "changes": 11874,
-      "commits": 7,
-      "files": 48
+      "additions": 612189,
+      "deletions": 8235,
+      "net": 603954,
+      "changes": 620424,
+      "commits": 80,
+      "files": 1116
     },
     {
       "author": "trail-b1az3r",
@@ -181,33 +145,15 @@
     },
     {
       "author": "Rayla",
-      "additions": 5052,
-      "deletions": 1503,
-      "net": 3549,
-      "changes": 6555,
-      "commits": 127,
-      "files": 67
-    },
-    {
-      "author": "qwen.ai[bot]",
-      "additions": 947,
-      "deletions": 126,
-      "net": 821,
-      "changes": 1073,
-      "commits": 12,
-      "files": 407
-    },
-    {
-      "author": "github-actions[bot]",
-      "additions": 103,
-      "deletions": 66,
-      "net": 37,
-      "changes": 169,
-      "commits": 58,
-      "files": 9
+      "additions": 2353,
+      "deletions": 258,
+      "net": 2095,
+      "changes": 2611,
+      "commits": 37,
+      "files": 33
     }
   ],
   "history_available": true,
-  "commit": "acd9f075eea7c598527d3a0168fa108547ef4c38",
+  "commit": "c2e2cff37eca0bbe926c0aa97494c42c61f831f5",
   "generated_at": null
 }

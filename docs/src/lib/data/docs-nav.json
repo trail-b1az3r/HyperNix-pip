@@ -16,6 +16,7 @@
         "HuggingFace-Models",
         "ModelIndex",
         "Cookbook",
+        "Examples",
         "Error-Codes",
         "macOS-legacy",
         "Python-3.15"
@@ -44,6 +45,7 @@
         "Context-Relay",
         "Browser-Agent",
         "Runtime",
+        "Strife",
         "HnxRun",
         "Llama-Easy"
       ]
@@ -56,6 +58,7 @@
         "Architectures",
         "Architecture",
         "HNX0xV2Image",
+        "HyperNix0xV3",
         "HyperNix0xV3-2",
         "HyperNix0xV3-3",
         "HyperNix0xV4",

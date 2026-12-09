@@ -28,7 +28,7 @@ At build time `vite.config.js` indexes subsystem-local `.md` and `.mdxl` pages p
 
 `public/v1/security.json` is written in the Pages build by `../scripts/security_report.py` (run it locally to see the page in `npm run dev`); it is not committed.
 
-`../scripts/generate_docs_data.py` refreshes the API reference JSON, code statistics, and the parsed changelog at `public/v1/changelog.json`. The changelog summary fields are derived from the actual canonical change bullets in `docs/subsystems/core/pages/Changelog.md`; release dates are kept separate from summaries.
+`../scripts/generate_docs_data.py` refreshes the API reference JSON, code statistics, and the parsed changelog at `public/v1/changelog.json`. The changelog summary fields are derived from the actual canonical change bullets in `wiki/Changelog.md`; release dates are kept separate from summaries.
 
 The scheduled `.github/workflows/update-docs-data.yml` workflow regenerates these files and commits only when their contents change.
 
@@ -54,6 +54,6 @@ Every Python subsystem has a directory under `docs/subsystems/<subsystem>/` cont
 - `system_index.html` — standalone subsystem landing page.
 - `system_index.css` — local styling for that index.
 - `system_index.mdxl` — editable Markdown-extended index source and page manifest.
-- `pages/` — the Markdown guides and references owned by that subsystem.
+- `pages/` — which wiki pages belong to that subsystem: each `.md` there is a link to its page in `wiki/`, plus the subsystem's own `.mdxl` pages.
 
-The Docs application builds its grouped index from these `pages/` directories. The old `/wiki/<Page>.md` fetch path remains as a compatibility alias; the source of truth is each subsystem's `pages/` folder. Legacy Markdown pages already present on `main` remain supported alongside the new `.mdxl` pages.
+The Markdown pages themselves live in the repository's `wiki/` folder, as real files, so the wiki sync (`.github/workflows/sync_wiki_workflow.yaml`) copies pages rather than links to the GitHub wiki. Edit a page in `wiki/`; the subsystem link follows it. The Docs application builds its grouped index from the `pages/` folders, and `/wiki/<Page>.md` serves the same files. Legacy Markdown pages already present on `main` remain supported alongside the new `.mdxl` pages.
