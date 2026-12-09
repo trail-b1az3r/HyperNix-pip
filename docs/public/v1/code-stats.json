@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 288535,
-  "code_files": 1007,
+  "total_lines": 289781,
+  "code_files": 1010,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -112,27 +112,27 @@
       "lines": 1030
     },
     {
+      "path": "native/ggml-hnx/tools/patch_llamacpp.py",
+      "lines": 1023
+    },
+    {
       "path": "src/hypernix/optimizers/pressure_cooker_v5s.py",
       "lines": 1016
     },
     {
       "path": "src/hypernix/security/keymaster.py",
       "lines": 999
-    },
-    {
-      "path": "src/hypernix/__init__.py",
-      "lines": 984
     }
   ],
   "contributors": [
     {
       "author": "Claude",
-      "additions": 523214,
-      "deletions": 27406,
-      "net": 495808,
-      "changes": 550620,
-      "commits": 387,
-      "files": 1930
+      "additions": 524607,
+      "deletions": 27444,
+      "net": 497163,
+      "changes": 552051,
+      "commits": 390,
+      "files": 1934
     },
     {
       "author": "minerofthesoal",
@@ -208,6 +208,6 @@
     }
   ],
   "history_available": true,
-  "commit": "636e3bba10522204fe6fe3ade8f2414a6119b83f",
+  "commit": "9fd78ce98310fffebc820c2cb46ef932d6620003",
   "generated_at": null
 }

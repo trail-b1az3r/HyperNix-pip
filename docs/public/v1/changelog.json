@@ -78,6 +78,48 @@
           "symbol": "\u0e4b\u08ed\u2b51",
           "label": "major",
           "category": "Added",
+          "text": "V4 as GGUF (hnx0xv4, hypernix.models.hnx0xv4_gguf): brew export --format gguf and hnx quant convert write V4 and V4-MoE. Strife runs the file (logits equal PyTorch's to 1e-5) and serves it over its OpenAI-compatible server. HyperLink's strife backend converts a brewed V4 folder\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "hnxlab-tui (lab/tui): HyperNix Lab in a terminal, laid out like opencode's TUI. It has a transcript with Markdown, a prompt with history and multi-line input, a leader key (ctrl+x), slash commands with a filtered menu, and a command palette. It has pickers for sessions, models\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "The Lab: a draft model for speculative decoding, load settings remembered per model, on-demand models that unload when idle and evict each other, duplicated chats, presets as files, and Strife as an engine. lab/replica maps the Lab against LM Studio's, Bionic GPT's and\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "Tools in the Lab (lab/core/src/mcp.cpp): MCP servers give the model tools in chat, in both apps. A server is a command (stdio) or a URL (streamable HTTP), set in mcp.json in the data folder or in Settings, in the mcpServers form Cursor and Claude Desktop use. Each call shows\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "Anthropic's Messages API on the Lab's local API (lab/core/src/anthropic.cpp): /v1/messages, streamed or not, and /v1/messages/count_tokens. The Lab translates it to chat completions, tool use included, so any llama.cpp build or Strife serves it. The key can come as x-api-key. A\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "Split view in the Lab: a second chat beside the first, with its own model, and one message sent to both to compare two models. Parity with the mapped apps is 99.3; text-to-speech is left out, as it needs a system speech service.",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
           "text": "hnx47847 (hypernix.vocab): V4's tokenizer, a byte-level BPE of exactly 47,847 tokens with digits split and ChatML, tool, think and FIM tokens at fixed ids; python -m hypernix.vocab.train rebuilds it.",
           "details": []
         },
@@ -131,6 +173,34 @@
           "details": []
         },
         {
+          "symbol": "\ud81a\udca5",
+          "label": "major fix",
+          "category": "Fixed",
+          "text": "llama.cpp fork build (native/ggml-hnx/tools/patch_llamacpp.py): a checkout patched by an older patcher kept its markers, so it was taken as up to date. Its enum had no LLM_ARCH_HNX0XV3_3 while the current hnx0xv3.cpp was copied in, and the llama target failed to build. The\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud81a\udca5",
+          "label": "major fix",
+          "category": "Fixed",
+          "text": "One llama.cpp version for the fork (native/ggml-hnx): the submodule was pinned at b10883 while build.sh builds b13056, and llama-server failed to build there. The submodule is at b13056 now. build.sh moves an older submodule checkout to the pin (after reverting the patch, and\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Fixed",
+          "text": "The Lab's desktop app dropped the first message sent with no chat open: it created the chat and sent nothing. It now sends the message.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Fixed",
+          "text": "The Lab's Qt bridge signal event(kind, json) hid QObject::event (GCC -Woverloaded-virtual). It is labEvent now.",
+          "details": []
+        },
+        {
           "symbol": "\ud83d\udd27",
           "label": "internal",
           "category": "Dependencies and Packaging",
@@ -169,6 +239,13 @@
           "symbol": "\ud83d\udcda",
           "label": "docs",
           "category": "Documentation",
+          "text": "Layer diagrams (docs/subsystems/core/pages/architecture/): HyperNix0xV3-3, HyperNix0xV4 and HyperNix0xV4-MoE, every layer of every preset in colour, with each part's parameters and what the layer keeps while decoding. scripts/render_arch_diagrams.py builds each preset on the\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Documentation",
           "text": "HyperNix0xV3-3's page: what the cache keeps, TurboQuant, measured KL and sizes at 2\u20134 bits, exactness, cache-aware training, serving.",
           "details": []
         },
@@ -191,6 +268,20 @@
           "label": "docs",
           "category": "Documentation",
           "text": "Wrap's page: the Transformers model, hnx-wrap, the lm-eval engines, and how the wrapper differs from a stock Transformers model.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/strife/test_strife_hnx0xv4.py and tests/quant/test_llama_hnx0xv4.py: V4 GGUF metadata and tensors; Strife and the llama.cpp fork against PyTorch (dense and MoE, whole prompt, ubatches, token by token); rewinding; the Strife server; brewer export; the runner's conversion\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "The Lab's core tests run an MCP server (lab/core/tests/mcp_fixture.py) and a stand-in engine (fake_llama_server.py) that streams a tool call. They cover allowing and declining calls, a server that fails to start, the fallback for templates without tools, and the Messages API\u2026",
           "details": []
         },
         {
