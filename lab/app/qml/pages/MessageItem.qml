@@ -4,7 +4,8 @@ import QtQuick.Layouts
 import "../controls"
 import "../Theme.js" as Theme
 
-// One message: who, the text (Markdown), the model's reasoning folded away, stats, sources.
+// One message: who, the text (Markdown), the model's reasoning folded away, its tool calls
+// (with Allow / Decline while one waits), stats, sources.
 Item {
     id: root
     property var app
@@ -14,6 +15,7 @@ Item {
     property string reasoning
     property var meta: ({})
     property bool streaming: false
+    property var tools: []               // [{id, server, tool, name, arguments, result, is_error, state}]
     property bool last: false
     signal edit(int messageId, string content)
     signal regenerate()
@@ -67,6 +69,82 @@ Item {
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: thought.open = !thought.open }
                 }
                 LLabel { visible: thought.open; kind: "dim"; text: root.reasoning; Layout.fillWidth: true }
+            }
+        }
+
+        // Tool calls: what ran, with what, and what came back.
+        Repeater {
+            model: root.tools
+            delegate: Rectangle {
+                id: call
+                required property var modelData
+                property bool open: modelData.state === "asking"
+                Layout.fillWidth: true
+                implicitHeight: callCol.implicitHeight + 16
+                radius: Theme.radius
+                color: "transparent"
+                border.color: modelData.state === "asking" ? Theme.borderStrong : Theme.border
+                ColumnLayout {
+                    id: callCol
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 6
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        LLabel { text: "Tool"; kind: "faint" }
+                        LLabel {
+                            text: (call.modelData.server ? call.modelData.server + " · " : "") + (call.modelData.tool || call.modelData.name)
+                            font.weight: Font.DemiBold
+                        }
+                        LLabel {
+                            Layout.fillWidth: true
+                            kind: "faint"
+                            elide: Text.ElideRight
+                            text: JSON.stringify(call.modelData.arguments || {})
+                        }
+                        LBadge {
+                            text: ({ asking: "waiting for you", running: "running", done: call.modelData.is_error ? "error" : "done",
+                                     declined: "declined" })[call.modelData.state] || call.modelData.state
+                        }
+                        LLabel {
+                            visible: call.modelData.state === "done" || call.modelData.state === "declined"
+                            kind: "dim"
+                            text: call.open ? "Hide" : "Show"
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: call.open = !call.open }
+                        }
+                    }
+                    LLabel {
+                        visible: call.open && call.modelData.state === "asking"
+                        Layout.fillWidth: true
+                        kind: "dim"
+                        wrapMode: Text.Wrap
+                        text: "The model wants to run this tool with these arguments:\n" + JSON.stringify(call.modelData.arguments || {}, null, 2)
+                    }
+                    RowLayout {
+                        visible: call.modelData.state === "asking"
+                        spacing: 8
+                        LButton {
+                            text: "Allow"; kind: "primary"; compact: true
+                            onClicked: root.app.api("chat.toolDecision", { call: call.modelData.id, allow: true }, () => {})
+                        }
+                        LButton {
+                            text: "Decline"; compact: true
+                            onClicked: root.app.api("chat.toolDecision", { call: call.modelData.id, allow: false }, () => {})
+                        }
+                    }
+                    TextEdit {
+                        visible: call.open && !!call.modelData.result
+                        Layout.fillWidth: true
+                        readOnly: true
+                        selectByMouse: true
+                        wrapMode: TextEdit.Wrap
+                        color: Theme.textDim
+                        font.family: "monospace"
+                        font.pixelSize: Theme.fontSmall + 1
+                        text: call.modelData.result || ""
+                    }
+                }
             }
         }
 

@@ -43,6 +43,7 @@ Item {
     property var mdCache: ({})
 
     ListModel { id: thread }
+    property var liveTools: ({})        // message id -> its tool calls while the reply streams
 
     function reloadConversations(selectId) {
         app.api("chat.conversations", { search: search.text }, r => {
@@ -65,7 +66,9 @@ Item {
             thread.clear();
             for (var m of rows)
                 thread.append({ mid: m.id, mrole: m.role, mtext: m.content, mreason: (m.meta && m.meta.reasoning) || "",
-                                mmeta: JSON.stringify(m.meta || {}), mstream: !!(m.meta && m.meta.streaming) });
+                                mmeta: JSON.stringify(m.meta || {}), mstream: !!(m.meta && m.meta.streaming),
+                                mtools: JSON.stringify(m.meta && m.meta.streaming && page.liveTools[m.id] ? page.liveTools[m.id]
+                                    : ((m.meta && m.meta.tool_calls) || []).map(c => Object.assign({ state: "done" }, c))) });
             busy = rows.length > 0 && !!rows[rows.length - 1].meta.streaming;
             list.positionViewAtEnd();
         });
@@ -137,6 +140,25 @@ Item {
             page.busy = false;
             if (e.meta.error) page.app.notify(e.meta.error);
             page.reloadConversations(page.current.id);
+        }
+        function onChatTool(e) {
+            // Kept for every reply (a chat opened later shows its calls so far), shown if it is open.
+            var live = page.liveTools;
+            var calls = (live[e.message] || []).slice();
+            var c = Object.assign({}, e.call, { state: e.call.declined ? "declined" : e.state });
+            var j = calls.findIndex(x => x.id === c.id);
+            if (j >= 0) calls[j] = c; else calls.push(c);
+            live[e.message] = calls;
+            page.liveTools = live;
+            if (!page.current || e.conversation !== page.current.id) {
+                // A call waiting for approval needs you: open its chat.
+                if (e.state === "asking") page.reloadConversations(e.conversation);
+                return;
+            }
+            var i = page.indexOfMessage(e.message);
+            if (i < 0) return;
+            thread.setProperty(i, "mtools", JSON.stringify(calls));
+            list.positionViewAtEnd();
         }
         function onChatStatus(e) {
             if (page.current && e.conversation === page.current.id) statusLine.text = e.status === "generating" ? "" : e.status + "...";
@@ -302,7 +324,9 @@ Item {
                     required property string mreason
                     required property string mmeta
                     required property bool mstream
+                    required property string mtools
                     app: page.app
+                    tools: { try { return JSON.parse(mtools || "[]"); } catch (e) { return []; } }
                     messageId: mid
                     role: mrole
                     content: mtext
@@ -450,6 +474,12 @@ Item {
                     ParamRow { label: "Response limit"; hint: "0 is no limit"; from: 0; to: 8192; step: 64; decimals: 0; suffix: " tokens"
                                value: page.params.max_tokens ?? 0; onMoved: (v) => page.setParam("max_tokens", Math.round(v)) }
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+                    LSwitch {
+                        visible: page.app.mcpTools > 0
+                        text: "Tools (" + page.app.mcpTools + " from MCP servers)"
+                        checked: page.params.tools !== false
+                        onToggled: page.setParam("tools", checked)
+                    }
                     LSwitch {
                         id: structured
                         text: "Structured output"

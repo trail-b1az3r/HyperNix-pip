@@ -26,6 +26,8 @@ ApplicationWindow {
     property var gateway: ({})
     property var assistants: []
     property var datasets: []
+    property var mcp: []                 // MCP servers: [{name, kind, state, error, tools, trusted, disabled}]
+    readonly property int mcpTools: mcp.reduce((n, s) => n + (s.state === "ready" ? s.tools.length : 0), 0)
     property var hardware: ({})
     property var requests: []
     property var engineLogs: ({})
@@ -43,6 +45,7 @@ ApplicationWindow {
     signal chatToken(var e)
     signal chatDone(var e)
     signal chatStatus(var e)
+    signal chatTool(var e)
     signal ingestProgress(var e)
     signal engineLine(string id, string line)
     signal runtimeLine(string id, string line)
@@ -70,6 +73,7 @@ ApplicationWindow {
     function refreshDownloads() { api("downloads.list", {}, r => downloads = r); }
     function refreshAssistants() { api("assistants.list", {}, r => assistants = r); }
     function refreshDatasets() { api("datasets.list", {}, r => datasets = r); }
+    function refreshMcp() { api("mcp.status", {}, r => mcp = r); }
     function refreshGateway() { api("gateway.status", {}, r => gateway = r); }
     function loadModel(model, params, alias) {
         api("runtime.load", { model: model, params: params || {}, alias: alias || "" }, r => {
@@ -96,6 +100,11 @@ ApplicationWindow {
             case "chat.token": root.chatToken(e); break;
             case "chat.done": root.chatDone(e); break;
             case "chat.status": root.chatStatus(e); break;
+            case "chat.tool":
+                root.chatTool(e);
+                if (e.state === "asking") root.notify("A tool call is waiting for you in the chat");
+                break;
+            case "mcp.state": root.refreshMcp(); break;
             case "engine.log":
                 var logs = root.engineLogs;
                 logs[e.id] = ((logs[e.id] || "") + e.line + "\n").slice(-60000);
@@ -133,6 +142,7 @@ ApplicationWindow {
         if (lab.error !== "") notify(lab.error);
         lab.start();
         settings = sync("settings.get", {}) || {};
+        refreshMcp();
         refreshModels(); refreshRuntimes(); refreshEngines(); refreshDownloads();
         refreshAssistants(); refreshDatasets(); refreshGateway();
         api("hardware.info", {}, r => hardware = r);

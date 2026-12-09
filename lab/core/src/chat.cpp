@@ -54,6 +54,7 @@ Chat::~Chat() {
     {
         std::lock_guard<std::mutex> lock(mu_);
         for (auto &[id, flag] : running_) flag->store(true);
+        decided_.notify_all();               // a reply waiting for a tool decision stops waiting
     }
     std::vector<std::thread> jobs;
     {
