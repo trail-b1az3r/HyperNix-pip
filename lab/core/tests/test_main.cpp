@@ -391,6 +391,8 @@ static void test_mcp_and_tools() {
         const json &calls = r1["meta"]["tool_calls"];
         CHECK(calls.size() == 1 && calls[0]["name"] == "fixture__add" && calls[0]["server"] == "fixture" &&
               calls[0]["tool"] == "add" && calls[0]["arguments"]["b"] == 3 && calls[0]["result"] == "5");
+        // Where in the text the call was made, so the apps can draw it there.
+        CHECK(calls.size() == 1 && calls[0].value("at", 0) == std::string("Let me add them.").size());
         if (r1["content"] != "Let me add them.\n\nThe sum is 5.") std::cerr << r1.dump(2) << "\n";
     }
     CHECK(count("chat.tool", "asking") == 1 && count("chat.tool", "running") == 1 && count("chat.tool", "done") == 1);

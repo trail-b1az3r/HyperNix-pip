@@ -8,6 +8,7 @@
 use crate::core::Core;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 pub const LEADER_TIMEOUT: Duration = Duration::from_millis(1500);
@@ -28,6 +29,7 @@ pub const COMMANDS: &[Command] = &[
     Command { name: "ps", args: "", about: "loaded models", keys: "ctrl+x s" },
     Command { name: "unload", args: "[all]", about: "unload the session's model, or all", keys: "" },
     Command { name: "system", args: "<prompt>", about: "set the session's system prompt", keys: "" },
+    Command { name: "tools", args: "[on|off]", about: "MCP tools: list them, or turn them on or off here", keys: "ctrl+x t" },
     Command { name: "set", args: "<param> <value>", about: "temperature, top_p, top_k, min_p, max_tokens...", keys: "" },
     Command { name: "rename", args: "<title>", about: "rename the session", keys: "" },
     Command { name: "delete", args: "", about: "delete the session", keys: "" },
@@ -47,6 +49,7 @@ pub enum PickerKind {
     Models,
     Engines,
     Loaded,
+    Tools,
     Help,
 }
 
@@ -119,6 +122,10 @@ pub struct App {
     pub engine: Option<String>,
     pub streaming: Option<i64>,
     pub version: String,
+    /// Tool calls of answers being written, by message, as the core reports them.
+    pub live_tools: HashMap<i64, Vec<Value>>,
+    /// Tool calls waiting for a yes or no: {conversation, message, call}.
+    pub asking: Vec<Value>,
 }
 
 pub fn ok(reply: &str) -> Result<Value, String> {
@@ -161,6 +168,8 @@ impl App {
             engine: None,
             streaming: None,
             version: String::new(),
+            live_tools: HashMap::new(),
+            asking: vec![],
         };
         app.version = app.call("app.info", json!({})).map(|v| text(&v, "version")).unwrap_or_default();
         app.refresh();
@@ -175,6 +184,33 @@ impl App {
 
     pub fn notify(&mut self, s: impl Into<String>) {
         self.notice = Some((s.into(), Instant::now()));
+    }
+
+    /// The tool call of this session that waits for an answer, if any.
+    pub fn waiting_call(&self) -> Option<&Value> {
+        self.asking.iter().find(|a| a["conversation"].as_i64() == self.current).map(|a| &a["call"])
+    }
+
+    /// The tool calls to show under a message: live ones while it is written, then the saved ones.
+    pub fn tools_of(&self, m: &Msg) -> Vec<Value> {
+        if let Some(t) = self.live_tools.get(&m.id) {
+            return t.clone();
+        }
+        m.meta["tool_calls"].as_array().cloned().unwrap_or_default().into_iter()
+            .map(|mut c| {
+                c["state"] = json!("done");
+                c
+            })
+            .collect()
+    }
+
+    /// Answers the waiting tool call.
+    pub fn decide(&mut self, allow: bool) {
+        let Some(call) = self.waiting_call().cloned() else { return };
+        let id = text(&call, "id");
+        self.asking.retain(|a| a["call"]["id"] != call["id"]);
+        let _ = self.try_call("chat.toolDecision", json!({ "call": id, "allow": allow }));
+        self.notify(if allow { format!("running {}", text(&call, "tool")) } else { format!("declined {}", text(&call, "tool")) });
     }
 
     fn try_call(&mut self, method: &str, args: Value) -> Option<Value> {
@@ -367,6 +403,20 @@ impl App {
             "ps" => self.open_picker(PickerKind::Loaded),
             "help" => self.open_picker(PickerKind::Help),
             "sidebar" => self.sidebar = !self.sidebar,
+            "tools" => match arg {
+                "on" | "off" => {
+                    if arg == "on" {
+                        if let Some(o) = self.params.as_object_mut() {
+                            o.remove("tools");
+                        }
+                    } else {
+                        self.params["tools"] = json!(false);
+                    }
+                    self.save_session();
+                    self.notify(format!("tools {arg} for this session"));
+                }
+                _ => self.open_picker(PickerKind::Tools),
+            },
             "quit" => return Effect::Quit,
             "editor" => return Effect::Editor,
             "unload" => {
@@ -486,7 +536,12 @@ impl App {
     pub fn on_core_event(&mut self, kind: &str, payload: &str) {
         let v: Value = serde_json::from_str(payload).unwrap_or(Value::Null);
         match kind {
-            "chat.token" | "chat.done" | "chat.status" if v["conversation"].as_i64() != self.current => {}
+            "chat.done" if v["conversation"].as_i64() != self.current => {
+                let id = v["message"].as_i64().unwrap_or(0);
+                self.live_tools.remove(&id);
+                self.asking.retain(|a| a["message"].as_i64() != Some(id));
+            }
+            "chat.token" | "chat.status" if v["conversation"].as_i64() != self.current => {}
             "chat.token" => {
                 let id = v["message"].as_i64().unwrap_or(0);
                 if let Some(m) = self.messages.iter_mut().find(|m| m.id == id) {
@@ -496,6 +551,27 @@ impl App {
                 self.status.clear();
             }
             "chat.status" => self.status = text(&v, "status"),
+            "chat.tool" => {
+                let message = v["message"].as_i64().unwrap_or(0);
+                let mut call = v["call"].clone();
+                let state = text(&v, "state");
+                call["state"] = json!(state);
+                let list = self.live_tools.entry(message).or_default();
+                match list.iter_mut().find(|c| c["id"] == call["id"]) {
+                    Some(c) => *c = call.clone(),
+                    None => list.push(call.clone()),
+                }
+                self.asking.retain(|a| a["call"]["id"] != call["id"]);
+                if state == "asking" {
+                    self.asking.push(json!({ "conversation": v["conversation"], "message": message, "call": call }));
+                    if v["conversation"].as_i64() != self.current {
+                        let title = self.sessions.iter().find(|s| s["id"] == v["conversation"]).map(|s| text(s, "title")).unwrap_or_default();
+                        self.notify(format!("a tool call in \"{title}\" waits for you: ctrl+x l"));
+                    } else {
+                        self.scroll = 0;
+                    }
+                }
+            }
             "chat.done" => {
                 let id = v["message"].as_i64().unwrap_or(0);
                 if let Some(m) = self.messages.iter_mut().find(|m| m.id == id) {
@@ -507,6 +583,8 @@ impl App {
                 if self.streaming == Some(id) {
                     self.streaming = None;
                 }
+                self.live_tools.remove(&id);
+                self.asking.retain(|a| a["message"].as_i64() != Some(id));
                 self.status.clear();
                 self.refresh();
             }
@@ -577,7 +655,31 @@ impl App {
                                                 if r["jit"] == true { "on demand" } else { "loaded" }),
                                 value: r.clone() })
                 .collect()),
-            PickerKind::Help => ("Help", "esc close", help_items()),
+            PickerKind::Tools => {
+                let servers = self.call("mcp.status", json!({})).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
+                let off = self.params["tools"] == false;
+                let title = if off { "Tools (off in this session: /tools on)" } else { "Tools" };
+                let mut items = vec![];
+                for s in &servers {
+                    let state = if s["disabled"] == true { "disabled".to_string() } else { text(s, "state") };
+                    let err = text(s, "error");
+                    items.push(Item { label: text(s, "name"),
+                                      detail: format!("{} · {}{}{}", text(s, "kind"), state,
+                                                      if s["trusted"] == true { " · trusted" } else { "" },
+                                                      if err.is_empty() { String::new() } else { format!(" · {err}") }),
+                                      value: Value::Null });
+                    for t in s["tools"].as_array().into_iter().flatten() {
+                        items.push(Item { label: format!("  {}", text(t, "name")), detail: text(t, "description"), value: Value::Null });
+                    }
+                }
+                if items.is_empty() {
+                    items.push(Item { label: "no MCP servers".into(),
+                                      detail: "add them to mcp.json in the Lab's data folder, or in the desktop app's settings".into(),
+                                      value: Value::Null });
+                }
+                (title, "type to filter", items)
+            }
+            PickerKind::Help => ("Help", "type to filter", help_items()),
         };
         self.picker = Some(Picker { kind, title: title.into(), items, filter: String::new(), selected: 0, hint: hint.into() });
     }
@@ -604,7 +706,7 @@ impl App {
                 self.save_session();
                 self.notify(format!("using {}", self.session_model));
             }
-            PickerKind::Help => {}
+            PickerKind::Help | PickerKind::Tools => {}
         }
         Effect::None
     }
@@ -754,6 +856,7 @@ impl App {
                     KeyCode::Char('g') => "engines",
                     KeyCode::Char('s') => "ps",
                     KeyCode::Char('b') => "sidebar",
+                    KeyCode::Char('t') => "tools",
                     KeyCode::Char('u') => "undo",
                     KeyCode::Char('r') => "retry",
                     KeyCode::Char('x') => "export",
@@ -779,6 +882,22 @@ impl App {
         }
         if self.picker.is_some() {
             return self.picker_key(key);
+        }
+        // A tool call waits: the prompt is a yes or no until it is answered.
+        if self.waiting_call().is_some() {
+            match key.code {
+                KeyCode::Enter | KeyCode::Char('y') | KeyCode::Char('a') if !ctrl => self.decide(true),
+                KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('d') if !ctrl => self.decide(false),
+                KeyCode::Char('c') if ctrl => {
+                    self.decide(false);
+                    self.interrupt();
+                }
+                KeyCode::PageUp | KeyCode::PageDown => {}
+                _ => return Effect::None,
+            }
+            if !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) {
+                return Effect::None;
+            }
         }
         if self.slash_open() {
             let n = slash_matches(&self.input[1..]).len();
@@ -934,7 +1053,8 @@ fn help_items() -> Vec<Item> {
         ("esc", "stop the reply"),
         ("up · down", "prompt history (and lines of a long prompt)"),
         ("ctrl+p", "command palette"),
-        ("ctrl+x", "leader: then n l m g s b u r x e ? q"),
+        ("ctrl+x", "leader: then n l m g s b t u r x e ? q"),
+        ("y · enter / n · esc", "allow or decline a tool call that waits"),
         ("/", "slash commands; tab completes"),
         ("pageup · pagedown · wheel", "scroll the transcript"),
         ("end · ctrl+g", "newest · oldest"),
