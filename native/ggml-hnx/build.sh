@@ -80,6 +80,12 @@ python_bin() {
 }
 PY="$(python_bin)"
 
+# An empty folder is what a clone of HyperNix-pip without --recursive leaves
+# where the llama.cpp submodule goes: treat it as "no checkout yet".
+if [ -d "$TARGET" ] && [ -z "$(ls -A "$TARGET" 2>/dev/null)" ]; then
+  rmdir "$TARGET"
+fi
+
 if [ ! -d "$TARGET" ]; then
   if [ "$CHECK_ONLY" = "1" ]; then
     echo "build.sh: $TARGET does not exist (nothing to check)" >&2
@@ -89,23 +95,55 @@ if [ ! -d "$TARGET" ]; then
   # Shallow, at the pinned tag: the full history is ~1 GB and nothing
   # here needs it.
   git clone --depth 1 --branch "$LLAMA_REF" "$LLAMA_REPO" "$TARGET"
-else
-  # An existing checkout is reused as-is, and that is the right default
-  # -- it may be one you are working in. But it is also how somebody
-  # pulls a fix to the patcher, re-runs this, and rebuilds the same
-  # stale tree they had before, which is a confusing way to spend an
-  # afternoon. So: say what is there, rather than deciding for them.
-  if [ -d "$TARGET/.git" ] && command -v git >/dev/null 2>&1; then
-    have="$(git -C "$TARGET" describe --tags --exact-match 2>/dev/null \
-            || git -C "$TARGET" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-    if [ "$have" != "$LLAMA_REF" ]; then
-      echo "==> using the checkout already at $TARGET ($have)"
-      echo "    this script pins $LLAMA_REF. To move to it:"
-      echo "      rm -rf $TARGET && $0"
+elif [ -e "$TARGET/.git" ] && command -v git >/dev/null 2>&1; then
+  # An existing checkout (a clone, or this repo's submodule, whose .git is a
+  # file). The patches and the HyperNix graphs are written against
+  # $LLAMA_REF; another release is how a build fails halfway through with
+  # errors that say nothing about versions (a missing enum, a function that
+  # takes one argument fewer, no llama-server at the end).
+  pinned() { git -C "$TARGET" rev-parse -q --verify "refs/tags/$LLAMA_REF^{commit}" 2>/dev/null; }
+  want="$(pinned || true)"
+  if [ -z "$want" ]; then
+    git -C "$TARGET" fetch -q --depth 1 origin "refs/tags/$LLAMA_REF:refs/tags/$LLAMA_REF" 2>/dev/null || true
+    want="$(pinned || true)"
+  fi
+  head="$(git -C "$TARGET" rev-parse HEAD 2>/dev/null || echo unknown)"
+  have="$(git -C "$TARGET" describe --tags --exact-match 2>/dev/null || git -C "$TARGET" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  if [ -z "$want" ]; then
+    echo "==> using the checkout at $TARGET ($have); $LLAMA_REF could not be fetched to compare"
+  elif [ "$head" != "$want" ]; then
+    if [ "$TARGET" = "$HERE/llama.cpp" ] && [ "${HNX_KEEP_CHECKOUT:-0}" != "1" ] && [ "$CHECK_ONLY" != "1" ]; then
+      # This script's own checkout (the submodule): move it to the pin.
+      echo "==> $TARGET is at $have, not $LLAMA_REF: moving it to $LLAMA_REF"
+      "$PY" "$HERE/tools/patch_llamacpp.py" "$TARGET" --revert >/dev/null
+      if [ -n "$(git -C "$TARGET" status --porcelain --untracked-files=no)" ]; then
+        echo "build.sh: $TARGET has changes of its own:" >&2
+        git -C "$TARGET" status --short --untracked-files=no >&2
+        echo "    commit or stash them, or set HNX_KEEP_CHECKOUT=1 to build what is there." >&2
+        exit 1
+      fi
+      git -C "$TARGET" -c advice.detachedHead=false checkout -q "$want"
+    else
+      echo "==> using the checkout at $TARGET ($have); this script pins $LLAMA_REF."
+      echo "    Another release may not build with the HyperNix patches. To move to the pin:"
+      echo "      git -C $TARGET fetch --depth 1 origin tag $LLAMA_REF && git -C $TARGET checkout $LLAMA_REF"
       echo "    (or set LLAMA_REF=$have to pin what you have)"
     fi
   fi
 fi
+
+# A build folder made for another place (a checkout that was moved or copied)
+# stops CMake dead ("CMakeCache.txt directory ... is different"). Build
+# folders hold nothing but build output: start those over.
+fresh_build_dir() {
+  local dir="$1" src="$2" home
+  [ -f "$dir/CMakeCache.txt" ] || return 0
+  home="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$dir/CMakeCache.txt")"
+  if [ -n "$home" ] && [ "$(cd "$home" 2>/dev/null && pwd -P)" != "$(cd "$src" && pwd -P)" ]; then
+    echo "==> $dir was configured for $home: starting it over"
+    rm -rf "$dir"
+  fi
+}
 
 if [ "$CHECK_ONLY" = "1" ]; then
   echo "==> checking $TARGET"
@@ -122,7 +160,7 @@ echo "==> checking the decoder against hypernix.quant.subbit"
 # out here.
 if [ -n "$ARCHS_ONLY" ]; then
   echo "    (--archs-only: no types were added, so there is no decoder to check)"
-elif "$PY" -c "import hypernix.quant.subbit" 2>/dev/null; then
+elif fresh_build_dir "$HERE/build-selftest" "$HERE" && "$PY" -c "import hypernix.quant.subbit" 2>/dev/null; then
   cmake -S "$HERE" -B "$HERE/build-selftest" -DCMAKE_BUILD_TYPE=Release >/dev/null
   cmake --build "$HERE/build-selftest" --target hnx_selftest -j"$(nproc 2>/dev/null || echo 4)" >/dev/null
   "$PY" "$HERE/tools/gen_vectors.py" "$HERE/build-selftest/vectors.bin"
@@ -155,6 +193,7 @@ echo "==> building llama.cpp"
 # standard nobody asked for. Nothing in llama.cpp requires C++20. A
 # -DCMAKE_CXX_STANDARD=20 of your own still wins -- it lands after this
 # on the command line, and CMake takes the last one.
+fresh_build_dir "$TARGET/build" "$TARGET"
 cmake -S "$TARGET" -B "$TARGET/build" \
   -DCMAKE_BUILD_TYPE=Release \
   -DGGML_NATIVE=OFF \

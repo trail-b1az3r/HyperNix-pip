@@ -424,6 +424,9 @@ class Edit:
     #: Other spellings of the anchor, tried in order when it is not found
     #: (upstream rewrote the function; the insertion means the same there).
     alternatives: tuple[str, ...] = ()
+    #: Earlier versions of the addition that are not simply shorter (the
+    #: block was rewritten): matched exactly, then replaced or reverted.
+    legacy: tuple[str, ...] = ()
 
     def find(self, text: str) -> str | None:
         """The first of the anchor and its alternatives that *text* contains."""
@@ -622,6 +625,8 @@ ARCH_DECL_ADDITION = (
     f"llama_model * llama_hnx_new_model(const struct llama_model_params & params);   // {MARK_ARCH_DECL}\n"
     "llama_model * llama_hnx0xv2_new_model(const struct llama_model_params & params);\n"
     "llama_model * llama_hnx0xv4_new_model(const struct llama_model_params & params);\n"
+    "llama_memory_i * llama_hnx0xv4_create_memory(const llama_model & model, const llama_memory_params & params,\n"
+    "                                             const llama_cparams & cparams);\n"
 )
 ARCH_MODEL_ADDITION = (
     f"        case LLM_ARCH_HNX0XV3:   // {MARK_ARCH_MODEL}\n"
@@ -639,7 +644,16 @@ ARCH_MODEL_ADDITION = (
 ARCH_HYBRID_ADDITION = (
     f"    if (arch == LLM_ARCH_HNX0XV4) {{ return true; }}   // {MARK_ARCH_HYBRID}\n"
 )
+# The memory itself is built in arch/hnx0xv4.cpp (llama_hnx0xv4_create_memory),
+# so this edit stays one case whatever llama_memory_hybrid's constructor looks
+# like in the checkout; it goes first in create_memory's switch.
 ARCH_MEMORY_ADDITION = (
+    f"        case LLM_ARCH_HNX0XV4:   // {MARK_ARCH_MEMORY}\n"
+    "            res = llama_hnx0xv4_create_memory(*this, params, cparams);\n"
+    "            break;\n"
+)
+#: The first version of that edit, which built the memory inline before LLM_ARCH_MOSHI.
+ARCH_MEMORY_LEGACY = (
     f"        case LLM_ARCH_HNX0XV4:   // {MARK_ARCH_MEMORY}\n"
     "            {\n"
     "                res = new llama_memory_hybrid(*this, params.no_alloc, params.type_k, params.type_v,\n"
@@ -696,8 +710,8 @@ ARCH_EDITS = (
          ARCH_MODEL_ADDITION, False, "the model factory", MARK_ARCH_MODEL),
     Edit(_MODEL_CPP, "        // all model arches should be listed explicitly here", ARCH_ROPE_ADDITION,
          False, "the rope-type switch", MARK_ARCH_ROPE),
-    Edit(_MODEL_CPP, "        case LLM_ARCH_MOSHI:\n            {\n", ARCH_MEMORY_ADDITION, False,
-         "the memory switch", MARK_ARCH_MEMORY),
+    Edit(_MODEL_CPP, "        // switch statement\n", ARCH_MEMORY_ADDITION, True,
+         "the memory switch", MARK_ARCH_MEMORY, legacy=(ARCH_MEMORY_LEGACY,)),
     Edit(_CONTEXT_CPP, '#include "llama-context.h"', ARCH_NODES_DECL_ADDITION, True,
          "the llama-context.cpp declarations", MARK_ARCH_NODES_DECL),
     # After the line that sets the general budget: inside the else branch of
@@ -839,7 +853,7 @@ def check(root: Path) -> int:
     return problems if problems else (0 if patched else 0)
 
 
-def _block_span(lines: list[str], start: int, addition: str) -> int:
+def _block_span(lines: list[str], start: int, addition: str, legacy: tuple[str, ...] = ()) -> int:
     """How many lines from *start* (the marker line) belong to an addition.
 
     The current addition when it is there verbatim. Otherwise an older
@@ -852,6 +866,10 @@ def _block_span(lines: list[str], start: int, addition: str) -> int:
     expected = [line.rstrip("\n") for line in addition.splitlines(keepends=True)]
     if [line.rstrip("\n") for line in lines[start:start + len(expected)]] == expected:
         return len(expected)
+    for old in legacy:
+        was = [line.rstrip("\n") for line in old.splitlines(keepends=True)]
+        if [line.rstrip("\n") for line in lines[start:start + len(was)]] == was:
+            return len(was)
     ours = {line.strip() for line in expected}
     end = start + 1
     while end < len(lines) and end - start < len(expected) and lines[end].strip() in ours \
@@ -864,7 +882,7 @@ def _upgrade(text: str, edit: Edit) -> str:
     """*text* with an older block of *edit* (found by its marker) replaced by the current one."""
     lines = text.splitlines(keepends=True)
     start = next(i for i, line in enumerate(lines) if edit.marker in line)
-    span = _block_span(lines, start, edit.addition)
+    span = _block_span(lines, start, edit.addition, edit.legacy)
     lines[start:start + span] = edit.addition.splitlines(keepends=True)
     return "".join(lines)
 
@@ -1016,7 +1034,7 @@ def revert(root: Path) -> int:
             return 1
         start = matches[0]
         expected = edit.addition.splitlines(keepends=True)
-        end = start + _block_span(lines, start, edit.addition)
+        end = start + _block_span(lines, start, edit.addition, edit.legacy)
         # Verified rather than counted. Deleting a line count from a
         # marker position is how an earlier version of this removed
         # sixty lines of ggml.c: the marker had matched a different
@@ -1024,6 +1042,8 @@ def revert(root: Path) -> int:
         # an older, shorter version of it), something else has edited it
         # and git is the right tool.
         ours = {line.strip() for line in expected}
+        for old in edit.legacy:
+            ours |= {line.strip() for line in old.splitlines()}
         if any(line.strip() not in ours for line in lines[start + 1:end]):
             print(
                 f"patch_llamacpp: the block at {path.relative_to(root)}:"

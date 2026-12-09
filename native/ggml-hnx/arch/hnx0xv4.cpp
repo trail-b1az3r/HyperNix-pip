@@ -33,6 +33,7 @@
 #include "models.h"
 
 #include "gguf.h"
+#include "llama-cparams.h"
 #include "llama-memory-hybrid.h"
 #include "llama-memory-recurrent.h"
 #include "llama-model-loader.h"
@@ -193,6 +194,25 @@ static std::vector<int64_t> read_ints(const gguf_context * g, const std::string 
     return out;
 }
 
+// build_attn has an output-scale argument in some llama.cpp revisions (b12774) and not in
+// others (b13056, master); call whichever this one has (the int/long tag picks the first that fits).
+template <typename G, typename I>
+auto v4_build_attn(const G & g, I * inp, ggml_tensor * wo, ggml_tensor * q, ggml_tensor * k,
+                   ggml_tensor * v, float scale, int il, int)
+        -> decltype(g.build_attn(inp, wo, (ggml_tensor *) nullptr, (ggml_tensor *) nullptr, q, k, v,
+                                 (ggml_tensor *) nullptr, (ggml_tensor *) nullptr, (ggml_tensor *) nullptr,
+                                 scale, il)) {
+    return g.build_attn(inp, wo, nullptr, nullptr, q, k, v, nullptr, nullptr, nullptr, scale, il);
+}
+
+template <typename G, typename I>
+auto v4_build_attn(const G & g, I * inp, ggml_tensor * wo, ggml_tensor * q, ggml_tensor * k,
+                   ggml_tensor * v, float scale, int il, long)
+        -> decltype(g.build_attn(inp, wo, (ggml_tensor *) nullptr, q, k, v, (ggml_tensor *) nullptr,
+                                 (ggml_tensor *) nullptr, (ggml_tensor *) nullptr, scale, il)) {
+    return g.build_attn(inp, wo, nullptr, q, k, v, nullptr, nullptr, nullptr, scale, il);
+}
+
 } // namespace hnx_v4
 
 using hnx_v4::v4_engram;
@@ -201,6 +221,7 @@ using hnx_v4::v4_input;
 using hnx_v4::gdn2_op;
 using hnx_v4::hash_op;
 using hnx_v4::read_ints;
+using hnx_v4::v4_build_attn;
 
 struct llama_model_hnx0xv4 : public llama_model_base {
     explicit llama_model_hnx0xv4(const struct llama_model_params & params) : llama_model_base(params) {}
@@ -514,8 +535,7 @@ llama_model_hnx0xv4::graph::graph(const llama_model_hnx0xv4 & model, const llm_g
             ggml_tensor * v = ggml_reshape_3d(ctx0, build_lora_mm(b.wv, h), hd, hparams.n_head_kv(il), Tn * S);
             q = build_rope(q, pos, il);
             k = build_rope(k, pos, il);
-            y = build_attn(inp->get_attn(), b.wo, nullptr, nullptr, q, k, v, nullptr, nullptr, nullptr,
-                           1.0f / std::sqrt((float) hd), il);
+            y = v4_build_attn(*this, inp->get_attn(), b.wo, q, k, v, 1.0f / std::sqrt((float) hd), il, 0);
         }
         x = ggml_add(ctx0, x, y);
         h = rms(x, b.ffn_norm);
@@ -547,4 +567,21 @@ llama_model * llama_hnx0xv4_new_model(const struct llama_model_params & params);
 
 llama_model * llama_hnx0xv4_new_model(const struct llama_model_params & params) {
     return new llama_model_hnx0xv4(params);
+}
+
+// A sliding-window KV cache for the attention layers (masked as a standard window) and a
+// recurrent row on every layer: the n-gram memory sits on attention layers too.
+llama_memory_i * llama_hnx0xv4_create_memory(const llama_model & model, const llama_memory_params & params,
+                                             const llama_cparams & cparams);
+
+llama_memory_i * llama_hnx0xv4_create_memory(const llama_model & model, const llama_memory_params & params,
+                                             const llama_cparams & cparams) {
+    const llama_hparams & hp = model.hparams;
+    return new llama_memory_hybrid(model, params.no_alloc, params.type_k, params.type_v, !cparams.flash_attn,
+                                   cparams.n_ctx_seq, hp.n_swa, LLAMA_SWA_TYPE_STANDARD,
+                                   GGML_TYPE_F32, GGML_TYPE_F32, std::max((uint32_t) 1, cparams.n_seq_max),
+                                   cparams.n_seq_max, cparams.n_rs_seq, cparams.rs_replay, cparams.offload_kqv,
+                                   cparams.kv_unified,
+                                   [&hp](uint32_t il) { return !hp.is_recr(il); },
+                                   [](uint32_t) { return true; });
 }

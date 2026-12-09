@@ -29,6 +29,9 @@ json default_settings() {
             {"jit_ttl_minutes", 60},           // a JIT-loaded model unloads after this long idle; 0: never
             {"jit_auto_evict", true},          // loading a JIT model unloads the previous JIT model
             {"model_defaults", json::object()},
+            {"tools_in_chat", true},           // offer the MCP servers' tools to the model in chats
+            {"tools_confirm", true},           // ask before each tool call (servers marked trusted do not ask)
+            {"tool_rounds", 8},                // tool calls and answers a reply may go through
             {"gateway", {{"host", "127.0.0.1"}, {"port", 4848}, {"cors", false}, {"require_key", false},
                          {"autostart", false}}},
             {"load_defaults", {{"context", 0}, {"gpu_layers", -1}, {"flash_attn", "auto"}, {"parallel", 1}}},
@@ -58,7 +61,9 @@ Lab::Lab(const fs::path &data_dir) {
     library_ = std::make_unique<Library>(ctx_);
     runtimes_ = std::make_unique<Runtimes>(ctx_, *engines_, *library_);
     rag_ = std::make_unique<Rag>(ctx_, *runtimes_);
-    chat_ = std::make_unique<Chat>(ctx_, *runtimes_, *rag_);
+    mcp_ = std::make_unique<Mcp>(ctx_);
+    mcp_->reload();
+    chat_ = std::make_unique<Chat>(ctx_, *runtimes_, *rag_, *mcp_);
     gateway_ = std::make_unique<Gateway>(ctx_, *runtimes_, *library_);
     register_methods();
     if (s["gateway"].value("autostart", false)) {
@@ -70,6 +75,7 @@ Lab::~Lab() {
     set_event_sink(nullptr);
     gateway_.reset();
     chat_.reset();
+    mcp_.reset();
     rag_.reset();
     runtimes_.reset();
     hub_.reset();
@@ -182,6 +188,19 @@ void Lab::register_methods() {
     m["chat.regenerate"] = [this, id64](const json &a) { return chat_->regenerate(id64(a, "conversation")); };
     m["chat.edit"] = [this](const json &a) { return chat_->edit(a); };
     m["chat.stop"] = [this, id64](const json &a) { chat_->stop(id64(a, "conversation")); return json(true); };
+    m["chat.toolDecision"] = [this, str](const json &a) {
+        chat_->decide_tool(str(a, "call"), a.value("allow", false));
+        return json(true);
+    };
+
+    m["mcp.config"] = [this](const json &) { return mcp_->config(); };
+    m["mcp.setConfig"] = [this](const json &a) { return mcp_->set_config(a.value("config", a)); };
+    m["mcp.status"] = [this](const json &) { return mcp_->status(); };
+    m["mcp.reload"] = [this](const json &) { mcp_->reload(); return mcp_->status(); };
+    m["mcp.log"] = [this, str](const json &a) { return mcp_->server_log(str(a, "name")); };
+    m["mcp.call"] = [this, str](const json &a) {
+        return mcp_->call(str(a, "server"), str(a, "tool"), a.value("arguments", json::object()));
+    };
     m["chat.export"] = [this, id64](const json &a) { return json(chat_->export_markdown(id64(a, "conversation"))); };
 
     m["assistants.list"] = [this](const json &) { return chat_->assistants(); };

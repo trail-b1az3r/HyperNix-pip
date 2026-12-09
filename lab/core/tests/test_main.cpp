@@ -300,6 +300,128 @@ static void test_lab_and_gateway() {
     CHECK(lab.call("gateway.status", {})["running"] == false);
 }
 
+// --- MCP servers and tool calls, with a stand-in engine (tests/fake_llama_server.py) ------
+static json wait_for(const std::function<json()> &poll, const std::function<bool(const json &)> &done, int seconds);
+
+static void test_mcp_and_tools() {
+    if (!which("python3")) { std::cerr << "(no python3: the MCP test is skipped)\n"; return; }
+    const fs::path here = fs::path(__FILE__).parent_path();
+    fs::path dir = temp_dir("mcp");
+    Lab lab(dir);
+    std::mutex mu;
+    std::vector<std::pair<std::string, json>> events;
+    std::atomic<int> answer{1};                     // 1 allow, 0 decline
+    lab.set_event_sink([&](const std::string &k, const json &p) {
+        {
+            std::lock_guard<std::mutex> lock(mu);
+            events.emplace_back(k, p);
+        }
+        if (k == "chat.tool" && p["state"] == "asking")
+            lab.call("chat.toolDecision", {{"call", p["call"]["id"]}, {"allow", answer.load() == 1}});
+    });
+    auto count = [&](const std::string &kind, const std::string &state) {
+        std::lock_guard<std::mutex> lock(mu);
+        int n = 0;
+        for (const auto &[k, p] : events) n += k == kind && p.value("state", "") == state;
+        return n;
+    };
+
+    // The MCP servers: one that works, one that cannot start, one switched off.
+    CHECK_THROWS(lab.call("mcp.setConfig", {{"mcpServers", {{"x", {{"args", {"a"}}}}}}}));
+    json cfg = {{"mcpServers", {{"fixture", {{"command", "python3"}, {"args", {(here / "mcp_fixture.py").string()}}}},
+                                {"broken", {{"command", "/nonexistent/server"}}},
+                                {"off", {{"command", "python3"}, {"disabled", true}}}}}};
+    lab.call("mcp.setConfig", {{"config", cfg}});
+    json st = wait_for([&] { return lab.call("mcp.status", {}); }, [](const json &l) {
+        for (const auto &s : l) if (s["state"] == "starting" || s["state"] == "stopped") return false;
+        return true;
+    }, 60);
+    CHECK(!st.is_null());
+    if (st.is_null()) return;
+    for (const auto &s : st) {
+        if (s["name"] == "fixture") { CHECK(s["state"] == "ready" && s["tools"].size() == 3); if (s["state"] != "ready") std::cerr << s.dump() << "\n"; }
+        if (s["name"] == "broken") CHECK(s["state"] == "failed" && !s["error"].get<std::string>().empty());
+        if (s["name"] == "off") CHECK(s["state"] == "disabled");
+    }
+    CHECK(lab.call("mcp.call", {{"server", "fixture"}, {"tool", "add"}, {"arguments", {{"a", 2}, {"b", 3}}}})["text"] == "5");
+    CHECK(lab.call("mcp.call", {{"server", "fixture"}, {"tool", "fail"}})["is_error"] == true);
+    CHECK_THROWS(lab.call("mcp.call", {{"server", "fixture"}, {"tool", "nope"}}));
+    CHECK(lab.call("mcp.config", {})["mcpServers"].contains("fixture"));
+    {
+        bool stderr_logged = false;
+        for (const auto &l : lab.call("mcp.log", {{"name", "fixture"}})) stderr_logged |= l.get<std::string>().find("got tools/call") != std::string::npos;
+        CHECK(stderr_logged);                       // stderr is the log, never the protocol
+    }
+
+    // A stand-in llama-server as the engine, and two "models" for it.
+    fs::path eng = dir / "fake-engine";
+    fs::create_directories(eng);
+    std::ofstream(eng / "llama-server") << "#!/bin/sh\nexec python3 " << (here / "fake_llama_server.py").string() << " \"$@\"\n";
+    fs::permissions(eng / "llama-server", fs::perms::owner_all);
+    fs::path models = dir / "models";
+    fs::create_directories(models);
+    write_tiny_gguf(models / "calc-Q4_K_M.gguf");
+    write_tiny_gguf(models / "notools-Q4_K_M.gguf");
+    lab.call("models.addFolder", {{"path", models.string()}});
+    lab.call("engines.add", {{"source", eng.string()}});
+    json ready = wait_for([&] { return lab.call("engines.list", {})[0]; },
+                          [](const json &e) { return e["state"] == "ready" || e["state"] == "failed"; }, 60);
+    CHECK(!ready.is_null() && ready["state"] == "ready");
+    auto load = [&](const std::string &name) {
+        json r = lab.call("runtime.load", {{"model", (models / name).string()}, {"params", {{"context", 512}}}});
+        return wait_for([&] { return lab.call("runtime.list", {}); }, [&](const json &l) {
+            for (const auto &x : l) if (x["id"] == r["id"]) return x["state"] != "loading";
+            return false;
+        }, 60).is_null() ? std::string() : r["alias"].get<std::string>();
+    };
+    std::string calc = load("calc-Q4_K_M.gguf");
+    CHECK(!calc.empty());
+    auto ask = [&](const json &params, const std::string &model) {
+        json c = lab.call("chat.create", {{"model", model}, {"params", params}});
+        lab.call("chat.send", {{"conversation", c["id"]}, {"text", "Add 2 and 3."}});
+        json m = wait_for([&] { return lab.call("chat.messages", {{"conversation", c["id"]}}); },
+                          [](const json &x) { return x.size() == 2 && !x[1]["meta"].contains("streaming"); }, 60);
+        return m.is_null() ? json() : m[1];
+    };
+
+    // Asked, allowed, run, answered from the result.
+    json r1 = ask(json::object(), calc);
+    CHECK(!r1.is_null() && r1["content"] == "Let me add them.\n\nThe sum is 5.");
+    if (!r1.is_null()) {
+        const json &calls = r1["meta"]["tool_calls"];
+        CHECK(calls.size() == 1 && calls[0]["name"] == "fixture__add" && calls[0]["server"] == "fixture" &&
+              calls[0]["tool"] == "add" && calls[0]["arguments"]["b"] == 3 && calls[0]["result"] == "5");
+        if (r1["content"] != "Let me add them.\n\nThe sum is 5.") std::cerr << r1.dump(2) << "\n";
+    }
+    CHECK(count("chat.tool", "asking") == 1 && count("chat.tool", "running") == 1 && count("chat.tool", "done") == 1);
+
+    // Declined: the tool does not run and the model is told so.
+    answer = 0;
+    json r2 = ask(json::object(), calc);
+    CHECK(!r2.is_null() && r2["meta"]["tool_calls"][0].value("declined", false) &&
+          r2["content"].get<std::string>().find("declined") != std::string::npos);
+    CHECK(count("chat.tool", "running") == 1);
+
+    // A trusted server is not asked about.
+    cfg["mcpServers"]["fixture"]["trusted"] = true;
+    lab.call("mcp.setConfig", {{"config", cfg}});
+    wait_for([&] { return lab.call("mcp.status", {}); }, [](const json &l) {
+        for (const auto &s : l) if (s["name"] == "fixture") return s["state"] == "ready";
+        return false;
+    }, 60);
+    int asked = count("chat.tool", "asking");
+    json r3 = ask(json::object(), calc);
+    CHECK(!r3.is_null() && r3["content"] == "Let me add them.\n\nThe sum is 5." && count("chat.tool", "asking") == asked);
+
+    // Tools switched off for one chat, and a model whose template takes none.
+    json r4 = ask({{"tools", false}}, calc);
+    CHECK(!r4.is_null() && r4["content"] == "No tools here." && !r4["meta"].contains("tool_calls"));
+    std::string plain = load("notools-Q4_K_M.gguf");
+    json r5 = ask(json::object(), plain);
+    CHECK(!r5.is_null() && r5["content"] == "No tools here." && r5["meta"].value("tools_unavailable", false));
+    lab.call("runtime.unloadAll", {});
+}
+
 // --- the whole path, with a real engine and model ----------------------------------------
 static json wait_for(const std::function<json()> &poll, const std::function<bool(const json &)> &done, int seconds) {
     for (int i = 0; i < seconds * 10; ++i) {
@@ -492,6 +614,7 @@ int main() {
     test_http_parse();
     test_chat_request();
     test_lab_and_gateway();
+    test_mcp_and_tools();
     const char *engine = std::getenv("HNXLAB_TEST_ENGINE");
     const char *model = std::getenv("HNXLAB_TEST_MODEL");
     if (engine && model) test_end_to_end(engine, model);

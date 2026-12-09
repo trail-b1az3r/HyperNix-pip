@@ -184,7 +184,9 @@ def _fake_tree(root: Path) -> Path:
         '#include "llama-model.h"\n\nstatic llama_model * make(llm_arch arch) {\n'
         "    switch (arch) {\n        case LLM_ARCH_MAMBA:\n            return new llama_model_mamba(params);\n"
         "    }\n}\n\nllama_memory_i * memory(llm_arch arch) {\n    switch (arch) {\n"
-        "        case LLM_ARCH_MOSHI:\n            {\n                res = nullptr;\n            } break;\n"
+        "        // Models that need specific instantiation should be handled in the\n"
+        "        // switch statement\n"
+        "        case LLM_ARCH_BERT:\n            {\n                res = nullptr;\n            } break;\n"
         "    }\n}\n\nllama_rope_type rope(llm_arch arch) {\n    switch (arch) {\n"
         "        // all model arches should be listed explicitly here\n        case LLM_ARCH_UNKNOWN:\n"
         "            abort();\n    }\n}\n", encoding="utf-8")
