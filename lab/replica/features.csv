@@ -7,7 +7,7 @@ Conversation list with search,chat,must,yes,yes,chat.conversations with query
 Folders for conversations,chat,should,yes,yes,folder column + update
 Pin a conversation,chat,could,yes,yes,
 Duplicate a conversation,chat,could,yes,yes,chat.duplicate + menu
-Side-by-side split view of two chats,chat,could,yes,no,
+Side-by-side split view of two chats,chat,could,yes,yes,SplitPane: own chat and model; send to both to compare
 Per-chat system prompt,chat,must,yes,yes,
 Per-chat sampling parameters,chat,must,yes,yes,params on conversation
 Reasoning (thinking) shown separately,chat,should,yes,yes,MessageItem mreason
@@ -43,7 +43,7 @@ OpenAI-compatible local server (models chat completions embeddings),developer,mu
 Server on the local network with CORS,developer,should,yes,yes,host + cors
 API keys with per-key rate limits and model allow-list,developer,must,yes,yes,keys.* (Bionic)
 Request log and usage by key and model,developer,should,yes,yes,gateway.log / usage (Bionic)
-Anthropic-compatible messages endpoint,developer,could,yes,no,
+Anthropic-compatible messages endpoint,developer,could,yes,yes,/v1/messages translated to chat completions (any engine); streaming; count_tokens
 Run the server when the app starts,developer,should,yes,yes,settings gateway autostart
 Command line for headless use,developer,should,yes,yes,hnxlab-cli serve / call
 Assistants: saved instructions model and datasets,assistants,must,yes,yes,assistants.* (Bionic)
@@ -51,11 +51,11 @@ Datasets: upload documents chunk embed search,datasets,must,yes,yes,datasets.* (
 Retrieval cites the chunks it used,datasets,should,yes,yes,
 Hardware: CPU RAM GPU VRAM shown,hardware,should,yes,yes,hardware.info
 Settings: theme language paths,settings,should,yes,partial,dark only by design; no languages
-MCP servers as tools for the model,tools,should,yes,no,
-Tool calling in chat,tools,should,yes,no,
+MCP servers as tools for the model,tools,should,yes,yes,mcp.json (stdio and HTTP servers); trusted servers skip asking
+Tool calling in chat,tools,should,yes,yes,approval cards in the app; y/n prompt in the TUI
 Teams and roles,teams,could,yes,skip,single-user desktop app; Bionic's multi-tenant server model
 Single sign-on,teams,could,yes,skip,server product feature; not for a desktop app
-Text-to-speech playback,chat,could,yes,no,
+Text-to-speech playback,chat,could,yes,skip,needs a system speech service the Lab cannot ship or count on; left out
 Model catalogue and hub publishing,models,could,yes,skip,the original's own hub service
 Apple MLX engine,engines,could,yes,skip,Apple-only engine; the Lab targets llama.cpp engines
 Terminal app: transcript with a prompt at the bottom and a status line,tui,must,yes,yes,opencode's layout
