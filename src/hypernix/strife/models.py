@@ -4,7 +4,10 @@
 HyperLink catalogue lists under that id, so this resolves exactly as the
 catalogue does:
 
-1. an existing file path, or a folder holding exactly one ``.gguf``;
+1. an existing file path, or a folder holding exactly one ``.gguf``; a
+   brewed folder (``config.json`` and weights, no GGUF) of HyperNix0xV4,
+   V4-MoE or V2 is converted once, into the runner's cache, and that file
+   is used;
 2. a catalogue id (:func:`hypernix.t1api.modelindex.model_id_for` of the
    file name) or a file name, in the models folder (``T1_HF_DOWNLOAD_DIR``
    when set, and ``~/.hypernix/models``);
@@ -64,6 +67,18 @@ def local_models() -> list[LocalModel]:
     return list(found.values())
 
 
+def _brewed(folder: Path) -> Path:
+    """A brewed model folder as a GGUF: converted once, then cached (the runner's cache)."""
+    from ..hyperlink.managed import ManagedError, brewed_gguf_for_strife
+
+    try:
+        return brewed_gguf_for_strife(folder)
+    except ManagedError as exc:
+        raise StrifeError("strife.model.brewed", str(exc),
+                          remedy="Strife runs HyperNix0xV4, V4-MoE and V2 folders; "
+                                 "V3-family models run on the llama.cpp fork or the PyTorch server.") from exc
+
+
 def resolve_model(spec: str) -> Path:
     path = Path(spec).expanduser()
     if path.is_file():
@@ -72,6 +87,8 @@ def resolve_model(spec: str) -> Path:
         ggufs = [p for p in path.glob("*.gguf") if not p.name.lower().startswith("mmproj")]
         if len(ggufs) == 1:
             return ggufs[0]
+        if not ggufs and (path / "config.json").is_file():
+            return _brewed(path)
         raise StrifeError("strife.model.ambiguous", f"{path} holds {len(ggufs)} .gguf files",
                           remedy="Name the file itself.")
     wanted = spec.strip().lower()

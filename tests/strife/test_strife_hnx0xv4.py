@@ -213,3 +213,27 @@ def test_the_runner_converts_v4_for_strife_and_refuses_v3(tmp_path, monkeypatch)
     (v3 / "config.json").write_text(json.dumps({"arch": "hypernix0x-v3-2"}))
     with pytest.raises(ManagedError, match="Strife does not run"):
         brewed_gguf_for_strife(v3)
+
+
+def test_strife_opens_a_brewed_v4_folder_and_describes_it(tmp_path, monkeypatch, capsys):
+    """A brewed V4 or V4-MoE folder runs as it is: converted once into the runner's cache."""
+    from hypernix.strife import cli
+    from hypernix.strife.errors import StrifeError
+    from hypernix.strife.models import resolve_model
+
+    monkeypatch.setenv("T1_CONFIG_DIR", str(tmp_path / "t1"))
+    folder = tmp_path / "brewed-moe"
+    _folder(folder, moe=True)
+    first = resolve_model(str(folder))
+    assert first.suffix == ".gguf" and (tmp_path / "t1") in first.parents
+    assert resolve_model(str(folder)) == first                      # cached, not converted again
+    assert cli.cli_main(["inspect", str(folder)]) == 0
+    out = capsys.readouterr().out
+    assert "Gated DeltaNet-2" in out and "sliding-window attention" in out
+    assert "n-gram memory at layer" in out and "experts: 2 of 4" in out
+    v3 = tmp_path / "v3"
+    v3.mkdir()
+    (v3 / "config.json").write_text('{"arch": "hypernix0x-v3-2"}')
+    with pytest.raises(StrifeError) as err:
+        resolve_model(str(v3))
+    assert err.value.code == "strife.model.brewed"

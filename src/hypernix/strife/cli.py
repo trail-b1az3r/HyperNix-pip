@@ -253,6 +253,20 @@ def _gib(n: int) -> str:
     return f"{n / 2**30:.2f} GiB" if n >= 2**30 else f"{n / 2**20:.1f} MiB"
 
 
+def _layout(arch: str, d: dict) -> str:
+    """The layer mix a plain shape line leaves out (recurrent layers, memory, experts)."""
+    parts = []
+    if arch == "hnx0xv4":
+        heads = str(d.get("gdn2_heads", "?")).replace(" of ", " heads × ")
+        parts.append(f"{d.get('gdn2_layers', 0)} Gated DeltaNet-2 ({heads})"
+                     f" + {d.get('attention_layers', 0)} sliding-window attention (window {d.get('sliding_window', '?')})")
+        if d.get("ngram_layers"):
+            parts.append("n-gram memory at layer " + ", ".join(str(i + 1) for i in d["ngram_layers"]))
+    if d.get("experts"):
+        parts.append(f"experts: {d['experts']} per token")
+    return "; ".join(parts)
+
+
 def cmd_inspect(args: argparse.Namespace) -> int:
     from .inspect import read_gguf
     from .models import resolve_model
@@ -277,6 +291,9 @@ def cmd_inspect(args: argparse.Namespace) -> int:
               + (f", linear scale {r.rope_scale:g}" if r.rope_scale != 1 else ""))
         print(f"  tokenizer     {r.tokenizer or '-'}  bos={r.bos_id} eos={r.eos_id}  "
               f"chat template: {'yes' if r.chat_template else 'no'}")
+        layout = _layout(r.architecture, r.details or {})
+        if layout:
+            print(f"  layout        {layout}")
         print("  types         " + ", ".join(f"{k}×{v}" for k, v in sorted(r.types.items())))
         print(f"  weights       {_gib(r.weight_bytes)} in {r.tensor_count} tensors"
               + ("  (output tied to the embedding)" if r.tied_output else ""))

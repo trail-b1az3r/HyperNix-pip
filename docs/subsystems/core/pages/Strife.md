@@ -209,12 +209,38 @@ token. They also report how much of the prompt a session reused.
 | `mistral` | supported | as llama |
 | `qwen2` | supported | NeoX rope, q/k/v biases |
 | `qwen3` | supported | NeoX rope, per-head q/k RMSNorm |
+| `lfm3` | supported | gated short convolutions, full and sliding-window attention, sandwich norms |
+| `qwen35`, `qwen35moe` | supported | gated delta-net linear attention with full attention every few layers; softmax top-k experts plus a gated shared expert |
+| `glm4moe` | supported | leading dense layers, then sigmoid-routed experts with a selection bias, plus a shared expert |
+| `hnx0xv4` | supported | **HyperNix0xV4 and V4-MoE**: Gated DeltaNet-2 (separate erase and write gates, channel-wise decay), sliding-window attention every few layers, the Engram n-gram memory (hashing and token folding read from the file), dense SwiGLU or shared plus routed experts |
 | anything else | refused at inspection (`strife.arch.unsupported`) | the llama.cpp runner covers more |
 
 Tied output (no `output.weight`), grouped-query attention and linear
-rope scaling are handled for all four. Sliding-window attention, MoE,
-YaRN/NTK rope scaling and multimodal models are not implemented. Models
-that need them are refused at inspection or listed here as gaps.
+rope scaling are handled for all of them. YaRN/NTK rope scaling and
+multimodal models are not implemented; models that need them are refused
+at inspection.
+
+### HyperNix0xV4 and V4-MoE
+
+Strife is where V4 runs outside PyTorch. A `.gguf` written by `hnx brew
+export --format gguf` or `hnx quant convert` runs as it is, and so does
+the **brewed folder** itself (`config.json` and weights): Strife converts
+it once into the runner's cache (`~/.hypernix/t1api/cache/brewed-gguf`,
+under `T1_CONFIG_DIR` when set) and uses that file until the weights
+change.
+
+```bash
+hnx strife inspect ~/.hypernix/brewer/my-v4      # the layer mix, the memory layers, the experts
+hnx strife chat ~/.hypernix/brewer/my-v4-moe
+python -m hypernix.strife.server --model ~/.hypernix/brewer/my-v4 --port 8080
+```
+
+`inspect` prints V4's layout, for example `6 Gated DeltaNet-2 (6 heads × 128)
++ 6 sliding-window attention (window 1024); n-gram memory at layer 2, 7;
+experts: 2 of 16 per token`. Logits equal PyTorch's to 1e-5, whole prompts
+and token by token, dense and MoE; rewinding restores the recurrent state.
+A V3-family folder is refused (`strife.model.brewed`): Tidepool and Keel
+run on the llama.cpp fork or the PyTorch server.
 
 ### Tensor types
 
@@ -367,7 +393,8 @@ downloaded:
 
 | Message | Meaning |
 |---|---|
-| `strife.arch.unsupported` | The architecture is not one of the four. Use the llama.cpp runner. |
+| `strife.arch.unsupported` | The architecture is not one Strife runs (see the capability matrix). Use the llama.cpp runner. |
+| `strife.model.brewed` | A brewed folder Strife cannot convert: a V3-family model, or no `config.json` or weights. |
 | `strife.quant.unsupported` | A tensor type has no verified decoder (IQ-family types, for example). Re-quantise, or use llama.cpp. |
 | `strife.model.truncated` | The file is shorter than its tensor table says. Download it again. |
 | `strife.runtime.context_full` | The prompt and output don't fit `--ctx`. Raise it or shorten the prompt. |
