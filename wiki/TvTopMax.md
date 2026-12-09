@@ -6,6 +6,8 @@ tvtop-max -s                       # phone layout: one column, 40-56 columns wid
 tvtop-max -l train.log -S train.py # name the log and script yourself
 tvtop-max -P 4242                  # watch that process
 tvtop-max --hide procs,modules     # start with panels hidden
+tvtop-max --price 0.31 --currency USD   # your own electricity price (otherwise: your time zone's)
+tvtop-max --region US-CA           # another place's average price
 ```
 
 [tvtop-pro](TvTopPro.md) shows how the machine is doing. tvtop-max shows
@@ -25,7 +27,7 @@ Each panel's number toggles it, the way btop's do.
 | 1 | cpu | Total and per-core meters, and a history graph |
 | 2 | mem | RAM, swap, cached and free, and a history graph |
 | 3 | gpu | Utilisation, VRAM, power and temperature, from `nvidia-smi` |
-| 4 | training | Step out of total, loss, learning rate, speed, ETA and a loss graph. It says so when the log has not moved for ten minutes. |
+| 4 | training | Step out of total, loss, learning rate, the measured speed in steps a second (with the log's own throughput beside it), the ETA and the clock time it finishes, the machine's power and what it costs, and a loss graph. It says so when the log has not moved for ten minutes. |
 | 5 | pressure cooker | Every Pressure Cooker the script uses, called or passed as `optimizer_class=`: its generation, the arguments it was given, whether it is deprecated, and the learning rate the log reports now |
 | 6 | model | The architecture: from a `new_oven(arch=…)` call, a `preheat("repo")` snapshot, or a `config.json` beside the run. Shows the estimated parameter count, the sizes the script set and the preset's defaults. |
 | 7 | logs | The log's last lines, errors in red and warnings in amber. ↑↓ scroll back, End follows again. |
@@ -80,6 +82,67 @@ it repeats:
 - tracebacks, exceptions, out-of-memory errors, a NaN or infinite loss,
   and a process killed by the OOM killer;
 - `…Warning:` lines and `WARNING` lines.
+
+## The ETA
+
+The ETA is the time the run will really take at the pace it is going.
+tvtop-max times the steps themselves: when each step was reached, from
+the log line's own timestamp where it has one (`2026-12-09 14:03:07`,
+ISO 8601, `[14:03:07]`, `ts=<unix>`), else from when tvtop-max read the
+line. The pace is the steps over the time across the last ten minutes,
+pauses for evaluation and checkpoints included. So:
+
+* opened on a log with timestamps, it knows the ETA in the first frame;
+* opened on one without, it says **measuring…** until a few new steps
+  have come in (seconds, for most runs), and then gives the ETA. It
+  never shows a number it has no grounds for;
+* `±` is how much the pace has varied, scaled to the steps left; it
+  narrows as the run goes on. `at 21:07` is the clock time it should end;
+* **stalled** means no step for ten times the usual time between steps
+  (at least two minutes); **done** that the last step is in.
+
+A `throughput=` or `tput=` in the log is shown as the log wrote it, but
+never divided into the steps left: most logs mean tokens or samples a
+second, not steps. tqdm's `it/s` (and `s/it`) are steps, and are used
+until the steps' own times give a rate. A percentage counts as progress
+only on a progress bar (`40%|████`) or after `progress`, never "GPU 99%".
+
+Before 0.73.2 the ETA divided the steps left by `step / (time tvtop had
+been open)`. Opened at step 5,000, the run looked like thousands of
+steps a second, the ETA read seconds, and it crept up to its real value
+over as long as tvtop-max had been open (50 minutes after 10, on one
+run). A bare throughput in tokens made it read under a second.
+
+## Power and cost
+
+Below the ETA:
+
+```
+power 182W  cpu 64W  gpu 118W
+cost  $0.049/h  so far $0.12  to finish $0.31
+      $0.27/kWh · US Pacific time (California, Washington, Oregon, Nevada) (from the time zone)
+```
+
+**Power** is what can be read on this machine:
+
+| Part | Read from | When it cannot be |
+|---|---|---|
+| CPU | the kernel's RAPL energy counters (`/sys/class/powercap`, Intel and AMD) or an energy hwmon (`amd_energy`, `zenpower`): the joules between two frames | the counters are often readable only by root. The power is then estimated from the CPU's load and marked **(est.)**. `TVTOP_CPU_TDP` sets the estimate's full-load watts; `TVTOP_CPU_WATTS` fixes it. |
+| GPU | `nvidia-smi` (every card, summed), `amdgpu`'s `power1_average`; on a Mac, `powermetrics` when `sudo -n` lets it run | not shown |
+| the rest | nothing a program can read: the board, memory, drives, fans, the power supply's losses | `TVTOP_BASE_WATTS` adds a fixed amount |
+
+**Cost** is the power times the price of a kilowatt-hour: per hour now,
+so far (the energy since tvtop-max opened), and **to finish** (now ×
+the ETA). The price comes, in this order, from `--price`/`--currency`,
+`TVTOP_PRICE_PER_KWH`/`TVTOP_CURRENCY`, `~/.hypernix/tvtop/price.json`
+(`{"price_per_kwh": 0.31, "currency": "USD"}`), `--region`/`TVTOP_REGION`,
+and otherwise **your location, from the system time zone** (`TZ`,
+`/etc/localtime`), which gives the country and, in the US and Canada,
+the region. Nothing is looked up on the network. The table holds 2026
+household averages (EIA by state, Eurostat for the EU, national
+regulators elsewhere): approximate, since tariffs vary by supplier and
+plan, so set yours for an exact figure. With no time zone it knows (a
+server in UTC, say), the cost line says how to set a price.
 
 ## Finding the run
 

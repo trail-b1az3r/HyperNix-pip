@@ -45,6 +45,21 @@ runs EleutherAI's lm-eval on them.
 
 ### Added
 
+✨ **tvtop-max: power and what it costs** (`hypernix.monitoring.power`,
+  `hypernix.monitoring.energy_price`): the training panel shows the
+  machine's watts (CPU from the RAPL energy counters, or estimated from
+  its load and marked so when they are root-only; GPUs from `nvidia-smi`,
+  `amdgpu` or `powermetrics`), and the cost per hour, so far and to
+  finish. The price per kWh comes from your location, read from the
+  system time zone (no network), as a 2026 household average for the
+  country, or the US or Canadian region; `--price`, `--currency`,
+  `--region` or `TVTOP_PRICE_PER_KWH` set your own.
+
+✨ **Strife runs brewed V4 and V4-MoE folders** as they are, converted
+  once into the runner's cache, from `hnx strife run/chat/inspect` and
+  the Strife server. `inspect` shows V4's layout: the DeltaNet-2 and
+  attention layers, the n-gram memory's layers and the experts.
+
 ๋࣭⭑ **HyperNix0xV3-3** (`hypernix.models.hnx0xv3_3`, `brew new -E v3-3`):
   V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a
   per-layer, per-pass cache of Tidepool's window, its chunk summaries, the
@@ -201,6 +216,20 @@ runs EleutherAI's lm-eval on them.
 
 ### Fixed
 
+𖢥 **The training ETA** in tvtop-max, tvtop-pro and tvtop: it divided
+  the steps left by `step / (time the dashboard had been open)`. Opened
+  mid-run it read seconds and crept up for as long as it stayed open (0
+  s to 50 minutes in 10), and a bare `throughput=` (usually tokens)
+  made it read under a second. It is now measured from when the steps
+  happened (`hypernix.monitoring.eta`): the log's own timestamps where
+  it has them, else when the lines were read, over the last ten minutes.
+  It says "measuring…" until it has a rate and "stalled" when the steps
+  stop, and gives the finish time and how far off it may be.
+
+🐛 Any percentage in a log line ("GPU 99%", "warmup 10%") moved the
+  dashboards' step; only a progress bar's does now. NeoOven's learning
+  rate (written after `ppl=`) was not read.
+
 𖢥 **llama.cpp fork build** (`native/ggml-hnx/tools/patch_llamacpp.py`): a
   checkout patched by an older patcher kept its markers, so it was taken
   as up to date. Its enum had no `LLM_ARCH_HNX0XV3_3` while the current
@@ -244,6 +273,13 @@ runs EleutherAI's lm-eval on them.
 
 ### Documentation
 
+📚 **The pages live in `wiki/` again**, as real files: `wiki/` had become
+  symlinks into `docs/subsystems/*/pages/`, and the wiki sync copies
+  symlinks as they are, so the GitHub wiki got links instead of pages.
+  Each subsystem's `pages/` folder now links to its pages in `wiki/`.
+  The Strife page lists all nine architectures it runs, with V4; the
+  TvTopMax page explains the ETA, the power and the cost.
+
 📚 Layer diagrams (`wiki/architecture/`): HyperNix0xV3-3,
   HyperNix0xV4 and HyperNix0xV4-MoE, every layer of every preset in
   colour, with each part's parameters and what the layer keeps while
@@ -262,7 +298,21 @@ runs EleutherAI's lm-eval on them.
 📚 Wrap's page: the Transformers model, `hnx-wrap`, the lm-eval engines,
   and how the wrapper differs from a stock Transformers model.
 
+### Site Changes
+
+🛜 The Pages site publishes the layer diagrams and opens them from the
+  model pages, "View source" and "Edit on GitHub" open the page in
+  `wiki/`, HyperNix0xV3, Strife and Examples are in the navigation, and
+  the generated data (API, changelog, code statistics) is refreshed.
+
 ### Tests
+
+🧪 `tests/monitoring/test_eta_power_cost.py`: a log opened mid-run, with
+  and without timestamps, gives the run's real time left and holds it;
+  a token throughput and a stray percentage do not move it; stalls and
+  restarts; the energy counters, the estimate and the cost; the price
+  from the time zone and from what you set. Strife: a brewed V4-MoE
+  folder converts once and `inspect` describes it.
 
 🧪 `tests/strife/test_strife_hnx0xv4.py` and `tests/quant/test_llama_hnx0xv4.py`:
   V4 GGUF metadata and tensors; Strife and the llama.cpp fork against

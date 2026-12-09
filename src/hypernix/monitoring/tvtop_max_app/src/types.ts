@@ -151,6 +151,24 @@ export interface Frame {
   throughput?: number | null
   elapsed_seconds?: number
   eta_seconds?: number | null
+  // "measuring", "running", "stalled", "done" or "unknown"
+  eta_state?: string
+  eta_margin_seconds?: number | null
+  finishes_at?: number | null
+  steps_per_second?: number | null
+  throughput_unit?: string
+  cpu_power_w?: number | null
+  cpu_power_source?: string
+  gpu_power_source?: string
+  power_w?: number | null
+  energy_kwh?: number
+  price_per_kwh?: number | null
+  currency?: string
+  price_region?: string
+  price_source?: string
+  cost_per_hour?: number | null
+  cost_so_far?: number | null
+  cost_to_finish?: number | null
   cpu_percent?: number | null
   ram_percent?: number | null
   gpu_util_percent?: number | null

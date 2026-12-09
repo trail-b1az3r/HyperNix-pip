@@ -6,7 +6,9 @@ import {
   fmtBytes,
   fmtCount,
   fmtDuration,
+  fmtEta,
   fmtMiB,
+  fmtMoney,
   fmtNumber,
   fmtValue,
   lineText,
@@ -19,6 +21,7 @@ import {
   wrap,
   sliceLine,
   type Line,
+  type Seg,
 } from "./format.ts"
 import { theme } from "./theme.ts"
 import type { Finding, Frame, ImportInfo, Info } from "./types.ts"
@@ -220,6 +223,28 @@ export function gpuPanel(c: PanelContext): Line[] {
   return fit(lines, c.height, c.width)
 }
 
+// -- power and what it costs (training panel) --------------------------------
+
+export function powerLines(f: Frame, width: number): Line[] {
+  if (f.power_w == null) return []
+  const est = f.cpu_power_source === "estimate"
+  const parts: Seg[] = [seg("power ", theme.textDim), seg(`${f.power_w.toFixed(0)}W`, theme.text, true)]
+  if (f.cpu_power_w != null) parts.push(seg(`  cpu ${f.cpu_power_w.toFixed(0)}W${est ? " (est.)" : ""}`, est ? theme.hint : theme.textDim))
+  if (f.gpu_power_w != null) parts.push(seg(`  gpu ${f.gpu_power_w.toFixed(0)}W`, theme.textDim))
+  const out: Line[] = [parts]
+  if (f.price_per_kwh == null) {
+    out.push([seg(truncate("cost  no price for this place: --price 0.30 --currency USD, or TVTOP_PRICE_PER_KWH", width), theme.hint)])
+    return out
+  }
+  const cur = f.currency ?? ""
+  const cost: Seg[] = [seg("cost  ", theme.textDim), seg(`${fmtMoney(f.cost_per_hour, cur)}/h`, theme.text, true),
+    seg(`  so far ${fmtMoney(f.cost_so_far, cur)}`, theme.textDim)]
+  if (f.cost_to_finish != null) cost.push(seg(`  to finish ${fmtMoney(f.cost_to_finish, cur)}`, theme.text))
+  out.push(cost)
+  out.push([seg(truncate(`      ${fmtMoney(f.price_per_kwh, cur)}/kWh · ${f.price_region || "set by you"}${f.price_source === "time zone" ? " (from the time zone)" : ""}`, width), theme.hint)])
+  return out
+}
+
 // -- 4 training ------------------------------------------------------------
 
 export function trainPanel(c: PanelContext): Line[] {
@@ -238,11 +263,20 @@ export function trainPanel(c: PanelContext): Line[] {
       seg("loss ", theme.textDim), seg(fmtNumber(f.loss), f.loss != null && !Number.isFinite(f.loss) ? theme.error : theme.text, true),
       seg("   lr ", theme.textDim), seg(fmtNumber(f.lr), theme.text),
     ])
+    // Speed is the measured steps a second; the log's own throughput (often tokens) beside it.
+    const speed = f.steps_per_second != null ? `${fmtNumber(f.steps_per_second, 2)} it/s` : "—"
+    const logged = f.throughput != null && f.throughput_unit !== "it/s" && f.steps_per_second !== f.throughput
+      ? `  (log: ${fmtNumber(f.throughput, 1)}${f.throughput_unit ? ` ${f.throughput_unit}` : ""})` : ""
+    const eta = fmtEta(f.eta_seconds, f.eta_state, f.eta_margin_seconds)
     lines.push([
-      seg("speed ", theme.textDim), seg(f.throughput != null ? `${fmtNumber(f.throughput, 2)} it/s` : "—", theme.text),
-      seg("   eta ", theme.textDim), seg(fmtDuration(f.eta_seconds), theme.text),
+      seg("speed ", theme.textDim), seg(speed, theme.text), seg(truncate(logged, Math.max(0, c.width - 30)), theme.hint),
     ])
-    lines.push([seg("elapsed ", theme.textDim), seg(fmtDuration(f.elapsed_seconds), theme.text)])
+    lines.push([
+      seg("eta ", theme.textDim), seg(eta, f.eta_state === "stalled" ? theme.warn : theme.text, true),
+      ...(f.finishes_at && f.eta_state === "running" ? [seg(`   at ${new Date(f.finishes_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`, theme.textDim)] : []),
+      seg("   elapsed ", theme.textDim), seg(fmtDuration(f.elapsed_seconds), theme.text),
+    ])
+    lines.push(...powerLines(f, c.width))
     const losses = f.recent_losses ?? []
     if (losses.length > 1) {
       const top = Math.max(...losses.filter(Number.isFinite))
@@ -250,6 +284,7 @@ export function trainPanel(c: PanelContext): Line[] {
       for (const row of rows) lines.push([seg(row, theme.ok)])
     }
   }
+  if (!f.has_training_data) lines.push(...powerLines(f, c.width))
   if (f.log_age_seconds != null && f.log_age_seconds > 600) {
     lines.push([seg(truncate(`log untouched for ${fmtDuration(f.log_age_seconds)}: is the run still going?`, c.width), theme.warn)])
   }

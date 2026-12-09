@@ -143,6 +143,26 @@ class Frame:
     throughput: float | None = None
     elapsed_seconds: float = 0.0
     eta_seconds: float | None = None
+    #: "measuring" (not enough steps yet), "running", "stalled", "done" or "unknown" (no total).
+    eta_state: str = "unknown"
+    eta_margin_seconds: float | None = None
+    finishes_at: float | None = None
+    #: Measured from the steps' times (eta.EtaEstimator), whatever the log's throughput means.
+    steps_per_second: float | None = None
+    throughput_unit: str = ""
+    # Power and what it costs (monitoring.power, monitoring.energy_price).
+    cpu_power_w: float | None = None
+    cpu_power_source: str = ""
+    gpu_power_source: str = ""
+    power_w: float | None = None
+    energy_kwh: float = 0.0
+    price_per_kwh: float | None = None
+    currency: str = ""
+    price_region: str = ""
+    price_source: str = ""
+    cost_per_hour: float | None = None
+    cost_so_far: float | None = None
+    cost_to_finish: float | None = None
     cpu_percent: float | None = None
     ram_percent: float | None = None
     gpu_util_percent: float | None = None
@@ -527,11 +547,37 @@ class LogTail:
     loss: float | None = field(default=None, init=False)
     lr: float | None = field(default=None, init=False)
     throughput: float | None = field(default=None, init=False)
+    #: The unit the throughput came with ("it/s", "samples/s", ...), or ""
+    #: for a bare ``throughput=``/``tput=`` (unknown: tokens, samples or steps).
+    throughput_unit: str = field(default="", init=False)
     has_training_data: bool = field(default=False, init=False)
+    #: (time, step) each time the step went up: the line's own timestamp
+    #: when it has one, else when the line was read. Lines already in the
+    #: file when it is first read count only with a timestamp, and the last
+    #: of them at the file's modification time. The ETA is measured from these.
+    step_events: deque[tuple[float, int]] = field(default=None, init=False)  # type: ignore[assignment]
+    _polled: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         self._buf = deque(maxlen=self.history_size)
         self.losses = deque(maxlen=120)
+        self.step_events = deque(maxlen=4096)
+
+    def _record_step(self, line: str, backlog: bool) -> None:
+        from .eta import line_time
+
+        if self.step is None:
+            return
+        if self.step_events and self.step_events[-1][1] == self.step:
+            return
+        if self.step_events and self.step < self.step_events[-1][1]:
+            self.step_events.clear()                 # a new run in the same log
+        stamp = line_time(line)
+        if stamp is None:
+            if backlog:
+                return
+            stamp = time.time()
+        self.step_events.append((stamp, self.step))
 
     def poll(self) -> list[str]:
         if not self.path.exists():
@@ -547,12 +593,32 @@ class LogTail:
         except OSError:
             return []
         new_lines: list[str] = []
+        backlog = not self._polled
+        self._polled = True
+        last_step_line = None
         for raw in chunk.splitlines():
             line = _sanitise(raw)
             if not line.strip():
                 continue
             self._buf.append(line)
             new_lines.append(line)
+            before = self.step
+            self._parse_line(line)
+            if self.step is not None and self.step != before:
+                self._record_step(line, backlog)
+                last_step_line = line
+        if backlog and last_step_line is not None and self.step is not None and not (
+                self.step_events and self.step_events[-1][1] == self.step):
+            # The newest step in a log read mid-run, with no timestamp: it
+            # was written about when the file last changed.
+            try:
+                self.step_events.append((self.path.stat().st_mtime, self.step))
+            except OSError:
+                pass
+        return new_lines
+
+    def _parse_line(self, line: str) -> None:
+        if True:
 
             # Try to match the legacy format if possible
             m = _STEP_RE.search(line)
@@ -571,17 +637,23 @@ class LogTail:
                     self.has_training_data = True
                 if m.group("total"):
                     self.total_steps = int(m.group("total"))
-                if m.group("lr"):
+                lr_text = m.group("lr")
+                if not lr_text:
+                    # NeoOven writes ppl= between loss= and lr=.
+                    other = re.search(r"(?i)\blr\s*[:=]\s*(?P<lr>[-\d.eE+]+)", line)
+                    lr_text = other.group("lr") if other else None
+                if lr_text:
                     try:
-                        self.lr = float(m.group("lr"))
+                        self.lr = float(lr_text)
                     except ValueError:
                         pass
                 if m.group("tput"):
                     try:
                         self.throughput = float(m.group("tput"))
+                        self.throughput_unit = ""
                     except ValueError:
                         pass
-                continue
+                return
 
             # Otherwise, use resilient iterative matching:
             matched_any = False
@@ -617,10 +689,13 @@ class LogTail:
                      self.has_training_data = True
                      matched_any = True
 
-            # 3. Percentage matching for step simulation: e.g. 50%
-            pct_match = re.search(r"\b(?P<pct>\d+(?:\.\d+)?)%", line)
-            if pct_match:
-                pct = float(pct_match.group("pct"))
+            # 3. A progress bar's percentage, when the line gives no step:
+            #    tqdm's "50%|" or "progress 50%". Any other percentage (GPU
+            #    99%, warmup 10%) is not how far the run is.
+            pct_match = None if step_total_match else re.search(
+                r"(?i)(?:\b(?P<pct>\d+(?:\.\d+)?)%\s*\||\bprogress\s*[:=]?\s*(?P<pct2>\d+(?:\.\d+)?)%)", line)
+            if pct_match and not re.search(r"(?i)\bstep\s*[:=]?\s*\d+", line):
+                pct = float(pct_match.group("pct") or pct_match.group("pct2"))
                 if self.total_steps and self.total_steps > 0:
                     self.step = int((pct / 100.0) * self.total_steps)
                 self.has_training_data = True
@@ -637,21 +712,27 @@ class LogTail:
                     pass
 
             # 5. Throughput matching: tput=... or throughput=... or suffix it/s, steps/s
-            tput_match = re.search(r"(?i)\b(?:tput|throughput)\s*[:=]\s*(?P<tput>[-\d.eE+]+)", line)
+            tput_match = re.search(r"(?i)\b(?:tput|throughput)\s*[:=]\s*(?P<tput>[-\d.eE+]+)\s*(?P<unit>[A-Za-z]+/s)?", line)
             if tput_match:
                 try:
                     self.throughput = float(tput_match.group("tput"))
+                    self.throughput_unit = tput_match.group("unit") or ""
                     self.has_training_data = True
                     matched_any = True
                 except ValueError:
                     pass
             else:
                 tput_unit_match = re.search(
-                    r"\b(?P<tput>[-\d.eE+]+)\s*(?:it/s|s/s|steps/s|step/s|samples/s|items/s)", line
+                    r"\b(?P<tput>[-\d.eE+]+)\s*(?P<unit>it/s|s/it|s/s|steps/s|step/s|samples/s|items/s|tok/s|tokens/s)", line
                 )
                 if tput_unit_match:
                     try:
-                        self.throughput = float(tput_unit_match.group("tput"))
+                        value = float(tput_unit_match.group("tput"))
+                        unit = tput_unit_match.group("unit")
+                        if unit == "s/it" and value > 0:          # tqdm's slow form: seconds an iteration
+                            value, unit = 1.0 / value, "it/s"
+                        self.throughput = value
+                        self.throughput_unit = unit
                         self.has_training_data = True
                         matched_any = True
                     except ValueError:
@@ -659,8 +740,6 @@ class LogTail:
 
             if matched_any:
                 self.has_training_data = True
-
-        return new_lines
 
     @property
     def tail(self) -> list[str]:
@@ -721,10 +800,9 @@ class TVTop:
             f.recent_losses = list(self.log_tail.losses)
             f.log_tail = list(self.log_tail.tail)
         f.elapsed_seconds = time.time() - self.started_at
-        if f.has_training_data and f.throughput is None and f.step > 0 and f.elapsed_seconds > 0:
-            f.throughput = f.step / f.elapsed_seconds
-        if f.has_training_data and f.total_steps and f.throughput and f.throughput > 0:
-            f.eta_seconds = max(0.0, (f.total_steps - f.step) / f.throughput)
+        from .eta import apply_eta
+
+        apply_eta(f, self.log_tail)
         cpu, ram = _safe_psutil_percent()
         if cpu is None:
             cpu = _read_proc_stat_cpu()

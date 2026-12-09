@@ -4,6 +4,7 @@
     tvtop-max -s                   # phone layout: one column, 40-56 columns wide
     tvtop-max -l train.log -S train.py
     tvtop-max --hide procs,modules
+    tvtop-max --price 0.31 --currency USD    # electricity price (default: the time zone's average)
 
 tvtop-pro shows how the machine is doing. tvtop-max shows that and what
 the run *is*, in ten panels, each toggled with its number key:

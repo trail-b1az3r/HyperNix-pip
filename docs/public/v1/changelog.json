@@ -13,18 +13,32 @@
       "heading": "0.73.2.dev1 \u2014 2026-12-02",
       "date": "2026-12-02",
       "title": "",
-      "summary": "HyperNix0xV3-3 (hypernix.models.hnx0xv3_3, brew new -E v3-3): V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a per-layer, per-pass cache of Tidepool's window, its chunk summaries, the chunk in progress, Keel's slots and the skip gates' running sums, kept\u2026",
+      "summary": "tvtop-max: power and what it costs (hypernix.monitoring.power, hypernix.monitoring.energy_price): the training panel shows the machine's watts (CPU from the RAPL energy counters, or estimated from its load and marked so when they are root-only; GPUs from nvidia-smi, amdgpu or\u2026",
       "patch": null,
       "headline": "",
       "highlights": [
+        "tvtop-max: power and what it costs (hypernix.monitoring.power, hypernix.monitoring.energy_price): the training panel shows the machine's watts (CPU from the RAPL energy counters, or estimated from its load and marked so when they are root-only; GPUs from nvidia-smi, amdgpu or\u2026",
+        "Strife runs brewed V4 and V4-MoE folders as they are, converted once into the runner's cache, from hnx strife run/chat/inspect and the Strife server. inspect shows V4's layout: the DeltaNet-2 and attention layers, the n-gram memory's layers and the experts.",
         "HyperNix0xV3-3 (hypernix.models.hnx0xv3_3, brew new -E v3-3): V3-2's architecture and weights (a V3-2 checkpoint loads as is) with a per-layer, per-pass cache of Tidepool's window, its chunk summaries, the chunk in progress, Keel's slots and the skip gates' running sums, kept\u2026",
         "TurboQuant (hypernix.models.turbokv): TurboQuant_mse (a fixed random rotation, then a Lloyd-Max codebook for the rotated coordinates' known law, one fp16 norm per vector, no per-block scales) and TurboQuant_prod (one QJL sign bit per coordinate on the residual, for unbiased\u2026",
         "Benchie on HyperNix models (benchie run BENCH --hnx MODEL): a HyperNix0xV2, V3, V3-2 or V3-3 model by folder, by the name hnx brew gave it, by Hub repo, or by its name in the HyperNix collection, downloaded once (weights, config and tokenizer only). --runtime torch runs it in\u2026",
-        "benchie lm-eval (pip install hypernix[lmeval]): any lm-evaluation-harness task on a HyperNix model, in this process; each task saved as a Benchie run (lm-eval:<task>) with its main metric and 95% interval. The model is registered with lm-eval as hypernix. On hyperNix.4-nano\u2026",
-        "hypernix.wrap (pip install hypernix[wrap], hnx-wrap): HyperNix0xV3, V3-2 and V3-3 as a Transformers PreTrainedModel (HyperNixForCausalLM, model type hypernix_native) whose forward pass is the native model's: generate(), pipeline, Trainer and PEFT (labels= gives the loss)\u2026",
-        "hypernix.wrap (pip install hypernix[wrap], hnx-wrap): HyperNix0xV3, V3-2 and V3-3 as a Transformers PreTrainedModel (HyperNixForCausalLM, model type hypernix_native) whose forward pass is the native model's: generate(), pipeline, Trainer and PEFT (labels= gives the loss)\u2026"
+        "benchie lm-eval (pip install hypernix[lmeval]): any lm-evaluation-harness task on a HyperNix model, in this process; each task saved as a Benchie run (lm-eval:<task>) with its main metric and 95% interval. The model is registered with lm-eval as hypernix. On hyperNix.4-nano\u2026"
       ],
       "changes": [
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "tvtop-max: power and what it costs (hypernix.monitoring.power, hypernix.monitoring.energy_price): the training panel shows the machine's watts (CPU from the RAPL energy counters, or estimated from its load and marked so when they are root-only; GPUs from nvidia-smi, amdgpu or\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "Strife runs brewed V4 and V4-MoE folders as they are, converted once into the runner's cache, from hnx strife run/chat/inspect and the Strife server. inspect shows V4's layout: the DeltaNet-2 and attention layers, the n-gram memory's layers and the experts.",
+          "details": []
+        },
         {
           "symbol": "\u0e4b\u08ed\u2b51",
           "label": "major",
@@ -176,6 +190,20 @@
           "symbol": "\ud81a\udca5",
           "label": "major fix",
           "category": "Fixed",
+          "text": "The training ETA in tvtop-max, tvtop-pro and tvtop: it divided the steps left by step / (time the dashboard had been open). Opened mid-run it read seconds and crept up for as long as it stayed open (0 s to 50 minutes in 10), and a bare throughput= (usually tokens) made it read\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Fixed",
+          "text": "Any percentage in a log line (\"GPU 99%\", \"warmup 10%\") moved the dashboards' step; only a progress bar's does now. NeoOven's learning rate (written after ppl=) was not read.",
+          "details": []
+        },
+        {
+          "symbol": "\ud81a\udca5",
+          "label": "major fix",
+          "category": "Fixed",
           "text": "llama.cpp fork build (native/ggml-hnx/tools/patch_llamacpp.py): a checkout patched by an older patcher kept its markers, so it was taken as up to date. Its enum had no LLM_ARCH_HNX0XV3_3 while the current hnx0xv3.cpp was copied in, and the llama target failed to build. The\u2026",
           "details": []
         },
@@ -239,6 +267,13 @@
           "symbol": "\ud83d\udcda",
           "label": "docs",
           "category": "Documentation",
+          "text": "The pages live in wiki/ again, as real files: wiki/ had become symlinks into docs/subsystems//pages/, and the wiki sync copies symlinks as they are, so the GitHub wiki got links instead of pages. Each subsystem's pages/ folder now links to its pages in wiki/. The Strife page\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Documentation",
           "text": "Layer diagrams (wiki/architecture/): HyperNix0xV3-3, HyperNix0xV4 and HyperNix0xV4-MoE, every layer of every preset in colour, with each part's parameters and what the layer keeps while decoding. scripts/render_arch_diagrams.py builds each preset on the meta device and writes\u2026",
           "details": []
         },
@@ -268,6 +303,20 @@
           "label": "docs",
           "category": "Documentation",
           "text": "Wrap's page: the Transformers model, hnx-wrap, the lm-eval engines, and how the wrapper differs from a stock Transformers model.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udedc",
+          "label": "site",
+          "category": "Site Changes",
+          "text": "The Pages site publishes the layer diagrams and opens them from the model pages, \"View source\" and \"Edit on GitHub\" open the page in wiki/, HyperNix0xV3, Strife and Examples are in the navigation, and the generated data (API, changelog, code statistics) is refreshed.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/monitoring/test_eta_power_cost.py: a log opened mid-run, with and without timestamps, gives the run's real time left and holds it; a token throughput and a stray percentage do not move it; stalls and restarts; the energy counters, the estimate and the cost; the price from\u2026",
           "details": []
         },
         {

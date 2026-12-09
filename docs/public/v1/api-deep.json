@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "c2e2cff37eca0bbe926c0aa97494c42c61f831f5",
+  "commit": "1ff245928f2703ace432a739e92c1ee3e424836a",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -29718,6 +29718,122 @@
       ]
     },
     {
+      "module": "hypernix.monitoring.energy_price",
+      "source": "src/hypernix/monitoring/energy_price.py",
+      "line_count": 200,
+      "summary": "What a kilowatt-hour costs where this machine is.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "symbol",
+          "signature": "def symbolcurrency: str -> str",
+          "line": 109,
+          "doc": ""
+        },
+        {
+          "kind": "class",
+          "name": "Price",
+          "signature": "class Price",
+          "line": 114,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "local_timezone",
+          "signature": "def local_timezone -> str",
+          "line": 123,
+          "doc": "The IANA time zone name this machine runs in, or \"\"."
+        },
+        {
+          "kind": "function",
+          "name": "region_for_timezone",
+          "signature": "def region_for_timezonetz: str -> str",
+          "line": 178,
+          "doc": "The PRICES entry for a time zone: a region, else its country, else \"\"."
+        },
+        {
+          "kind": "function",
+          "name": "current_price",
+          "signature": "def current_price*, price: float | None=None, currency: str | None=None, region: str | None=None -> Price",
+          "line": 204,
+          "doc": "The price to use: given, then the environment, then the file, then the time zone."
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": []
+    },
+    {
+      "module": "hypernix.monitoring.eta",
+      "source": "src/hypernix/monitoring/eta.py",
+      "line_count": 173,
+      "summary": "Time left in a training run, from how fast its steps actually go.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "line_time",
+          "signature": "def line_timeline: str, *, today: datetime | None=None -> float | None",
+          "line": 39,
+          "doc": "The wall-clock time a log line carries, as a Unix time, or None."
+        },
+        {
+          "kind": "function",
+          "name": "steps_per_second_unit",
+          "signature": "def steps_per_second_unitunit: str -> bool",
+          "line": 72,
+          "doc": "Whether a throughput's unit is steps (iterations) a second, the unit an ETA needs."
+        },
+        {
+          "kind": "class",
+          "name": "EtaEstimate",
+          "signature": "class EtaEstimate",
+          "line": 78,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "EtaEstimator",
+          "signature": "class EtaEstimator",
+          "line": 86,
+          "doc": "Feed it the step as it changes; ask it for the time left.",
+          "methods": [
+            {
+              "name": "reset",
+              "signature": "def resetself -> None",
+              "line": 101,
+              "doc": ""
+            },
+            {
+              "name": "observe",
+              "signature": "def observeself, step: int | None, at: float | None=None -> None",
+              "line": 105,
+              "doc": "The run is at *step* at time *at* (now by default)."
+            },
+            {
+              "name": "estimate",
+              "signature": "def estimateself, total: int | None, *, now: float | None=None -> EtaEstimate",
+              "line": 122,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "apply_eta",
+          "signature": "def apply_etaframe: Any, tail: Any, *, now: float | None=None -> None",
+          "line": 168,
+          "doc": "Fill a dashboard frame's ETA from a LogTail's step times."
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": []
+    },
+    {
       "module": "hypernix.monitoring.hostprobe",
       "source": "src/hypernix/monitoring/hostprobe.py",
       "line_count": 529,
@@ -30687,6 +30803,41 @@
           ]
         }
       ]
+    },
+    {
+      "module": "hypernix.monitoring.power",
+      "source": "src/hypernix/monitoring/power.py",
+      "line_count": 200,
+      "summary": "How many watts the machine is drawing, by part, and how it is known.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "PowerReading",
+          "signature": "class PowerReading",
+          "line": 54,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "PowerMeter",
+          "signature": "class PowerMeter",
+          "line": 64,
+          "doc": "Call :meth:`read` once a frame; energy counters need two readings for a rate.",
+          "methods": [
+            {
+              "name": "read",
+              "signature": "def readself, *, cpu_percent: float | None=None, gpu_w: float | None=None, now: float | None=None -> PowerReading",
+              "line": 189,
+              "doc": "*gpu_w*: a reading already taken this frame (the dashboards query nvidia-smi anyway)."
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": []
     },
     {
       "module": "hypernix.monitoring.remote_desktop",
@@ -31712,7 +31863,7 @@
     {
       "module": "hypernix.monitoring.tv",
       "source": "src/hypernix/monitoring/tv.py",
-      "line_count": 1389,
+      "line_count": 1464,
       "summary": "tv \u2014 the kitchen TV. A btop++-style training dashboard.",
       "api": [
         {
@@ -31725,7 +31876,7 @@
             {
               "name": "progress",
               "signature": "def progressself -> float",
-              "line": 166,
+              "line": 186,
               "doc": ""
             }
           ]
@@ -31734,33 +31885,33 @@
           "kind": "function",
           "name": "sparkline",
           "signature": "def sparklinevalues: Iterable[float], *, ascii_only: bool=False -> str",
-          "line": 180,
+          "line": 200,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "multi_row_graph",
           "signature": "def multi_row_graphvalues: Iterable[float], *, width: int, height: int, ascii_only: bool=False -> list[str]",
-          "line": 195,
+          "line": 215,
           "doc": "Render a btop++-style multi-row block graph."
         },
         {
           "kind": "class",
           "name": "LogTail",
           "signature": "class LogTail",
-          "line": 516,
+          "line": 536,
           "doc": "",
           "methods": [
             {
               "name": "poll",
               "signature": "def pollself -> list[str]",
-              "line": 536,
+              "line": 582,
               "doc": ""
             },
             {
               "name": "tail",
               "signature": "def tailself -> list[str]",
-              "line": 666,
+              "line": 745,
               "doc": ""
             }
           ]
@@ -31769,37 +31920,37 @@
           "kind": "class",
           "name": "TVTop",
           "signature": "class TVTop",
-          "line": 675,
+          "line": 754,
           "doc": "",
           "methods": [
             {
               "name": "latest_frame",
               "signature": "def latest_frameself -> Frame",
-              "line": 698,
+              "line": 777,
               "doc": ""
             },
             {
               "name": "render",
               "signature": "def renderself, f: Frame -> str",
-              "line": 803,
+              "line": 881,
               "doc": ""
             },
             {
               "name": "is_tty",
               "signature": "def is_ttyself -> bool",
-              "line": 810,
+              "line": 888,
               "doc": ""
             },
             {
               "name": "run",
               "signature": "def runself, *, max_frames: int | None=None -> None",
-              "line": 813,
+              "line": 891,
               "doc": "Run the training dashboard."
             },
             {
               "name": "render_one_line",
               "signature": "def render_one_lineself, f: Frame -> str",
-              "line": 978,
+              "line": 1056,
               "doc": ""
             }
           ]
@@ -31808,7 +31959,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 1479,
+          "line": 1557,
           "doc": ""
         }
       ],
@@ -31957,14 +32108,14 @@
     {
       "module": "hypernix.monitoring.tvtop_max",
       "source": "src/hypernix/monitoring/tvtop_max.py",
-      "line_count": 67,
+      "line_count": 68,
       "summary": "tvtop-max \u2014 tvtop-pro on OpenTUI, with the run itself on screen.",
       "api": [
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 42,
+          "line": 43,
           "doc": ""
         }
       ],
@@ -31989,7 +32140,7 @@
     {
       "module": "hypernix.monitoring.tvtop_max_bridge",
       "source": "src/hypernix/monitoring/tvtop_max_bridge.py",
-      "line_count": 361,
+      "line_count": 368,
       "summary": "The Python side of tvtop-max.",
       "api": [
         {
@@ -32002,31 +32153,31 @@
             {
               "name": "rescan",
               "signature": "def rescanself -> dict[str, Any]",
-              "line": 142,
+              "line": 144,
               "doc": ""
             },
             {
               "name": "describe",
               "signature": "def describeself -> dict[str, Any]",
-              "line": 218,
+              "line": 220,
               "doc": ""
             },
             {
               "name": "info",
               "signature": "def infoself -> dict[str, Any]",
-              "line": 230,
+              "line": 232,
               "doc": ""
             },
             {
               "name": "frame",
               "signature": "def frameself -> dict[str, Any]",
-              "line": 271,
+              "line": 273,
               "doc": ""
             },
             {
               "name": "handle",
               "signature": "def handleself, message: dict[str, Any] -> dict[str, Any]",
-              "line": 347,
+              "line": 350,
               "doc": "One reply for one request. Never raises."
             }
           ]
@@ -32035,14 +32186,14 @@
           "kind": "function",
           "name": "serve",
           "signature": "def servemonitor: Monitor, stdin=None, stdout=None -> int",
-          "line": 369,
+          "line": 372,
           "doc": "Answer requests from *stdin* until it closes. Each on its own thread."
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 402,
+          "line": 405,
           "doc": ""
         }
       ],
@@ -32147,7 +32298,7 @@
     {
       "module": "hypernix.monitoring.tvtop_plus_plus",
       "source": "src/hypernix/monitoring/tvtop_plus_plus.py",
-      "line_count": 510,
+      "line_count": 543,
       "summary": "tvtop++ \u2014 The ultimate live training dashboard (btop++ style).",
       "api": [
         {
@@ -32160,13 +32311,13 @@
             {
               "name": "latest_frame",
               "signature": "def latest_frameself -> Frame",
-              "line": 117,
+              "line": 126,
               "doc": ""
             },
             {
               "name": "run",
               "signature": "def runself -> None",
-              "line": 496,
+              "line": 533,
               "doc": "Run the tvtop++ dashboard using Rich Live."
             }
           ]
@@ -32175,7 +32326,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 522,
+          "line": 559,
           "doc": ""
         }
       ],
