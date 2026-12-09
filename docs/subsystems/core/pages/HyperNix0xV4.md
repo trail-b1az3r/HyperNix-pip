@@ -9,6 +9,10 @@ hnx brew new --preset cpu-tiny -E v4 --name my-v4        # writes the hnx47847 t
 hnx brew train --name my-v4 --data corpus.txt            # trains on the tokenizer's tokens
 ```
 
+Every layer of every preset, in colour, with its parameters and what it
+keeps while decoding: [HyperNix0xV4 layers](architecture/HyperNix0xV4.html) and
+[HyperNix0xV4-MoE layers](architecture/HyperNix0xV4-MoE.html).
+
 V4 has three new parts:
 
 * Gated DeltaNet-2 as the main token mixer.

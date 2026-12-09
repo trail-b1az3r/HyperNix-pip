@@ -244,6 +244,12 @@ runs EleutherAI's lm-eval on them.
 
 ### Documentation
 
+📚 Layer diagrams (`docs/subsystems/core/pages/architecture/`): HyperNix0xV3-3,
+  HyperNix0xV4 and HyperNix0xV4-MoE, every layer of every preset in
+  colour, with each part's parameters and what the layer keeps while
+  decoding. `scripts/render_arch_diagrams.py` builds each preset on the
+  `meta` device and writes them, so they follow the model code.
+
 📚 HyperNix0xV3-3's page: what the cache keeps, TurboQuant, measured KL and
   sizes at 2–4 bits, exactness, cache-aware training, serving.
 
