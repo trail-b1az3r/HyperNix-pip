@@ -1,5 +1,6 @@
 #include "gateway.hpp"
 
+#include "anthropic.hpp"
 #include "http.hpp"
 
 #include <arpa/inet.h>
@@ -285,6 +286,12 @@ void Gateway::handle(int fd, const HttpRequest &req) {
         return;
     }
     std::string auth = req.headers.count("authorization") ? req.headers.at("authorization") : "";
+    // Anthropic's clients send the key as x-api-key.
+    if (auth.empty() && req.headers.count("x-api-key")) auth = req.headers.at("x-api-key");
+    const bool anthropic = req.path == "/v1/messages" || req.path == "/v1/messages/count_tokens";
+    auto error_body = [&](int status, const std::string &message) {
+        return anthropic ? anthropic_error(status, message) : json{{"error", {{"message", message}, {"code", status}}}};
+    };
     try {
         if (req.method == "GET" && (req.path == "/health" || req.path == "/v1/health")) {
             reply(200, {{"status", "ok"}}, "", "");
@@ -305,16 +312,17 @@ void Gateway::handle(int fd, const HttpRequest &req) {
             return;
         }
         bool api = req.method == "POST" && (req.path == "/v1/chat/completions" || req.path == "/v1/completions" ||
-                                            req.path == "/v1/embeddings");
+                                            req.path == "/v1/embeddings" || anthropic);
         if (!api) throw HttpError(404, "no route " + req.method + " " + req.path);
         std::string key = authorize(auth, [&] {
             try { return json::parse(req.body).value("model", ""); } catch (...) { return std::string(); }
         }());
-        proxy(fd, req, key, t0);
+        if (anthropic) messages(fd, req, key, t0);
+        else proxy(fd, req, key, t0);
     } catch (const HttpError &e) {
-        reply(e.status, {{"error", {{"message", e.what()}, {"code", e.status}}}}, "", "");
+        reply(e.status, error_body(e.status, e.what()), "", "");
     } catch (const std::exception &e) {
-        reply(500, {{"error", {{"message", e.what()}, {"code", 500}}}}, "", "");
+        reply(500, error_body(500, e.what()), "", "");
     }
 }
 
@@ -325,40 +333,15 @@ void Gateway::proxy(int fd, const HttpRequest &req, const std::string &key_name,
     } catch (...) {
         throw HttpError(400, "the body is not JSON");
     }
-    std::string model = body.value("model", "");
     bool embeddings = req.path == "/v1/embeddings";
-    std::string rt = runtimes_.find(model);
-    if (rt.empty() && model.empty()) {
-        for (const auto &r : runtimes_.list())
-            if (r["state"] == "ready" && r.value("embedding", false) == embeddings) { rt = r["id"]; break; }
-    }
-    if (rt.empty()) {
-        if (model.empty()) throw HttpError(400, "name a model (GET /v1/models lists them)");
-        if (!ctx_.settings().value("jit_load", true)) throw HttpError(404, model + " is not loaded");
-        try {
-            json params = embeddings ? json{{"embedding", true}, {"pooling", "mean"}} : json::object();
-            json load = {{"model", model}, {"params", params}, {"jit", true}};
-            // The request may say how long the model stays after its last use (minutes).
-            if (body.contains("ttl") && body["ttl"].is_number()) load["ttl"] = body["ttl"].get<double>() / 60.0;
-            rt = runtimes_.load_and_wait(load)["id"];
-        } catch (const LabError &e) {
-            throw HttpError(404, e.what());
-        }
-    }
-    json r = runtimes_.get(rt);
-    if (r["state"] != "ready") throw HttpError(503, r.value("alias", model) + " is " + r.value("state", "loading"));
-    body["model"] = r["alias"];
+    json r = runtime_for(body, embeddings);
     bool stream = body.value("stream", false);
     if (stream && !embeddings) {
         json opts = body.value("stream_options", json::object());
         opts["include_usage"] = true;
         body["stream_options"] = opts;
     }
-    bool cors;
-    {
-        std::lock_guard<std::mutex> lock(mu_);
-        cors = config_.value("cors", false);
-    }
+    const bool cors = this->cors();
     HttpOptions o;
     o.timeout_ms = 0;
     o.headers["Content-Type"] = "application/json";
@@ -393,13 +376,159 @@ void Gateway::proxy(int fd, const HttpRequest &req, const std::string &key_name,
         send_all(fd, head.data(), head.size());
         send_all(fd, resp.body.data(), resp.body.size());
     }
+    log_request(req, t0, key_name, r["alias"], status, prompt_tokens, completion_tokens);
+}
+
+bool Gateway::cors() const {
+    std::lock_guard<std::mutex> lock(mu_);
+    return config_.value("cors", false);
+}
+
+void Gateway::log_request(const HttpRequest &req, int64_t t0, const std::string &key, const std::string &model, long status,
+                          int64_t prompt_tokens, int64_t completion_tokens) {
     ctx_.store->exec("INSERT INTO request_log(ts, key_name, method, path, model, status, prompt_tokens, completion_tokens,"
                      " ms, client) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                     {t0, key_name, req.method, req.path, r["alias"], status, prompt_tokens, completion_tokens,
-                      now_ms() - t0, req.client});
-    ctx_.emit("gateway.request", {{"method", req.method}, {"path", req.path}, {"status", status}, {"model", r["alias"]},
-                                  {"key", key_name}, {"ms", now_ms() - t0}, {"prompt_tokens", prompt_tokens},
+                     {t0, key, req.method, req.path, model, status, prompt_tokens, completion_tokens, now_ms() - t0, req.client});
+    ctx_.emit("gateway.request", {{"method", req.method}, {"path", req.path}, {"status", status}, {"model", model},
+                                  {"key", key}, {"ms", now_ms() - t0}, {"prompt_tokens", prompt_tokens},
                                   {"completion_tokens", completion_tokens}});
+}
+
+json Gateway::runtime_for(json &body, bool embeddings) {
+    std::string model = body.value("model", "");
+    std::string rt = runtimes_.find(model);
+    if (rt.empty() && model.empty()) {
+        for (const auto &r : runtimes_.list())
+            if (r["state"] == "ready" && r.value("embedding", false) == embeddings) { rt = r["id"]; break; }
+    }
+    if (rt.empty()) {
+        if (model.empty()) throw HttpError(400, "name a model (GET /v1/models lists them)");
+        if (!ctx_.settings().value("jit_load", true)) throw HttpError(404, model + " is not loaded");
+        try {
+            json params = embeddings ? json{{"embedding", true}, {"pooling", "mean"}} : json::object();
+            json load = {{"model", model}, {"params", params}, {"jit", true}};
+            // The request may say how long the model stays after its last use (minutes).
+            if (body.contains("ttl") && body["ttl"].is_number()) load["ttl"] = body["ttl"].get<double>() / 60.0;
+            rt = runtimes_.load_and_wait(load)["id"];
+        } catch (const LabError &e) {
+            throw HttpError(404, e.what());
+        }
+    }
+    json r = runtimes_.get(rt);
+    if (r["state"] != "ready") throw HttpError(503, r.value("alias", model) + " is " + r.value("state", "loading"));
+    body["model"] = r["alias"];
+    return r;
+}
+
+void Gateway::messages(int fd, const HttpRequest &req, const std::string &key_name, int64_t t0) {
+    json body;
+    try {
+        body = json::parse(req.body);
+    } catch (...) {
+        throw HttpError(400, "the body is not JSON");
+    }
+    json oreq;
+    try {
+        oreq = anthropic_to_openai(body);
+    } catch (const std::invalid_argument &e) {
+        throw HttpError(400, e.what());
+    }
+    // Anthropic's clients name their own models (a claude-... id): a name the Lab does not have
+    // means the model that is loaded.
+    {
+        std::string want = oreq.value("model", "");
+        bool known = want.empty() || !runtimes_.find(want).empty();
+        for (const auto &m : library_.list()) known = known || m.value("name", "") == want;
+        if (!known)
+            for (const auto &x : runtimes_.list())
+                if (x["state"] == "ready" && !x.value("embedding", false)) { oreq["model"] = ""; break; }
+    }
+    json r = runtime_for(oreq, false);
+    const std::string alias = r["alias"], base = r["url"];
+    const bool cors = this->cors();
+    auto send_json = [&](long status, const json &j) {
+        std::string b = j.dump();
+        std::string head = "HTTP/1.1 " + std::to_string(status) + " " + reason(static_cast<int>(status)) +
+                           "\r\nContent-Type: application/json\r\nContent-Length: " + std::to_string(b.size()) +
+                           (cors ? "\r\nAccess-Control-Allow-Origin: *" : "") + "\r\nConnection: close\r\n\r\n";
+        send_all(fd, head.data(), head.size());
+        send_all(fd, b.data(), b.size());
+    };
+
+    if (req.path == "/v1/messages/count_tokens") {
+        // The engine's own template and tokenizer when it has them (llama-server does), else a
+        // rough count (four characters a token).
+        int64_t n = -1;
+        try {
+            HttpOptions o;
+            o.headers["Content-Type"] = "application/json";
+            json t = {{"messages", oreq["messages"]}};
+            if (oreq.contains("tools")) t["tools"] = oreq["tools"];
+            HttpResponse a = http_request("POST", base + "/apply-template", t.dump(), o);
+            if (a.status == 200) {
+                std::string prompt = json::parse(a.body).value("prompt", "");
+                HttpResponse k = http_request("POST", base + "/tokenize", json{{"content", prompt}}.dump(), o);
+                if (k.status == 200) n = static_cast<int64_t>(json::parse(k.body).value("tokens", json::array()).size());
+            }
+        } catch (...) {
+        }
+        if (n < 0) n = static_cast<int64_t>((oreq["messages"].dump().size() + oreq.value("tools", json::array()).dump().size()) / 4);
+        send_json(200, {{"input_tokens", n}});
+        log_request(req, t0, key_name, alias, 200, n, 0);
+        return;
+    }
+
+    // The engine always streams; a client that did not ask to stream gets the message at the end.
+    const bool stream = body.value("stream", false);
+    AnthropicStream out("msg_" + random_token(12), alias);
+    bool head_sent = false, gone = false;
+    auto send = [&](const std::string &s) {
+        if (s.empty() || gone) return;
+        if (!head_sent) {
+            std::string head = std::string("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n") +
+                               (cors ? "Access-Control-Allow-Origin: *\r\n" : "") + "Connection: close\r\n\r\n";
+            gone = !send_all(fd, head.data(), head.size());
+            head_sent = true;
+        }
+        if (!gone) gone = !send_all(fd, s.data(), s.size());
+    };
+    SseParser parser([&](const std::string &data) {
+        if (data == "[DONE]") return;
+        json j;
+        try { j = json::parse(data); } catch (...) { return; }
+        std::string ev = out.feed(j);
+        if (stream) send(ev);
+    });
+    std::string raw;
+    HttpOptions o;
+    o.timeout_ms = 0;
+    o.headers["Content-Type"] = "application/json";
+    o.headers["Accept"] = "text/event-stream";
+    long status = 0;
+    try {
+        HttpResponse resp = http_stream_raw("POST", base + "/v1/chat/completions", oreq.dump(), o, [&](const char *d, size_t n) {
+            if (raw.size() < 4000) raw.append(d, n);
+            parser.feed(d, n);
+            return !gone;
+        });
+        status = resp.status;
+    } catch (const std::exception &e) {
+        if (!head_sent) throw HttpError(502, std::string("the engine did not answer: ") + e.what());
+        status = 502;
+    }
+    if (status >= 400 || status == 0) {
+        std::string message = raw;
+        try { message = json::parse(raw)["error"].value("message", raw); } catch (...) {}
+        long code = status ? status : 502;
+        if (head_sent) send(sse_event("error", anthropic_error(static_cast<int>(code), message)));
+        else send_json(code, anthropic_error(static_cast<int>(code), message.empty() ? "the engine failed" : message));
+        log_request(req, t0, key_name, alias, code, 0, 0);
+        return;
+    }
+    std::string tail = out.finish();
+    if (stream) send(tail);
+    else send_json(200, out.message());
+    log_request(req, t0, key_name, alias, 200, out.input_tokens(), out.output_tokens());
 }
 
 }  // namespace hnxlab

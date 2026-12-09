@@ -9,6 +9,9 @@ hnx brew new --preset gtx1080 -E v3-3 --name my-v33
 hnx brew train my-v33 --data corpus.txt
 ```
 
+Every layer of every preset, in colour, with its parameters and what it
+keeps while decoding: [HyperNix0xV3-3 layers](architecture/HyperNix0xV3-3.html).
+
 V3-3 is [HyperNix0xV3-2](HyperNix0xV3-2.md) — looped blocks, layer
 skipping, the tool layer — with the same weights, name for name, and a
 cache. V3 and V3-2 have no cache: every new token recomputes the whole

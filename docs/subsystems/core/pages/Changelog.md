@@ -136,6 +136,27 @@ runs EleutherAI's lm-eval on them.
   `lab/replica` maps the Lab against LM Studio's, Bionic GPT's and
   opencode's public docs: parity 94.5, every must-have done.
 
+๋࣭⭑ **Tools in the Lab** (`lab/core/src/mcp.cpp`): MCP servers give the
+  model tools in chat, in both apps. A server is a command (stdio) or a
+  URL (streamable HTTP), set in `mcp.json` in the data folder or in
+  Settings, in the `mcpServers` form Cursor and Claude Desktop use. Each
+  call shows its arguments and result where in the answer the model made
+  it. It waits for Allow or Decline (`y` or `n` in the terminal app)
+  unless its server is `trusted`. A chat can turn tools off, and a model
+  whose chat template takes no tools answers without them.
+
+✨ **Anthropic's Messages API** on the Lab's local API
+  (`lab/core/src/anthropic.cpp`): `/v1/messages`, streamed or not, and
+  `/v1/messages/count_tokens`. The Lab translates it to chat completions,
+  tool use included, so any llama.cpp build or Strife serves it. The key
+  can come as `x-api-key`. A model name the Lab does not have means the
+  loaded model, so Anthropic's own clients work unchanged.
+
+✨ **Split view** in the Lab: a second chat beside the first, with its own
+  model, and one message sent to both to compare two models. Parity with
+  the mapped apps is 99.3; text-to-speech is left out, as it needs a
+  system speech service.
+
 ๋࣭⭑ **hnx47847** (`hypernix.vocab`): V4's tokenizer, a byte-level BPE of
   exactly 47,847 tokens with digits split and ChatML, tool, think and FIM
   tokens at fixed ids; `python -m hypernix.vocab.train` rebuilds it.
@@ -189,6 +210,19 @@ runs EleutherAI's lm-eval on them.
   named namespaces, which silences `-Wsubobject-linkage` and keeps
   llama.cpp's unity build free of clashes.
 
+𖢥 **One llama.cpp version for the fork** (`native/ggml-hnx`): the
+  submodule was pinned at b10883 while `build.sh` builds b13056, and
+  `llama-server` failed to build there. The submodule is at b13056 now.
+  `build.sh` moves an older submodule checkout to the pin (after
+  reverting the patch, and refusing if it has changes of its own). It
+  rebuilds a build folder configured for another source tree. The V4
+  graph takes either form of `build_attn`, and its memory setup is a
+  function of its own, so the patch no longer depends on a neighbouring
+  architecture.
+
+🐛 The Lab's desktop app dropped the first message sent with no chat
+  open: it created the chat and sent nothing. It now sends the message.
+
 🐛 The Lab's Qt bridge signal `event(kind, json)` hid `QObject::event`
   (GCC `-Woverloaded-virtual`). It is `labEvent` now.
 
@@ -209,6 +243,12 @@ runs EleutherAI's lm-eval on them.
   `hypernix.wrap`. New console script: `hnx-wrap`.
 
 ### Documentation
+
+📚 Layer diagrams (`docs/subsystems/core/pages/architecture/`): HyperNix0xV3-3,
+  HyperNix0xV4 and HyperNix0xV4-MoE, every layer of every preset in
+  colour, with each part's parameters and what the layer keeps while
+  decoding. `scripts/render_arch_diagrams.py` builds each preset on the
+  `meta` device and writes them, so they follow the model code.
 
 📚 HyperNix0xV3-3's page: what the cache keeps, TurboQuant, measured KL and
   sizes at 2–4 bits, exactness, cache-aware training, serving.
@@ -231,6 +271,15 @@ runs EleutherAI's lm-eval on them.
   the patcher upgrading an older patch. The Lab's core tests cover the new
   features with a real llama-server and Strife. The TUI's tests cover keys
   and rendering.
+
+🧪 The Lab's core tests run an MCP server (`lab/core/tests/mcp_fixture.py`)
+  and a stand-in engine (`fake_llama_server.py`) that streams a tool call.
+  They cover allowing and declining calls, a server that fails to start,
+  the fallback for templates without tools, and the Messages API (tool
+  use, streaming events, errors, keys, `count_tokens`), which also runs
+  against a real llama-server. `tests/quant/test_ggml_hnx.py` checks that
+  the submodule pin and `build.sh` agree. The TUI tests cover tool calls
+  and approval.
 
 🧪 `tests/models/test_turbokv.py` (codebooks, distortion bounds,
   unbiasedness, packing, outlier channels, straight-through) and

@@ -103,6 +103,66 @@ Item {
                 Layout.fillWidth: true
                 ColumnLayout {
                     width: parent.width
+                    spacing: 8
+                    LLabel { text: "Tools (MCP servers)"; kind: "heading" }
+                    LLabel {
+                        kind: "dim"
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: "MCP servers give the model tools in chats. A server listed here runs on this computer with your "
+                              + "permissions, so add only ones you trust. The model asks before each call unless the server "
+                              + "has \"trusted\": true. Local: {\"command\", \"args\", \"env\"}. Remote: {\"url\", \"headers\"}."
+                    }
+                    LSwitch { text: "Offer the tools in chats"; checked: page.s.tools_in_chat !== false
+                              onToggled: page.save({ tools_in_chat: checked }) }
+                    LSwitch { text: "Ask before each tool call (servers marked trusted never ask)"; checked: page.s.tools_confirm !== false
+                              onToggled: page.save({ tools_confirm: checked }) }
+                    Repeater {
+                        model: page.app.mcp
+                        delegate: RowLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: 8
+                            LLabel { text: modelData.name; font.weight: Font.DemiBold }
+                            LBadge { text: modelData.kind }
+                            LBadge { text: modelData.state }
+                            LBadge { visible: modelData.trusted; text: "trusted" }
+                            LLabel {
+                                Layout.fillWidth: true
+                                kind: "faint"
+                                elide: Text.ElideRight
+                                text: modelData.state === "ready" ? modelData.tools.map(t => t.name).join(", ")
+                                                                 : (modelData.error || "").split("\n")[0]
+                            }
+                        }
+                    }
+                    LLabel { visible: page.app.mcp.length === 0; kind: "faint"; text: "No servers yet." }
+                    LLabel { text: "mcp.json"; kind: "dim" }
+                    LArea {
+                        id: mcpText
+                        Layout.fillWidth: true
+                        maxHeight: 260
+                        monospace: true
+                        Component.onCompleted: text = JSON.stringify(page.app.sync("mcp.config", {}) || { mcpServers: {} }, null, 2)
+                    }
+                    RowLayout {
+                        LButton {
+                            text: "Save and restart servers"; kind: "primary"
+                            onClicked: {
+                                var cfg;
+                                try { cfg = JSON.parse(mcpText.text); } catch (e) { page.app.notify("mcp.json is not valid JSON: " + e.message); return; }
+                                page.app.api("mcp.setConfig", { config: cfg }, r => { page.app.mcp = r; page.app.notify("Saved; servers are starting"); });
+                            }
+                        }
+                        LButton { text: "Restart"; kind: "ghost"; onClicked: page.app.api("mcp.reload", {}, r => page.app.mcp = r) }
+                    }
+                }
+            }
+
+            LCard {
+                Layout.fillWidth: true
+                ColumnLayout {
+                    width: parent.width
                     spacing: 4
                     LLabel { text: "About"; kind: "heading" }
                     LLabel { kind: "dim"; text: "HyperNix Lab " + page.app.labVersion + ": a C++ core, Rust, Qt and QML. Dark theme only." }

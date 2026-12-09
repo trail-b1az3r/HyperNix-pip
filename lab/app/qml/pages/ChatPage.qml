@@ -41,14 +41,19 @@ Item {
     property bool showSettings: true
     property var presets: []
     property var mdCache: ({})
+    property bool split: false           // a second chat beside this one
+    property bool sendBoth: true         // with split on, a message goes to both chats
+    onSplitChanged: if (split) showSettings = false     // room for two chats
 
     ListModel { id: thread }
+    property var liveTools: ({})        // message id -> its tool calls while the reply streams
 
-    function reloadConversations(selectId) {
+    function reloadConversations(selectId, then) {
         app.api("chat.conversations", { search: search.text }, r => {
             conversations = r;
             if (selectId !== undefined) open(r.find(c => c.id === selectId) || null);
             else if (!current && r.length) open(r[0]);
+            if (then) then();
         });
     }
     function open(c) {
@@ -65,17 +70,19 @@ Item {
             thread.clear();
             for (var m of rows)
                 thread.append({ mid: m.id, mrole: m.role, mtext: m.content, mreason: (m.meta && m.meta.reasoning) || "",
-                                mmeta: JSON.stringify(m.meta || {}), mstream: !!(m.meta && m.meta.streaming) });
+                                mmeta: JSON.stringify(m.meta || {}), mstream: !!(m.meta && m.meta.streaming),
+                                mtools: JSON.stringify(m.meta && m.meta.streaming && page.liveTools[m.id] ? page.liveTools[m.id]
+                                    : ((m.meta && m.meta.tool_calls) || []).map(c => Object.assign({ state: "done" }, c))) });
             busy = rows.length > 0 && !!rows[rows.length - 1].meta.streaming;
             list.positionViewAtEnd();
         });
     }
-    function newChat(assistantId) {
+    function newChat(assistantId, then) {
         var defaults = app.settings.chat_defaults || {};
         app.api("chat.create", { assistant_id: assistantId === undefined ? null : assistantId,
                                  model: modelPick.chosen(), params: defaults,
                                  system_prompt: assistantId === undefined ? (app.settings.default_system_prompt || "") : "" },
-                c => reloadConversations(c.id));
+                c => reloadConversations(c.id, then));
     }
     function saveSettings() {
         if (!current) return;
@@ -85,21 +92,22 @@ Item {
     function setParam(k, v) { var p = Object.assign({}, params); p[k] = v; params = p; saveTimer.restart(); }
     function send() {
         var text = input.text.trim();
-        if (!current) { newChatThenSend.text = text; newChat(); return; }
         if (text === "" && attachments.length === 0) return;
+        if (!current) { newChat(undefined, () => { if (current) send(); }); return; }
         busy = true;
         saveSettings();
+        if (split && sendBoth && splitPane.item) splitPane.item.sendText(text, attachments);
         app.api("chat.send", { conversation: current.id, text: text, attachments: attachments }, r => {
             input.text = ""; attachments = [];
             open(current);
         }, err => { busy = false; app.notify(err); });
     }
+    function demoSend(text) { input.text = text; send(); }
     function indexOfMessage(id) {
         for (var i = thread.count - 1; i >= 0; --i) if (thread.get(i).mid === id) return i;
         return -1;
     }
     Timer { id: saveTimer; interval: 500; onTriggered: page.saveSettings() }
-    QtObject { id: newChatThenSend; property string text: "" }
 
     Component.onCompleted: {
         app.markdownCache = function(id, text) {
@@ -137,6 +145,26 @@ Item {
             page.busy = false;
             if (e.meta.error) page.app.notify(e.meta.error);
             page.reloadConversations(page.current.id);
+        }
+        function onChatTool(e) {
+            // Kept for every reply (a chat opened later shows its calls so far), shown if it is open.
+            var live = page.liveTools;
+            var calls = (live[e.message] || []).slice();
+            var c = Object.assign({}, e.call, { state: e.call.declined ? "declined" : e.state });
+            var j = calls.findIndex(x => x.id === c.id);
+            if (j >= 0) calls[j] = c; else calls.push(c);
+            live[e.message] = calls;
+            page.liveTools = live;
+            if (!page.current || e.conversation !== page.current.id) {
+                // A call waiting for approval needs you: open its chat (unless the split shows it).
+                var right = page.split && splitPane.item && splitPane.item.current;
+                if (e.state === "asking" && !(right && right.id === e.conversation)) page.reloadConversations(e.conversation);
+                return;
+            }
+            var i = page.indexOfMessage(e.message);
+            if (i < 0) return;
+            thread.setProperty(i, "mtools", JSON.stringify(calls));
+            list.positionViewAtEnd();
         }
         function onChatStatus(e) {
             if (page.current && e.conversation === page.current.id) statusLine.text = e.status === "generating" ? "" : e.status + "...";
@@ -257,6 +285,7 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredWidth: 400       // the same as the split pane's: the two share the room
             spacing: 0
 
             Rectangle {
@@ -268,11 +297,11 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: 18
                     anchors.rightMargin: 12
-                    LLabel { text: page.current ? page.current.title : "No chat open"; kind: "heading"; elide: Text.ElideRight; wrapMode: Text.NoWrap; Layout.fillWidth: true }
-                    LLabel { kind: "faint"; text: "Model" }
+                    LLabel { text: page.current ? page.current.title : "No chat open"; kind: "heading"; elide: Text.ElideRight; wrapMode: Text.NoWrap; Layout.fillWidth: true; Layout.minimumWidth: 60 }
+                    LLabel { kind: "faint"; text: "Model"; visible: !page.split }
                     LCombo {
                         id: modelPick
-                        Layout.preferredWidth: 240
+                        Layout.preferredWidth: page.split ? 170 : 240
                         property var options: [{ label: "Any loaded model", value: "" }]
                             .concat(page.app.chatRuntimes.map(r => ({ label: r.alias + "  (loaded)", value: r.alias })))
                             .concat(page.app.models.filter(m => m.kind === "llm").map(m => ({ label: m.name, value: m.path })))
@@ -281,6 +310,11 @@ Item {
                         function chosen() { return currentIndex >= 0 && currentIndex < options.length ? options[currentIndex].value : ""; }
                         function select(v) { var i = options.findIndex(o => o.value === v); currentIndex = i >= 0 ? i : 0; }
                         onActivated: page.saveSettings()
+                    }
+                    LButton {
+                        text: page.split ? "Unsplit" : "Split"; kind: "ghost"; compact: true
+                        ToolTip.visible: hovered; ToolTip.text: "Another chat beside this one, to compare models"
+                        onClicked: page.split = !page.split
                     }
                     LButton { text: page.showSettings ? "Hide settings" : "Settings"; kind: "ghost"; compact: true; onClicked: page.showSettings = !page.showSettings }
                 }
@@ -302,7 +336,9 @@ Item {
                     required property string mreason
                     required property string mmeta
                     required property bool mstream
+                    required property string mtools
                     app: page.app
+                    tools: { try { return JSON.parse(mtools || "[]"); } catch (e) { return []; } }
                     messageId: mid
                     role: mrole
                     content: mtext
@@ -345,6 +381,12 @@ Item {
                     anchors.rightMargin: 28
                     spacing: 6
                     LLabel { id: statusLine; kind: "faint"; visible: text !== ""; text: "" }
+                    LSwitch {
+                        visible: page.split
+                        text: "Send to both chats"
+                        checked: page.sendBoth
+                        onToggled: page.sendBoth = checked
+                    }
                     Flow {
                         visible: page.attachments.length > 0
                         Layout.fillWidth: true
@@ -385,6 +427,27 @@ Item {
                         }
                     }
                 }
+            }
+        }
+
+        // ---- the split view: a second chat ---------------------------------------------
+        Loader {
+            id: splitPane
+            active: page.split
+            visible: active
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredWidth: 400
+            sourceComponent: SplitPane {
+                app: page.app
+                leftId: page.current ? page.current.id : -1
+                onCloseRequested: page.split = false
+            }
+            // At first, a loaded model other than the left chat's, so the two can be compared.
+            onLoaded: {
+                var left = page.current ? page.current.model : "";
+                var other = page.app.chatRuntimes.find(r => r.alias !== left);
+                if (other) item.preferModel(other.alias);
             }
         }
 
@@ -450,6 +513,12 @@ Item {
                     ParamRow { label: "Response limit"; hint: "0 is no limit"; from: 0; to: 8192; step: 64; decimals: 0; suffix: " tokens"
                                value: page.params.max_tokens ?? 0; onMoved: (v) => page.setParam("max_tokens", Math.round(v)) }
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+                    LSwitch {
+                        visible: page.app.mcpTools > 0
+                        text: "Tools (" + page.app.mcpTools + " from MCP servers)"
+                        checked: page.params.tools !== false
+                        onToggled: page.setParam("tools", checked)
+                    }
                     LSwitch {
                         id: structured
                         text: "Structured output"

@@ -1,5 +1,6 @@
 #pragma once
-// The local API: one OpenAI-compatible endpoint for every loaded model, with API keys and a request log.
+// The local API: one OpenAI-compatible endpoint for every loaded model (and Anthropic's Messages
+// API on top of it), with API keys and a request log.
 
 #include "context.hpp"
 #include "runtime.hpp"
@@ -54,6 +55,12 @@ private:
     void serve(int fd, std::string client);
     void handle(int fd, const HttpRequest &req);
     void proxy(int fd, const HttpRequest &req, const std::string &key_name, int64_t t0);
+    void messages(int fd, const HttpRequest &req, const std::string &key_name, int64_t t0);
+    // The runtime a request's model names (loaded on demand when allowed); throws HttpError.
+    json runtime_for(json &body, bool embeddings);
+    void log_request(const HttpRequest &req, int64_t t0, const std::string &key, const std::string &model, long status,
+                     int64_t prompt_tokens, int64_t completion_tokens);
+    bool cors() const;
 };
 
 }  // namespace hnxlab

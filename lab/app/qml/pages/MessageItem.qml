@@ -4,7 +4,8 @@ import QtQuick.Layouts
 import "../controls"
 import "../Theme.js" as Theme
 
-// One message: who, the text (Markdown), the model's reasoning folded away, stats, sources.
+// One message: who, the text (Markdown), the model's reasoning folded away, its tool calls
+// (with Allow / Decline while one waits), stats, sources.
 Item {
     id: root
     property var app
@@ -14,6 +15,22 @@ Item {
     property string reasoning
     property var meta: ({})
     property bool streaming: false
+    property var tools: []               // [{id, server, tool, name, arguments, result, is_error, state, at}]
+    // [{text} | {call}]: the text cut where each tool call was made, with the call in between.
+    readonly property var segments: {
+        if (role === "user" || !tools || tools.length === 0) return [{ text: content }];
+        var calls = tools.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+        var out = [], from = 0;
+        for (var i = 0; i < calls.length; ++i) {
+            var at = Math.max(from, Math.min(content.length, calls[i].at || 0));
+            if (at > from && content.slice(from, at).trim() !== "") out.push({ text: content.slice(from, at).trim() });
+            from = Math.max(from, at);
+            out.push({ call: calls[i] });
+        }
+        var rest = content.slice(from).trim();
+        if (rest !== "" || out.length === 0) out.push({ text: rest });
+        return out;
+    }
     property bool last: false
     signal edit(int messageId, string content)
     signal regenerate()
@@ -70,28 +87,122 @@ Item {
             }
         }
 
-        Rectangle {
-            Layout.fillWidth: root.role !== "user"
-            Layout.alignment: root.role === "user" ? Qt.AlignRight : Qt.AlignLeft
-            Layout.maximumWidth: column.width
-            implicitWidth: root.role === "user" ? Math.min(column.width, body.implicitWidth + 24) : column.width
-            implicitHeight: body.implicitHeight + (root.role === "user" ? 18 : 4)
-            radius: Theme.radius + 2
-            color: root.role === "user" ? Theme.userBubble : "transparent"
-            TextEdit {
-                id: body
-                anchors.fill: parent
-                anchors.margins: root.role === "user" ? 9 : 2
-                readOnly: true
-                selectByMouse: true
-                wrapMode: TextEdit.Wrap
-                color: Theme.text
-                selectionColor: "#3a3a3a"
-                font.pixelSize: Theme.fontBody + 1
-                textFormat: root.role === "user" ? TextEdit.PlainText : TextEdit.RichText
-                text: root.role === "user" ? root.content
-                      : root.app.markdownCache(root.messageId, root.content)
-                onLinkActivated: (link) => Qt.openUrlExternally(link)
+        // The answer's text and its tool calls, in the order they came: each call knows where in
+        // the text it was made ("at"), so the text is cut there and the call's card goes between.
+        Repeater {
+            // A count, not the list: delegates are made again only when a part is added, not on
+            // every token of the text.
+            model: root.segments.length
+            delegate: Loader {
+                id: seg
+                required property int index
+                readonly property var modelData: root.segments[index] || ({ text: "" })
+                Layout.fillWidth: !!modelData.call || root.role !== "user"
+                Layout.alignment: root.role === "user" ? Qt.AlignRight : Qt.AlignLeft
+                Layout.maximumWidth: column.width
+                sourceComponent: modelData.call ? toolCard : textBlock
+                Component {
+                    id: toolCard
+                    Rectangle {
+                        id: call
+                        property var modelData: seg.modelData.call
+                        property bool open: modelData.state === "asking"
+                        Layout.fillWidth: true
+                        implicitHeight: callCol.implicitHeight + 16
+                        radius: Theme.radius
+                        color: "transparent"
+                        border.color: modelData.state === "asking" ? Theme.borderStrong : Theme.border
+                        ColumnLayout {
+                            id: callCol
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 6
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                LLabel { text: "Tool"; kind: "faint" }
+                                LLabel {
+                                    text: (call.modelData.server ? call.modelData.server + " · " : "") + (call.modelData.tool || call.modelData.name)
+                                    font.weight: Font.DemiBold
+                                }
+                                LLabel {
+                                    Layout.fillWidth: true
+                                    kind: "faint"
+                                    wrapMode: Text.NoWrap
+                                    elide: Text.ElideRight
+                                    text: JSON.stringify(call.modelData.arguments || {})
+                                }
+                                LBadge {
+                                    text: ({ asking: "waiting for you", running: "running", done: call.modelData.is_error ? "error" : "done",
+                                        declined: "declined" })[call.modelData.state] || call.modelData.state
+                                }
+                                LLabel {
+                                    visible: call.modelData.state === "done" || call.modelData.state === "declined"
+                                    kind: "dim"
+                                    text: call.open ? "Hide" : "Show"
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: call.open = !call.open }
+                                }
+                            }
+                            LLabel {
+                                visible: call.open && call.modelData.state === "asking"
+                                Layout.fillWidth: true
+                                kind: "dim"
+                                wrapMode: Text.Wrap
+                                text: "The model wants to run this tool with these arguments:\n" + JSON.stringify(call.modelData.arguments || {}, null, 2)
+                            }
+                            RowLayout {
+                                visible: call.modelData.state === "asking"
+                                spacing: 8
+                                LButton {
+                                    text: "Allow"; kind: "primary"; compact: true
+                                    onClicked: root.app.api("chat.toolDecision", { call: call.modelData.id, allow: true }, () => {})
+                                }
+                                LButton {
+                                    text: "Decline"; compact: true
+                                    onClicked: root.app.api("chat.toolDecision", { call: call.modelData.id, allow: false }, () => {})
+                                }
+                            }
+                            TextEdit {
+                                visible: call.open && !!call.modelData.result
+                                Layout.fillWidth: true
+                                readOnly: true
+                                selectByMouse: true
+                                wrapMode: TextEdit.Wrap
+                                color: Theme.textDim
+                                font.family: "monospace"
+                                font.pixelSize: Theme.fontSmall + 1
+                                text: call.modelData.result || ""
+                            }
+                        }
+                    }
+                }
+                Component {
+                    id: textBlock
+                    Rectangle {
+                        Layout.fillWidth: root.role !== "user"
+                        Layout.alignment: root.role === "user" ? Qt.AlignRight : Qt.AlignLeft
+                        Layout.maximumWidth: column.width
+                        implicitWidth: root.role === "user" ? Math.min(column.width, body.implicitWidth + 24) : column.width
+                        implicitHeight: body.implicitHeight + (root.role === "user" ? 18 : 4)
+                        radius: Theme.radius + 2
+                        color: root.role === "user" ? Theme.userBubble : "transparent"
+                        TextEdit {
+                            id: body
+                            anchors.fill: parent
+                            anchors.margins: root.role === "user" ? 9 : 2
+                            readOnly: true
+                            selectByMouse: true
+                            wrapMode: TextEdit.Wrap
+                            color: Theme.text
+                            selectionColor: "#3a3a3a"
+                            font.pixelSize: Theme.fontBody + 1
+                            textFormat: root.role === "user" ? TextEdit.PlainText : TextEdit.RichText
+                            text: root.role === "user" ? seg.modelData.text
+                            : root.app.markdownCache(root.messageId + ":" + seg.index, seg.modelData.text)
+                            onLinkActivated: (link) => Qt.openUrlExternally(link)
+                        }
+                    }
+                }
             }
         }
 

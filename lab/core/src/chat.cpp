@@ -54,6 +54,7 @@ Chat::~Chat() {
     {
         std::lock_guard<std::mutex> lock(mu_);
         for (auto &[id, flag] : running_) flag->store(true);
+        decided_.notify_all();               // a reply waiting for a tool decision stops waiting
     }
     std::vector<std::thread> jobs;
     {
@@ -209,7 +210,12 @@ void Chat::generate(int64_t conv, int64_t message) {
         json req = build_chat_request(r["alias"], system, history, params);
         // MCP tools, unless the chat turned them off ("tools": false in its parameters).
         json tools = json::array();
-        if (ctx_.settings().value("tools_in_chat", true) && params.value("tools", true)) tools = mcp_.openai_tools();
+        if (ctx_.settings().value("tools_in_chat", true) && params.value("tools", true)) {
+            // Servers start in the background when the Lab opens; a first message sent right away
+            // waits for them (a little) rather than going out without their tools.
+            mcp_.wait_ready(15000);
+            tools = mcp_.openai_tools();
+        }
         HttpOptions o;
         o.timeout_ms = 0;
         o.cancel = cancel.get();
@@ -288,7 +294,8 @@ void Chat::generate(int64_t conv, int64_t message) {
                     bad_args = true;
                 }
                 auto [server, tool] = mcp_.resolve(name);
-                json entry = {{"id", id}, {"name", name}, {"server", server}, {"tool", tool}, {"arguments", args}};
+                json entry = {{"id", id}, {"name", name}, {"server", server}, {"tool", tool}, {"arguments", args},
+                              {"at", content.size()}};  // where in the answer's text the call came
                 std::string result;
                 bool is_error = false;
                 if (server.empty()) {

@@ -9,6 +9,7 @@ use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph};
 use ratatui::Frame;
+use serde_json::Value;
 use unicode_width::UnicodeWidthStr;
 
 pub fn draw(f: &mut Frame, app: &App) {
@@ -132,11 +133,28 @@ fn assistant_lines(app: &App, m: &Msg, width: usize) -> Vec<Line<'static>> {
         out.extend(markdown::wrap(vec![(m.reasoning.trim().to_string(), italic)], width.saturating_sub(2), "  ", "thinking  ", "          "));
         out.push(Line::default());
     }
-    if m.content.is_empty() && m.streaming {
+    // The text and the tool calls in the order they came: each call knows where in the text it was made.
+    let mut tools = app.tools_of(m);
+    tools.sort_by_key(|c| c["at"].as_u64().unwrap_or(0));
+    let mut from = 0;
+    for c in &tools {
+        let at = (c["at"].as_u64().unwrap_or(0) as usize).clamp(from, m.content.len());
+        if at > from && m.content.is_char_boundary(at) {
+            let part = m.content[from..at].trim();
+            if !part.is_empty() {
+                out.extend(markdown::render(part, width, theme::text(), "  "));
+                out.push(Line::default());
+            }
+            from = at;
+        }
+        out.extend(tool_lines(c, width));
+    }
+    let rest = m.content[from..].trim_start().to_string();
+    if rest.is_empty() && m.streaming && app.waiting_call().is_none() {
         let what = if app.status.is_empty() { "…".to_string() } else { format!("{}…", app.status) };
         out.push(Line::from(Span::styled(format!("  {what}"), theme::faint())));
-    } else if !m.content.is_empty() {
-        out.extend(markdown::render(&m.content, width, theme::text(), "  "));
+    } else if !rest.is_empty() {
+        out.extend(markdown::render(&rest, width, theme::text(), "  "));
     }
     let meta = &m.meta;
     if let Some(err) = meta["error"].as_str() {
@@ -169,6 +187,46 @@ fn assistant_lines(app: &App, m: &Msg, width: usize) -> Vec<Line<'static>> {
             out.push(Line::from(Span::styled(format!("  {}", parts.join(" · ")), theme::faint())));
         }
     }
+    out
+}
+
+/// A tool call: what ran with what, how it went, and the start of what came back.
+fn tool_lines(c: &Value, width: usize) -> Vec<Line<'static>> {
+    let state = match c["state"].as_str().unwrap_or("done") {
+        "asking" => "waiting for you",
+        "running" => "running",
+        _ if c["declined"] == true => "declined",
+        _ if c["is_error"] == true => "error",
+        _ => "done",
+    };
+    let s = |v: &Value, k: &str| v[k].as_str().unwrap_or("").to_string();
+    let name = if s(c, "server").is_empty() { s(c, "name") } else { format!("{} · {}", s(c, "server"), s(c, "tool")) };
+    let args = match &c["arguments"] {
+        Value::String(a) => serde_json::from_str::<Value>(a).map(|v| v.to_string()).unwrap_or(a.clone()),
+        Value::Null => String::new(),
+        v => v.to_string(),
+    };
+    let room = width.saturating_sub(name.width() + state.width() + 12).max(8);
+    let args = if args.width() > room { format!("{}…", hard_split(&args, room - 1).into_iter().next().unwrap_or_default()) } else { args };
+    let state_style = if state == "waiting for you" { theme::selected() } else { theme::dim() };
+    let mut out = vec![Line::from(vec![
+        Span::styled("  ⚙ ", theme::dim()),
+        Span::styled(name, theme::strong()),
+        Span::styled(format!(" {args}  "), theme::faint()),
+        Span::styled(format!(" {state} "), state_style),
+    ])];
+    let result = s(c, "result");
+    if !result.trim().is_empty() && state != "declined" {
+        let lines: Vec<&str> = result.trim().lines().collect();
+        let mut shown: Vec<String> = lines.iter().take(3).map(|l| l.to_string()).collect();
+        if lines.len() > 3 {
+            shown.push(format!("… {} more lines", lines.len() - 3));
+        }
+        for l in markdown::wrap(vec![(shown.join("\n"), theme::faint())], width.saturating_sub(6), "    ", "└ ", "  ") {
+            out.push(l);
+        }
+    }
+    out.push(Line::default());
     out
 }
 
@@ -225,6 +283,20 @@ fn draw_prompt(f: &mut Frame, app: &App, area: Rect) {
     let h = inner.height as usize;
     let first = row.saturating_sub(h.saturating_sub(1));
     let mut shown: Vec<Line> = Vec::new();
+    if let Some(c) = app.waiting_call() {
+        let tool = c["tool"].as_str().or(c["name"].as_str()).unwrap_or("a tool");
+        let server = c["server"].as_str().unwrap_or("");
+        shown.push(Line::from(vec![
+            Span::styled("? ", theme::strong()),
+            Span::styled(format!("Run {tool}{}? ", if server.is_empty() { String::new() } else { format!(" from {server}") }), theme::text()),
+            Span::styled("y", theme::strong()),
+            Span::styled(" allow · ", theme::dim()),
+            Span::styled("n", theme::strong()),
+            Span::styled(" decline", theme::dim()),
+        ]));
+        f.render_widget(Paragraph::new(shown), inner);
+        return;
+    }
     if app.input.is_empty() {
         let hint = if busy { "answering… esc stops it" } else { "Send a message, or / for commands" };
         shown.push(Line::from(vec![Span::styled("> ", theme::dim()), Span::styled(hint, theme::faint())]));
@@ -244,7 +316,9 @@ fn draw_prompt(f: &mut Frame, app: &App, area: Rect) {
 
 fn draw_hints(f: &mut Frame, app: &App, area: Rect) {
     let text = if app.leader.is_some() {
-        "ctrl+x  n new · l sessions · m models · g engines · s loaded · b sidebar · u undo · r retry · x export · e editor · ? help · q quit".to_string()
+        "ctrl+x  n new · l sessions · m models · g engines · s loaded · b sidebar · t tools · u undo · r retry · x export · e editor · ? help · q quit".to_string()
+    } else if app.waiting_call().is_some() {
+        "y · enter allow the tool call · n · esc decline it · ctrl+c decline and stop · pageup/pagedown scroll".to_string()
     } else if app.streaming.is_some() {
         "esc stop · pageup/pagedown scroll".to_string()
     } else {
@@ -544,5 +618,56 @@ mod tests {
         a.picker = None;
         a.run("delete", "");
         assert!(a.current.is_none() && a.sessions.is_empty());
+    }
+
+    #[test]
+    fn tool_calls_are_shown_and_answered() {
+        let mut a = app("tools");
+        a.set_input("add".into());
+        let _ = a.submit();
+        let conv = a.current.unwrap();
+        a.messages.push(crate::app::Msg { id: 999, role: "assistant".into(), streaming: true, ..Default::default() });
+        let call = serde_json::json!({ "id": "call_1", "name": "calc__add", "server": "calc", "tool": "add",
+                                       "arguments": "{\"a\": 2, \"b\": 3}" });
+        let ev = |state: &str, extra: serde_json::Value| {
+            let mut c = call.clone();
+            for (k, v) in extra.as_object().unwrap() {
+                c[k] = v.clone();
+            }
+            serde_json::json!({ "conversation": conv, "message": 999, "call": c, "state": state }).to_string()
+        };
+        a.on_core_event("chat.tool", &ev("asking", serde_json::json!({})));
+        let s = screen(&a, 100, 24);
+        assert!(s.contains("calc · add") && s.contains("{\"a\":2,\"b\":3}") && s.contains("waiting for you"), "{s}");
+        assert!(s.contains("Run add from calc?") && s.contains("y allow"), "{s}");
+        // Typing does nothing while the call waits; y answers it.
+        key(&mut a, KeyCode::Char('x'), KeyModifiers::NONE);
+        assert!(a.input.is_empty() && a.waiting_call().is_some());
+        key(&mut a, KeyCode::Char('y'), KeyModifiers::NONE);
+        assert!(a.waiting_call().is_none());
+        a.on_core_event("chat.tool", &ev("running", serde_json::json!({})));
+        assert!(screen(&a, 100, 24).contains("running"));
+        a.on_core_event("chat.tool", &ev("done", serde_json::json!({ "result": "5" })));
+        let s = screen(&a, 100, 24);
+        assert!(s.contains("done") && s.contains("└ 5"), "{s}");
+        // Once the answer is saved, the calls come from its meta.
+        let meta = serde_json::json!({ "tool_calls": [ { "id": "call_1", "server": "calc", "tool": "add", "arguments": "{}",
+                                                        "result": "boom", "is_error": true } ] });
+        a.on_core_event("chat.done", &serde_json::json!({ "conversation": conv, "message": 999, "content": "The sum is 5.",
+                                                           "meta": meta }).to_string());
+        let s = screen(&a, 100, 24);
+        assert!(s.contains("error") && s.contains("The sum is 5.") && a.live_tools.is_empty(), "{s}");
+        // A call waiting in another session is a notice, not a prompt here.
+        a.on_core_event("chat.tool", &serde_json::json!({ "conversation": conv + 100, "message": 5, "call": call,
+                                                           "state": "asking" }).to_string());
+        assert!(a.waiting_call().is_none() && a.notice.as_ref().unwrap().0.contains("waits for you"));
+        // /tools lists the servers and turns tools off and on for the session.
+        a.run("tools", "");
+        assert!(screen(&a, 100, 24).contains("no MCP servers"));
+        a.picker = None;
+        a.run("tools", "off");
+        assert_eq!(a.params["tools"], false);
+        a.run("tools", "on");
+        assert!(a.params.get("tools").is_none());
     }
 }

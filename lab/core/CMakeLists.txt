@@ -30,6 +30,7 @@ add_library(hnxlab_core STATIC
     src/runtime.cpp
     src/rag.cpp
     src/mcp.cpp
+    src/anthropic.cpp
     src/chat.cpp
     src/gateway.cpp
     src/lab.cpp

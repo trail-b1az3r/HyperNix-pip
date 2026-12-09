@@ -391,6 +391,8 @@ static void test_mcp_and_tools() {
         const json &calls = r1["meta"]["tool_calls"];
         CHECK(calls.size() == 1 && calls[0]["name"] == "fixture__add" && calls[0]["server"] == "fixture" &&
               calls[0]["tool"] == "add" && calls[0]["arguments"]["b"] == 3 && calls[0]["result"] == "5");
+        // Where in the text the call was made, so the apps can draw it there.
+        CHECK(calls.size() == 1 && calls[0].value("at", 0) == std::string("Let me add them.").size());
         if (r1["content"] != "Let me add them.\n\nThe sum is 5.") std::cerr << r1.dump(2) << "\n";
     }
     CHECK(count("chat.tool", "asking") == 1 && count("chat.tool", "running") == 1 && count("chat.tool", "done") == 1);
@@ -412,6 +414,75 @@ static void test_mcp_and_tools() {
     int asked = count("chat.tool", "asking");
     json r3 = ask(json::object(), calc);
     CHECK(!r3.is_null() && r3["content"] == "Let me add them.\n\nThe sum is 5." && count("chat.tool", "asking") == asked);
+
+    // Anthropic's Messages API on the gateway, over the same engine.
+    {
+        int port = free_port();
+        lab.call("gateway.start", {{"port", port}, {"require_key", true}});
+        std::string base = "http://127.0.0.1:" + std::to_string(port);
+        HttpOptions o;
+        o.headers["x-api-key"] = lab.call("keys.create", {{"name", "anthropic"}})["key"];
+        o.headers["anthropic-version"] = "2023-06-01";
+        o.headers["Content-Type"] = "application/json";
+        auto post = [&](const std::string &path, const json &body) { return http_request("POST", base + path, body.dump(), o); };
+        json schema = {{"type", "object"}, {"properties", {{"a", {{"type", "integer"}}}, {"b", {{"type", "integer"}}}}}};
+        json tool = {{"name", "calc__add"}, {"description", "Add."}, {"input_schema", schema}};
+        json tools = json::array({tool});
+        json ask = {{"model", "claude-some-model"}, {"max_tokens", 64}, {"system", "Be brief."}, {"tools", tools},
+                    {"messages", json::array({{{"role", "user"}, {"content", "Add 2 and 3."}}})}};
+        HttpResponse r1 = post("/v1/messages", ask);
+        json m1 = r1.status == 200 ? json::parse(r1.body) : json();
+        if (r1.status != 200) std::cerr << r1.status << " " << r1.body << "\n";
+        CHECK(r1.status == 200 && m1["type"] == "message" && m1["role"] == "assistant" && m1["model"] == calc &&
+              m1["stop_reason"] == "tool_use" && m1["content"].size() == 2);
+        if (m1.is_object() && m1["content"].size() == 2) {
+            CHECK(m1["content"][0]["type"] == "text" && m1["content"][0]["text"] == "Let me add them.");
+            const json &use = m1["content"][1];
+            CHECK(use["type"] == "tool_use" && use["name"] == "calc__add" && use["id"] == "call_1" &&
+                  use["input"] == json({{"a", 2}, {"b", 3}}));
+            CHECK(m1["usage"]["input_tokens"] == 10 && m1["usage"]["output_tokens"] == 5);
+            // The result goes back as a tool_result block; the answer is read from it.
+            json follow = ask;
+            follow["messages"].push_back({{"role", "assistant"}, {"content", m1["content"]}});
+            follow["messages"].push_back({{"role", "user"}, {"content", json::array({{{"type", "tool_result"},
+                {"tool_use_id", "call_1"}, {"content", json::array({{{"type", "text"}, {"text", "5"}}})}}})}});
+            HttpResponse r2 = post("/v1/messages", follow);
+            json m2 = r2.status == 200 ? json::parse(r2.body) : json();
+            CHECK(r2.status == 200 && m2["stop_reason"] == "end_turn" && m2["content"][0]["text"] == "The sum is 5.");
+        }
+        // Streamed: the events in the order Anthropic's clients read them.
+        ask["stream"] = true;
+        HttpResponse s1 = post("/v1/messages", ask);
+        std::vector<std::string> kinds;
+        std::string partial;
+        SseParser sp([&](const std::string &d) {
+            json e = json::parse(d);
+            kinds.push_back(e["type"]);
+            if (e["type"] == "content_block_delta" && e["delta"]["type"] == "input_json_delta") partial += e["delta"]["partial_json"].get<std::string>();
+            if (e["type"] == "message_delta") CHECK(e["delta"]["stop_reason"] == "tool_use");
+        });
+        sp.feed(s1.body.data(), s1.body.size());
+        std::vector<std::string> want = {"message_start", "content_block_start", "content_block_delta", "content_block_stop",
+                                         "content_block_start", "content_block_delta", "content_block_delta",
+                                         "content_block_stop", "message_delta", "message_stop"};
+        CHECK(s1.status == 200 && kinds == want && json::parse(partial) == json({{"a", 2}, {"b", 3}}));
+        if (kinds != want) std::cerr << s1.body << "\n";
+        // No tools: plain text. Errors in Anthropic's shape. A token count.
+        json plain = {{"model", calc}, {"max_tokens", 16}, {"messages", json::array({{{"role", "user"},
+                      {"content", json::array({{{"type", "text"}, {"text", "Hi"}}})}}})}};
+        HttpResponse r3 = post("/v1/messages", plain);
+        CHECK(r3.status == 200 && json::parse(r3.body)["content"][0]["text"] == "No tools here.");
+        HttpResponse bad = post("/v1/messages", {{"model", calc}});
+        CHECK(bad.status == 400 && json::parse(bad.body)["type"] == "error" &&
+              json::parse(bad.body)["error"]["type"] == "invalid_request_error");
+        HttpOptions nokey = o;
+        nokey.headers.erase("x-api-key");
+        HttpResponse unauth = http_request("POST", base + "/v1/messages", plain.dump(), nokey);
+        CHECK(unauth.status == 401 && json::parse(unauth.body)["error"]["type"] == "authentication_error");
+        HttpResponse ct = post("/v1/messages/count_tokens", plain);
+        CHECK(ct.status == 200 && json::parse(ct.body)["input_tokens"].get<int64_t>() > 0);
+        lab.call("gateway.stop", {});
+    }
 
     // Tools switched off for one chat, and a model whose template takes none.
     json r4 = ask({{"tools", false}}, calc);
@@ -523,6 +594,30 @@ static void test_end_to_end(const std::string &engine_dir, const std::string &mo
     CHECK(chunks > 1);
     json log = lab.call("gateway.log", {});
     CHECK(log.size() >= 2 && log[0]["key_name"] == "e2e" && log[0]["completion_tokens"].get<int>() > 0);
+    // Anthropic's Messages API on the real engine, streamed and not; its count_tokens uses the
+    // engine's template and tokenizer.
+    {
+        HttpOptions ao;
+        ao.headers["x-api-key"] = key;
+        json mbody = {{"model", "e2e"}, {"max_tokens", 12}, {"system", "Be brief."},
+                      {"messages", {{{"role", "user"}, {"content", "Count to three."}}}}};
+        json m = http_json("POST", "http://127.0.0.1:" + std::to_string(port) + "/v1/messages", mbody, ao);
+        CHECK(m["type"] == "message" && m["content"][0]["type"] == "text" &&
+              !m["content"][0]["text"].get<std::string>().empty() && m["usage"]["output_tokens"].get<int>() > 0);
+        mbody["stream"] = true;
+        int deltas = 0;
+        bool stopped = false;
+        ao.headers["Accept"] = "text/event-stream";
+        http_sse("http://127.0.0.1:" + std::to_string(port) + "/v1/messages", mbody.dump(), ao, [&](const std::string &d) {
+            json e = json::parse(d);
+            deltas += e["type"] == "content_block_delta";
+            stopped = stopped || e["type"] == "message_stop";
+        });
+        CHECK(deltas > 1 && stopped);
+        mbody.erase("stream");
+        json ct = http_json("POST", "http://127.0.0.1:" + std::to_string(port) + "/v1/messages/count_tokens", mbody, ao);
+        CHECK(ct["input_tokens"].get<int>() > 5 && ct["input_tokens"].get<int>() < 200);
+    }
     lab.call("runtime.unloadAll", {});
     CHECK(lab.call("runtime.list", {}).empty());
 

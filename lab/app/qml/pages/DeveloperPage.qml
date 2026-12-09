@@ -106,7 +106,7 @@ Item {
                             MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; onClicked: page.copy(example.text) }
                         }
                     }
-                    LLabel { kind: "faint"; text: "Endpoints: GET /v1/models, POST /v1/chat/completions, /v1/completions, /v1/embeddings" }
+                    LLabel { kind: "faint"; Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Endpoints: GET /v1/models, POST /v1/chat/completions, /v1/completions, /v1/embeddings, and Anthropic's /v1/messages (and /v1/messages/count_tokens), which takes the key as x-api-key too" }
                 }
             }
 
