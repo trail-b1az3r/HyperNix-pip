@@ -34,7 +34,10 @@
 #include <string>
 #include <vector>
 
-namespace {
+// Named, not anonymous: the model struct holds these types, and GCC warns
+// (-Wsubobject-linkage) when a type with external linkage has a member of
+// one with internal linkage. Distinct per file, for llama.cpp's unity build.
+namespace hnx_v3 {
 
 constexpr float HNX_NEG = -1e30f;
 
@@ -75,7 +78,11 @@ public:
     bool can_reuse(const llm_graph_params &) override { return false; }
 };
 
-} // namespace
+} // namespace hnx_v3
+
+using hnx_v3::HNX_NEG;
+using hnx_v3::hnx_block;
+using hnx_v3::hnx_input;
 
 struct llama_model_hnx0xv3 : public llama_model_base {
     explicit llama_model_hnx0xv3(const struct llama_model_params & params) : llama_model_base(params) {}

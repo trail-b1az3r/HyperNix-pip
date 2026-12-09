@@ -337,7 +337,10 @@ void Gateway::proxy(int fd, const HttpRequest &req, const std::string &key_name,
         if (!ctx_.settings().value("jit_load", true)) throw HttpError(404, model + " is not loaded");
         try {
             json params = embeddings ? json{{"embedding", true}, {"pooling", "mean"}} : json::object();
-            rt = runtimes_.load_and_wait({{"model", model}, {"params", params}})["id"];
+            json load = {{"model", model}, {"params", params}, {"jit", true}};
+            // The request may say how long the model stays after its last use (minutes).
+            if (body.contains("ttl") && body["ttl"].is_number()) load["ttl"] = body["ttl"].get<double>() / 60.0;
+            rt = runtimes_.load_and_wait(load)["id"];
         } catch (const LabError &e) {
             throw HttpError(404, e.what());
         }

@@ -424,6 +424,9 @@ class Edit:
     #: Other spellings of the anchor, tried in order when it is not found
     #: (upstream rewrote the function; the insertion means the same there).
     alternatives: tuple[str, ...] = ()
+    #: Earlier versions of the addition that are not simply shorter (the
+    #: block was rewritten): matched exactly, then replaced or reverted.
+    legacy: tuple[str, ...] = ()
 
     def find(self, text: str) -> str | None:
         """The first of the anchor and its alternatives that *text* contains."""
@@ -548,6 +551,8 @@ MARK_ARCH_MODEL = "GGML_HNX_ARCH_MODEL"
 MARK_ARCH_ROPE = "GGML_HNX_ARCH_ROPE"
 MARK_ARCH_NODES_DECL = "GGML_HNX_ARCH_NODES_DECL"
 MARK_ARCH_NODES = "GGML_HNX_ARCH_NODE_BUDGET"
+MARK_ARCH_HYBRID = "GGML_HNX_ARCH_HYBRID"
+MARK_ARCH_MEMORY = "GGML_HNX_ARCH_MEMORY"
 
 #: (enum suffix, GGUF name, layer kind, op). Per-block names take the block
 #: number; the rest are model-wide.
@@ -573,6 +578,16 @@ ARCH_TENSORS = (
     ("INJECT_SCALE", "inject_scale", "OUTPUT", "GGML_OP_MUL"),
     ("LOOP_EMBD", "loop_embd", "OUTPUT", "GGML_OP_ADD"),
     ("TOOL_GATE", "tool_gate", "OUTPUT", "GGML_OP_MUL_MAT"),
+    # HyperNix0xV4: Gated DeltaNet-2's two gates and the Engram n-gram memory
+    ("SSM_ERASE", "blk.%d.ssm_erase", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("SSM_WRITE", "blk.%d.ssm_write", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("ENGRAM_TABLE", "blk.%d.engram_table", "REPEATING", "GGML_OP_GET_ROWS"),
+    ("ENGRAM_KEY", "blk.%d.engram_key", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("ENGRAM_VALUE", "blk.%d.engram_value", "REPEATING", "GGML_OP_MUL_MAT"),
+    ("ENGRAM_H_NORM", "blk.%d.engram_h_norm", "REPEATING", "GGML_OP_MUL"),
+    ("ENGRAM_K_NORM", "blk.%d.engram_k_norm", "REPEATING", "GGML_OP_MUL"),
+    ("ENGRAM_V_NORM", "blk.%d.engram_v_norm", "REPEATING", "GGML_OP_MUL"),
+    ("ENGRAM_CONV", "blk.%d.engram_conv", "REPEATING", "GGML_OP_MUL"),
 )
 
 ARCH_ENUM_ADDITION = (
@@ -580,6 +595,7 @@ ARCH_ENUM_ADDITION = (
     "    LLM_ARCH_HNX0XV3_2,\n"
     "    LLM_ARCH_HNX0XV3_3,\n"
     "    LLM_ARCH_HNX0XV2,\n"
+    "    LLM_ARCH_HNX0XV4,\n"
 )
 ARCH_TENSOR_ENUM_ADDITION = (
     f"    LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]},   // {MARK_ARCH_TENSOR_ENUM}\n"
@@ -590,6 +606,7 @@ ARCH_NAMES_ADDITION = (
     '    { LLM_ARCH_HNX0XV3_2,        "hnx0xv3-2"        },\n'
     '    { LLM_ARCH_HNX0XV3_3,        "hnx0xv3-3"        },\n'
     '    { LLM_ARCH_HNX0XV2,          "hnx0xv2"          },\n'
+    '    { LLM_ARCH_HNX0XV4,          "hnx0xv4"          },\n'
 )
 ARCH_TENSOR_NAMES_ADDITION = (
     f'    {{ LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]}, "{ARCH_TENSORS[0][1]}" }},   // {MARK_ARCH_TENSOR_NAMES}\n'
@@ -607,6 +624,9 @@ ARCH_RECURRENT_ADDITION = (
 ARCH_DECL_ADDITION = (
     f"llama_model * llama_hnx_new_model(const struct llama_model_params & params);   // {MARK_ARCH_DECL}\n"
     "llama_model * llama_hnx0xv2_new_model(const struct llama_model_params & params);\n"
+    "llama_model * llama_hnx0xv4_new_model(const struct llama_model_params & params);\n"
+    "llama_memory_i * llama_hnx0xv4_create_memory(const llama_model & model, const llama_memory_params & params,\n"
+    "                                             const llama_cparams & cparams);\n"
 )
 ARCH_MODEL_ADDITION = (
     f"        case LLM_ARCH_HNX0XV3:   // {MARK_ARCH_MODEL}\n"
@@ -615,6 +635,35 @@ ARCH_MODEL_ADDITION = (
     "            return llama_hnx_new_model(params);\n"
     "        case LLM_ARCH_HNX0XV2:\n"
     "            return llama_hnx0xv2_new_model(params);\n"
+    "        case LLM_ARCH_HNX0XV4:\n"
+    "            return llama_hnx0xv4_new_model(params);\n"
+)
+# HyperNix0xV4 keeps a sliding-window KV cache for its attention layers and a
+# recurrent row on every layer (Gated DeltaNet-2's state and convolution, and
+# the n-gram memory's history and convolution, which sit on attention layers too).
+ARCH_HYBRID_ADDITION = (
+    f"    if (arch == LLM_ARCH_HNX0XV4) {{ return true; }}   // {MARK_ARCH_HYBRID}\n"
+)
+# The memory itself is built in arch/hnx0xv4.cpp (llama_hnx0xv4_create_memory),
+# so this edit stays one case whatever llama_memory_hybrid's constructor looks
+# like in the checkout; it goes first in create_memory's switch.
+ARCH_MEMORY_ADDITION = (
+    f"        case LLM_ARCH_HNX0XV4:   // {MARK_ARCH_MEMORY}\n"
+    "            res = llama_hnx0xv4_create_memory(*this, params, cparams);\n"
+    "            break;\n"
+)
+#: The first version of that edit, which built the memory inline before LLM_ARCH_MOSHI.
+ARCH_MEMORY_LEGACY = (
+    f"        case LLM_ARCH_HNX0XV4:   // {MARK_ARCH_MEMORY}\n"
+    "            {\n"
+    "                res = new llama_memory_hybrid(*this, params.no_alloc, params.type_k, params.type_v,\n"
+    "                        !cparams.flash_attn, cparams.n_ctx_seq, hparams.n_swa, LLAMA_SWA_TYPE_STANDARD,\n"
+    "                        GGML_TYPE_F32, GGML_TYPE_F32, std::max((uint32_t) 1, cparams.n_seq_max),\n"
+    "                        cparams.n_seq_max, cparams.n_rs_seq, cparams.rs_replay, cparams.offload_kqv,\n"
+    "                        cparams.kv_unified,\n"
+    "                        [&](uint32_t il) { return !hparams.is_recr(il); },\n"
+    "                        [&](uint32_t)    { return true; });\n"
+    "            } break;\n"
 )
 ARCH_ROPE_ADDITION = (
     f"        case LLM_ARCH_HNX0XV2:   // {MARK_ARCH_ROPE}\n"
@@ -623,6 +672,8 @@ ARCH_ROPE_ADDITION = (
     "        case LLM_ARCH_HNX0XV3_2:\n"
     "        case LLM_ARCH_HNX0XV3_3:\n"
     "            return LLAMA_ROPE_TYPE_NONE;   // the graph applies its own (NeoX) rotation\n"
+    "        case LLM_ARCH_HNX0XV4:\n"
+    "            return LLAMA_ROPE_TYPE_NORM;   // V4 rotates adjacent pairs\n"
 )
 ARCH_NODES_DECL_ADDITION = (
     "uint32_t llama_hnx_graph_max_nodes(const llama_model & model, uint32_t n_ctx, "
@@ -651,12 +702,16 @@ ARCH_EDITS = (
          ARCH_TENSOR_INFOS_ADDITION, True, "the tensor infos", MARK_ARCH_TENSOR_INFOS),
     Edit(_ARCH_CPP, "bool llm_arch_is_recurrent(const llm_arch & arch) {", ARCH_RECURRENT_ADDITION,
          True, "llm_arch_is_recurrent", MARK_ARCH_RECURRENT),
+    Edit(_ARCH_CPP, "bool llm_arch_is_hybrid(const llm_arch & arch) {", ARCH_HYBRID_ADDITION,
+         True, "llm_arch_is_hybrid", MARK_ARCH_HYBRID),
     Edit(_MODEL_CPP, '#include "llama-model.h"', ARCH_DECL_ADDITION, True,
          "the llama-model.cpp declarations", MARK_ARCH_DECL),
     Edit(_MODEL_CPP, "        case LLM_ARCH_MAMBA:\n            return new llama_model_mamba(params);",
          ARCH_MODEL_ADDITION, False, "the model factory", MARK_ARCH_MODEL),
     Edit(_MODEL_CPP, "        // all model arches should be listed explicitly here", ARCH_ROPE_ADDITION,
          False, "the rope-type switch", MARK_ARCH_ROPE),
+    Edit(_MODEL_CPP, "        // switch statement\n", ARCH_MEMORY_ADDITION, True,
+         "the memory switch", MARK_ARCH_MEMORY, legacy=(ARCH_MEMORY_LEGACY,)),
     Edit(_CONTEXT_CPP, '#include "llama-context.h"', ARCH_NODES_DECL_ADDITION, True,
          "the llama-context.cpp declarations", MARK_ARCH_NODES_DECL),
     # After the line that sets the general budget: inside the else branch of
@@ -669,7 +724,8 @@ ARCH_EDITS = (
 
 #: (source under native/ggml-hnx, destination in the checkout)
 ARCH_COPIES = (("arch/hnx0xv3.cpp", "src/models/hnx0xv3.cpp"),
-               ("arch/hnx0xv2.cpp", "src/models/hnx0xv2.cpp"))
+               ("arch/hnx0xv2.cpp", "src/models/hnx0xv2.cpp"),
+               ("arch/hnx0xv4.cpp", "src/models/hnx0xv4.cpp"))
 
 
 def _has_arch(root: Path) -> bool:
@@ -797,6 +853,40 @@ def check(root: Path) -> int:
     return problems if problems else (0 if patched else 0)
 
 
+def _block_span(lines: list[str], start: int, addition: str, legacy: tuple[str, ...] = ()) -> int:
+    """How many lines from *start* (the marker line) belong to an addition.
+
+    The current addition when it is there verbatim. Otherwise an older
+    version of it -- a tree patched before an architecture was added
+    (hnx0xv3-3, hnx0xv4) has the marker, but a shorter block: the marker
+    line, then lines that are each a line of the current addition, never
+    more lines than the current addition has. Every addition here has only
+    grown by lines over time, so that is exactly the old block.
+    """
+    expected = [line.rstrip("\n") for line in addition.splitlines(keepends=True)]
+    if [line.rstrip("\n") for line in lines[start:start + len(expected)]] == expected:
+        return len(expected)
+    for old in legacy:
+        was = [line.rstrip("\n") for line in old.splitlines(keepends=True)]
+        if [line.rstrip("\n") for line in lines[start:start + len(was)]] == was:
+            return len(was)
+    ours = {line.strip() for line in expected}
+    end = start + 1
+    while end < len(lines) and end - start < len(expected) and lines[end].strip() in ours \
+            and lines[end].strip():
+        end += 1
+    return end - start
+
+
+def _upgrade(text: str, edit: Edit) -> str:
+    """*text* with an older block of *edit* (found by its marker) replaced by the current one."""
+    lines = text.splitlines(keepends=True)
+    start = next(i for i, line in enumerate(lines) if edit.marker in line)
+    span = _block_span(lines, start, edit.addition, edit.legacy)
+    lines[start:start + span] = edit.addition.splitlines(keepends=True)
+    return "".join(lines)
+
+
 def apply(root: Path) -> int:
     target = _target_dir(root)
 
@@ -852,8 +942,16 @@ def apply(root: Path) -> int:
         if text is None:
             text = path.read_text(encoding="utf-8")
         if edit.marker in text:
-            pending[path] = text
-            continue                            # already applied
+            # Applied -- by this version, or by an older one whose block
+            # lacks what was added since (an older tree has no
+            # LLM_ARCH_HNX0XV3_3 and fails to build against the current
+            # hnx0xv3.cpp). Bring an older block up to date.
+            upgraded = _upgrade(text, edit)
+            if upgraded != text:
+                changed.add(path)
+                print(f"  updated  {edit.what}")
+            pending[path] = upgraded
+            continue
         anchor = edit.find(text)
         if anchor is None:
             print(
@@ -936,15 +1034,17 @@ def revert(root: Path) -> int:
             return 1
         start = matches[0]
         expected = edit.addition.splitlines(keepends=True)
-        end = start + len(expected)
+        end = start + _block_span(lines, start, edit.addition, edit.legacy)
         # Verified rather than counted. Deleting a line count from a
         # marker position is how an earlier version of this removed
         # sixty lines of ggml.c: the marker had matched a different
-        # edit's first line. If what is there is not what was added,
-        # something else has edited it and git is the right tool.
-        if [line.rstrip("\n") for line in lines[start:end]] != [
-            line.rstrip("\n") for line in expected
-        ]:
+        # edit's first line. If what is there is not what was added (or
+        # an older, shorter version of it), something else has edited it
+        # and git is the right tool.
+        ours = {line.strip() for line in expected}
+        for old in edit.legacy:
+            ours |= {line.strip() for line in old.splitlines()}
+        if any(line.strip() not in ours for line in lines[start + 1:end]):
             print(
                 f"patch_llamacpp: the block at {path.relative_to(root)}:"
                 f"{start + 1} is not what was inserted. It has been edited "

@@ -12,6 +12,19 @@ EngineSource parse_engine_source(const std::string &raw) {
     std::string s = trim(raw);
     if (s.empty()) throw LabError("give a GitHub URL or a folder path");
     EngineSource src;
+    if (s == "strife" || starts_with(s, "strife:")) {
+        src.kind = EngineSource::Strife;
+        std::string py = s.size() > 7 ? trim(s.substr(7)) : "";
+        if (py.empty()) {
+            auto found = which("python3");
+            if (!found) found = which("python");
+            if (!found) throw LabError("no python3 on PATH: give strife:/path/to/python");
+            src.path = *found;
+        } else {
+            src.path = starts_with(py, "~/") ? home_dir() / py.substr(2) : fs::path(py);
+        }
+        return src;
+    }
     bool remote = starts_with(s, "https://") || starts_with(s, "http://") || starts_with(s, "git@") ||
                   starts_with(s, "ssh://") || starts_with(s, "github.com/");
     if (!remote) {
@@ -179,12 +192,15 @@ json Engines::add(const json &args) {
             name = parts.back();
             if (ends_with(name, ".git")) name = name.substr(0, name.size() - 4);
             if (!src.ref.empty()) name += "@" + src.ref;
+        } else if (src.kind == EngineSource::Strife) {
+            name = "Strife";
         } else {
             name = src.path.filename().string();
         }
     }
-    json rec = {{"id", id}, {"name", name}, {"backend", backend}, {"created", now_ms()},
-                {"kind", src.kind == EngineSource::Git ? "git" : "folder"},
+    const char *kind = src.kind == EngineSource::Git ? "git" : src.kind == EngineSource::Strife ? "strife" : "folder";
+    json rec = {{"id", id}, {"name", name}, {"backend", src.kind == EngineSource::Strife ? "cpu" : backend},
+                {"created", now_ms()}, {"kind", kind},
                 {"source", src.kind == EngineSource::Git ? src.url : src.path.string()}, {"ref", src.ref},
                 {"state", "queued"}, {"error", ""}, {"server", ""}, {"version", ""},
                 {"cmake_args", args.value("cmake_args", json::array())}, {"capabilities", json::object()}};
@@ -204,6 +220,12 @@ void Engines::build(const std::string &id) {
         fs::path home = ctx_.engines_dir() / id;
         fs::create_directories(home);
         fs::path src_dir;
+        if (e["kind"] == "strife") {
+            // Nothing to build: the "server" is the Python that runs hypernix.strife.server.
+            set(id, {{"server", e["source"]}, {"prebuilt", true}});
+            probe(id);
+            return;
+        }
         if (e["kind"] == "git") {
             src_dir = home / "src";
             std::error_code ec;
@@ -270,6 +292,19 @@ json Engines::probe(const std::string &id) {
     json e = get(id);
     fs::path bin = e.value("server", "");
     if (bin.empty()) throw LabError("engine " + id + " has no llama-server yet");
+    if (e.value("kind", "") == "strife") {
+        auto [rc, out] = run_capture({bin.string(), "-c",
+                                      "import hypernix, hypernix.strife.server; print(hypernix.__version__)"},
+                                     {}, 60000);
+        if (rc != 0)
+            throw LabError(bin.string() + " cannot import hypernix.strife (pip install hypernix): " +
+                           out.substr(out.size() > 400 ? out.size() - 400 : 0));
+        set(id, {{"state", "ready"}, {"version", "hypernix " + trim(out)},
+                 {"capabilities", {{"strife", true}, {"flags", json::array()}, {"embeddings", false},
+                                   {"flash_attn", false}, {"jinja", true}}},
+                 {"error", ""}});
+        return get(id);
+    }
     auto [rc_v, version_out] = run_capture({bin.string(), "--version"}, bin.parent_path(), 20000);
     std::string version;
     static const std::regex vre(R"(version:\s*([^\s(]+))");

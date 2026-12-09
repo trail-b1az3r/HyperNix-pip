@@ -10,6 +10,29 @@ import "../Theme.js" as Theme
 Item {
     id: page
     property var app
+
+    function localPath(u) { return decodeURIComponent(u.toString().replace(/^file:\/\//, "")); }
+    FileDialog {
+        id: presetOpen
+        title: "Import a preset"
+        nameFilters: ["Presets (*.json)"]
+        onAccepted: page.app.api("presets.import", { path: page.localPath(selectedFile) }, p => {
+            page.presets = page.app.sync("presets.list", {}) || [];
+            page.app.notify("Imported " + p.name);
+        })
+    }
+    FileDialog {
+        id: presetSave
+        title: "Export the preset"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Presets (*.json)"]
+        onAccepted: {
+            var p = page.presets[presetPick.currentIndex - 1];
+            var path = page.localPath(selectedFile);
+            if (!path.endsWith(".json")) path += ".json";
+            page.app.api("presets.export", { id: p.id, path: path }, () => page.app.notify("Exported " + p.name));
+        }
+    }
     property var conversations: []
     property var current: null              // the open conversation
     property var params: ({})
@@ -204,6 +227,8 @@ Item {
             MenuItem { text: convMenu.target && convMenu.target.pinned ? "Unpin" : "Pin"
                        onTriggered: page.app.api("chat.update", { id: convMenu.target.id, pinned: convMenu.target.pinned ? 0 : 1 }, () => page.reloadConversations(page.current ? page.current.id : undefined)) }
             MenuItem { text: "Copy as Markdown"; onTriggered: page.app.api("chat.export", { conversation: convMenu.target.id }, md => { clip.text = md; clip.selectAll(); clip.copy(); page.app.notify("Copied"); }) }
+            MenuItem { text: "Duplicate"
+                       onTriggered: page.app.api("chat.duplicate", { id: convMenu.target.id }, c => page.reloadConversations(c.id)) }
             MenuItem { text: "Delete"; onTriggered: page.app.api("chat.delete", { id: convMenu.target.id }, () => { if (page.current && page.current.id === convMenu.target.id) page.current = null; thread.clear(); page.reloadConversations(); }) }
         }
         TextEdit { id: clip; visible: false }
@@ -404,6 +429,16 @@ Item {
                                              () => { page.presets = page.app.sync("presets.list", {}) || []; page.app.notify("Saved " + name); });
                             }
                         }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        LButton { text: "Import..."; compact: true; kind: "ghost"; onClicked: presetOpen.open() }
+                        LButton {
+                            text: "Export..."; compact: true; kind: "ghost"
+                            enabled: presetPick.currentIndex > 0
+                            onClicked: presetSave.open()
+                        }
+                        Item { Layout.fillWidth: true }
                     }
                     Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
                     LLabel { text: "Sampling"; kind: "heading" }

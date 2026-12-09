@@ -1,0 +1,23 @@
+[package]
+name = "hypernix-lab-tui"
+version = "0.1.0"
+edition = "2021"
+description = "HyperNix Lab in the terminal: chat with local models on any llama.cpp engine or Strife"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "hnxlab-tui"
+path = "src/main.rs"
+
+[dependencies]
+crossterm = "0.28"
+ratatui = "0.29"
+serde_json = "1"
+unicode-width = "0.2"
+
+[build-dependencies]
+cmake = "0.1"
+
+[profile.release]
+lto = "thin"

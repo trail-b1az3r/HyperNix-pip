@@ -113,8 +113,28 @@ runs EleutherAI's lm-eval on them.
   attention, and Engram n-gram memory (hashed 2- and 3-grams after
   tokenizer compression, gated and convolved) whose tables grow with the
   model. V4-MoE adds shared and routed experts. `V4Cache` decodes a token
-  at a time, equal to the full pass. No GGUF form yet: it runs in PyTorch.
-  See [HyperNix0xV4](HyperNix0xV4.md).
+  at a time, equal to the full pass. See [HyperNix0xV4](HyperNix0xV4.md).
+
+๋࣭⭑ **V4 as GGUF** (`hnx0xv4`, `hypernix.models.hnx0xv4_gguf`): `brew
+  export --format gguf` and `hnx quant convert` write V4 and V4-MoE.
+  Strife runs the file (logits equal PyTorch's to 1e-5) and serves it over
+  its OpenAI-compatible server. HyperLink's `strife` backend converts a
+  brewed V4 folder once and serves it. The llama.cpp fork has an
+  `hnx0xv4` graph (`native/ggml-hnx/arch/hnx0xv4.cpp`), and `llama-server`
+  serves it.
+
+๋࣭⭑ **`hnxlab-tui`** (`lab/tui`): HyperNix Lab in a terminal, laid out like
+  opencode's TUI. It has a transcript with Markdown, a prompt with history
+  and multi-line input, a leader key (`ctrl+x`), slash commands with a
+  filtered menu, and a command palette. It has pickers for sessions,
+  models, engines and loaded models, undo, retry, export, `$EDITOR` and a
+  sidebar.
+
+๋࣭⭑ **The Lab**: a draft model for speculative decoding, load settings
+  remembered per model, on-demand models that unload when idle and evict
+  each other, duplicated chats, presets as files, and Strife as an engine.
+  `lab/replica` maps the Lab against LM Studio's, Bionic GPT's and
+  opencode's public docs: parity 94.5, every must-have done.
 
 ๋࣭⭑ **hnx47847** (`hypernix.vocab`): V4's tokenizer, a byte-level BPE of
   exactly 47,847 tokens with digits split and ChatML, tool, think and FIM
@@ -158,6 +178,20 @@ runs EleutherAI's lm-eval on them.
   the managed llama.cpp path use the fork's `hnx0xv3-3` architecture:
   V3-2's graph with exact KV, since llama.cpp has no TurboQuant cache.
 
+### Fixed
+
+𖢥 **llama.cpp fork build** (`native/ggml-hnx/tools/patch_llamacpp.py`): a
+  checkout patched by an older patcher kept its markers, so it was taken
+  as up to date. Its enum had no `LLM_ARCH_HNX0XV3_3` while the current
+  `hnx0xv3.cpp` was copied in, and the `llama` target failed to build. The
+  patcher now replaces each older block with the current one, and
+  `--revert` removes older blocks too. The V3 and V4 graph types moved to
+  named namespaces, which silences `-Wsubobject-linkage` and keeps
+  llama.cpp's unity build free of clashes.
+
+🐛 The Lab's Qt bridge signal `event(kind, json)` hid `QObject::event`
+  (GCC `-Woverloaded-virtual`). It is `labEvent` now.
+
 ### Dependencies and Packaging
 
 🔧 The `lmeval` extra: `lm-eval>=0.4.5`, for `benchie lm-eval` only.
@@ -189,6 +223,14 @@ runs EleutherAI's lm-eval on them.
   and how the wrapper differs from a stock Transformers model.
 
 ### Tests
+
+🧪 `tests/strife/test_strife_hnx0xv4.py` and `tests/quant/test_llama_hnx0xv4.py`:
+  V4 GGUF metadata and tensors; Strife and the llama.cpp fork against
+  PyTorch (dense and MoE, whole prompt, ubatches, token by token);
+  rewinding; the Strife server; brewer export; the runner's conversion;
+  the patcher upgrading an older patch. The Lab's core tests cover the new
+  features with a real llama-server and Strife. The TUI's tests cover keys
+  and rendering.
 
 🧪 `tests/models/test_turbokv.py` (codebooks, distortion bounds,
   unbiasedness, packing, outlier channels, straight-through) and

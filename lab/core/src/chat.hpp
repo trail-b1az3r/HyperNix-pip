@@ -2,6 +2,7 @@
 // Chats: conversations and messages, assistants, streaming replies with retrieval.
 
 #include "context.hpp"
+#include "mcp.hpp"
 #include "rag.hpp"
 #include "runtime.hpp"
 
@@ -20,7 +21,7 @@ std::string excerpts_block(const json &hits);
 
 class Chat {
 public:
-    Chat(Context &ctx, Runtimes &runtimes, Rag &rag) : ctx_(ctx), runtimes_(runtimes), rag_(rag) {}
+    Chat(Context &ctx, Runtimes &runtimes, Rag &rag, Mcp &mcp) : ctx_(ctx), runtimes_(runtimes), rag_(rag), mcp_(mcp) {}
     ~Chat();
 
     json conversations(const std::string &search = "") const;
@@ -28,8 +29,15 @@ public:
     json update(const json &args);                    // {id, title?, folder?, pinned?, model?, system_prompt?, params?}
     void remove(int64_t id);
     json messages(int64_t conversation) const;
-    // Adds the user's message and streams the reply ("chat.token", then "chat.done").
-    json send(const json &args);                      // {conversation, text, attachments?: [paths]}
+    // {conversation, text, attachments?: [paths]}: adds the user's message and streams the reply
+    // ("chat.token", "chat.tool" for each tool call, then "chat.done").
+    json send(const json &args);
+    json duplicate(int64_t id);                       // a copy with every message, unpinned
+    json truncate(int64_t message);                   // that message and every later one; {conversation, removed}
+    // {call, allow}: answers a "chat.tool" event in state "asking" (a tool call waiting for approval).
+    void decide_tool(const std::string &call, bool allow);
+    void export_preset(int64_t id, const fs::path &path) const;
+    json import_preset(const fs::path &path);
     json regenerate(int64_t conversation);
     json edit(const json &args);                      // {message, content}: drops what followed it
     void stop(int64_t conversation);
@@ -47,7 +55,12 @@ private:
     Context &ctx_;
     Runtimes &runtimes_;
     Rag &rag_;
+    Mcp &mcp_;
     mutable std::mutex mu_;
+    std::condition_variable decided_;
+    std::map<std::string, bool> decisions_;          // tool call id -> allowed
+    // Waits for decide_tool on *call* (or the chat being stopped); false means declined.
+    bool await_decision(const std::string &call, const std::atomic<bool> &cancel);
     std::map<int64_t, std::shared_ptr<std::atomic<bool>>> running_;
     std::vector<std::thread> jobs_;
     void generate(int64_t conversation, int64_t message);

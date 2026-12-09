@@ -43,7 +43,8 @@ Item {
             Layout.fillWidth: true
             text: "Any llama.cpp works: the official one, a fork (ik_llama.cpp, a HyperNix build), a branch or a pinned release. "
                   + "Give a GitHub URL (a /tree/<branch> or #<tag> picks the version) and it is cloned and built here, "
-                  + "or a folder: a build that has llama-server is used as it is, a source tree is built."
+                  + "or a folder: a build that has llama-server is used as it is, a source tree is built. "
+                  + "Type strife (or strife:/path/to/python) for Strife, HyperNix's own runtime: it runs models no llama.cpp does, such as HyperNix0xV4."
         }
 
         LCard {
@@ -56,6 +57,7 @@ Item {
                     spacing: 8
                     LField { id: source; Layout.fillWidth: true; placeholderText: "https://github.com/ggml-org/llama.cpp   or   /path/to/llama.cpp" }
                     LButton { text: "Browse"; onClicked: folderDialog.open() }
+                    LButton { text: "Strife"; kind: "ghost"; onClicked: source.text = "strife" }
                 }
                 RowLayout {
                     Layout.fillWidth: true

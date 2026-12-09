@@ -35,6 +35,7 @@ private:
     std::unique_ptr<Library> library_;
     std::unique_ptr<Runtimes> runtimes_;
     std::unique_ptr<Rag> rag_;
+    std::unique_ptr<Mcp> mcp_;          // before chat_: a reply may be calling a tool while chat_ closes
     std::unique_ptr<Chat> chat_;
     std::unique_ptr<Gateway> gateway_;
     std::map<std::string, std::function<json(const json &)>> methods_;

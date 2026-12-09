@@ -549,14 +549,41 @@ class TestTheBuildScript:
 
         assert ours < theirs, "the caller's flags must come after ours"
 
-    def test_an_existing_checkout_is_reported_not_silently_reused(self):
+    def test_an_existing_checkout_is_moved_to_the_pin_or_reported(self):
         """How somebody pulls a patcher fix, re-runs this, and rebuilds
-        the same stale tree: the clone step is skipped when the
-        directory is there, and nothing said so."""
+        the same stale tree: the clone step is skipped when the directory
+        is there. The repo's own checkout (the submodule, which was pinned
+        to b10883 while this script pinned b13056) is moved to the pin,
+        with the patches reverted first and local changes refused; a
+        checkout passed by path is only reported."""
         text = self.SCRIPT.read_text(encoding="utf-8")
 
-        assert "using the checkout already at" in text
         assert "this script pins" in text
+        assert "moving it to $LLAMA_REF" in text
+        assert '--revert' in text and "HNX_KEEP_CHECKOUT" in text
+        assert "has changes of its own" in text
+        assert '[ -e "$TARGET/.git" ]' in text          # a submodule's .git is a file
+
+    def test_an_empty_submodule_folder_counts_as_no_checkout(self):
+        """A clone of HyperNix-pip without --recursive leaves an empty folder."""
+        text = self.SCRIPT.read_text(encoding="utf-8")
+
+        assert 'rmdir "$TARGET"' in text
+        assert text.index('rmdir "$TARGET"') < text.index('git clone --depth 1 --branch "$LLAMA_REF"')
+
+    def test_the_submodule_is_pinned_where_this_script_is(self):
+        import re
+
+        ref = re.search(r'LLAMA_REF="\$\{LLAMA_REF:-([^}]+)\}"', self.SCRIPT.read_text(encoding="utf-8")).group(1)
+        root = self.SCRIPT.parents[2]
+        if not (root / ".git").exists():
+            pytest.skip("not a git checkout")
+        tree = subprocess.run(["git", "-C", str(root), "ls-tree", "HEAD", "native/ggml-hnx/llama.cpp"],
+                              capture_output=True, text=True, check=False).stdout.split()
+        if len(tree) < 3:
+            pytest.skip("no submodule entry")
+        # b13056 is d7e1e799 upstream.
+        assert ref == "b13056" and tree[2].startswith("d7e1e799"), (ref, tree)
 
     @pytest.mark.skipif(BASH is None, reason=NO_BASH_REASON)
     def test_it_is_still_valid_shell(self):
