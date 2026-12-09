@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 282699,
-  "code_files": 983,
+  "total_lines": 288535,
+  "code_files": 1007,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -25,7 +25,7 @@
     },
     {
       "path": "src/hypernix/interfaces/cli.py",
-      "lines": 1806
+      "lines": 1812
     },
     {
       "path": "src/hypernix/hyped_pro.ts",
@@ -33,11 +33,15 @@
     },
     {
       "path": "src/hypernix/models/neo_oven.py",
-      "lines": 1546
+      "lines": 1571
     },
     {
       "path": "src/hypernix/quant/hyprslug.py",
-      "lines": 1537
+      "lines": 1561
+    },
+    {
+      "path": "src/hypernix/training/brewer.py",
+      "lines": 1481
     },
     {
       "path": "src/hypernix/monitoring/tv.py",
@@ -46,10 +50,6 @@
     {
       "path": "src/hypernix/interfaces/hyped_pro_core.py",
       "lines": 1381
-    },
-    {
-      "path": "src/hypernix/training/brewer.py",
-      "lines": 1356
     },
     {
       "path": "src/hypernix/hyperlink/web/app.js",
@@ -68,6 +68,10 @@
       "lines": 1146
     },
     {
+      "path": "src/hypernix/hyperlink/managed.py",
+      "lines": 1141
+    },
+    {
       "path": "src/hypernix/monitoring/map.py",
       "lines": 1122
     },
@@ -76,8 +80,8 @@
       "lines": 1112
     },
     {
-      "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1080
+      "path": "src/hypernix/training/train.py",
+      "lines": 1112
     },
     {
       "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
@@ -104,10 +108,6 @@
       "lines": 1056
     },
     {
-      "path": "src/hypernix/training/train.py",
-      "lines": 1034
-    },
-    {
       "path": "tests/repo/test_install_script.py",
       "lines": 1030
     },
@@ -127,12 +127,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 277592,
-      "deletions": 27114,
-      "net": 250478,
-      "changes": 304706,
-      "commits": 356,
-      "files": 1902
+      "additions": 523214,
+      "deletions": 27406,
+      "net": 495808,
+      "changes": 550620,
+      "commits": 387,
+      "files": 1930
     },
     {
       "author": "minerofthesoal",
@@ -181,12 +181,12 @@
     },
     {
       "author": "Rayla",
-      "additions": 5052,
-      "deletions": 1503,
-      "net": 3549,
-      "changes": 6555,
-      "commits": 127,
-      "files": 67
+      "additions": 5136,
+      "deletions": 1505,
+      "net": 3631,
+      "changes": 6641,
+      "commits": 129,
+      "files": 68
     },
     {
       "author": "qwen.ai[bot]",
@@ -208,6 +208,6 @@
     }
   ],
   "history_available": true,
-  "commit": "acd9f075eea7c598527d3a0168fa108547ef4c38",
+  "commit": "636e3bba10522204fe6fe3ade8f2414a6119b83f",
   "generated_at": null
 }

@@ -21,8 +21,8 @@
         "TurboQuant (hypernix.models.turbokv): TurboQuant_mse (a fixed random rotation, then a Lloyd-Max codebook for the rotated coordinates' known law, one fp16 norm per vector, no per-block scales) and TurboQuant_prod (one QJL sign bit per coordinate on the residual, for unbiased\u2026",
         "Benchie on HyperNix models (benchie run BENCH --hnx MODEL): a HyperNix0xV2, V3, V3-2 or V3-3 model by folder, by the name hnx brew gave it, by Hub repo, or by its name in the HyperNix collection, downloaded once (weights, config and tokenizer only). --runtime torch runs it in\u2026",
         "benchie lm-eval (pip install hypernix[lmeval]): any lm-evaluation-harness task on a HyperNix model, in this process; each task saved as a Benchie run (lm-eval:<task>) with its main metric and 95% interval. The model is registered with lm-eval as hypernix. On hyperNix.4-nano\u2026",
-        "benchie models lists the HyperNix collection on the Hub: what each model is, where it runs, which are downloaded. benchie pull downloads one. A repo with no config.json has its config read, tensors only, from the run's model.pt.",
-        "NeoOven (complete, stream, and so HyperLink's PyTorch server) decodes a model with a compact cache through it, feeding only the new token each step."
+        "hypernix.wrap (pip install hypernix[wrap], hnx-wrap): HyperNix0xV3, V3-2 and V3-3 as a Transformers PreTrainedModel (HyperNixForCausalLM, model type hypernix_native) whose forward pass is the native model's: generate(), pipeline, Trainer and PEFT (labels= gives the loss)\u2026",
+        "hypernix.wrap (pip install hypernix[wrap], hnx-wrap): HyperNix0xV3, V3-2 and V3-3 as a Transformers PreTrainedModel (HyperNixForCausalLM, model type hypernix_native) whose forward pass is the native model's: generate(), pipeline, Trainer and PEFT (labels= gives the loss)\u2026"
       ],
       "changes": [
         {
@@ -54,6 +54,62 @@
           "details": []
         },
         {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "hypernix.wrap (pip install hypernix[wrap], hnx-wrap): HyperNix0xV3, V3-2 and V3-3 as a Transformers PreTrainedModel (HyperNixForCausalLM, model type hypernix_native) whose forward pass is the native model's: generate(), pipeline, Trainer and PEFT (labels= gives the loss)\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "hypernix.wrap (pip install hypernix[wrap], hnx-wrap): HyperNix0xV3, V3-2 and V3-3 as a Transformers PreTrainedModel (HyperNixForCausalLM, model type hypernix_native) whose forward pass is the native model's: generate(), pipeline, Trainer and PEFT (labels= gives the loss)\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "HyperNix0xV4 and V4-MoE (hypernix.models.hnx0xv4, brew new -E v4 / -E v4-moe): Gated DeltaNet-2 (separate channel-wise erase and write gates; chunkwise training, recurrent decoding) with sliding-window attention, and Engram n-gram memory (hashed 2- and 3-grams after tokenizer\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "hnx47847 (hypernix.vocab): V4's tokenizer, a byte-level BPE of exactly 47,847 tokens with digits split and ChatML, tool, think and FIM tokens at fixed ids; python -m hypernix.vocab.train rebuilds it.",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "HyperNix Lab (lab/): a desktop app (C++ core, Rust + Qt/QML, dark monochrome) for local models on any llama.cpp engine, from a GitHub URL or a folder: Hugging Face discovery and downloads, a model library, chat, assistants answering from datasets with citations, an\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Added",
+          "text": "hnx-v3convert (hypernix.models.v3convert): move a model between HyperNix0xV3, V3-2 and V3-3 (3.0, 3.2, 3.3). 3.0 to 3.2/3.3 and back is the same function (hyperNix.4-nano: logits within 1.7e-4); 3.2 and 3.3 swap configs over the same tensors; a looped model becomes a V3 only\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "hypernix.wrap's generate() decodes through V3-3's compact cache: V3 and V3-2 through a lossless V3-3 view of their own weights, padded batches with a cache per row; identical output, about 33x faster on a 1,531-token prompt.",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "brew train fine-tunes a model that has its own tokenizer.json (a Hub model) on that tokenizer's tokens instead of refusing it.",
+          "details": []
+        },
+        {
           "symbol": "\u2728",
           "label": "feature",
           "category": "Added",
@@ -71,7 +127,7 @@
           "symbol": "\ud81a\udd54",
           "label": "minor",
           "category": "Changed",
-          "text": "hnx0xv3_2.is_v3_family, config_from_dict and model_for know V3-3; the GGUF exporter and the managed llama.cpp path treat it as hnx0xv3-2, whose tensors it has.",
+          "text": "hnx0xv3_2.is_v3_family, config_from_dict and model_for know V3-3, and HyperNix0xV33Config imports from hnx0xv3_2 as well as hnx0xv3_3 (there is one V3-3 config, not two). The GGUF exporter and the managed llama.cpp path use the fork's hnx0xv3-3 architecture: V3-2's graph with\u2026",
           "details": []
         },
         {
@@ -79,6 +135,34 @@
           "label": "internal",
           "category": "Dependencies and Packaging",
           "text": "The lmeval extra: lm-eval>=0.4.5, for benchie lm-eval only.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd27",
+          "label": "internal",
+          "category": "Dependencies and Packaging",
+          "text": "iOS: the llama.cpp pin follows the desktop fork to b13056 (same 240 functions in llama.h; the API manifest is regenerated).",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd27",
+          "label": "internal",
+          "category": "Dependencies and Packaging",
+          "text": "New console scripts: hnx-v3convert. The hnx47847 tokenizer ships as package data.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd27",
+          "label": "internal",
+          "category": "Dependencies and Packaging",
+          "text": "The wrap extra: transformers>=5.10 and safetensors, for hypernix.wrap. New console script: hnx-wrap.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd27",
+          "label": "internal",
+          "category": "Dependencies and Packaging",
+          "text": "The wrap extra: transformers>=5.10 and safetensors, for hypernix.wrap. New console script: hnx-wrap.",
           "details": []
         },
         {
@@ -96,10 +180,38 @@
           "details": []
         },
         {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "Wrap's page: the Transformers model, hnx-wrap, the lm-eval engines, and how the wrapper differs from a stock Transformers model.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "Wrap's page: the Transformers model, hnx-wrap, the lm-eval engines, and how the wrapper differs from a stock Transformers model.",
+          "details": []
+        },
+        {
           "symbol": "\ud83e\uddea",
           "label": "tests",
           "category": "Tests",
           "text": "tests/models/test_turbokv.py (codebooks, distortion bounds, unbiasedness, packing, outlier channels, straight-through) and tests/models/test_hnx0xv3_3.py (same weights and full pass as V3-2, exact lossless decoding in every mode, permanent eviction, quantized KL and size\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/wrap/test_wrap_hf.py: for V3, V3-2 and V3-3, logits equal to the native model's, padded batches, generate equal to native greedy decoding, the loss, loops, export and reload (with and without trust_remote_code), the CLI, and lm-eval's hf model against Benchie's native\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/wrap/test_wrap_hf.py: for V3, V3-2 and V3-3, logits equal to the native model's, padded batches, generate equal to native greedy decoding, the loss, loops, export and reload (with and without trust_remote_code), the CLI, and lm-eval's hf model against Benchie's native\u2026",
           "details": []
         },
         {
