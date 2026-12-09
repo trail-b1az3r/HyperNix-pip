@@ -288,7 +288,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 currentIndex: root.page
-                ChatPage { app: root }
+                ChatPage { id: chatPage; app: root }
                 DiscoverPage { app: root }
                 ModelsPage { app: root }
                 EnginesPage { app: root }
@@ -439,6 +439,8 @@ ApplicationWindow {
             if (!root.runtimes.some(r => r.state === "ready")) return;
             running = false;
             var alias = root.runtimes[0].alias;
+            // HNXLAB_DEMO_SPLIT: the split view, the prompt sent to both chats.
+            if (lab.env("HNXLAB_DEMO_SPLIT") !== "") { chatPage.split = true; chatPage.demoSend(prompt); return; }
             root.api("chat.create", { model: alias, params: { temperature: 0.3, max_tokens: 160 } }, c => {
                 root.api("chat.send", { conversation: c.id, text: prompt }, () => {});
             });

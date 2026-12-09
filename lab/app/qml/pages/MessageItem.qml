@@ -128,6 +128,7 @@ Item {
                                 LLabel {
                                     Layout.fillWidth: true
                                     kind: "faint"
+                                    wrapMode: Text.NoWrap
                                     elide: Text.ElideRight
                                     text: JSON.stringify(call.modelData.arguments || {})
                                 }

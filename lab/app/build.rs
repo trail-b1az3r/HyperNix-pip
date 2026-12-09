@@ -28,6 +28,7 @@ const QML: &[&str] = &[
     "qml/pages/SettingsPage.qml",
     "qml/pages/LoadDialog.qml",
     "qml/pages/MessageItem.qml",
+    "qml/pages/SplitPane.qml",
 ];
 
 fn main() {
