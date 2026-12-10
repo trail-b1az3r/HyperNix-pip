@@ -533,7 +533,7 @@ module between categories is a one-line change.
 Click a category below to expand it.
 
 <details>
-<summary><strong>Models & Training</strong> &nbsp;(12 modules)</summary>
+<summary><strong>Models & Training</strong> &nbsp;(13 modules)</summary>
 
 | Subsystem | What it does |
 |---|---|
