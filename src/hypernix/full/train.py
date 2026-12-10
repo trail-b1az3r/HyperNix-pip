@@ -9,11 +9,11 @@ claimed by this implementation.
 from __future__ import annotations
 
 import csv
-from contextlib import nullcontext
 import json
 import math
 import shutil
 import time
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterator
