@@ -50,7 +50,8 @@ single-process and single-device; DDP/FSDP and multi-node are not claimed.
 ⚡ The legacy Wok and HighPowerBlender pipelines now use configurable
 bounded shuffle buffers instead of buffering entire corpora in RAM.
 CountertopBlender validates weights and the blender factory reports
-unknown tiers clearly.
+unknown tiers clearly. Lunchbox also gains one-pass fixed-schema JSONL export
+for large record streams and avoids a second full normalized-row copy.
 
 𖢥 The training-curve parser accepts both historical console output and
 the full trainer's JSONL metrics, and rejects non-finite losses.
@@ -60,7 +61,8 @@ that pointed active data/evaluation modules at the unrelated NeoOven.
 
 🧪 Added focused tests for streaming ingestion, deterministic bounded
 shuffling, invalid configuration, weighted blending, log parsing, and
-judge-corpus validation.
+judge-corpus validation, streaming Lunchbox export, and deterministic
+training-stream resume-position checks.
 
 
 FlashLegacy gains a sliding window, so HyperNix0xV4's attention layers can
