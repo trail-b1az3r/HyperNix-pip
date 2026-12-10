@@ -128,7 +128,7 @@ cost  $0.049/h  so far $0.12  to finish $0.31
 | Part | Read from | When it cannot be |
 |---|---|---|
 | CPU | the kernel's RAPL energy counters (`/sys/class/powercap`, Intel and AMD) or an energy hwmon (`amd_energy`, `zenpower`): the joules between two frames | the counters are often readable only by root. The power is then estimated from the CPU's load and marked **(est.)**. `TVTOP_CPU_TDP` sets the estimate's full-load watts; `TVTOP_CPU_WATTS` fixes it. |
-| GPU | `nvidia-smi` (every card, summed), `amdgpu`'s `power1_average`; on a Mac, `powermetrics` when `sudo -n` lets it run | not shown |
+| GPU | every card `hypernix.system.gpus` sees (`nvidia-smi`, `rocm-smi`, `amd-smi`), summed; `amdgpu`'s `power1_average` for an AMD card they give no power for; on a Mac, `powermetrics` when `sudo -n` lets it run | not shown |
 | the rest | nothing a program can read: the board, memory, drives, fans, the power supply's losses | `TVTOP_BASE_WATTS` adds a fixed amount |
 
 **Cost** is the power times the price of a kilowatt-hour: per hour now,

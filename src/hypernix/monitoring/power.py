@@ -8,8 +8,9 @@
   from its load, and says so (``source == "estimate"``). ``TVTOP_CPU_TDP``
   (watts) sets the estimate's full-load power; ``TVTOP_CPU_WATTS`` fixes
   the CPU's power outright.
-* **GPU**: ``nvidia-smi``'s ``power.draw`` for every NVIDIA card, the
-  ``amdgpu`` driver's ``power1_average`` for AMD, and on a Mac
+* **GPU**: every card :mod:`hypernix.system.gpus` sees (``nvidia-smi``,
+  ``rocm-smi`` or ``amd-smi``), summed; the ``amdgpu`` driver's
+  ``power1_average`` for an AMD card those tools report no power for; on a Mac
   ``powermetrics`` when it may run without a password (it needs root).
 * **The rest** (board, memory, drives, fans, the power supply's losses)
   is not measured by anything a program can read. ``TVTOP_BASE_WATTS``
@@ -55,7 +56,7 @@ class PowerReading:
     cpu_w: float | None = None
     cpu_source: str = ""                  # "rapl", "hwmon", "set", "estimate", ""
     gpu_w: float | None = None
-    gpu_source: str = ""                  # "nvidia-smi", "amdgpu", "powermetrics", ""
+    gpu_source: str = ""                  # "nvidia", "amd", "amdgpu", "powermetrics", "" (joined with +)
     base_w: float = 0.0
     total_w: float | None = None
     notes: list[str] = field(default_factory=list)
@@ -140,27 +141,31 @@ class PowerMeter:
                             break
         return out
 
-    def _nvidia(self) -> float | None:
-        """Every NVIDIA card's draw, summed; asked at most every two seconds."""
-        cached = getattr(self, "_nv_cache", None)
+    def _cards(self) -> tuple[float | None, str, bool]:
+        """Watts from every card hypernix.system.gpus sees, summed; asked at most every two seconds.
+
+        Returns (watts, the vendors that reported it, whether an AMD card did)."""
+        cached = getattr(self, "_cards_cache", None)
         if cached and time.monotonic() - cached[0] < 2.0:
             return cached[1]
-        value = self._nvidia_query()
-        self._nv_cache = (time.monotonic(), value)
+        value = self._cards_query()
+        self._cards_cache = (time.monotonic(), value)
         return value
 
     @staticmethod
-    def _nvidia_query() -> float | None:
-        exe = shutil.which("nvidia-smi")
-        if not exe:
-            return None
+    def _cards_query() -> tuple[float | None, str, bool]:
         try:
-            out = subprocess.run([exe, "--query-gpu=power.draw", "--format=csv,noheader,nounits"],
-                                 capture_output=True, text=True, timeout=3).stdout
-        except (OSError, subprocess.SubprocessError):
-            return None
-        watts = [float(x) for x in re.findall(r"[\d.]+", out)]
-        return sum(watts) if watts else None
+            from ..system import gpus
+
+            cards = gpus.detect()
+        except Exception:  # noqa: BLE001 - no GPU layer, no GPU power
+            return None, "", False
+        powered = [c for c in cards if c.power_w is not None]
+        if not powered:
+            return None, "", False
+        vendors = sorted({str(c.vendor.value if hasattr(c.vendor, "value") else c.vendor).lower() for c in powered})
+        amd = any("amd" in v for v in vendors)
+        return sum(c.power_w for c in powered), "+".join(vendors), amd
 
     def _apple(self) -> tuple[float | None, float | None]:
         """CPU and GPU watts from powermetrics, when it runs without a password."""
@@ -188,7 +193,7 @@ class PowerMeter:
 
     def read(self, *, cpu_percent: float | None = None, gpu_w: float | None = None,
              now: float | None = None) -> PowerReading:
-        """*gpu_w*: a reading already taken this frame (the dashboards query nvidia-smi anyway)."""
+        """*gpu_w*: a reading already taken this frame, to use instead of asking the cards."""
         now = time.monotonic() if now is None else now
         r = PowerReading(base_w=_env_float("TVTOP_BASE_WATTS") or 0.0)
         apple_cpu, apple_gpu = self._apple()
@@ -208,13 +213,14 @@ class PowerMeter:
                 if r.cpu_w is not None and POWERCAP.is_dir() and not self._counters:
                     r.notes.append("the CPU's energy counters are readable only by root here: its power is "
                                    "estimated from its load (set TVTOP_CPU_TDP, or run as root to measure)")
+        amd_reported = False
         if gpu_w is not None:
-            r.gpu_w, r.gpu_source = gpu_w, "nvidia-smi"
+            r.gpu_w, r.gpu_source = gpu_w, "given"
         else:
-            nv = self._nvidia()
-            if nv is not None:
-                r.gpu_w, r.gpu_source = nv, "nvidia-smi"
-        amd = [v for v in (_read_int(p) for p in self._amd) if v is not None]
+            watts, vendors, amd_reported = self._cards()
+            if watts is not None:
+                r.gpu_w, r.gpu_source = watts, vendors
+        amd = [] if amd_reported else [v for v in (_read_int(p) for p in self._amd) if v is not None]
         if amd:
             r.gpu_w = (r.gpu_w or 0.0) + sum(amd) / 1e6
             r.gpu_source = "+".join(x for x in (r.gpu_source, "amdgpu") if x)

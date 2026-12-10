@@ -50,6 +50,7 @@ def _bpe_tokenizer(path: Path, vocab_size: int = 64) -> None:
 
 
 def test_a_folder_with_its_own_tokenizer_is_fine_tuned_on_its_tokens(tmp_path, capsys):
+    pytest.importorskip("tokenizers")      # an optional dependency; CI's base install has none
     from tokenizers import Tokenizer
 
     from hypernix.training.brewer import _TokenTextDataset
@@ -84,6 +85,7 @@ def test_a_folder_with_its_own_tokenizer_is_fine_tuned_on_its_tokens(tmp_path, c
 
 
 def test_a_tokenizer_bigger_than_the_model_is_refused(tmp_path):
+    pytest.importorskip("tokenizers")
     folder = tmp_path / "small-vocab"
     v3_only = {k: v for k, v in _TINY.items() if k not in ("n_prelude", "n_core", "n_loops", "n_coda")}
     v3_only["vocab_size"] = 8

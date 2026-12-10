@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "59b60201903e510fb5bb44fbc76a449ccf945765",
+  "commit": "071fc0bc25b22f0a1826c8835b308dc990d591ed",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -30893,14 +30893,14 @@
     {
       "module": "hypernix.monitoring.power",
       "source": "src/hypernix/monitoring/power.py",
-      "line_count": 200,
+      "line_count": 204,
       "summary": "How many watts the machine is drawing, by part, and how it is known.",
       "api": [
         {
           "kind": "class",
           "name": "PowerReading",
           "signature": "class PowerReading",
-          "line": 54,
+          "line": 55,
           "doc": "",
           "methods": []
         },
@@ -30908,14 +30908,14 @@
           "kind": "class",
           "name": "PowerMeter",
           "signature": "class PowerMeter",
-          "line": 64,
+          "line": 65,
           "doc": "Call :meth:`read` once a frame; energy counters need two readings for a rate.",
           "methods": [
             {
               "name": "read",
               "signature": "def readself, *, cpu_percent: float | None=None, gpu_w: float | None=None, now: float | None=None -> PowerReading",
-              "line": 189,
-              "doc": "*gpu_w*: a reading already taken this frame (the dashboards query nvidia-smi anyway)."
+              "line": 194,
+              "doc": "*gpu_w*: a reading already taken this frame, to use instead of asking the cards."
             }
           ]
         }

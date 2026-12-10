@@ -138,7 +138,7 @@ def test_cpu_power_from_energy_counters(monkeypatch, tmp_path):
     (tmp_path / "intel-rapl:0:0").mkdir()          # a sub-zone: not counted twice
     monkeypatch.setattr(power, "POWERCAP", tmp_path)
     monkeypatch.setattr(power, "DRM", tmp_path / "none")
-    monkeypatch.setattr(power.PowerMeter, "_nvidia_query", staticmethod(lambda: None))
+    monkeypatch.setattr(power.PowerMeter, "_cards_query", staticmethod(lambda: (None, "", False)))
     for name in ("TVTOP_CPU_WATTS", "TVTOP_BASE_WATTS"):
         monkeypatch.delenv(name, raising=False)
     meter = power.PowerMeter()
@@ -152,7 +152,7 @@ def test_cpu_power_is_estimated_and_labelled_when_counters_are_closed(monkeypatc
     monkeypatch.setattr(power, "POWERCAP", tmp_path / "no-rapl")
     monkeypatch.setattr(power, "HWMON", tmp_path / "no-hwmon")
     monkeypatch.setattr(power, "DRM", tmp_path / "none")
-    monkeypatch.setattr(power.PowerMeter, "_nvidia_query", staticmethod(lambda: 120.0))
+    monkeypatch.setattr(power.PowerMeter, "_cards_query", staticmethod(lambda: (120.0, "nvidia", False)))
     monkeypatch.setenv("TVTOP_CPU_TDP", "100")
     monkeypatch.setenv("TVTOP_BASE_WATTS", "30")
     monkeypatch.delenv("TVTOP_CPU_WATTS", raising=False)
@@ -162,7 +162,7 @@ def test_cpu_power_is_estimated_and_labelled_when_counters_are_closed(monkeypatc
 
 
 def test_the_dashboard_costs_the_run(monkeypatch, tmp_path):
-    monkeypatch.setattr(power.PowerMeter, "_nvidia_query", staticmethod(lambda: None))
+    monkeypatch.setattr(power.PowerMeter, "_cards_query", staticmethod(lambda: (None, "", False)))
     monkeypatch.setenv("TVTOP_CPU_WATTS", "200")
     monkeypatch.delenv("TVTOP_BASE_WATTS", raising=False)
     monkeypatch.setattr(power, "DRM", tmp_path / "none")
