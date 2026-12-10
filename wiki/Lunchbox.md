@@ -54,8 +54,36 @@ box.push_to_hub("ray0rf1re/eval", token=os.environ["HF_TOKEN"])  # or push direc
 | Method | Notes |
 |---|---|
 | `.columns()` | `required_columns` if set, else the sorted superset of all record keys. |
+| `.iter_normalized()` | Yield normalized rows without allocating a second full list. |
 | `.normalize()` | Every row gets every column, missing cells as `None`. |
 | `.validate()` | Raises `ValueError` if any column has mixed **incompatible** types across rows (e.g. `float` in some rows, `str` in others). `int` and `float` are treated as compatible (Arrow unifies them) — only genuinely incompatible type pairs raise. Runs automatically before every write. |
+
+### Streaming JSONL for large datasets
+
+The in-memory `.add()` / `.extend()` workflow is convenient for small
+evaluation corpora. For large scraped or generated datasets, use the
+streaming writer with a fixed schema:
+
+```python
+from hypernix.lunchbox import Lunchbox
+
+def records():
+    for item in large_result_stream():
+        yield {"prompt": item.prompt, "response": item.response,
+               "score": item.score}
+
+Lunchbox.pack_jsonl_stream(
+    records(),
+    "large-eval.jsonl",
+    required_columns=("prompt", "response", "score", "metadata"),
+)
+```
+
+It consumes the iterable once, fills missing fields with `None`, checks
+column types and unknown keys, writes to a temporary file, then atomically
+replaces the destination. A fixed `required_columns` schema is mandatory
+because a one-pass generator cannot discover a global column superset
+without buffering or spooling the entire dataset.
 
 ### Writing / pushing
 
