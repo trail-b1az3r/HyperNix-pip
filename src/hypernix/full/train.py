@@ -410,7 +410,7 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
         micro_losses: list[float] = []
         for _ in range(cfg.gradient_accumulation_steps):
             batch = train_stream.next_batch(device)
-            with torch.autocast(device_type=device.type, dtype=dtype, enabled=amp):
+            with _autocast(device, dtype, amp):
                 loss = _loss(model, batch[:, :-1], batch[:, 1:])
                 scaled_loss = loss / cfg.gradient_accumulation_steps
             scaler.scale(scaled_loss).backward()
