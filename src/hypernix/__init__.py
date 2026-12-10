@@ -11,6 +11,8 @@ trained, quantized, uploaded HuggingFace snapshot:
   ``"nano-mini"``, ``"qwen3.5-4b"``, ``"gemma-4-e4b"``, ``"nix2.5"``.
 * :mod:`hypernix.train` — :class:`HyperNixConfig`, :class:`HyperNixModel`,
   :func:`init_from_scratch`, :func:`expand_checkpoint`, :func:`train`.
+* :mod:`hypernix.full.train` — full SLM pretraining and continued-pretraining
+  engine with streaming corpora, accumulation, AMP, validation, and resume.
   Non-HyperNix architectures (Gemma, Phi, DeepSeek, GLM, GPT-OSS,
   Qwen3/3.5/3.6, Gemma 4, …) route through a thin
   ``transformers.AutoModelForCausalLM`` wrapper.
