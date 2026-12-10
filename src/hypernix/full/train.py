@@ -9,6 +9,7 @@ claimed by this implementation.
 from __future__ import annotations
 
 import csv
+from contextlib import nullcontext
 import json
 import math
 import shutil
@@ -244,6 +245,12 @@ def _make_scheduler(optimizer: torch.optim.Optimizer, cfg: FullTrainConfig):
     return torch.optim.lr_scheduler.LambdaLR(optimizer, multiplier)
 
 
+def _autocast(device: torch.device, dtype: torch.dtype, enabled: bool):
+    if not enabled:
+        return nullcontext()
+    return torch.autocast(device_type=device.type, dtype=dtype)
+
+
 def _evaluate(model: torch.nn.Module, stream: _BatchStream, device: torch.device,
               dtype: torch.dtype, amp: bool, count: int) -> float:
     model.eval()
@@ -252,7 +259,7 @@ def _evaluate(model: torch.nn.Module, stream: _BatchStream, device: torch.device
         with torch.no_grad():
             for _ in range(count):
                 batch = stream.next_batch(device)
-                with torch.autocast(device_type=device.type, dtype=dtype, enabled=amp):
+                with _autocast(device, dtype, amp):
                     values.append(float(_loss(model, batch[:, :-1], batch[:, 1:]).item()))
     finally:
         model.train()
