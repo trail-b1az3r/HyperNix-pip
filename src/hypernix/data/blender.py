@@ -8,9 +8,7 @@ tiers, from a hand whisk up to a commercial blender:
 * :class:`PersonalBlender`   — round-robin interleave.
 * :class:`CountertopBlender` — weighted random sampling (keeps the
                                 specified ratio in expectation).
-* :class:`HighPowerBlender`  — reservoir-shuffled output of all
-                                sources.  Near-uniform; buffers in
-                                RAM.
+* :class:`HighPowerBlender` — bounded-buffer shuffle across all sources; memory is capped by buffer_size.
 
 All four yield strings and plug into :class:`hypernix.sink.Sink.pour`.
 """
