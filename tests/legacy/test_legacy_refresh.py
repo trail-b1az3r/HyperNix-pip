@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from hypernix.data.blender import CountertopBlender, HighPowerBlender
+from hypernix.data.lunchbox import Lunchbox
 from hypernix.data.mediocre_fridge import LABEL_GOOD, JudgeExample, synthesize_judge_corpus
 from hypernix.data.pans import Wok
 from hypernix.evaluation.new_fridge import parse_training_log
@@ -52,3 +55,28 @@ def test_judge_examples_and_corpus_validate_labels_and_ratio(tmp_path):
         synthesize_judge_corpus(4, tmp_path / "bad.txt", good_ratio=1.1)
     output = synthesize_judge_corpus(5, tmp_path / "good.txt", seed=4)
     assert len(output.read_text(encoding="utf-8").splitlines()) == 5
+
+
+
+def test_lunchbox_streams_fixed_schema_jsonl(tmp_path):
+    output = tmp_path / "streamed.jsonl"
+    records = ({"prompt": f"q{i}", "score": score}
+               for i, score in enumerate((1, 2.5, None)))
+    written = Lunchbox.pack_jsonl_stream(
+        records, output, required_columns=("prompt", "score", "reference")
+    )
+    rows = [json.loads(line) for line in written.read_text(encoding="utf-8").splitlines()]
+    assert rows == [
+        {"prompt": "q0", "score": 1, "reference": None},
+        {"prompt": "q1", "score": 2.5, "reference": None},
+        {"prompt": "q2", "score": None, "reference": None},
+    ]
+
+
+def test_lunchbox_stream_rejects_schema_drift_atomically(tmp_path):
+    output = tmp_path / "bad.jsonl"
+    records = iter(({"score": 1}, {"score": "bad"}))
+    with pytest.raises(ValueError, match="mixed types"):
+        Lunchbox.pack_jsonl_stream(records, output, required_columns=("score",))
+    assert not output.exists()
+    assert not output.with_name("bad.jsonl.tmp").exists()
