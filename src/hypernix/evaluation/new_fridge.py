@@ -100,6 +100,10 @@ def plot_loss_curve(
     title: str = "Training loss",
 ) -> Path:
     """Save a loss curve as a PNG. Returns the path written."""
+    if not pairs:
+        raise ValueError("pairs must contain at least one point")
+    if any(step < 0 or not math.isfinite(float(loss)) for step, loss in pairs):
+        raise ValueError("steps must be nonnegative and losses must be finite")
     plt = _load_matplotlib()
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -127,12 +131,17 @@ def plot_score_distribution(
     bins: int = 20,
 ) -> Path:
     """Histogram of judge scores (one pass through a dataset)."""
+    values = [float(score) for score in scores]
+    if bins < 1:
+        raise ValueError("bins must be >= 1")
+    if not values or any(not math.isfinite(score) for score in values):
+        raise ValueError("scores must contain at least one finite value")
     plt = _load_matplotlib()
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
 
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.hist(list(scores), bins=bins, edgecolor="black")
+    ax.hist(values, bins=bins, edgecolor="black")
     ax.set_xlabel("score")
     ax.set_ylabel("count")
     ax.set_title(title)
