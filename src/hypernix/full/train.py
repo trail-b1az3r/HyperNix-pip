@@ -340,10 +340,25 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
         state_file = resume / "trainer_state.pt"
         if not state_file.is_file():
             raise FileNotFoundError(f"checkpoint missing trainer_state.pt: {resume}")
-        state = torch.load(state_file, map_location="cpu", weights_only=True)
+        try:
+            state = torch.load(state_file, map_location="cpu", weights_only=True)
+        except TypeError:  # PyTorch 1.13 compatibility; this is our own local checkpoint.
+            state = torch.load(state_file, map_location="cpu")
         optimizer.load_state_dict(state["optimizer"])
         scheduler.load_state_dict(state["scheduler"])
         scaler.load_state_dict(state.get("scaler", {}))
+        saved_config = state.get("config", {})
+        for key in ("dataset_path", "text_column", "context_length", "batch_size",
+                    "gradient_accumulation_steps", "shuffle_buffer", "seed"):
+            saved_value = saved_config.get(key)
+            current_value = getattr(cfg, key)
+            if isinstance(current_value, Path):
+                current_value = str(current_value)
+            if saved_value is not None and saved_value != current_value:
+                raise ValueError(
+                    f"resume configuration mismatch for {key}: checkpoint={saved_value!r}, "
+                    f"current={current_value!r}"
+                )
         step = int(state["step"])
         best_loss = state.get("best_validation_loss")
         bad_evals = int(state.get("bad_evals", 0))
@@ -392,8 +407,9 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
                 bad_evals += 1
             if cfg.early_stopping_patience and bad_evals >= cfg.early_stopping_patience:
                 stopped_early = True
-        if step % cfg.log_every == 0 or step == 1:
+        if step % cfg.log_every == 0 or step == 1 or "validation_loss" in record:
             _append_metric(metrics_path, record)
+        if step % cfg.log_every == 0 or step == 1:
             print(f"[hypernix.full.train] step {step}/{cfg.steps} "
                   f"loss={record['train_loss']:.5f} lr={record['learning_rate']:.3e}",
                   flush=True)
