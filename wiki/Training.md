@@ -190,7 +190,7 @@ result = train(FullTrainConfig(
 - Validation loss, best-model snapshot, and optional early stopping.
 - JSONL metrics at `out_dir/metrics.jsonl`.
 - Periodic snapshots plus optimizer, scheduler, scaler, and RNG state in retained checkpoints.
-- Resume from a checkpoint directory using `resume_from="./runs/slm/checkpoints/step-00000500"`.
+- Resume from a checkpoint directory using `resume_from="./runs/slm/checkpoints/step-00000500"`, or pass the run output directory to follow its `latest.json` pointer.
 
 The current full trainer is single-process and targets one CPU or accelerator.
 It does not claim DDP, FSDP, multi-node, or exact dataloader-worker resume.
