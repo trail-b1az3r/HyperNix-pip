@@ -18,7 +18,7 @@ section links to the reference for the thing it tells you to use.
 |                                   | Use                                              |
 | --------------------------------- | ------------------------------------------------ |
 | A new architecture, from nothing  | [`brewer`](Workshop.md) — presets, or your own shape |
-| An existing checkpoint, adapted   | [`train`](Training.md) — the causal-LM loop      |
+| An existing checkpoint, adapted   | [`hypernix.full.train`](Training.md#full-slm-training-hypernixfulltrain) — full SLM training |
 | An existing checkpoint, made bigger | [`expand_checkpoint`](Training.md) — warm-start a larger model |
 | A GGUF you downloaded             | You want [quantisation](HyprSlug.md), not training |
 
