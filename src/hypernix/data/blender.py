@@ -8,9 +8,7 @@ tiers, from a hand whisk up to a commercial blender:
 * :class:`PersonalBlender`   — round-robin interleave.
 * :class:`CountertopBlender` — weighted random sampling (keeps the
                                 specified ratio in expectation).
-* :class:`HighPowerBlender`  — reservoir-shuffled output of all
-                                sources.  Near-uniform; buffers in
-                                RAM.
+* :class:`HighPowerBlender` — bounded-buffer shuffle across all sources; memory is capped by buffer_size.
 
 All four yield strings and plug into :class:`hypernix.sink.Sink.pour`.
 """
@@ -94,10 +92,12 @@ class CountertopBlender:
     def __iter__(self) -> Iterator[str]:
         rng = random.Random(self.seed)  # nosec B311 - seeded for reproducibility (shuffles, splits, jitter); nothing secret
         iters = [iter(_open_stream(s)) for s in self.sources]
-        weights = list(self.weights) if self.weights else [1.0] * len(iters)
+        weights = list(self.weights) if self.weights is not None else [1.0] * len(iters)
         if len(weights) != len(iters):
-            raise ValueError("len(weights) != len(sources)")
-        alive = [i for i in range(len(iters))]
+            raise ValueError("len(weights) must equal len(sources)")
+        if any(weight < 0 for weight in weights) or not any(weight > 0 for weight in weights):
+            raise ValueError("weights must be nonnegative with at least one positive value")
+        alive = [i for i, weight in enumerate(weights) if weight > 0]
         while alive:
             idx = rng.choices(alive, weights=[weights[i] for i in alive])[0]
             try:
@@ -112,24 +112,37 @@ class CountertopBlender:
 
 @dataclass
 class HighPowerBlender:
-    """Buffers every source into RAM, concatenates, then shuffles.
-    Near-uniform output distribution — the strongest homogenization
-    available.  Memory footprint scales with the total input size,
-    so for multi-GB corpora prefer :class:`CountertopBlender`."""
+    """Bounded-buffer shuffle across all sources.
+
+    The buffer controls the memory ceiling and mixing quality. Larger
+    buffers approximate a global shuffle more closely without requiring
+    RAM proportional to the full corpus size.
+    """
 
     sources: list[Path | str | Iterable[str]]
     seed: int = 0
+    buffer_size: int = 10_000
     name: str = "HighPowerBlender"
     _buffered: list[str] = field(default_factory=list, repr=False)
 
+    def __post_init__(self) -> None:
+        if self.buffer_size < 1:
+            raise ValueError("buffer_size must be >= 1")
+
     def __iter__(self) -> Iterator[str]:
-        rng = random.Random(self.seed)  # nosec B311 - seeded for reproducibility (shuffles, splits, jitter); nothing secret
-        pool: list[str] = []
-        for s in self.sources:
-            pool.extend(_open_stream(s))
-        rng.shuffle(pool)
-        self._buffered = pool
-        yield from pool
+        rng = random.Random(self.seed)  # nosec B311 - reproducible data shuffle
+        buffer: list[str] = []
+        for source in self.sources:
+            for line in _open_stream(source):
+                if len(buffer) < self.buffer_size:
+                    buffer.append(line)
+                else:
+                    index = rng.randrange(len(buffer))
+                    yield buffer[index]
+                    buffer[index] = line
+        rng.shuffle(buffer)
+        self._buffered = list(buffer)
+        yield from buffer
 
 
 # ---------------------------------------------------------------------------
