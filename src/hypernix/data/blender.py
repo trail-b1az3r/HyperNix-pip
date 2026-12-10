@@ -14,6 +14,7 @@ All four yield strings and plug into :class:`hypernix.sink.Sink.pour`.
 """
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
@@ -95,8 +96,8 @@ class CountertopBlender:
         weights = list(self.weights) if self.weights is not None else [1.0] * len(iters)
         if len(weights) != len(iters):
             raise ValueError("len(weights) must equal len(sources)")
-        if any(weight < 0 for weight in weights) or not any(weight > 0 for weight in weights):
-            raise ValueError("weights must be nonnegative with at least one positive value")
+        if any(not math.isfinite(weight) or weight < 0 for weight in weights) or not any(weight > 0 for weight in weights):
+            raise ValueError("weights must be finite and nonnegative with at least one positive value")
         alive = [i for i, weight in enumerate(weights) if weight > 0]
         while alive:
             idx = rng.choices(alive, weights=[weights[i] for i in alive])[0]
