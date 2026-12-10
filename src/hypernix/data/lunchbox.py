@@ -22,6 +22,9 @@ shards next to older ones.
 4. Writing via :mod:`datasets` so the ``huggingface`` metadata key
    embedded in the Parquet file matches the actual column layout.
 
+For very large record generators, ``Lunchbox.pack_jsonl_stream()`` writes
+a fixed-schema JSONL file in one pass without retaining rows in memory.
+
 The :mod:`datasets` library is a lazy dependency — it's pulled in
 via :func:`hypernix.deps.ensure` on first use, respecting
 ``HYPERNIX_AUTO_INSTALL=0``.
