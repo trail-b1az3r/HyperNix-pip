@@ -582,8 +582,8 @@ class TestTheBuildScript:
                               capture_output=True, text=True, check=False).stdout.split()
         if len(tree) < 3:
             pytest.skip("no submodule entry")
-        # b13056 is d7e1e799 upstream.
-        assert ref == "b13056" and tree[2].startswith("d7e1e799"), (ref, tree)
+        # b13132 is 756aea70 upstream.
+        assert ref == "b13132" and tree[2].startswith("756aea70"), (ref, tree)
 
     @pytest.mark.skipif(BASH is None, reason=NO_BASH_REASON)
     def test_it_is_still_valid_shell(self):

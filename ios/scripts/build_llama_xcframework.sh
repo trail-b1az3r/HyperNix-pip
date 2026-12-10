@@ -31,7 +31,7 @@ REPO_ROOT="$(cd "$IOS_DIR/.." && pwd)"
 # agree: a phone running a different llama.cpp from the desktop would
 # disagree about the HyperNix tensor types, and the failure would look
 # like a corrupt model rather than a version skew.
-LLAMA_REF="${LLAMA_REF:-b13056}"
+LLAMA_REF="${LLAMA_REF:-b13132}"
 LLAMA_REPO="${LLAMA_REPO:-https://github.com/ggml-org/llama.cpp.git}"
 WORK="${HNX_LLAMA_WORK:-$IOS_DIR/.build/llama.cpp}"
 VENDOR="$IOS_DIR/vendor"

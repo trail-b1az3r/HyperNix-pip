@@ -234,7 +234,7 @@ should pay on a PR that touched a view.
 
 ### The API churns, so the symbols are pinned
 
-`ios/vendor/llama-api-b13056.json` records every function, struct and
+`ios/vendor/llama-api-b13132.json` records every function, struct and
 constant `include/llama.h` declared at the pinned ref — 240 functions —
 and `tests/ios/test_ios_llama_link.py` checks that every `llama_*` symbol
 `LlamaRunner.swift` calls is in it.
