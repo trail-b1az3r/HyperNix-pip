@@ -198,7 +198,7 @@ class Lunchbox:
         with output.open("w", encoding="utf-8") as stream:
             for row in self.iter_normalized():
                 stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False))
-                stream.write("\\n")
+                stream.write("\n")
         return output
 
     @classmethod
@@ -252,7 +252,7 @@ class Lunchbox:
                     stream.write(json.dumps(
                         normalized, ensure_ascii=False, allow_nan=False
                     ))
-                    stream.write("\\n")
+                    stream.write("\n")
             temporary.replace(output)
         except BaseException:
             temporary.unlink(missing_ok=True)
