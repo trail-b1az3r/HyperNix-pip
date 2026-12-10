@@ -6,7 +6,7 @@ import pytest
 
 from hypernix.data.blender import CountertopBlender, HighPowerBlender
 from hypernix.data.lunchbox import Lunchbox
-from hypernix.data.mediocre_fridge import LABEL_GOOD, JudgeExample, synthesize_judge_corpus
+from hypernix.data.mediocre_fridge import JudgeExample, synthesize_judge_corpus
 from hypernix.data.pans import Wok
 from hypernix.evaluation.new_fridge import parse_training_log
 
