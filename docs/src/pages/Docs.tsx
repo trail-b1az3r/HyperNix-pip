@@ -283,6 +283,12 @@ function enhance(root: HTMLElement, pages: Record<string, PageInfo>) {
     const doc = /^(?:\.\/)?([A-Za-z0-9._-]+)\.md$/.exec(file)
     if (doc && pages[doc[1]]) { a.setAttribute('href', docHref(doc[1], hash)); return }
     const resolved = new URL(file, 'https://x/wiki/').pathname.replace(/^\//, '')
+    // Pages the site publishes beside the wiki (the layer diagrams) open on the site itself.
+    if (/^wiki\/architecture\/[A-Za-z0-9._-]+\.html$/.test(resolved)) {
+      a.setAttribute('href', `./${resolved}${hash ? `#${hash}` : ''}`)
+      a.setAttribute('target', '_blank')
+      return
+    }
     a.setAttribute('href', `${REPO}/blob/main/${resolved}${hash ? `#${hash}` : ''}`)
     a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noreferrer')
   })

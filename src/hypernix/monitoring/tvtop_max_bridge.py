@@ -101,7 +101,9 @@ class Monitor:
 
     def __init__(self, *, log: str | None = None, script: str | None = None,
                  pid: int | None = None, discover: bool = True,
-                 background: bool = False) -> None:
+                 background: bool = False, price: float | None = None,
+                 currency: str | None = None, region: str | None = None) -> None:
+        self.price = (price, currency, region)
         self.explicit_log = Path(log).expanduser() if log else None
         self.explicit_script = Path(script).expanduser() if script else None
         self.explicit_pid = pid
@@ -273,7 +275,8 @@ class Monitor:
 
         with self._lock:
             if self._stats is None:
-                self._stats = TVTopPlusPlus(log_path=self.log)
+                price, currency, region = self.price
+                self._stats = TVTopPlusPlus(log_path=self.log, price_per_kwh=price, currency=currency, region=region)
             stats = self._stats
         data = dataclasses.asdict(stats.latest_frame())
         data.pop("log_tail", None)  # the frame's own tail is 8 lines; the logs panel wants more
@@ -407,11 +410,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--log")
     parser.add_argument("--script")
     parser.add_argument("--pid", type=int)
+    parser.add_argument("--price", type=float, help="electricity price per kWh")
+    parser.add_argument("--currency")
+    parser.add_argument("--region", help="a price table entry: US-CA, DE, GB, ...")
     args = parser.parse_args(argv)
     # Anything imported code prints goes to stderr, never into the protocol.
     real_stdout = sys.stdout
     sys.stdout = sys.stderr
-    monitor = Monitor(log=args.log, script=args.script, pid=args.pid, background=True)
+    monitor = Monitor(log=args.log, script=args.script, pid=args.pid, background=True,
+                      price=args.price, currency=args.currency, region=args.region)
     return serve(monitor, stdout=real_stdout)
 
 

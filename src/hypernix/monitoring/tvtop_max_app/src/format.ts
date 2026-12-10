@@ -151,6 +151,33 @@ export function fmtDuration(seconds: number | null | undefined): string {
   return `${sec}s`
 }
 
+const CURRENCY: Record<string, string> = {
+  USD: "$", CAD: "CA$", AUD: "A$", NZD: "NZ$", SGD: "S$", HKD: "HK$", EUR: "€", GBP: "£", JPY: "¥", CNY: "¥",
+  INR: "₹", KRW: "₩", BRL: "R$", CHF: "CHF ", ZAR: "R", MXN: "MX$", PLN: "zł ", SEK: "kr ", NOK: "kr ",
+  DKK: "kr ", CZK: "Kč ", HUF: "Ft ",
+}
+
+// 0.0523, "USD" -> "$0.052"; 12.4, "EUR" -> "€12.40"; 31.2, "JPY" -> "¥31"
+export function fmtMoney(value: number | null | undefined, currency = ""): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—"
+  const sym = CURRENCY[currency.toUpperCase()] ?? (currency ? `${currency.toUpperCase()} ` : "")
+  const whole = ["JPY", "KRW", "HUF"].includes(currency.toUpperCase())
+  const digits = whole ? (value < 10 ? 1 : 0) : value < 0.1 ? 3 : 2
+  return `${sym}${value.toFixed(digits)}`
+}
+
+// The ETA as the estimator sees it: a time (with how far off it may be), or why there is none.
+export function fmtEta(seconds: number | null | undefined, state = "", margin?: number | null): string {
+  if (state === "measuring") return "measuring…"
+  if (state === "stalled") return "stalled"
+  if (state === "done") return "done"
+  const base = fmtDuration(seconds)
+  if (base === "—" || margin == null || !Number.isFinite(margin) || !seconds) return base
+  // Only a margin worth reading: over 3% of the time left, and at least 5 seconds.
+  if (margin < 5 || margin < 0.03 * seconds) return base
+  return `${base} ±${fmtDuration(margin)}`
+}
+
 // 66331136 -> "66.3M"
 export function fmtCount(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—"

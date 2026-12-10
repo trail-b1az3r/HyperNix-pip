@@ -150,6 +150,9 @@ export interface Target {
   log?: string
   script?: string
   pid?: number
+  price?: number
+  currency?: string
+  region?: string
 }
 
 export function pythonCommand(target: Target = {}, env: Record<string, string | undefined> = process.env): string[] {
@@ -158,6 +161,9 @@ export function pythonCommand(target: Target = {}, env: Record<string, string | 
   if (target.log) command.push("--log", target.log)
   if (target.script) command.push("--script", target.script)
   if (target.pid !== undefined) command.push("--pid", String(target.pid))
+  if (target.price !== undefined) command.push("--price", String(target.price))
+  if (target.currency) command.push("--currency", target.currency)
+  if (target.region) command.push("--region", target.region)
   return command
 }
 

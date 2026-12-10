@@ -279,7 +279,7 @@ def _selftest() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--model", help="a .gguf file")
+    parser.add_argument("--model", help="a .gguf file, a catalogue id, or a brewed V4/V4-MoE folder")
     parser.add_argument("--selftest", action="store_true",
                         help="check this Strife on a generated model, print one JSON line, exit")
     parser.add_argument("--host", default="127.0.0.1")
@@ -301,7 +301,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--model is required")
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
-        engine = Engine(args.model, n_ctx=args.ctx or None, threads=args.threads or None,
+        from .models import resolve_model
+
+        engine = Engine(resolve_model(args.model), n_ctx=args.ctx or None, threads=args.threads or None,
                         cache_bytes=None if args.cache_mb < 0 else args.cache_mb * 1024 * 1024,
                         max_sessions=args.sessions,
                         kernels=None if args.kernels == "auto" else "off",
@@ -311,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
         if exc.remedy:
             print(f"  {exc.remedy}", flush=True)
         return 2
+    if not args.alias and Path(args.model).expanduser().is_dir():
+        args.alias = Path(args.model).expanduser().resolve().name   # a brewed folder: its name, not the cache file's
     server = build_server(engine, host=args.host, port=args.port, alias=args.alias)
     print(f"strife: serving {args.alias or engine.path.stem} ({engine.report.architecture}) "
           f"on http://{args.host}:{args.port}; kernels: {engine.kernels_note}", flush=True)

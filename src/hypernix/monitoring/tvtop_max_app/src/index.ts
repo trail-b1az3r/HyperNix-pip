@@ -20,6 +20,9 @@ export interface Args {
   hidden: PanelId[]
   shown: PanelId[]
   error?: string
+  price?: number
+  currency?: string
+  region?: string
 }
 
 export const USAGE = `tvtop-max ${VERSION}
@@ -31,6 +34,9 @@ Usage: tvtop-max [options]
   -S, --script FILE     the training script to read (found from the run)
   -P, --pid PID         the process to watch (the busiest Python by default)
   -r, --refresh SECS    seconds between samples (default 1)
+      --price N         electricity price per kWh (default: from the time zone)
+      --currency CODE   its currency, e.g. USD, EUR, GBP (with --price)
+      --region CODE     use this place's average price, e.g. US-CA, DE, GB
       --hide a,b        start with panels hidden: ${PANELS.filter((p) => !p.hidden).map((p) => p.id).join(", ")}
       --show a,b        start with hidden panels shown: ${PANELS.filter((p) => p.hidden).map((p) => p.id).join(", ")}
   -V, --version
@@ -73,6 +79,14 @@ export function parseArgs(argv: string[]): Args {
         else out.error = "--refresh needs a number of seconds, 0.2 or more"
         break
       }
+      case "--price": {
+        const price = Number(take())
+        if (Number.isFinite(price) && price >= 0) out.price = price
+        else out.error = "--price needs a price per kWh, like 0.30"
+        break
+      }
+      case "--currency": out.currency = (take() ?? "").toUpperCase(); break
+      case "--region": out.region = (take() ?? "").toUpperCase(); break
       case "--hide": case "--show": {
         const ids = (take() ?? "").split(",").map((s) => s.trim()).filter(Boolean)
         const unknown = ids.filter((id) => !PANELS.some((p) => p.id === id))
@@ -102,7 +116,8 @@ async function main(): Promise<void> {
     console.error(`tvtop-max: ${args.error}\n\n${USAGE}`)
     process.exit(2)
   }
-  const bridge = spawnBridge(pythonCommand({ log: args.log, script: args.script, pid: args.pid }))
+  const bridge = spawnBridge(pythonCommand({ log: args.log, script: args.script, pid: args.pid,
+    price: args.price, currency: args.currency, region: args.region }))
   const renderer = await createCliRenderer({ exitOnCtrlC: false, targetFps: 15 })
   const app = new App(renderer, bridge, { mode: args.mode, refreshMs: args.refreshMs, hidden: args.hidden, shown: args.shown })
   process.on("SIGTERM", () => app.quit())

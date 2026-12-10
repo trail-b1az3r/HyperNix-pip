@@ -106,6 +106,15 @@ class TVTopPlusPlus:
     _ram_history: deque[float] = field(default_factory=lambda: deque(maxlen=120), init=False, repr=False)
     _gpu_util_history: deque[float] = field(default_factory=lambda: deque(maxlen=120), init=False, repr=False)
 
+    # Power and cost: the price can be given (tvtop-max --price/--region), else it comes from the time zone.
+    price_per_kwh: float | None = None
+    currency: str | None = None
+    region: str | None = None
+    _power: Any = field(default=None, init=False, repr=False)
+    _price: Any = field(default=None, init=False, repr=False)
+    _energy_kwh: float = field(default=0.0, init=False, repr=False)
+    _energy_at: float | None = field(default=None, init=False, repr=False)
+
     # Layout cache — built once, reused every tick (fixes border flicker)
     _layout: Layout | None = field(default=None, init=False, repr=False)
     _console: Console | None = field(default=None, init=False, repr=False)
@@ -140,10 +149,9 @@ class TVTopPlusPlus:
             f.recent_losses = list(self.log_tail.losses)
             f.log_tail = list(self.log_tail.tail)
         f.elapsed_seconds = time.time() - self.started_at
-        if f.has_training_data and f.throughput is None and f.step > 0 and f.elapsed_seconds > 0:
-            f.throughput = f.step / f.elapsed_seconds
-        if f.has_training_data and f.total_steps and f.throughput and f.throughput > 0:
-            f.eta_seconds = max(0.0, (f.total_steps - f.step) / f.throughput)
+        from .eta import apply_eta
+
+        apply_eta(f, self.log_tail)
 
         # CPU
         cpu, ram = _safe_psutil_percent()
@@ -184,7 +192,36 @@ class TVTopPlusPlus:
         f.cpu_history = list(self._cpu_history)
         f.ram_history = list(self._ram_history)
         f.gpu_util_history = list(self._gpu_util_history)
+        self._power_and_cost(f)
         return f
+
+    def _power_and_cost(self, f: Frame) -> None:
+        """Watts now, the energy since the dashboard opened, and what it costs."""
+        from hypernix.monitoring.energy_price import current_price
+        from hypernix.monitoring.power import PowerMeter
+
+        if self._power is None:
+            self._power = PowerMeter()
+            self._price = current_price(price=self.price_per_kwh, currency=self.currency, region=self.region)
+        reading = self._power.read(cpu_percent=f.cpu_percent)
+        f.cpu_power_w, f.cpu_power_source = reading.cpu_w, reading.cpu_source
+        if reading.gpu_w is not None:
+            f.gpu_power_w, f.gpu_power_source = reading.gpu_w, reading.gpu_source
+        f.power_w = reading.total_w
+        now = time.monotonic()
+        if f.power_w is not None and self._energy_at is not None:
+            self._energy_kwh += f.power_w * (now - self._energy_at) / 3.6e6
+        self._energy_at = now if f.power_w is not None else None
+        f.energy_kwh = self._energy_kwh
+        price = self._price
+        f.price_per_kwh, f.currency = price.per_kwh, price.currency
+        f.price_region, f.price_source = price.place, price.source
+        if price.per_kwh is not None:
+            f.cost_so_far = self._energy_kwh * price.per_kwh
+            if f.power_w is not None:
+                f.cost_per_hour = f.power_w / 1000.0 * price.per_kwh
+                if f.eta_seconds is not None:
+                    f.cost_to_finish = f.cost_per_hour * f.eta_seconds / 3600.0
 
     def _build_layout(self, f: Frame, console: Console) -> Layout:
         """Backward compatibility for tests."""

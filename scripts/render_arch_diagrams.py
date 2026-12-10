@@ -6,7 +6,7 @@ weights) and read layer by layer: what each layer holds, its parameters, and
 what it keeps while decoding. The numbers come from the model code, so the
 pages stay true when it changes: run this again.
 
-    python scripts/render_arch_diagrams.py            # writes docs/subsystems/core/pages/architecture/
+    python scripts/render_arch_diagrams.py            # writes wiki/architecture/
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from hypernix.models import hnx0xv3_3 as v33
 from hypernix.models import hnx0xv4 as v4
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "subsystems" / "core" / "pages" / "architecture"
+OUT = ROOT / "wiki" / "architecture"
 
 
 def count(*modules: Any) -> int:
