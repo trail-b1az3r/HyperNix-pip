@@ -1281,3 +1281,26 @@ timeline
         : be94506d - Simmer- train on less GPU or less memory, without an out-of-memory error
 ```
 
+## Release v0.73.2 (2026-12-10)
+
+```mermaid
+timeline
+    title Release v0.73.2 Commits
+    0.73.2
+        : e12b11e4 - hypernix 0.73.2- changelog, version, and the last fixes before release
+        : 071fc0bc - llama.cpp b13056 -> b13132 (756aea70)
+        : 59b60201 - tvtop-max- an ETA measured from the steps; power and its cost
+        : 1ff24592 - Docs- the pages live in wiki/ again; the Pages site follows
+        : c2e2cff3 - Strife- brewed HyperNix0xV4 and V4-MoE folders run as they are
+        : 0e0b482a - chore- refresh generated docs data and release summaries
+        : dd1dbfd5 - Docs- layer diagrams for HyperNix0xV3-3, V4 and V4-MoE
+        : 71432590 - Docs- the Lab's tools, Messages API and split view; parity 99.3
+        : 5df440c6 - Lab- split chat view
+        : 104964ca - Lab- Anthropic's Messages API on the local API server
+        : 51a2b913 - Lab- tool calls in the terminal app, and drawn where they happened
+        : d70cec0c - Lab- show tool calls in the desktop app and ask before running them
+        : 5b4b4329 - chore- update JSON stats (scheduled)
+        : 68775931 - Fix the llama.cpp fork build on the pinned b13056; one pin everywhere; Lab MCP tools (core)
+        : 6eea4958 - chore- refresh generated docs data and release summaries
+```
+
