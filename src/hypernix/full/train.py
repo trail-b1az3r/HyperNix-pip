@@ -342,6 +342,16 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
 
     source_model = Path(cfg.model_dir)
     resume = Path(cfg.resume_from) if cfg.resume_from else None
+    if resume is not None and (resume / "latest.json").is_file():
+        pointer = json.loads((resume / "latest.json").read_text(encoding="utf-8"))
+        relative = pointer.get("checkpoint") if isinstance(pointer, dict) else None
+        if not isinstance(relative, str) or not relative:
+            raise ValueError(f"invalid latest checkpoint pointer in {resume}")
+        root = resume.resolve()
+        candidate = (root / relative).resolve()
+        if root not in candidate.parents:
+            raise ValueError("latest checkpoint pointer escapes the output directory")
+        resume = candidate
     tokenizer_source = source_model if source_model.exists() else resume
     if tokenizer_source is None:
         raise FileNotFoundError(f"model/tokenizer snapshot not found: {source_model}")
