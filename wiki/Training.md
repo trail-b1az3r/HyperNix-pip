@@ -4,15 +4,14 @@
 > [the Model Training Guide](Model-Training-Guide.md). This page is the
 > `hypernix.train` API reference.
 
-Three flows live under `hypernix.train`:
+The original `hypernix.train` API retains its three compatibility flows:
 
 1. **`init_from_scratch`** — build a fresh, randomly-initialized
    HyperNix snapshot at any shape.
 2. **`expand_checkpoint`** — warm-start a bigger model from a smaller
    one; overlapping rows / columns copy over, extra slots get
    `N(0, std)`.
-3. **`train`** — minimal causal-LM training loop; consumes a
-   snapshot directory + a raw-text file and writes a new snapshot.
+3. **`train`** — compact legacy causal-LM loop retained for existing scripts.
 
 All three output the same thing: a standard HuggingFace-style directory
 (`config.json` + `model.safetensors` + optional tokenizer files) that
@@ -147,10 +146,56 @@ Training details:
 - **Checkpointing** — every `save_every` steps a full snapshot is
   written to `out_dir`. Set `save_every=0` to only save at the end.
 
-This is not a replacement for a production trainer. Good enough for
-smoke-testing a model shape, short continue-pretrain runs, and
-fine-tunes on hundreds of thousands of tokens. Anything serious should
-go through 🤗 `accelerate`, `torchtune`, or `nanotron`.
+This compatibility loop is intentionally compact. For real SLM pretraining and continued pretraining, use the full trainer below.
+
+## Full SLM training: `hypernix.full.train`
+
+The full trainer is a separate API so existing calls to `hypernix.train`
+keep their historical behavior. It is designed for sustained SLM
+pretraining and continued pretraining rather than smoke tests.
+
+```python
+from hypernix.full.train import FullTrainConfig, train
+
+result = train(FullTrainConfig(
+    model_dir="./base-model",
+    dataset_path="./corpus",             # .txt, .text, .md, .jsonl, or .csv
+    validation_path="./validation.jsonl",
+    out_dir="./runs/slm",
+    text_column="text",                  # JSONL / CSV field
+    steps=20_000,                         # optimizer updates
+    batch_size=2,
+    gradient_accumulation_steps=8,
+    context_length=2048,
+    learning_rate=3e-4,
+    min_learning_rate=3e-5,
+    warmup_steps=200,
+    scheduler="cosine",                  # cosine / linear / constant
+    dtype="bfloat16",                    # float32 / float16 / bfloat16
+    eval_every=500,
+    eval_steps=50,
+    early_stopping_patience=5,
+    save_every=500,
+    max_checkpoints=3,
+))
+```
+
+### What it provides
+
+- Streaming text, JSONL, and CSV ingestion; bounded shuffle buffer.
+- Optimizer-step-based gradient accumulation.
+- AdamW, warmup, and cosine / linear / constant learning-rate schedules.
+- CUDA FP16 with gradient scaling; BF16 autocast where supported; FP32 baseline.
+- Optional activation checkpointing through the VRAM subsystem.
+- Validation loss, best-model snapshot, and optional early stopping.
+- JSONL metrics at `out_dir/metrics.jsonl`.
+- Periodic snapshots plus optimizer, scheduler, scaler, and RNG state in retained checkpoints.
+- Resume from a checkpoint directory using `resume_from="./runs/slm/checkpoints/step-00000500"`.
+
+The current full trainer is single-process and targets one CPU or accelerator.
+It does not claim DDP, FSDP, multi-node, or exact dataloader-worker resume.
+Use a model/tokenizer snapshot that `load_snapshot` and Transformers can load.
+Install with `pip install "hypernix[train]"`.
 
 ## Advanced Distributed Training
 
