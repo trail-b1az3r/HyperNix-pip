@@ -74,3 +74,11 @@ def test_early_stopping_requires_validation_data(tmp_path):
                           early_stopping_patience=2)
     with pytest.raises(ValueError, match="validation_path"):
         cfg.validate()
+
+
+
+def test_full_train_config_rejects_non_finite_hyperparameters(tmp_path):
+    cfg = FullTrainConfig(tmp_path, tmp_path / "data.txt", tmp_path / "out",
+                          learning_rate=float("nan"))
+    with pytest.raises(ValueError, match="finite"):
+        cfg.validate()
