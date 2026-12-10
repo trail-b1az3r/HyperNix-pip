@@ -70,8 +70,10 @@ class FullTrainConfig:
             raise ValueError("min_learning_rate cannot exceed learning_rate")
         if self.warmup_steps > self.steps:
             raise ValueError("warmup_steps cannot exceed total steps")
-        if self.early_stopping_patience and self.validation_path is None:
-            raise ValueError("early_stopping_patience requires validation_path")
+        if self.early_stopping_patience and (
+            self.validation_path is None or self.eval_every == 0
+        ):
+            raise ValueError("early_stopping_patience requires validation_path and eval_every > 0")
         if min(self.weight_decay, self.grad_clip, self.min_delta) < 0:
             raise ValueError("weight_decay, grad_clip, and min_delta must be >= 0")
         if self.optimizer != "adamw":
@@ -404,6 +406,10 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
                     f"current={current_value!r}"
                 )
         step = int(state["step"])
+        if step > cfg.steps:
+            raise ValueError(
+                f"checkpoint is already at step {step}, beyond requested total steps {cfg.steps}"
+            )
         best_loss = state.get("best_validation_loss")
         bad_evals = int(state.get("bad_evals", 0))
         torch.set_rng_state(state["torch_rng"])
