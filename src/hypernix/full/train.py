@@ -271,7 +271,7 @@ def _save_checkpoint(model: torch.nn.Module, optimizer: Any, scheduler: Any,
         "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
         "best_validation_loss": best_loss, "bad_evals": bad_evals,
         "train_blocks_seen": step * cfg.gradient_accumulation_steps * cfg.batch_size,
-        "config": asdict(cfg),
+        "config": {key: str(value) if isinstance(value, Path) else value\n                    for key, value in asdict(cfg).items()},
     }, temporary / "trainer_state.pt")
     if final.exists():
         shutil.rmtree(final)
