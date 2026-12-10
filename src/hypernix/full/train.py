@@ -202,6 +202,13 @@ class _BatchStream:
         return torch.stack(rows).to(device, non_blocking=True)
 
 
+def _gradients_finite(model: torch.nn.Module) -> bool:
+    return all(
+        parameter.grad is None or bool(torch.isfinite(parameter.grad).all().item())
+        for parameter in model.parameters()
+    )
+
+
 def _loss(model: torch.nn.Module, inputs: torch.Tensor,
           labels: torch.Tensor) -> torch.Tensor:
     result = model(input_ids=inputs, labels=labels)
@@ -374,7 +381,8 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
         metrics_path.write_text("", encoding="utf-8")
     optimizer.zero_grad(set_to_none=True)
     stopped_early = False
-    for update in range(step, cfg.steps):
+    consecutive_overflows = 0
+    while step < cfg.steps:
         micro_losses: list[float] = []
         for _ in range(cfg.gradient_accumulation_steps):
             batch = train_stream.next_batch(device)
@@ -383,14 +391,27 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
                 scaled_loss = loss / cfg.gradient_accumulation_steps
             scaler.scale(scaled_loss).backward()
             micro_losses.append(float(loss.detach().item()))
+        scaler.unscale_(optimizer)
+        if not _gradients_finite(model):
+            optimizer.zero_grad(set_to_none=True)
+            if cfg.dtype == "float16" and device.type == "cuda":
+                scaler.update()
+                consecutive_overflows += 1
+                if consecutive_overflows >= 10:
+                    raise FloatingPointError(
+                        "10 consecutive FP16 gradient overflows; lower the learning rate "
+                        "or use bfloat16/float32"
+                    )
+                continue
+            raise FloatingPointError("non-finite gradients detected; optimizer step was not applied")
+        consecutive_overflows = 0
         if cfg.grad_clip:
-            scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
         scaler.step(optimizer)
         scaler.update()
         optimizer.zero_grad(set_to_none=True)
         scheduler.step()
-        step = update + 1
+        step += 1
         record: dict[str, Any] = {
             "step": step, "train_loss": sum(micro_losses) / len(micro_losses),
             "learning_rate": optimizer.param_groups[0]["lr"],
