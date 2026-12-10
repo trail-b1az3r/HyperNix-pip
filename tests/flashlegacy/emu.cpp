@@ -151,14 +151,14 @@ int emu_layout(int kind, long long* out) {
     OFF(FwdParams, q); OFF(FwdParams, k); OFF(FwdParams, v); OFF(FwdParams, o); OFF(FwdParams, lse);
     OFF(FwdParams, cu_seqlens); OFF(FwdParams, tile_doc); OFF(FwdParams, tile_q0);
     OFF(FwdParams, q_scale); OFF(FwdParams, k_scale); OFF(FwdParams, scale_log2); OFF(FwdParams, H);
-    OFF(FwdParams, Hk); OFF(FwdParams, total); OFF(FwdParams, causal); OFF(FwdParams, pad_);
+    OFF(FwdParams, Hk); OFF(FwdParams, total); OFF(FwdParams, causal); OFF(FwdParams, window);
     out[n++] = (long long)sizeof(FwdParams);
   } else if (kind == 1) {
     OFF(BwdParams, q); OFF(BwdParams, k); OFF(BwdParams, v); OFF(BwdParams, dout); OFF(BwdParams, lse);
     OFF(BwdParams, dvec); OFF(BwdParams, dq); OFF(BwdParams, dk); OFF(BwdParams, dv);
     OFF(BwdParams, cu_seqlens); OFF(BwdParams, tile_doc); OFF(BwdParams, tile_k0); OFF(BwdParams, scale);
     OFF(BwdParams, scale_log2); OFF(BwdParams, H); OFF(BwdParams, Hk); OFF(BwdParams, total);
-    OFF(BwdParams, causal);
+    OFF(BwdParams, causal); OFF(BwdParams, window); OFF(BwdParams, pad_);
     out[n++] = (long long)sizeof(BwdParams);
   } else {
     OFF(CanonParams, qkv); OFF(CanonParams, weight); OFF(CanonParams, doc_start); OFF(CanonParams, q);

@@ -118,6 +118,11 @@ class HyperNix0xV4Config:
     dropout: float = 0.0
     tie_embeddings: bool = True
     precision: str = "bf16"
+    #: "sdpa" (PyTorch) or "flash_legacy": the sliding-window layers through
+    #: hypernix.flashlegacy's kernels (Pascal GPUs; ``hnx flash build``). The
+    #: same numbers either way; FlashLegacy is used only where a kernel was
+    #: verified on this GPU for the head width and dtype, and SDPA elsewhere.
+    attn_implementation: str = "sdpa"
     name: str = "hypernix0x-v4-custom"
     arch: str = field(default=ARCH)
 
@@ -414,6 +419,43 @@ class GatedDeltaNet2(nn.Module):
         return self.o_proj(o * F.silu(self.gate_proj(x)))
 
 
+#: Where FlashLegacy's kernels run (the tests add "cpu", for its emulator).
+_FLASH_LEGACY_DEVICES: tuple[str, ...] = ("cuda",)
+
+
+def _flash_legacy_window(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, window: int) -> torch.Tensor | None:
+    """Sliding-window attention through FlashLegacy, or None when no verified kernel fits.
+
+    q ``[B, Hq, T, hd]``, k and v ``[B, Hk, T, hd]``; returns ``[B, Hq, T, hd]``. The
+    batch is packed as B documents of T tokens. A head width FlashLegacy has no
+    kernel for (40, say) is zero-padded to the next one it has, with the softmax
+    scale kept at 1/sqrt(hd): the padding adds nothing to any score, so the
+    answer is exactly the unpadded one.
+    """
+    if q.device.type not in _FLASH_LEGACY_DEVICES or q.dtype not in (torch.float32, torch.float16):
+        return None
+    try:
+        from hypernix.flashlegacy import abi, kernels
+        from hypernix.flashlegacy import attention as fl_attention
+    except Exception:  # noqa: BLE001 - FlashLegacy missing: PyTorch's path
+        return None
+    hd = q.shape[-1]
+    dim = next((d for d in abi.HEAD_DIMS if d >= hd), None)
+    if dim is None or kernels.available(abi.fwd_kernel(dim, q.dtype), q.device) is None:
+        return None
+    B, Hq, T, _ = q.shape
+    Hk = k.shape[1]
+
+    def pack(x: torch.Tensor, heads: int) -> torch.Tensor:
+        x = x.transpose(1, 2).reshape(B * T, heads, hd)
+        return torch.nn.functional.pad(x, (0, dim - hd)) if dim != hd else x
+
+    cu = torch.arange(0, (B + 1) * T, T, dtype=torch.int32, device=q.device)
+    out = fl_attention(pack(q, Hq), pack(k, Hk), pack(v, Hk), cu, causal=True,
+                       scale=1.0 / math.sqrt(hd), window=window, backend="kernels")
+    return out[..., :hd].reshape(B, T, Hq, hd).transpose(1, 2)
+
+
 class SlidingWindowAttention(nn.Module):
     def __init__(self, cfg: HyperNix0xV4Config) -> None:
         super().__init__()
@@ -439,6 +481,10 @@ class SlidingWindowAttention(nn.Module):
         if cache is not None:
             keep = max(0, cfg.window - 1)
             cache["k"], cache["v"] = k[:, :, -keep:] if keep else k[:, :, :0], v[:, :, -keep:] if keep else v[:, :, :0]
+        if cache is None and cfg.attn_implementation == "flash_legacy":
+            y = _flash_legacy_window(q, k, v, cfg.window)
+            if y is not None:
+                return self.o_proj(y.transpose(1, 2).reshape(B, T, Hq * hd))
         rep = Hq // Hk
         k, v = k.repeat_interleave(rep, dim=1), v.repeat_interleave(rep, dim=1)
         S = k.shape[2]

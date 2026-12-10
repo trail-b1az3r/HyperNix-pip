@@ -34,10 +34,11 @@ def backend_for(name: str, device: torch.device, backend: str):
 
 class _KernelAttention(torch.autograd.Function):
     @staticmethod
-    def forward(ctx, q, k, v, cu_seqlens, causal, scale, fwd, bwd):
-        out, lse = launch.attention_forward(fwd, q, k, v, cu_seqlens, causal=causal, scale=scale)
+    def forward(ctx, q, k, v, cu_seqlens, causal, scale, fwd, bwd, window=0):
+        out, lse = launch.attention_forward(fwd, q, k, v, cu_seqlens, causal=causal, scale=scale,
+                                            window=window)
         ctx.save_for_backward(q, k, v, out, lse, cu_seqlens)
-        ctx.causal, ctx.scale, ctx.bwd = causal, scale, bwd
+        ctx.causal, ctx.scale, ctx.bwd, ctx.window = causal, scale, bwd, window
         return out
 
     @staticmethod
@@ -47,17 +48,18 @@ class _KernelAttention(torch.autograd.Function):
             # No verified backward kernel: recompute through the reference.
             with torch.enable_grad():
                 qr, kr, vr = (t.detach().requires_grad_() for t in (q, k, v))
-                ref = reference.attention(qr, kr, vr, cu_seqlens, causal=ctx.causal, scale=ctx.scale)
+                ref = reference.attention(qr, kr, vr, cu_seqlens, causal=ctx.causal, scale=ctx.scale,
+                                          window=ctx.window)
                 dq, dk, dv = torch.autograd.grad(ref, (qr, kr, vr), dout)
-            return dq, dk, dv, None, None, None, None, None
+            return dq, dk, dv, None, None, None, None, None, None
         dq, dk, dv = launch.attention_backward(ctx.bwd, q, k, v, out, dout, lse, cu_seqlens,
-                                               causal=ctx.causal, scale=ctx.scale)
-        return (dq.to(q.dtype), dk.to(k.dtype), dv.to(v.dtype), None, None, None, None, None)
+                                               causal=ctx.causal, scale=ctx.scale, window=ctx.window)
+        return (dq.to(q.dtype), dk.to(k.dtype), dv.to(v.dtype), None, None, None, None, None, None)
 
 
 def attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *,
               causal: bool = True, scale: float | None = None, int8: bool = False,
-              rotate: bool = True, backend: str = "auto") -> torch.Tensor:
+              rotate: bool = True, backend: str = "auto", window: int = 0) -> torch.Tensor:
     """Attention over packed documents: q ``[T, H, D]``, k and v ``[T, Hk, D]``,
     ``cu_seqlens`` ``[B + 1]`` int32. Returns ``[T, H, D]`` in q's dtype.
 
@@ -65,7 +67,13 @@ def attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: tor
     ``rotate=False``, one scale per token and head), FlashAttention-3's
     low-precision idea on Pascal's dp4a. It is an approximation and forward
     only: it refuses inputs that need gradients.
+
+    ``window`` > 0 (causal only) is a sliding window: each query sees itself
+    and the ``window - 1`` keys before it, as HyperNix0xV4's sliding-window
+    attention layers do. Kernels skip the key tiles wholly outside it.
     """
+    if window and not causal:
+        raise ValueError("a sliding window needs causal attention")
     launch.check_inputs(q, k, v, cu_seqlens)
     dim = q.shape[-1]
     if int8:
@@ -74,16 +82,17 @@ def attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: tor
         fwd = backend_for(abi.fwd_kernel(dim, v.dtype, True), q.device, backend)
         if fwd is None:
             return reference.attention_int8(q, k, v, cu_seqlens, causal=causal, scale=scale,
-                                            rotate=rotate)[0]
+                                            rotate=rotate, window=window)[0]
         qp, qs = reference.quantize_int8_rows(q, rotate=rotate)
         kp, ks = reference.quantize_int8_rows(k, rotate=rotate)
         return launch.attention_forward(fwd, qp, kp, v, cu_seqlens, causal=causal, scale=scale,
-                                        int8=True, q_scale=qs, k_scale=ks)[0]
+                                        int8=True, q_scale=qs, k_scale=ks, window=window)[0]
     fwd = backend_for(abi.fwd_kernel(dim, q.dtype), q.device, backend)
     if fwd is None:
-        return reference.attention(q, k, v, cu_seqlens, causal=causal, scale=scale)
+        return reference.attention(q, k, v, cu_seqlens, causal=causal, scale=scale, window=window)
     bwd = kernels.available(abi.bwd_kernel(dim, q.dtype), q.device) if backend != "reference" else None
-    return _KernelAttention.apply(q, k, v, cu_seqlens.to(torch.int32), causal, scale, fwd, bwd)
+    return _KernelAttention.apply(q, k, v, cu_seqlens.to(torch.int32), causal, scale, fwd, bwd,
+                                  int(window))
 
 
 class _KernelCanon(torch.autograd.Function):

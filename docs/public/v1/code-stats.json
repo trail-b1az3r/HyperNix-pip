@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 1386113,
-  "code_files": 3746,
+  "total_lines": 1386331,
+  "code_files": 3747,
   "top_files": [
     {
       "path": "native/ggml-hnx/llama.cpp/vendor/miniaudio/miniaudio.h",
@@ -127,11 +127,11 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 613290,
-      "deletions": 8275,
-      "net": 605015,
-      "changes": 621565,
-      "commits": 83,
+      "additions": 613332,
+      "deletions": 8309,
+      "net": 605023,
+      "changes": 621641,
+      "commits": 84,
       "files": 1120
     },
     {
@@ -154,6 +154,6 @@
     }
   ],
   "history_available": true,
-  "commit": "071fc0bc25b22f0a1826c8835b308dc990d591ed",
+  "commit": "8a9dfb9b812ded2ce369b6bfbb605430eea70de8",
   "generated_at": null
 }

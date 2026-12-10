@@ -17,6 +17,7 @@ Layouts (``T`` is the total number of tokens of the packed batch):
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import torch
 import torch.nn.functional as F
@@ -32,9 +33,10 @@ def _docs(cu_seqlens: torch.Tensor) -> list[tuple[int, int]]:
 
 def attention_lse(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
                   cu_seqlens: torch.Tensor, *, causal: bool = True,
-                  scale: float | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+                  scale: float | None = None, window: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
     """``(out, lse)``: out ``[T, H, D]`` in q's dtype, lse ``[H, T]`` fp32 (natural
-    log), computed in fp32 one document at a time."""
+    log), computed in fp32 one document at a time. ``window`` > 0: each query
+    sees itself and the ``window - 1`` keys before it (HyperNix0xV4's SWA)."""
     total, heads, dim = q.shape
     groups = heads // k.shape[1]
     scale = 1.0 / math.sqrt(dim) if scale is None else scale
@@ -49,7 +51,7 @@ def attention_lse(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
         scores = qd @ kd.transpose(1, 2) * scale                          # [H, n, n]
         if causal:
             n = end - start
-            mask = torch.ones(n, n, dtype=torch.bool, device=q.device).triu(1)
+            mask = _window_mask(n, window, q.device)
             scores = scores.masked_fill(mask, -math.inf)
         doc_lse = torch.logsumexp(scores, dim=-1)                         # [H, n]
         out[start:end] = (torch.softmax(scores, dim=-1) @ vd).transpose(0, 1)
@@ -57,8 +59,17 @@ def attention_lse(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
     return out.to(q.dtype), lse
 
 
+def _window_mask(n: int, window: int, device: Any) -> torch.Tensor:
+    """True where a score is masked: a later key, or (window > 0) one at least window back."""
+    ones = torch.ones(n, n, dtype=torch.bool, device=device)
+    mask = ones.triu(1)
+    if window and window > 0:
+        mask |= ones.tril(-window)
+    return mask
+
+
 def attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor,
-              *, causal: bool = True, scale: float | None = None) -> torch.Tensor:
+              *, causal: bool = True, scale: float | None = None, window: int = 0) -> torch.Tensor:
     """Varlen attention with autograd, through PyTorch's own SDPA per document."""
     total, heads, dim = q.shape
     groups = heads // k.shape[1]
@@ -67,7 +78,11 @@ def attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: tor
         qd = q[start:end].transpose(0, 1).unsqueeze(0)
         kd = k[start:end].transpose(0, 1).repeat_interleave(groups, 0).unsqueeze(0)
         vd = v[start:end].transpose(0, 1).repeat_interleave(groups, 0).unsqueeze(0)
-        o = F.scaled_dot_product_attention(qd, kd, vd, is_causal=causal, scale=scale)
+        if causal and window and window > 0:
+            keep = ~_window_mask(end - start, window, q.device)
+            o = F.scaled_dot_product_attention(qd, kd, vd, attn_mask=keep, scale=scale)
+        else:
+            o = F.scaled_dot_product_attention(qd, kd, vd, is_causal=causal, scale=scale)
         outs.append(o.squeeze(0).transpose(0, 1))
     return torch.cat(outs, 0) if outs else q.new_zeros(q.shape)
 
@@ -152,18 +167,37 @@ def quantize_int8_rows(x: torch.Tensor, *, rotate: bool = True
 
 def attention_int8(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
                    cu_seqlens: torch.Tensor, *, causal: bool = True,
-                   scale: float | None = None, rotate: bool = True
+                   scale: float | None = None, rotate: bool = True, window: int = 0
                    ) -> tuple[torch.Tensor, torch.Tensor]:
     """What the int8 forward computes: scores from the int8 q and k (rotated
     and per-row scaled), softmax and P·V in fp32. ``(out, lse)``."""
-    dim = q.shape[-1]
     qp, qs = quantize_int8_rows(q, rotate=rotate)
     kp, ks = quantize_int8_rows(k, rotate=rotate)
-    qd = qp.view(torch.int8).float() * qs.unsqueeze(-1)
-    kd = kp.view(torch.int8).float() * ks.unsqueeze(-1)
-    out, lse = attention_lse(qd, kd, v.float(), cu_seqlens, causal=causal,
-                             scale=1.0 / math.sqrt(dim) if scale is None else scale)
+    out, lse = attention_int8_packed(qp, qs, kp, ks, v, cu_seqlens, causal=causal, scale=scale,
+                                     dtype=torch.float32, window=window)
     return out.to(v.dtype), lse
+
+
+def attention_int8_packed(q_packed: torch.Tensor, q_scale: torch.Tensor, k_packed: torch.Tensor,
+                          k_scale: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *,
+                          causal: bool = True, scale: float | None = None,
+                          dtype: torch.dtype = torch.float64, window: int = 0
+                          ) -> tuple[torch.Tensor, torch.Tensor]:
+    """Attention on int8 q and k that are already quantised: the very values a kernel gets.
+
+    Checking a kernel against :func:`attention_int8` quantises twice -- once
+    on the GPU for the kernel and once here -- and the Hadamard rotation
+    before rounding is a float32 matmul that rounds differently on the two.
+    One int8 value in 92,672 landing on the other side of a rounding step
+    moved a 128-wide head's output by 1.14e-4, over the 1e-4 allowed, and a
+    correct kernel was refused (``fl_fwd_d128_f32_i8`` on a GTX 1080). Given
+    the kernel's own packed values, only the kernel's arithmetic is tested.
+    """
+    dim = q_packed.shape[-1] * 4
+    qd = q_packed.view(torch.int8).to(dtype) * q_scale.to(dtype).unsqueeze(-1)
+    kd = k_packed.view(torch.int8).to(dtype) * k_scale.to(dtype).unsqueeze(-1)
+    return attention_lse(qd, kd, v.to(dtype), cu_seqlens, causal=causal,
+                         scale=1.0 / math.sqrt(dim) if scale is None else scale, window=window)
 
 
 def lm_head_loss(x: torch.Tensor, weight: torch.Tensor, labels: torch.Tensor, *,

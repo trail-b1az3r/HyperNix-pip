@@ -54,13 +54,13 @@ class Emulator:
     # -- the three kernels, through the host code the GPU path uses --
 
     def fwd(self, q, k, v, cu_seqlens, *, causal=True, scale=None, int8=False,
-            q_scale=None, k_scale=None):
+            q_scale=None, k_scale=None, window=0):
         return launch.attention_forward(self, q, k, v, cu_seqlens, causal=causal, scale=scale,
-                                        int8=int8, q_scale=q_scale, k_scale=k_scale)
+                                        int8=int8, q_scale=q_scale, k_scale=k_scale, window=window)
 
-    def bwd(self, q, k, v, out, dout, lse, cu_seqlens, *, causal=True, scale=None):
+    def bwd(self, q, k, v, out, dout, lse, cu_seqlens, *, causal=True, scale=None, window=0):
         return launch.attention_backward(self, q, k, v, out, dout, lse, cu_seqlens,
-                                         causal=causal, scale=scale)
+                                         causal=causal, scale=scale, window=window)
 
     def canon(self, qkv, weight, cu_seqlens, *, rope_base=10000.0, residual=True, rope=True):
         return launch.canon_forward(self, qkv, weight, cu_seqlens, rope_base=rope_base,

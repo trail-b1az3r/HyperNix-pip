@@ -145,7 +145,7 @@ def test_the_build_verification_passes_the_emulated_kernels(emu):
     # The same routine `hnx flash build` runs on the GPU decides what is used.
     from hypernix.flashlegacy import kernels
 
-    results = kernels.verify_launcher(emu, "cpu", head_dims=(32, 64))
+    results = kernels.verify_launcher(emu, "cpu", head_dims=abi.HEAD_DIMS)   # 128 too: it was never checked
     failed = {name: r for name, r in results.items() if not r["ok"]}
     assert not failed, failed
     assert {abi.fwd_kernel(64, torch.float16), abi.bwd_kernel(32, torch.float32),
@@ -164,3 +164,93 @@ def test_verification_fails_a_wrong_kernel(emu):
     results = kernels.verify_launcher(Broken(), "cpu", head_dims=(32,))
     assert results[abi.fwd_kernel(32, torch.float32)]["ok"] is False
     assert results[abi.fwd_kernel(32, torch.float16)]["ok"] is True
+
+
+def test_the_int8_check_gives_the_kernel_and_the_reference_the_same_int8_values(emu):
+    """Quantising twice (GPU for the kernel, CPU for the reference) rounds the rotation
+    differently: one int8 value in 92,672 moved a 128-wide head by 1.14e-4 and the GTX 1080
+    refused a correct fl_fwd_d128_f32_i8. Here the "device" quantiser is made to round
+    differently, as a GPU's would; the check must still pass the kernel."""
+    from hypernix.flashlegacy import kernels
+
+    real = reference.quantize_int8_rows
+
+    def gpu_like(x):
+        xf = (x.double() @ reference.hadamard(x.shape[-1], device=x.device).double()).float()
+        s = xf.abs().amax(dim=-1).clamp_min(1e-30) / 127.0
+        q8 = torch.round(xf / s.unsqueeze(-1)).clamp_(-127, 127).to(torch.int8)
+        return q8.contiguous().view(torch.int32), s.contiguous()
+
+    # The old check quantised the kernel's inputs with one rounding and the reference's with
+    # another; this is how far that alone moves the 128-wide result.
+    q, k, v, cu = kernels._inputs(128, torch.float32, "cpu", 328)
+    a = reference.attention_int8_packed(*real(q), *real(k), v, cu)[0]
+    b = reference.attention_int8_packed(*gpu_like(q), *gpu_like(k), v, cu)[0]
+    assert kernels._rel(a, b) > kernels.INT8_TOLERANCE
+
+    results = kernels.verify_launcher(emu, "cpu", head_dims=(128,))
+    name = abi.fwd_kernel(128, torch.float32, True)
+    assert results[name]["ok"] and results[name]["error"] < 1e-5, results[name]
+
+
+# -- the sliding window (HyperNix0xV4's sliding-window attention) ---------------------------------
+
+WINDOW_LENGTHS = [1, 40, 200, 131, 7]
+
+
+@pytest.mark.parametrize("dim", abi.HEAD_DIMS)
+@pytest.mark.parametrize("window", [1, 5, 32, 64, 97, 1024])
+def test_a_sliding_window_matches_the_reference(emu, dim, window):
+    """Each query sees itself and the window - 1 keys before it: shorter than a tile, a tile,
+    several tiles, and longer than every document (then it is plain causal attention)."""
+    q, k, v, cu = packed(WINDOW_LENGTHS, 4, 2, dim, seed=400 + dim + window)
+    out, lse = emu.fwd(q, k, v, cu, window=window)
+    ref, ref_lse = reference.attention_lse(q.double(), k.double(), v.double(), cu, window=window)
+    assert _rel(out, ref) < 1e-5
+    assert torch.allclose(lse, ref_lse, atol=1e-4)
+    if window >= max(WINDOW_LENGTHS):
+        plain, _ = emu.fwd(q, k, v, cu)
+        assert torch.equal(out, plain)
+
+
+@pytest.mark.parametrize("dim", abi.HEAD_DIMS)
+@pytest.mark.parametrize("window", [1, 13, 64, 150])
+def test_a_sliding_window_backward_matches_the_reference(emu, dim, window):
+    q, k, v, cu = packed(WINDOW_LENGTHS, 4, 2, dim, seed=500 + dim + window)
+    dout = torch.randn(q.shape, generator=torch.Generator().manual_seed(window))
+    out, lse = emu.fwd(q, k, v, cu, window=window)
+    dq, dk, dv = emu.bwd(q, k, v, out, dout, lse, cu, window=window)
+    qr, kr, vr = (t.detach().double().requires_grad_() for t in (q, k, v))
+    reference.attention(qr, kr, vr, cu, window=window).backward(dout.double())
+    for got, want in ((dq, qr.grad), (dk, kr.grad), (dv, vr.grad)):
+        if want.norm() < 1e-9:
+            # window 1: a token sees only itself, so dq and dk are zero; float32 rounding
+            # leaves ~1e-7, which no relative error can judge.
+            assert got.abs().max() < 1e-5
+        else:
+            assert _rel(got, want) < 1e-5
+
+
+def test_a_sliding_window_with_int8_scores(emu):
+    q, k, v, cu = packed(WINDOW_LENGTHS, 2, 2, 64, seed=77)
+    qp, qs = reference.quantize_int8_rows(q)
+    kp, ks = reference.quantize_int8_rows(k)
+    out, _ = emu.fwd(qp, kp, v, cu, int8=True, q_scale=qs, k_scale=ks, window=33)
+    ref, _ = reference.attention_int8_packed(qp, qs, kp, ks, v, cu, window=33)
+    assert _rel(out, ref) < 1e-5
+
+
+def test_the_reference_window_is_hypernix0xv4s():
+    """The window here is the one HyperNix0xV4's SlidingWindowAttention masks with."""
+    import torch.nn.functional as F
+
+    g = torch.Generator().manual_seed(3)
+    n, window = 50, 9
+    q, k, v = (torch.randn(1, n, 2, 16, generator=g) for _ in range(3))
+    cu = torch.tensor([0, n], dtype=torch.int32)
+    ours = reference.attention(q[0], k[0], v[0], cu, window=window)
+    qi, kj = torch.arange(n)[:, None], torch.arange(n)[None, :]
+    mask = (kj <= qi) & (kj > qi - window)                     # hnx0xv4.SlidingWindowAttention
+    theirs = F.scaled_dot_product_attention(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2),
+                                            attn_mask=mask).transpose(1, 2)[0]
+    assert torch.allclose(ours, theirs, atol=1e-6)
