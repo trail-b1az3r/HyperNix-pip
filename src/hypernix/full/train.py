@@ -443,9 +443,10 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
                 bad_evals += 1
             if cfg.early_stopping_patience and bad_evals >= cfg.early_stopping_patience:
                 stopped_early = True
-        if step % cfg.log_every == 0 or step == 1 or "validation_loss" in record:
+        if (step % cfg.log_every == 0 or step == 1 or step == cfg.steps
+                or stopped_early or "validation_loss" in record):
             _append_metric(metrics_path, record)
-        if step % cfg.log_every == 0 or step == 1:
+        if step % cfg.log_every == 0 or step == 1 or step == cfg.steps or stopped_early:
             print(f"[hypernix.full.train] step {step}/{cfg.steps} "
                   f"loss={record['train_loss']:.5f} lr={record['learning_rate']:.3e}",
                   flush=True)
