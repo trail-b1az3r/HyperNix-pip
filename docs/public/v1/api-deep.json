@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "1ff245928f2703ace432a739e92c1ee3e424836a",
+  "commit": "59b60201903e510fb5bb44fbc76a449ccf945765",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -29763,7 +29763,44 @@
       "errors": [],
       "deprecations": [],
       "required_modules": [],
-      "changes": []
+      "changes": [
+        {
+          "sha": "59b60201",
+          "date": "2026-12-09",
+          "author": "Claude",
+          "subject": "tvtop-max: an ETA measured from the steps; power and its cost",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def symbol(currency: str) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "class Price:"
+            },
+            {
+              "kind": "added",
+              "text": "def local_timezone() -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _zone_countries() -> dict[str, str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def region_for_timezone(tz: str) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _from_file() -> Price | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def current_price(*, price: float | None = None, currency: str | None = None, region: str | None = None) -> Price:"
+            }
+          ]
+        }
+      ]
     },
     {
       "module": "hypernix.monitoring.eta",
@@ -29831,7 +29868,56 @@
       "errors": [],
       "deprecations": [],
       "required_modules": [],
-      "changes": []
+      "changes": [
+        {
+          "sha": "59b60201",
+          "date": "2026-12-09",
+          "author": "Claude",
+          "subject": "tvtop-max: an ETA measured from the steps; power and its cost",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def line_time(line: str, *, today: datetime | None = None) -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def steps_per_second_unit(unit: str) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "class EtaEstimate:"
+            },
+            {
+              "kind": "added",
+              "text": "class EtaEstimator:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, *, window: float = 600.0, min_span: float = 5.0, min_steps: int = 2) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def reset(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def observe(self, step: int | None, at: float | None = None) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def estimate(self, total: int | None, *, now: float | None = None) -> EtaEstimate:"
+            },
+            {
+              "kind": "added",
+              "text": "def _margin(recent: list[tuple[float, int]], steps_left: int) -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def apply_eta(frame: Any, tail: Any, *, now: float | None = None) -> None:"
+            }
+          ]
+        }
+      ]
     },
     {
       "module": "hypernix.monitoring.hostprobe",
@@ -30837,7 +30923,68 @@
       "errors": [],
       "deprecations": [],
       "required_modules": [],
-      "changes": []
+      "changes": [
+        {
+          "sha": "59b60201",
+          "date": "2026-12-09",
+          "author": "Claude",
+          "subject": "tvtop-max: an ETA measured from the steps; power and its cost",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _env_float(name: str) -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _read_int(path: Path) -> int | None:"
+            },
+            {
+              "kind": "added",
+              "text": "class PowerReading:"
+            },
+            {
+              "kind": "added",
+              "text": "class PowerMeter:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _find_counters() -> list[tuple[str, Path, int | None]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _cpu_from_counters(self, now: float) -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _estimate_cpu(cpu_percent: float | None) -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _find_amdgpu() -> list[Path]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _nvidia(self) -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _nvidia_query() -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _apple(self) -> tuple[float | None, float | None]:"
+            },
+            {
+              "kind": "added",
+              "text": "def read(self, *, cpu_percent: float | None = None, gpu_w: float | None = None,"
+            }
+          ]
+        }
+      ]
     },
     {
       "module": "hypernix.monitoring.remote_desktop",
@@ -31968,6 +32115,22 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "59b60201",
+          "date": "2026-12-09",
+          "author": "Claude",
+          "subject": "tvtop-max: an ETA measured from the steps; power and its cost",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _record_step(self, line: str, backlog: bool) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _parse_line(self, line: str) -> None:"
+            }
+          ]
+        },
+        {
           "sha": "75b3e24a",
           "date": "2026-11-09",
           "author": "Rayla",
@@ -32124,6 +32287,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "59b60201",
+          "date": "2026-12-09",
+          "author": "Claude",
+          "subject": "tvtop-max: an ETA measured from the steps; power and its cost",
+          "api_changes": []
+        },
+        {
           "sha": "75b3e24a",
           "date": "2026-11-09",
           "author": "Rayla",
@@ -32201,6 +32371,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "59b60201",
+          "date": "2026-12-09",
+          "author": "Claude",
+          "subject": "tvtop-max: an ETA measured from the steps; power and its cost",
+          "api_changes": []
+        },
         {
           "sha": "75b3e24a",
           "date": "2026-11-09",
@@ -32340,6 +32517,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "59b60201",
+          "date": "2026-12-09",
+          "author": "Claude",
+          "subject": "tvtop-max: an ETA measured from the steps; power and its cost",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _power_and_cost(self, f: Frame) -> None:"
+            }
+          ]
+        },
         {
           "sha": "75b3e24a",
           "date": "2026-11-09",
