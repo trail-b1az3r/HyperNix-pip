@@ -3,6 +3,149 @@
   "source": "wiki/Changelog.md",
   "entries": [
     {
+      "version": "0.73.2",
+      "key": "0.73.2",
+      "aliases": [
+        "0.73.2"
+      ],
+      "kind": "stable",
+      "heading": "0.73.2 \u2014 2026-12-10",
+      "date": "2026-12-10",
+      "title": "",
+      "summary": "HyperNix0xV4 and V4-MoE (experimental, brew new -E v4 / -E v4-moe):",
+      "patch": null,
+      "headline": "",
+      "highlights": [
+        "HyperNix0xV4 and V4-MoE (experimental, brew new -E v4 / -E v4-moe): Gated DeltaNet-2 with sliding-window attention and an Engram n-gram memory that grows with the model, on its own 47,847-token tokenizer (hnx47847). They export to GGUF (hnx0xv4), run on Strife (a brewed folder\u2026",
+        "HyperNix0xV3-3 (experimental, brew new -E v3-3): V3-2 decoded one token at a time through a compact TurboQuant KV cache, and hnx-v3convert to move a model between V3, V3-2 and V3-3.",
+        "HyperNix Lab (lab/): a desktop app and a terminal app for running models on any llama.cpp engine or Strife, with chat, MCP tools, a split view, model discovery and downloads, and a local OpenAI- and Anthropic-compatible API.",
+        "hypernix.wrap (hnx-wrap): HyperNix's V3 family in Transformers and lm-eval; Benchie runs HyperNix models by name, folder or Hub repo.",
+        "tvtop-max shows the machine's power and what the run costs, per hour, so far and to finish, at your location's electricity price.",
+        "brew train fine-tunes a model on its own tokenizer's tokens."
+      ],
+      "changes": [
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "HyperNix0xV4 and V4-MoE (experimental, brew new -E v4 / -E v4-moe): Gated DeltaNet-2 with sliding-window attention and an Engram n-gram memory that grows with the model, on its own 47,847-token tokenizer (hnx47847). They export to GGUF (hnx0xv4), run on Strife (a brewed folder\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "HyperNix0xV3-3 (experimental, brew new -E v3-3): V3-2 decoded one token at a time through a compact TurboQuant KV cache, and hnx-v3convert to move a model between V3, V3-2 and V3-3.",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "HyperNix Lab (lab/): a desktop app and a terminal app for running models on any llama.cpp engine or Strife, with chat, MCP tools, a split view, model discovery and downloads, and a local OpenAI- and Anthropic-compatible API.",
+          "details": []
+        },
+        {
+          "symbol": "\u0e4b\u08ed\u2b51",
+          "label": "major",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "hypernix.wrap (hnx-wrap): HyperNix's V3 family in Transformers and lm-eval; Benchie runs HyperNix models by name, folder or Hub repo.",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "tvtop-max shows the machine's power and what the run costs, per hour, so far and to finish, at your location's electricity price.",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "brew train fine-tunes a model on its own tokenizer's tokens.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd17",
+          "label": "API",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "Nothing is removed or renamed.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udd17",
+          "label": "API",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The llama.cpp pin is b13132 for the desktop fork, its submodule and the iOS build alike (it was b13056 during the dev cycle; the C API the iOS runner uses is the same at both).",
+          "details": []
+        },
+        {
+          "symbol": "\ud81a\udca5",
+          "label": "major fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The training ETA in tvtop-max, tvtop-pro and tvtop is measured from when the steps happened; it was divided by the time the dashboard had been open (0 s to 50 minutes as it stayed open).",
+          "details": []
+        },
+        {
+          "symbol": "\ud81a\udca5",
+          "label": "major fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The llama.cpp fork's submodule was pinned at a different version from the one build.sh builds, and llama-server did not build there.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "A percentage in a log line moved the dashboards' step, and NeoOven's learning rate was not read.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The wiki's pages were symlinks, so the GitHub wiki got links, not pages.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "About 11,300 tests: the llama.cpp fork against PyTorch for V2, V3, V3-2, V3-3 and V4 at b13132; Strife against PyTorch for V4 and V4-MoE; the Lab's core against a real llama-server; TvTopMax's ETA on logs opened mid-run.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udcda",
+          "label": "docs",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The pages are real files in wiki/ again; layer diagrams for V3-3, V4 and V4-MoE; pages for V4, V3-3, the Lab, Strife and TvTopMax.",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udedc",
+          "label": "site",
+          "category": "Beta / Dev \u2192 Release Summary",
+          "text": "The Pages site publishes the diagrams and edits pages in wiki/. <details> <summary>0.73.2 \u2014 In-development bug-fix log</summary> - FIXED DURING DEVELOPMENT \u2014 introduced by this update: the Lab's desktop app dropped the first message sent with no chat open, and hung on quit\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "HyperNix0xV4, V4-MoE and V3-3 are experimental: their checkpoint formats may change.",
+          "details": []
+        },
+        {
+          "symbol": "\u2757",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "The HyperLink DMGs for the Mac are still paused; the IPA and the Python package are unaffected.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.2.dev1",
       "key": "0.73.2.dev1",
       "aliases": [
@@ -850,148 +993,7 @@
         "HyperNix0xV3 (experimental), behind brew new --preset NAME -E.",
         "Relay continuations in HyperLink: an answer the model's context cut off carries on, and the relay works with a 1,024-token context and a 2,200-token prompt."
       ],
-      "changes": [
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "Strife, HyperNix's own GGUF inference runtime: inspect, run, chat (a terminal screen with saved chats), diagnose and benchmark a GGUF, with native quantized kernels, GPU offload through PyTorch, and the qwen35, qwen35moe, lfm3 and glm4moe architectures. It is a runner backend\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "Optimizer Framework V2 and the Pressure Cooker V7 family (Balanced, V7V, Mini, Q, S, M): one interface that creates any HyperNix optimizer and explains which it would choose, and hnx optimizer benchmark, whose results are committed with the raw observations.",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "ATC (API traffic control), the outermost layer of the T1 API, with end-to-end encryption (hypernix-atc/1).",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "hnx sandbox DIR (hnx sb): a command or your shell, shut inside one folder.",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "HyperNix0xV3 (experimental), behind brew new --preset NAME -E.",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "Relay continuations in HyperLink: an answer the model's context cut off carries on, and the relay works with a 1,024-token context and a 2,200-token prompt.",
-          "details": []
-        },
-        {
-          "symbol": "\u274c",
-          "label": "breaking",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "T1 /web/v1 answers 410 Gone and names its /web/v2 successor.",
-          "details": []
-        },
-        {
-          "symbol": "\u274c",
-          "label": "breaking",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "hnx chat never downloads a model on its own: -r HF_ID downloads one from Hugging Face, -M PATH runs a folder or a .gguf file.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd17",
-          "label": "API",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "Optimizers V1 to V6V are unchanged; V7 is an addition.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd17",
-          "label": "API",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "waiter serv -Pro KEY -K ADMIN_KEY -L LEVEL and T1_ACCOUNTS_DEFAULT_PERMISSIONS set what a key may do.",
-          "details": []
-        },
-        {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "The relay refused long prompts in a 512-token context.",
-          "details": []
-        },
-        {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "Strife ignored a model's chat template when Jinja2 was not installed.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "hnx strife benchmark could report a decode speed of zero, and on Windows and macOS the native kernels only decoded.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "A refusal from the runner was blamed on LM Studio, and get_origin failed on an app without a T1 config.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd12",
-          "label": "security",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "A T2 key's stated access level is held to the level the server granted; the GGUF reader checks every length against the bytes left; Strife's chat templates refuse private attributes; the build registry and the native kernel library are written owner-only.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "About 10,900 tests, including the V7 family, the framework's selection rules, the optimizer benchmark, and a test that holds the V7 wiki page to the committed benchmark results.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udcda",
-          "label": "docs",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "Wiki pages for Strife, Pressure Cooker V7 and Optimizer Framework V2, and the T1 API's v1.2.26.11.0.0 generation.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "The HyperLink DMGs for the Mac are not attached to this release. Their build is paused until 0.73.2.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "Nothing in the optimizer work was run on a GPU. V7V's compiled and CUDA-graph paths and V6V are implemented and unmeasured.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "Everything listed under 0.73.0a2's Known Issues still holds.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.0a2",

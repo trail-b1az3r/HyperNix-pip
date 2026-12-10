@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 1373532,
-  "code_files": 3652,
+  "total_lines": 1386113,
+  "code_files": 3746,
   "top_files": [
     {
       "path": "native/ggml-hnx/llama.cpp/vendor/miniaudio/miniaudio.h",
@@ -17,7 +17,7 @@
     },
     {
       "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-vulkan/ggml-vulkan.cpp",
-      "lines": 16646
+      "lines": 16724
     },
     {
       "path": "native/ggml-hnx/llama.cpp/ui/apps/chat/src/lib/vendors/nerdamer-prime/nerdamer.core.js",
@@ -25,7 +25,7 @@
     },
     {
       "path": "native/ggml-hnx/llama.cpp/tests/test-backend-ops.cpp",
-      "lines": 15142
+      "lines": 15619
     },
     {
       "path": "native/ggml-hnx/llama.cpp/src/unicode-data.cpp",
@@ -45,11 +45,11 @@
     },
     {
       "path": "native/ggml-hnx/llama.cpp/gguf-py/gguf/constants.py",
-      "lines": 7834
+      "lines": 7836
     },
     {
       "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-sycl/ggml-sycl.cpp",
-      "lines": 7394
+      "lines": 7563
     },
     {
       "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml.c",
@@ -65,7 +65,7 @@
     },
     {
       "path": "native/ggml-hnx/llama.cpp/tools/server/server-context.cpp",
-      "lines": 6168
+      "lines": 6174
     },
     {
       "path": "native/ggml-hnx/llama.cpp/tools/mtmd/mtmd.cpp",
@@ -73,7 +73,7 @@
     },
     {
       "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-hexagon/htp-kparams.cpp",
-      "lines": 5900
+      "lines": 6038
     },
     {
       "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-opencl/ops/mul_mat.cpp",
@@ -97,7 +97,7 @@
     },
     {
       "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-metal/ggml-metal-ops.cpp",
-      "lines": 5295
+      "lines": 5308
     },
     {
       "path": "native/ggml-hnx/llama.cpp/tools/mtmd/mtmd-model.cpp",
@@ -112,26 +112,26 @@
       "lines": 4999
     },
     {
+      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-hexagon/htp/flash-attn-ops.c",
+      "lines": 4998
+    },
+    {
       "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/arch/x86/repack.cpp",
       "lines": 4986
     },
     {
       "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-webgpu/ggml-webgpu.cpp",
-      "lines": 4978
-    },
-    {
-      "path": "native/ggml-hnx/llama.cpp/tests/test-mtmd-model.cpp",
-      "lines": 4771
+      "lines": 4984
     }
   ],
   "contributors": [
     {
       "author": "Claude",
-      "additions": 613283,
-      "deletions": 8268,
+      "additions": 613290,
+      "deletions": 8275,
       "net": 605015,
-      "changes": 621551,
-      "commits": 82,
+      "changes": 621565,
+      "commits": 83,
       "files": 1120
     },
     {
@@ -154,6 +154,6 @@
     }
   ],
   "history_available": true,
-  "commit": "59b60201903e510fb5bb44fbc76a449ccf945765",
+  "commit": "071fc0bc25b22f0a1826c8835b308dc990d591ed",
   "generated_at": null
 }

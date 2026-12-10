@@ -195,7 +195,7 @@ static std::vector<int64_t> read_ints(const gguf_context * g, const std::string 
 }
 
 // build_attn has an output-scale argument in some llama.cpp revisions (b12774) and not in
-// others (b13056, master); call whichever this one has (the int/long tag picks the first that fits).
+// others (b13056, b13132, master); call whichever this one has (the int/long tag picks the first that fits).
 template <typename G, typename I>
 auto v4_build_attn(const G & g, I * inp, ggml_tensor * wo, ggml_tensor * q, ggml_tensor * k,
                    ggml_tensor * v, float scale, int il, int)

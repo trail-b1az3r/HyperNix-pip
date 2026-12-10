@@ -35,6 +35,89 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.2 — 2026-12-10
+
+### Beta / Dev → Release Summary
+
+This release is the finished work of `0.73.2.dev1`. The T1 contract is
+unchanged. Bugs fixed: 4; security issues fixed: 0.
+
+#### Major Changes
+
+๋࣭⭑ HyperNix0xV4 and V4-MoE (experimental, `brew new -E v4` / `-E v4-moe`):
+  Gated DeltaNet-2 with sliding-window attention and an Engram n-gram
+  memory that grows with the model, on its own 47,847-token tokenizer
+  (hnx47847). They export to GGUF (`hnx0xv4`), run on Strife (a brewed
+  folder as it is) and on the llama.cpp fork.
+๋࣭⭑ HyperNix0xV3-3 (experimental, `brew new -E v3-3`): V3-2 decoded one
+  token at a time through a compact TurboQuant KV cache, and
+  `hnx-v3convert` to move a model between V3, V3-2 and V3-3.
+๋࣭⭑ HyperNix Lab (`lab/`): a desktop app and a terminal app for running
+  models on any llama.cpp engine or Strife, with chat, MCP tools, a split
+  view, model discovery and downloads, and a local OpenAI- and
+  Anthropic-compatible API.
+๋࣭⭑ `hypernix.wrap` (`hnx-wrap`): HyperNix's V3 family in Transformers and
+  lm-eval; Benchie runs HyperNix models by name, folder or Hub repo.
+✨ tvtop-max shows the machine's power and what the run costs, per hour,
+  so far and to finish, at your location's electricity price.
+✨ `brew train` fine-tunes a model on its own tokenizer's tokens.
+
+#### API and Compatibility
+
+🔗 Nothing is removed or renamed.
+🔗 The llama.cpp pin is `b13132` for the desktop fork, its submodule and
+  the iOS build alike (it was `b13056` during the dev cycle; the C API
+  the iOS runner uses is the same at both).
+
+#### Fixes Carried Into Release
+
+𖢥 The training ETA in tvtop-max, tvtop-pro and tvtop is measured from
+  when the steps happened; it was divided by the time the dashboard had
+  been open (0 s to 50 minutes as it stayed open).
+𖢥 The llama.cpp fork's submodule was pinned at a different version from
+  the one `build.sh` builds, and `llama-server` did not build there.
+🐛 A percentage in a log line moved the dashboards' step, and NeoOven's
+  learning rate was not read.
+🐛 The wiki's pages were symlinks, so the GitHub wiki got links, not pages.
+
+#### Testing
+
+🧪 About 11,300 tests: the llama.cpp fork against PyTorch for V2, V3, V3-2,
+  V3-3 and V4 at `b13132`; Strife against PyTorch for V4 and V4-MoE; the
+  Lab's core against a real llama-server; TvTopMax's ETA on logs opened
+  mid-run.
+
+#### Documentation and Site
+
+📚 The pages are real files in `wiki/` again; layer diagrams for V3-3, V4
+  and V4-MoE; pages for V4, V3-3, the Lab, Strife and TvTopMax.
+🛜 The Pages site publishes the diagrams and edits pages in `wiki/`.
+
+<details>
+<summary>0.73.2 — In-development bug-fix log</summary>
+
+- **FIXED DURING DEVELOPMENT — introduced by this update:** the Lab's
+  desktop app dropped the first message sent with no chat open, and hung
+  on quit while a tool call waited for an answer.
+- **FIXED DURING DEVELOPMENT — introduced by this update:** the llama.cpp
+  patcher kept stale blocks from an older patch in a checkout, so the V3-3
+  architecture was missing from it and the build failed.
+- **FIXED DURING DEVELOPMENT — introduced by this update:** tvtop-max's
+  power reading ran `nvidia-smi` itself instead of going through
+  `hypernix.system.gpus`; it reads every vendor's cards through it now.
+- **FIXED DURING DEVELOPMENT — introduced by this update:** two fine-tuning
+  tests needed the optional `tokenizers` package and failed on CI's base
+  install; they are skipped without it.
+
+</details>
+
+### Known Issues
+
+❗ HyperNix0xV4, V4-MoE and V3-3 are experimental: their checkpoint
+  formats may change.
+❗ The HyperLink DMGs for the Mac are still paused; the IPA and the Python
+  package are unaffected.
+
 ## 0.73.2.dev1 — 2026-12-02
 
 HyperNix0xV3-3: HyperNix0xV3-2 with a compact KV cache after Google's

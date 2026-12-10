@@ -1,6 +1,17 @@
 ### non web and non python package and non hyperlink changelog here (mainly for security issues and breaking changes)
 ### empty as of public release of 0.72.7.post1
 
+## 0.73.2
+
+<details>
+<summary>0.73.2 — release: breaking changes and security</summary>
+
+- **Breaking:** none. The llama.cpp pin is `b13132` for desktop and iOS; V3-3 and V4 GGUFs need a fork built from this version's `native/ggml-hnx`.
+- **Security:** no changes beyond 0.73.2.dev1's.
+- **Not included:** the HyperLink DMGs for the Mac, still paused.
+
+</details>
+
 ## 0.73.2.dev1
 
 <details>
