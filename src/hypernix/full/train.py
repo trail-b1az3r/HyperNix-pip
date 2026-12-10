@@ -342,6 +342,9 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
 
     source_model = Path(cfg.model_dir)
     resume = Path(cfg.resume_from) if cfg.resume_from else None
+    tokenizer_source = source_model if source_model.exists() else resume
+    if tokenizer_source is None:
+        raise FileNotFoundError(f"model/tokenizer snapshot not found: {source_model}")
     model, _ = load_snapshot(resume or source_model)
     model.to(device)
     if cfg.gradient_checkpointing:
@@ -355,7 +358,7 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
         raise ModuleNotFoundError(
             "Full SLM training requires transformers: pip install 'hypernix[train]'"
         ) from exc
-    tokenizer = AutoTokenizer.from_pretrained(str(source_model), use_fast=True)
+    tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_source), use_fast=True)
     train_stream = _BatchStream(Path(cfg.dataset_path), tokenizer, cfg, True, cfg.seed)
     valid_stream = (_BatchStream(Path(cfg.validation_path), tokenizer, cfg, False, cfg.seed)
                     if cfg.validation_path else None)
@@ -447,7 +450,7 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
             record["validation_loss"] = val_loss
             if best_loss is None or val_loss < best_loss - cfg.min_delta:
                 best_loss, bad_evals = val_loss, 0
-                save_snapshot(model, output / "best", tokenizer_source=source_model)
+                save_snapshot(model, output / "best", tokenizer_source=tokenizer_source)
             else:
                 bad_evals += 1
             if cfg.early_stopping_patience and bad_evals >= cfg.early_stopping_patience:
@@ -461,11 +464,11 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
                   flush=True)
         if cfg.save_every and step % cfg.save_every == 0:
             _save_checkpoint(model, optimizer, scheduler, scaler, cfg,
-                             source_model, output, step, best_loss, bad_evals)
+                             tokenizer_source, output, step, best_loss, bad_evals)
         if stopped_early:
             break
 
-    save_snapshot(model, output, tokenizer_source=source_model)
+    save_snapshot(model, output, tokenizer_source=tokenizer_source)
     _save_checkpoint(model, optimizer, scheduler, scaler, cfg,
                      source_model, output, step, best_loss, bad_evals)
     return FullTrainResult(output, step, best_loss, stopped_early,
