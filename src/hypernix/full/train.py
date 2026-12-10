@@ -67,6 +67,10 @@ class FullTrainConfig:
             raise ValueError("learning_rate must be > 0 and min_learning_rate >= 0")
         if self.min_learning_rate > self.learning_rate:
             raise ValueError("min_learning_rate cannot exceed learning_rate")
+        if self.warmup_steps > self.steps:
+            raise ValueError("warmup_steps cannot exceed total steps")
+        if self.early_stopping_patience and self.validation_path is None:
+            raise ValueError("early_stopping_patience requires validation_path")
         if min(self.weight_decay, self.grad_clip, self.min_delta) < 0:
             raise ValueError("weight_decay, grad_clip, and min_delta must be >= 0")
         if self.optimizer != "adamw":
