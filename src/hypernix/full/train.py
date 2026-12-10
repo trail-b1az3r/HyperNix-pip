@@ -298,7 +298,7 @@ def _save_checkpoint(model: torch.nn.Module, optimizer: Any, scheduler: Any,
     return final
 
 
-def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainResult:
+def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResult:
     """Train an SLM. Steps count optimizer updates, not micro-batches.
 
     Supports plain text, JSONL records, and CSV rows. JSONL/CSV use
