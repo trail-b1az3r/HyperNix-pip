@@ -37,6 +37,32 @@ Historical wording and technical detail are retained during format normalization
 
 ## 0.73.3.dev1 — 2026-12-10
 
+### Full SLM training and legacy module refresh
+
+๋࣭⭑ Added `hypernix.full.train`, a dedicated SLM training API separate
+from the compatibility `hypernix.train` loop. It streams text, JSONL and
+CSV corpora; supports gradient accumulation, AdamW, warmup and configurable
+learning-rate schedules, FP16/BF16 autocast, FP16 gradient scaling,
+validation, early stopping, JSONL metrics, retained checkpoints and
+optimizer/scheduler/scaler/RNG-state resume. The current entry point is
+single-process and single-device; DDP/FSDP and multi-node are not claimed.
+
+⚡ The legacy Wok and HighPowerBlender pipelines now use configurable
+bounded shuffle buffers instead of buffering entire corpora in RAM.
+CountertopBlender validates weights and the blender factory reports
+unknown tiers clearly.
+
+𖢥 The training-curve parser accepts both historical console output and
+the full trainer's JSONL metrics, and rejects non-finite losses.
+𖢥 JudgeExample validates labels and the judge-corpus generator validates
+sample counts and label ratios. Removed misleading deprecation notices
+that pointed active data/evaluation modules at the unrelated NeoOven.
+
+🧪 Added focused tests for streaming ingestion, deterministic bounded
+shuffling, invalid configuration, weighted blending, log parsing, and
+judge-corpus validation.
+
+
 FlashLegacy gains a sliding window, so HyperNix0xV4's attention layers can
 train on it, and a GTX 1080 verifies all 20 of its kernels again.
 
