@@ -64,6 +64,10 @@ class FullTrainConfig:
                      "early_stopping_patience", "shuffle_buffer"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must be >= 0")
+        numeric = (self.learning_rate, self.min_learning_rate, self.weight_decay,
+                   self.grad_clip, self.min_delta)
+        if not all(math.isfinite(float(value)) for value in numeric):
+            raise ValueError("learning-rate, decay, clipping, and delta values must be finite")
         if self.learning_rate <= 0 or self.min_learning_rate < 0:
             raise ValueError("learning_rate must be > 0 and min_learning_rate >= 0")
         if self.min_learning_rate > self.learning_rate:
@@ -76,6 +80,8 @@ class FullTrainConfig:
             raise ValueError("early_stopping_patience requires validation_path and eval_every > 0")
         if min(self.weight_decay, self.grad_clip, self.min_delta) < 0:
             raise ValueError("weight_decay, grad_clip, and min_delta must be >= 0")
+        if not self.text_column:
+            raise ValueError("text_column must be non-empty")
         if self.optimizer != "adamw":
             raise ValueError("optimizer currently supports only adamw")
         if self.scheduler not in {"cosine", "linear", "constant"}:
