@@ -538,7 +538,8 @@ Click a category below to expand it.
 | Subsystem | What it does |
 |---|---|
 | `hypernix.download` | Pull snapshots from the Hub (short-name resolution, gated repos, offline cache). |
-| `hypernix.train` | `HyperNixConfig`, `HyperNixModel`, `init_from_scratch`, `expand_checkpoint`, `train`. Non-HyperNix archs route through `AutoModelForCausalLM`. |
+| `hypernix.train` | Backward-compatible model construction, expansion, and the original compact training loop. Non-HyperNix architectures route through `AutoModelForCausalLM`. |
+| `hypernix.full.train` | Full SLM training: streaming text/JSONL/CSV, gradient accumulation, AMP, validation, early stopping, metrics, retained checkpoints, and optimizer-state resume. Single-process CPU/GPU. |
 | `hypernix.brewer` | `hyperNix0x-v2` architecture preset family — `Brewer(config).build()` for a from-scratch `BrewerModel`; `brew export` / `brew gguf` write a GGUF any llama.cpp runs (as `llama`). GPU-oriented presets `33m` / `micro` / `small` / `medium` / `large` (33.6M-3.5B params), plus `cpu-nano` / `cpu-tiny` / `cpu-small` (2.1M/9.2M/26.5M params) sized for CPU-only training and inference. `custom_arch(**kwargs)` for a fully bespoke config. Also available as `hypernix brew new --preset <name>`. |
 | `hypernix.instant_pot` | `brew(recipe)` — one-shot end-to-end pipeline. Also available as `hypernix brew recipe.json`. |
 | `hypernix.coffee_maker` | 3 tiers (drip / french-press / percolator) + `cold_brew` type for long checkpointed runs. |
@@ -842,6 +843,36 @@ Auto-detects compute capability 6.x, forces fp16 (Pascal has no native
 bf16), disables TF32 / SDPA / `torch.compile`, and wraps the training
 loop in a `FlashFreezer` so OOMs pause-and-halve rather than crash. See
 [`wiki/Pascal.md`](wiki/Pascal.md) for the full Pascal playbook.
+
+### Full SLM training
+
+Use the dedicated trainer for real small-language-model pretraining and
+continued pretraining. It streams the corpus instead of loading the whole
+file into RAM.
+
+```python
+from hypernix.full.train import FullTrainConfig, train
+
+result = train(FullTrainConfig(
+    model_dir="./base-model",
+    dataset_path="./corpus/",
+    validation_path="./validation.jsonl",
+    out_dir="./runs/slm",
+    steps=20_000,
+    batch_size=2,
+    gradient_accumulation_steps=8,
+    context_length=2048,
+    dtype="bfloat16",
+    save_every=500,
+    eval_every=500,
+))
+print(result)
+```
+
+The older `hypernix.train` API remains available for compatibility.
+The full trainer supports one process and one device; distributed training
+is not claimed by this entry point. Install the training extra with
+`pip install "hypernix[train]"`.
 
 ### Build a HyperNix 0.1.5 evaluator
 
