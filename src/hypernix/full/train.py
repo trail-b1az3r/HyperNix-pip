@@ -164,6 +164,7 @@ class _BatchStream:
         self.path, self.tokenizer, self.cfg = path, tokenizer, cfg
         self.shuffle, self.seed, self.epoch = shuffle, seed, 0
         self.iterator: Iterator[torch.Tensor] = iter(())
+        self.blocks_seen = 0
         self._restart()
 
     def _restart(self) -> None:
@@ -175,19 +176,29 @@ class _BatchStream:
         self.iterator = iter(source)
         self.epoch += 1
 
-    def next_batch(self, device: torch.device) -> torch.Tensor:
-        rows: list[torch.Tensor] = []
-        while len(rows) < self.cfg.batch_size:
+    def _next_block(self) -> torch.Tensor:
+        try:
+            block = next(self.iterator)
+        except StopIteration:
+            self._restart()
             try:
-                rows.append(next(self.iterator))
-            except StopIteration:
-                self._restart()
-                try:
-                    rows.append(next(self.iterator))
-                except StopIteration as exc:
-                    raise RuntimeError(
-                        f"{self.path} has no complete {self.cfg.context_length + 1}-token blocks"
-                    ) from exc
+                block = next(self.iterator)
+            except StopIteration as exc:
+                raise RuntimeError(
+                    f"{self.path} has no complete {self.cfg.context_length + 1}-token blocks"
+                ) from exc
+        self.blocks_seen += 1
+        return block
+
+    def seek(self, blocks: int) -> None:
+        """Recreate the deterministic stream position after a checkpoint."""
+        if blocks < 0:
+            raise ValueError("blocks must be >= 0")
+        for _ in range(blocks):
+            self._next_block()
+
+    def next_batch(self, device: torch.device) -> torch.Tensor:
+        rows = [self._next_block() for _ in range(self.cfg.batch_size)]
         return torch.stack(rows).to(device, non_blocking=True)
 
 
@@ -259,6 +270,7 @@ def _save_checkpoint(model: torch.nn.Module, optimizer: Any, scheduler: Any,
         "torch_rng": torch.get_rng_state(),
         "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
         "best_validation_loss": best_loss, "bad_evals": bad_evals,
+        "train_blocks_seen": step * cfg.gradient_accumulation_steps * cfg.batch_size,
         "config": asdict(cfg),
     }, temporary / "trainer_state.pt")
     if final.exists():
@@ -337,6 +349,9 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
         torch.set_rng_state(state["torch_rng"])
         if device.type == "cuda" and state.get("cuda_rng"):
             torch.cuda.set_rng_state_all(state["cuda_rng"])
+        train_stream.seek(int(state.get(
+            "train_blocks_seen", step * cfg.gradient_accumulation_steps * cfg.batch_size
+        )))
 
     metrics_path = output / "metrics.jsonl"
     if step == 0:
