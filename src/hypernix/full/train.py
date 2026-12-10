@@ -370,8 +370,10 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
         scheduler.load_state_dict(state["scheduler"])
         scaler.load_state_dict(state.get("scaler", {}))
         saved_config = state.get("config", {})
-        for key in ("dataset_path", "text_column", "context_length", "batch_size",
-                    "gradient_accumulation_steps", "shuffle_buffer", "seed"):
+        for key in ("model_dir", "dataset_path", "text_column", "context_length",
+                    "batch_size", "gradient_accumulation_steps", "shuffle_buffer",
+                    "seed", "learning_rate", "min_learning_rate", "warmup_steps",
+                    "weight_decay", "grad_clip", "optimizer", "scheduler", "dtype"):
             saved_value = saved_config.get(key)
             current_value = getattr(cfg, key)
             if isinstance(current_value, Path):
