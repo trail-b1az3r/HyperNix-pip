@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "071fc0bc25b22f0a1826c8835b308dc990d591ed",
+  "commit": "8a9dfb9b812ded2ce369b6bfbb605430eea70de8",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -17,6 +17,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "e12b11e4",
+          "date": "2026-12-10",
+          "author": "Claude",
+          "subject": "hypernix 0.73.2: changelog, version, and the last fixes before release",
+          "api_changes": []
+        },
         {
           "sha": "cef25574",
           "date": "2026-12-03",
@@ -64,13 +71,6 @@
           "date": "2026-11-15",
           "author": "Claude",
           "subject": "Alpha 2: hnx optimizer (list, select, benchmark), exports for the V7 family",
-          "api_changes": []
-        },
-        {
-          "sha": "0aaacbeb",
-          "date": "2026-11-14",
-          "author": "Claude",
-          "subject": "0.73.0a1.post1: Strife fixes from alpha 1's CI",
           "api_changes": []
         }
       ]
@@ -11541,7 +11541,7 @@
     {
       "module": "hypernix.flashlegacy.abi",
       "source": "src/hypernix/flashlegacy/abi.py",
-      "line_count": 107,
+      "line_count": 108,
       "summary": "hypernix.flashlegacy.abi \u2014 what the host and the kernels agree on.",
       "api": [
         {
@@ -11622,7 +11622,7 @@
           "kind": "class",
           "name": "CanonParams",
           "signature": "class CanonParams",
-          "line": 107,
+          "line": 108,
           "doc": "",
           "methods": []
         },
@@ -11630,14 +11630,14 @@
           "kind": "function",
           "name": "fwd_tiles",
           "signature": "def fwd_tilescu_seqlens: torch.Tensor, block_rows: int -> tuple[list[int], list[int]]",
-          "line": 121,
+          "line": 122,
           "doc": "``(tile_doc, tile_q0)``: longest document first, and inside a document its last query tile first (under a causal mask it reads the most keys)."
         },
         {
           "kind": "function",
           "name": "bwd_tiles",
           "signature": "def bwd_tilescu_seqlens: torch.Tensor, block_keys: int -> tuple[list[int], list[int]]",
-          "line": 134,
+          "line": 135,
           "doc": "``(tile_doc, tile_k0)``: longest document first, and inside a document its first key tile first (under a causal mask it meets the most queries)."
         }
       ],
@@ -11864,7 +11864,7 @@
     {
       "module": "hypernix.flashlegacy.kernels",
       "source": "src/hypernix/flashlegacy/kernels.py",
-      "line_count": 291,
+      "line_count": 300,
       "summary": "hypernix.flashlegacy.kernels \u2014 build, verify, then use.",
       "api": [
         {
@@ -11885,13 +11885,13 @@
           "kind": "class",
           "name": "Loaded",
           "signature": "class Loaded",
-          "line": 188,
+          "line": 197,
           "doc": "A verified module on one device: the launcher, and what it may run.",
           "methods": [
             {
               "name": "launch",
               "signature": "def launchself, name: str, grid: tuple[int, int], threads: int, smem: int, params: object -> None",
-              "line": 196,
+              "line": 205,
               "doc": ""
             }
           ]
@@ -11900,49 +11900,49 @@
           "kind": "function",
           "name": "reset",
           "signature": "def reset -> None",
-          "line": 206,
+          "line": 215,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "build",
           "signature": "def builddevice: int | None=None, *, force: bool=False -> dict[str, Any]",
-          "line": 216,
+          "line": 225,
           "doc": "Compile for ``device``'s GPU, verify every kernel on it, write the manifest."
         },
         {
           "kind": "function",
           "name": "load",
           "signature": "def loaddevice: int | None=None -> Loaded | None",
-          "line": 253,
+          "line": 262,
           "doc": "The verified module for ``device``, or ``None`` (not built, turned off, no CUDA, or refused); :func:`status` says which."
         },
         {
           "kind": "function",
           "name": "available",
           "signature": "def availablename: str, device: torch.device -> Loaded | None",
-          "line": 283,
+          "line": 292,
           "doc": "The loaded module if ``name`` is verified for ``device``, else ``None``."
         },
         {
           "kind": "function",
           "name": "verify",
           "signature": "def verifydevice: int | None=None -> dict[str, Any]",
-          "line": 291,
+          "line": 300,
           "doc": "Re-run verification on the built module and rewrite the manifest."
         },
         {
           "kind": "function",
           "name": "status",
           "signature": "def status -> dict[str, Any]",
-          "line": 309,
+          "line": 318,
           "doc": "Plain data: whether kernels are in use here, and if not, why."
         },
         {
           "kind": "function",
           "name": "remove",
           "signature": "def remove -> int",
-          "line": 349,
+          "line": 358,
           "doc": "Delete every build; returns how many there were."
         }
       ],
@@ -12068,7 +12068,7 @@
     {
       "module": "hypernix.flashlegacy.launch",
       "source": "src/hypernix/flashlegacy/launch.py",
-      "line_count": 124,
+      "line_count": 128,
       "summary": "hypernix.flashlegacy.launch \u2014 the host side of each kernel call.",
       "api": [
         {
@@ -12096,22 +12096,22 @@
         {
           "kind": "function",
           "name": "attention_forward",
-          "signature": "def attention_forwardlauncher: Launcher, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, int8: bool=False, q_scale: torch.Tensor | None=None, k_scale: torch.Tensor | None=None -> tuple[torch.Tensor, torch.Tensor]",
+          "signature": "def attention_forwardlauncher: Launcher, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, int8: bool=False, q_scale: torch.Tensor | None=None, k_scale: torch.Tensor | None=None, window: int=0 -> tuple[torch.Tensor, torch.Tensor]",
           "line": 48,
-          "doc": "``(out [T, H, D], lse [H, T] fp32)``. With ``int8``, q and k are the packed int8 values and per-row scales of :func:`hypernix.flashlegacy.reference.quantize_int8_rows`."
+          "doc": "``(out [T, H, D], lse [H, T] fp32)``. With ``int8``, q and k are the packed int8 values and per-row scales of :func:`hypernix.flashlegacy.reference.quantize_int8_rows`. ``window`` > 0 (causal only): each query sees itself and the ``window - 1`` keys before it."
         },
         {
           "kind": "function",
           "name": "attention_backward",
-          "signature": "def attention_backwardlauncher: Launcher, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, out: torch.Tensor, dout: torch.Tensor, lse: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]",
-          "line": 83,
+          "signature": "def attention_backwardlauncher: Launcher, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, out: torch.Tensor, dout: torch.Tensor, lse: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, window: int=0 -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]",
+          "line": 87,
           "doc": "``(dq, dk, dv)`` in fp32, dk and dv in k's head count."
         },
         {
           "kind": "function",
           "name": "canon_forward",
           "signature": "def canon_forwardlauncher: Launcher, qkv: torch.Tensor, weight: torch.Tensor, cu_seqlens: torch.Tensor, *, rope_base: float=10000.0, residual: bool=True, rope: bool=True, blocks: int | None=None, threads: int=256 -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]",
-          "line": 118,
+          "line": 122,
           "doc": ""
         }
       ],
@@ -12307,7 +12307,7 @@
     {
       "module": "hypernix.flashlegacy.ops",
       "source": "src/hypernix/flashlegacy/ops.py",
-      "line_count": 170,
+      "line_count": 178,
       "summary": "hypernix.flashlegacy.ops \u2014 the operations, on a verified kernel or the reference.",
       "api": [
         {
@@ -12320,22 +12320,22 @@
         {
           "kind": "function",
           "name": "attention",
-          "signature": "def attentionq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, int8: bool=False, rotate: bool=True, backend: str='auto' -> torch.Tensor",
-          "line": 58,
+          "signature": "def attentionq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, int8: bool=False, rotate: bool=True, backend: str='auto', window: int=0 -> torch.Tensor",
+          "line": 60,
           "doc": "Attention over packed documents: q ``[T, H, D]``, k and v ``[T, Hk, D]``, ``cu_seqlens`` ``[B + 1]`` int32. Returns ``[T, H, D]`` in q's dtype."
         },
         {
           "kind": "function",
           "name": "canon_rope",
           "signature": "def canon_ropeqkv: torch.Tensor, weight: torch.Tensor, cu_seqlens: torch.Tensor, *, rope_base: float=10000.0, residual: bool=True, rope: bool=True, backend: str='auto' -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]",
-          "line": 116,
+          "line": 125,
           "doc": "``(q, k, v)`` from the fused projection ``qkv`` ``[T, 3, H, D]``: Canon's causal 3-tap depthwise convolution (zero across documents; plus the input when ``residual``), then rotary embeddings on q and k with positions that restart at every document."
         },
         {
           "kind": "function",
           "name": "lm_head_loss",
           "signature": "def lm_head_lossx: torch.Tensor, weight: torch.Tensor, labels: torch.Tensor, *, chunk_rows: int | None=None, ignore_index: int=-100 -> torch.Tensor",
-          "line": 176,
+          "line": 185,
           "doc": "Mean cross-entropy of ``x @ weight.T`` against ``labels``, ``chunk_rows`` rows at a time (default: about 64 MiB of logits per chunk)."
         }
       ],
@@ -12417,63 +12417,70 @@
     {
       "module": "hypernix.flashlegacy.reference",
       "source": "src/hypernix/flashlegacy/reference.py",
-      "line_count": 146,
+      "line_count": 175,
       "summary": "hypernix.flashlegacy.reference \u2014 the same mathematics in plain PyTorch.",
       "api": [
         {
           "kind": "function",
           "name": "attention_lse",
-          "signature": "def attention_lseq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None -> tuple[torch.Tensor, torch.Tensor]",
-          "line": 33,
-          "doc": "``(out, lse)``: out ``[T, H, D]`` in q's dtype, lse ``[H, T]`` fp32 (natural log), computed in fp32 one document at a time."
+          "signature": "def attention_lseq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, window: int=0 -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 34,
+          "doc": "``(out, lse)``: out ``[T, H, D]`` in q's dtype, lse ``[H, T]`` fp32 (natural log), computed in fp32 one document at a time. ``window`` > 0: each query sees itself and the ``window - 1`` keys before it (HyperNix0xV4's SWA)."
         },
         {
           "kind": "function",
           "name": "attention",
-          "signature": "def attentionq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None -> torch.Tensor",
-          "line": 60,
+          "signature": "def attentionq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, window: int=0 -> torch.Tensor",
+          "line": 71,
           "doc": "Varlen attention with autograd, through PyTorch's own SDPA per document."
         },
         {
           "kind": "function",
           "name": "doc_starts",
           "signature": "def doc_startscu_seqlens: torch.Tensor, total: int -> torch.Tensor",
-          "line": 75,
+          "line": 90,
           "doc": "``[T]`` int32: the index of the first token of each token's document."
         },
         {
           "kind": "function",
           "name": "canon_rope",
           "signature": "def canon_ropeqkv: torch.Tensor, weight: torch.Tensor, cu_seqlens: torch.Tensor, *, rope_base: float=10000.0, residual: bool=True, rope: bool=True -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]",
-          "line": 82,
+          "line": 97,
           "doc": "Canon (a depthwise causal 3-tap convolution over the sequence, zero across a document boundary) on q, k and v, then rotary embeddings on q and k with the position counted from each document's start. Rotary pairs are ``(i, i + D/2)``. With autograd."
         },
         {
           "kind": "function",
           "name": "hadamard",
           "signature": "def hadamardn: int, *, device: torch.device | str='cpu' -> torch.Tensor",
-          "line": 120,
+          "line": 135,
           "doc": "The ``n x n`` orthonormal Hadamard matrix (Sylvester), ``n`` a power of 2."
         },
         {
           "kind": "function",
           "name": "quantize_int8_rows",
           "signature": "def quantize_int8_rowsx: torch.Tensor, *, rotate: bool=True -> tuple[torch.Tensor, torch.Tensor]",
-          "line": 135,
+          "line": 150,
           "doc": "``(packed, scale)`` for the int8 attention path."
         },
         {
           "kind": "function",
           "name": "attention_int8",
-          "signature": "def attention_int8q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, rotate: bool=True -> tuple[torch.Tensor, torch.Tensor]",
-          "line": 153,
+          "signature": "def attention_int8q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, rotate: bool=True, window: int=0 -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 168,
           "doc": "What the int8 forward computes: scores from the int8 q and k (rotated and per-row scaled), softmax and P\u00b7V in fp32. ``(out, lse)``."
+        },
+        {
+          "kind": "function",
+          "name": "attention_int8_packed",
+          "signature": "def attention_int8_packedq_packed: torch.Tensor, q_scale: torch.Tensor, k_packed: torch.Tensor, k_scale: torch.Tensor, v: torch.Tensor, cu_seqlens: torch.Tensor, *, causal: bool=True, scale: float | None=None, dtype: torch.dtype=torch.float64, window: int=0 -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 181,
+          "doc": "Attention on int8 q and k that are already quantised: the very values a kernel gets."
         },
         {
           "kind": "function",
           "name": "lm_head_loss",
           "signature": "def lm_head_lossx: torch.Tensor, weight: torch.Tensor, labels: torch.Tensor, *, ignore_index: int=-100 -> torch.Tensor",
-          "line": 169,
+          "line": 203,
           "doc": "Mean cross-entropy of ``x @ weight.T`` against ``labels``, materialising every logit: the baseline the chunked head is measured against."
         }
       ],
@@ -26088,7 +26095,7 @@
     {
       "module": "hypernix.models.hnx0xv4",
       "source": "src/hypernix/models/hnx0xv4.py",
-      "line_count": 715,
+      "line_count": 754,
       "summary": "hypernix.models.hnx0xv4 \u2014 HyperNix0xV4 and V4-MoE: Gated DeltaNet-2, sliding-window attention, n-gram memory.",
       "api": [
         {
@@ -26101,73 +26108,73 @@
             {
               "name": "layer_kinds",
               "signature": "def layer_kindsself -> list[str]",
-              "line": 158,
+              "line": 163,
               "doc": "``\"gdn\"`` or ``\"attn\"`` for each layer, bottom up."
             },
             {
               "name": "engram_layers",
               "signature": "def engram_layersself -> list[int]",
-              "line": 163,
+              "line": 168,
               "doc": ""
             },
             {
               "name": "head_size",
               "signature": "def head_sizeself -> int",
-              "line": 173,
+              "line": 178,
               "doc": ""
             },
             {
               "name": "engram_rows",
               "signature": "def engram_rowsself -> int",
-              "line": 176,
+              "line": 181,
               "doc": "Rows per hash table: ``ngram_table``, or scaled with the model."
             },
             {
               "name": "backbone_params",
               "signature": "def backbone_paramsself -> int",
-              "line": 191,
+              "line": 196,
               "doc": "Parameters without the embedding, the head and the n-gram tables."
             },
             {
               "name": "approx_params",
               "signature": "def approx_paramsself -> int",
-              "line": 198,
+              "line": 203,
               "doc": ""
             },
             {
               "name": "active_params",
               "signature": "def active_paramsself -> int",
-              "line": 203,
+              "line": 208,
               "doc": "Per token: inactive experts and all but the looked-up table rows left out."
             },
             {
               "name": "estimates",
               "signature": "def estimatesself -> dict[str, Any]",
-              "line": 212,
+              "line": 217,
               "doc": ""
             },
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, Any]",
-              "line": 222,
+              "line": 227,
               "doc": ""
             },
             {
               "name": "from_dict",
               "signature": "def from_dictcls, data: dict[str, Any] -> HyperNix0xV4Config",
-              "line": 226,
+              "line": 231,
               "doc": ""
             },
             {
               "name": "save",
               "signature": "def saveself, path: str | Path -> None",
-              "line": 232,
+              "line": 237,
               "doc": ""
             },
             {
               "name": "load",
               "signature": "def loadcls, path: str | Path -> HyperNix0xV4Config",
-              "line": 236,
+              "line": 241,
               "doc": ""
             }
           ]
@@ -26176,7 +26183,7 @@
           "kind": "class",
           "name": "HyperNix0xV4MoEConfig",
           "signature": "class HyperNix0xV4MoEConfig",
-          "line": 241,
+          "line": 246,
           "doc": "",
           "methods": []
         },
@@ -26184,41 +26191,41 @@
           "kind": "function",
           "name": "is_v4_config",
           "signature": "def is_v4_configdata: Any -> bool",
-          "line": 246,
+          "line": 251,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "config_from_dict",
           "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV4Config",
-          "line": 251,
+          "line": 256,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "gdn2_recurrent",
           "signature": "def gdn2_recurrentq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, state: torch.Tensor | None=None -> tuple[torch.Tensor, torch.Tensor]",
-          "line": 259,
+          "line": 264,
           "doc": "Token by token (Eq. 10). q, k, g, b: (B, H, T, d_k); v, w: (B, H, T, d_v). Float32 state."
         },
         {
           "kind": "function",
           "name": "gdn2_chunked",
           "signature": "def gdn2_chunkedq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, state: torch.Tensor | None=None, chunk: int=64 -> tuple[torch.Tensor, torch.Tensor]",
-          "line": 275,
+          "line": 280,
           "doc": "The chunkwise-parallel form (Eqs. 20\u201325): within a chunk a unit-triangular solve, across chunks the state."
         },
         {
           "kind": "class",
           "name": "RMSNorm",
           "signature": "class RMSNorm",
-          "line": 318,
+          "line": 323,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
-              "line": 324,
+              "line": 329,
               "doc": ""
             }
           ]
@@ -26227,19 +26234,19 @@
           "kind": "class",
           "name": "CausalConv",
           "signature": "class CausalConv",
-          "line": 330,
+          "line": 335,
           "doc": "Depthwise causal 1-D convolution over (B, T, C); ``prev`` carries the last inputs between calls.",
           "methods": [
             {
               "name": "span",
               "signature": "def spanself -> int",
-              "line": 341,
+              "line": 346,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, prev: torch.Tensor | None=None -> tuple[torch.Tensor, torch.Tensor]",
-              "line": 344,
+              "line": 349,
               "doc": ""
             }
           ]
@@ -26248,13 +26255,13 @@
           "kind": "class",
           "name": "GatedDeltaNet2",
           "signature": "class GatedDeltaNet2",
-          "line": 363,
+          "line": 368,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, cache: dict[str, Any] | None=None -> torch.Tensor",
-              "line": 385,
+              "line": 390,
               "doc": ""
             }
           ]
@@ -26263,13 +26270,13 @@
           "kind": "class",
           "name": "SlidingWindowAttention",
           "signature": "class SlidingWindowAttention",
-          "line": 417,
+          "line": 459,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, positions: torch.Tensor, cache: dict[str, Any] | None=None -> torch.Tensor",
-              "line": 427,
+              "line": 469,
               "doc": ""
             }
           ]
@@ -26278,13 +26285,13 @@
           "kind": "class",
           "name": "SwiGLU",
           "signature": "class SwiGLU",
-          "line": 452,
+          "line": 498,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
-              "line": 459,
+              "line": 505,
               "doc": ""
             }
           ]
@@ -26293,13 +26300,13 @@
           "kind": "class",
           "name": "MoE",
           "signature": "class MoE",
-          "line": 463,
+          "line": 509,
           "doc": "Shared experts plus routed ones, softmax top-k; ``aux_loss`` balances the routed experts.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
-              "line": 474,
+              "line": 520,
               "doc": ""
             }
           ]
@@ -26308,33 +26315,33 @@
           "kind": "function",
           "name": "next_prime",
           "signature": "def next_primen: int, taken: set[int] | None=None -> int",
-          "line": 499,
+          "line": 545,
           "doc": "The smallest prime above *n* not in *taken*."
         },
         {
           "kind": "function",
           "name": "compression_table",
           "signature": "def compression_tabletokenizer: Any, vocab_size: int -> torch.Tensor",
-          "line": 521,
+          "line": 567,
           "doc": "Engram's tokenizer compression: token id -> the id of its normalised form (case, accents, spacing)."
         },
         {
           "kind": "class",
           "name": "Engram",
           "signature": "class Engram",
-          "line": 543,
+          "line": 589,
           "doc": "Hashed 2..N-gram lookups, gated by the hidden state and convolved, added to the residual stream.",
           "methods": [
             {
               "name": "ids",
               "signature": "def idsself, tokens: torch.Tensor, history: torch.Tensor | None, pad: int -> torch.Tensor",
-              "line": 579,
+              "line": 625,
               "doc": "(B, T) compressed tokens -> (B, T, orders * heads) row ids into the table."
             },
             {
               "name": "forward",
               "signature": "def forwardself, h: torch.Tensor, tokens: torch.Tensor, cache: dict[str, Any] | None, pad: int -> torch.Tensor",
-              "line": 599,
+              "line": 645,
               "doc": ""
             }
           ]
@@ -26343,13 +26350,13 @@
           "kind": "class",
           "name": "HyperNix0xV4Block",
           "signature": "class HyperNix0xV4Block",
-          "line": 622,
+          "line": 668,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, tokens: torch.Tensor, positions: torch.Tensor, pad: int, cache: dict[str, Any] | None=None -> torch.Tensor",
-              "line": 633,
+              "line": 679,
               "doc": ""
             }
           ]
@@ -26358,13 +26365,13 @@
           "kind": "class",
           "name": "V4Cache",
           "signature": "class V4Cache",
-          "line": 643,
+          "line": 689,
           "doc": "Everything a V4 model needs to continue a batch of sequences: per layer, the Gated DeltaNet-2 state and convolution tails, the attention window, and the n-gram history and convolution tail. ``seen`` counts the tokens read.",
           "methods": [
             {
               "name": "nbytes",
               "signature": "def nbytesself -> int",
-              "line": 653,
+              "line": 699,
               "doc": ""
             }
           ]
@@ -26373,55 +26380,55 @@
           "kind": "class",
           "name": "HyperNix0xV4Model",
           "signature": "class HyperNix0xV4Model",
-          "line": 663,
+          "line": 709,
           "doc": "``forward(input_ids)`` returns logits ``(B, T, V)``, like the V3 family.",
           "methods": [
             {
               "name": "tie_weights",
               "signature": "def tie_weightsself -> None",
-              "line": 705,
+              "line": 751,
               "doc": ""
             },
             {
               "name": "set_compression",
               "signature": "def set_compressionself, tokenizer: Any -> None",
-              "line": 709,
+              "line": 755,
               "doc": "Fold case/accent/spacing variants of tokens into one n-gram id (Engram's compression)."
             },
             {
               "name": "param_groups",
               "signature": "def param_groupsself, lr: float, weight_decay: float=0.1 -> list[dict[str, Any]]",
-              "line": 714,
+              "line": 760,
               "doc": "Optimizer groups: the n-gram tables at ``ngram_lr_scale`` \u00d7 *lr* with no weight decay, norms and gate biases without decay, the rest as given."
             },
             {
               "name": "aux_loss",
               "signature": "def aux_lossself -> torch.Tensor",
-              "line": 738,
+              "line": 784,
               "doc": ""
             },
             {
               "name": "new_cache",
               "signature": "def new_cacheself, loops: int | None=None -> V4Cache",
-              "line": 742,
+              "line": 788,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None, cache: V4Cache | None=None -> torch.Tensor",
-              "line": 745,
+              "line": 791,
               "doc": ""
             },
             {
               "name": "num_params",
               "signature": "def num_paramsself, trainable_only: bool=False -> int",
-              "line": 761,
+              "line": 807,
               "doc": ""
             },
             {
               "name": "generate",
               "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None, use_cache: bool=True -> torch.Tensor",
-              "line": 771,
+              "line": 817,
               "doc": "Greedy or sampled continuation, decoding one token at a time from the cache."
             }
           ]
@@ -26430,14 +26437,14 @@
           "kind": "function",
           "name": "preset",
           "signature": "def presetname: str -> HyperNix0xV4Config",
-          "line": 816,
+          "line": 862,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "preset_moe",
           "signature": "def preset_moename: str -> HyperNix0xV4MoEConfig",
-          "line": 823,
+          "line": 869,
           "doc": ""
         }
       ],
@@ -30924,6 +30931,30 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "e12b11e4",
+          "date": "2026-12-10",
+          "author": "Claude",
+          "subject": "hypernix 0.73.2: changelog, version, and the last fixes before release",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def _nvidia(self) -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _cards(self) -> tuple[float | None, str, bool]:"
+            },
+            {
+              "kind": "removed",
+              "text": "def _nvidia_query() -> float | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _cards_query() -> tuple[float | None, str, bool]:"
+            }
+          ]
+        },
         {
           "sha": "59b60201",
           "date": "2026-12-09",

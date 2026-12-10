@@ -35,6 +35,46 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.3.dev1 — 2026-12-10
+
+FlashLegacy gains a sliding window, so HyperNix0xV4's attention layers can
+train on it, and a GTX 1080 verifies all 20 of its kernels again.
+
+### Added
+
+✨ **Sliding windows in FlashLegacy** (`flashlegacy.attention(..., window=W)`):
+  the forward and backward kernels mask to the last `W` keys and skip the
+  key tiles wholly outside them; `hnx flash build` verifies the windowed
+  path too. `HyperNix0xV4Config(attn_implementation="flash_legacy")` runs
+  V4's sliding-window layers on it, padding an unsupported head width (40 to
+  64) without changing a score, and uses PyTorch's path wherever no kernel
+  was verified.
+
+### Fixed
+
+🐛 `hnx flash build` refused a correct `fl_fwd_d128_f32_i8` on a GTX 1080
+  (error 1.14e-4, allowed 1e-4): its check quantised q and k on the GPU for
+  the kernel and again on the CPU for the reference, and the two roundings
+  of the Hadamard rotation put one int8 value in 92,672 on different sides
+  of a step. Both now get the same int8 values, scored in float64. The
+  build check had also never run a 128-wide kernel on the emulator.
+
+### Tests
+
+🧪 `tests/flashlegacy`: sliding windows of 1 to 1024 tokens against the
+  reference, forward and backward, at every head width, and with int8
+  scores; HyperNix0xV4 with FlashLegacy equal to PyTorch's path (logits and
+  every gradient, 40-wide heads, the kernels counted as they run); the int8
+  check passing a kernel whose inputs were rounded as a GPU rounds them;
+  the build check at all three head widths.
+
+<details>
+<summary>0.73.3.dev1 — In-development bug-fix log</summary>
+
+- No in-development bug fixes or update-created regressions are currently tracked for this release.
+
+</details>
+
 ## 0.73.2 — 2026-12-10
 
 ### Beta / Dev → Release Summary

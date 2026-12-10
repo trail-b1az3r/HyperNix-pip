@@ -48,11 +48,14 @@ def _i32(values: list[int], device: torch.device) -> torch.Tensor:
 def attention_forward(launcher: Launcher, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
                       cu_seqlens: torch.Tensor, *, causal: bool = True,
                       scale: float | None = None, int8: bool = False,
-                      q_scale: torch.Tensor | None = None, k_scale: torch.Tensor | None = None
-                      ) -> tuple[torch.Tensor, torch.Tensor]:
+                      q_scale: torch.Tensor | None = None, k_scale: torch.Tensor | None = None,
+                      window: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
     """``(out [T, H, D], lse [H, T] fp32)``. With ``int8``, q and k are the
     packed int8 values and per-row scales of
-    :func:`hypernix.flashlegacy.reference.quantize_int8_rows`."""
+    :func:`hypernix.flashlegacy.reference.quantize_int8_rows`. ``window`` > 0
+    (causal only): each query sees itself and the ``window - 1`` keys before it."""
+    if window and not causal:
+        raise ValueError("a sliding window needs causal attention")
     total, heads = q.shape[0], q.shape[1]
     dim = v.shape[-1]
     shape = abi.FWD[dim]
@@ -74,7 +77,8 @@ def attention_forward(launcher: Launcher, q: torch.Tensor, k: torch.Tensor, v: t
                            lse.data_ptr(), cu.data_ptr(), tile_doc.data_ptr(),
                            tile_q0.data_ptr(), qs.data_ptr() if qs is not None else None,
                            ks.data_ptr() if ks is not None else None,
-                           scale * math.log2(math.e), heads, k.shape[1], total, int(causal), 0)
+                           scale * math.log2(math.e), heads, k.shape[1], total, int(causal),
+                           max(0, int(window)))
     launcher.launch(abi.fwd_kernel(dim, v.dtype, int8), (len(docs), heads), shape.threads,
                     abi.fwd_smem_bytes(dim, int8), params)
     return out, lse
@@ -83,7 +87,7 @@ def attention_forward(launcher: Launcher, q: torch.Tensor, k: torch.Tensor, v: t
 def attention_backward(launcher: Launcher, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
                        out: torch.Tensor, dout: torch.Tensor, lse: torch.Tensor,
                        cu_seqlens: torch.Tensor, *, causal: bool = True,
-                       scale: float | None = None
+                       scale: float | None = None, window: int = 0
                        ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """``(dq, dk, dv)`` in fp32, dk and dv in k's head count."""
     total, heads, dim = q.shape
@@ -106,7 +110,7 @@ def attention_backward(launcher: Launcher, q: torch.Tensor, k: torch.Tensor, v: 
                                lse.contiguous().data_ptr(), dvec.data_ptr(), dq.data_ptr(),
                                dk.data_ptr(), dv.data_ptr(), cu.data_ptr(), tile_doc.data_ptr(),
                                tile_k0.data_ptr(), scale, scale * math.log2(math.e), heads,
-                               kv_heads, total, int(causal))
+                               kv_heads, total, int(causal), max(0, int(window)), 0)
         launcher.launch(abi.bwd_kernel(dim, q.dtype), (len(docs), heads), shape.threads,
                         abi.bwd_smem_bytes(dim), params)
     groups = heads // kv_heads

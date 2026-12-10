@@ -59,6 +59,7 @@ the PyTorch reference, so model code does not change.
 | Operation | What it does | Kernel |
 |---|---|---|
 | `attention(q, k, v, cu_seqlens)` | Varlen attention over packed documents, MHA/GQA/MQA, head dim 32, 64 or 128, fp16 or fp32 storage | forward and backward |
+| `attention(..., window=W)` | A sliding window (causal): each query sees itself and the `W - 1` keys before it, as HyperNix0xV4's sliding-window layers do. Key tiles wholly outside the window are skipped | forward and backward |
 | `attention(..., int8=True)` | Scores from int8 q and k (Hadamard-rotated, per-row scales) on Pascal's `dp4a`; an approximation, forward only | forward |
 | `canon_rope(qkv, weight, cu_seqlens)` | Canon's causal 3-tap depthwise convolution (zero across documents) on q, k, v, then rotary embeddings with positions that restart per document | forward (backward in PyTorch) |
 | `lm_head_loss(x, weight, labels)` | Cross-entropy in row chunks: the `[tokens, vocab]` logits never exist; fp32 GEMMs, dW accumulated in fp32 | PyTorch |
@@ -100,8 +101,8 @@ the PyTorch reference, so model code does not change.
 
 `hnx flash build` compiles `csrc/flashlegacy.cu` with NVRTC for your GPU,
 then runs **every kernel** on packed documents of awkward lengths (1, 32, 33,
-97, 64, 5 and 130 tokens) and compares it with the PyTorch reference in
-float64. Each kernel that agrees is recorded in the build's manifest; the
+97, 64, 5 and 130 tokens), with and without a sliding window, and compares it
+with the PyTorch reference in float64. Each kernel that agrees is recorded in the build's manifest; the
 operations use those and no others. A kernel that disagrees costs that
 kernel, not your run.
 
@@ -109,13 +110,33 @@ kernel, not your run.
 |---|---|
 | fp32 storage | 1e-4 |
 | fp16 storage | 5e-3 |
-| int8 forward | against the int8 reference (same quantised inputs) |
+| int8 forward | 1e-4 (fp32) or 5e-3 (fp16), against the same int8 values given to the kernel, scored in float64 |
+
+The int8 check quantises q and k once and hands those very values to both
+the kernel and the reference. Before 0.73.3 it quantised them again on the
+CPU for the reference, and the Hadamard rotation in front of the rounding
+rounds differently there than on the GPU: on a GTX 1080 one int8 value in
+92,672 landed on the other side of a rounding step, moved the 128-wide
+head's output by 1.14e-4, and a correct `fl_fwd_d128_f32_i8` was refused
+("19 of 20 kernels verified"). After upgrading, `hnx flash build` builds
+again by itself (the source changed) and verifies all 20.
 
 Builds live in `~/.hypernix/flashlegacy/<key>/` (the key covers the source,
 NVRTC's version and the GPU's architecture) and are refused if anyone but
 you can write them. `HNX_FLASH_LEGACY=off` ignores a build;
 `HNX_FLASH_LEGACY=build` builds on first use. `HNX_NVRTC_LIB` points at
 NVRTC if it is not where PyTorch's wheels put it.
+
+## HyperNix0xV4
+
+`HyperNix0xV4Config(attn_implementation="flash_legacy")` runs V4's
+sliding-window attention layers through these kernels, with the window in
+the kernel. A head width FlashLegacy has no kernel for is zero-padded to the
+next one (40 to 64 for `hypernix.4.5-micro`) with the softmax scale kept at
+1/sqrt(40), which changes no score. Logits and gradients equal PyTorch's
+path; where no kernel was verified on this GPU for the width and dtype (or
+on a CPU, or in bf16) the layers use PyTorch's path. The setting adds no
+weight: a checkpoint trained one way loads the other.
 
 ## Training the paper's model on a 1080
 

@@ -88,7 +88,7 @@ struct FwdParams {
   int Hk;
   int total;
   int causal;
-  int pad_;
+  int window;              // > 0: a query sees only itself and the window - 1 keys before it
 };
 
 struct BwdParams {
@@ -110,6 +110,8 @@ struct BwdParams {
   int Hk;
   int total;
   int causal;
+  int window;              // as FwdParams::window
+  int pad_;
 };
 
 struct CanonParams {
@@ -133,6 +135,7 @@ FL_DEV float fl_ld(const fl_half* p, long long i) { return fl_h2f(p[i]); }
 FL_DEV void fl_st(float* p, long long i, float v) { p[i] = v; }
 FL_DEV void fl_st(fl_half* p, long long i, float v) { p[i] = fl_f2h(v); }
 FL_DEV int fl_imin(int a, int b) { return a < b ? a : b; }
+FL_DEV int fl_imax(int a, int b) { return a > b ? a : b; }
 FL_DEV float fl_fmax(float a, float b) { return a > b ? a : b; }
 
 #define FL_LN2 0.6931471805599453f
@@ -194,6 +197,8 @@ FL_DEV void fl_fwd(const FwdParams& p) {
 
   const int kv_end = p.causal ? fl_imin(q0 + BR, len) : len;
   const int n_kv = (kv_end + BC - 1) / BC;
+  // Sliding window: no key before the tile's first row's window is seen by any of its rows.
+  const int t_begin = p.window > 0 ? fl_imax(0, q0 - p.window + 1) / BC : 0;
 
   float rk[KE];
   float rv[VE];
@@ -239,8 +244,8 @@ FL_DEV void fl_fwd(const FwdParams& p) {
 #pragma unroll
   for (int i = 0; i < DPT; ++i) o[i] = 0.f;
 
-  if (n_kv > 0) prefetch(0);
-  for (int t = 0; t < n_kv; ++t) {
+  if (n_kv > t_begin) prefetch(t_begin);
+  for (int t = t_begin; t < n_kv; ++t) {
     const int k0 = t * BC;
     FL_SYNC();  // every thread is done with the previous K/V tile
 #pragma unroll
@@ -257,7 +262,8 @@ FL_DEV void fl_fwd(const FwdParams& p) {
     FL_SYNC();
     if (t + 1 < n_kv) prefetch(t + 1);  // in flight while this tile is computed
 
-    const bool need_mask = (p.causal && k0 + BC > q0) || (k0 + BC > len);
+    const bool need_mask = (p.causal && k0 + BC > q0) || (k0 + BC > len) ||
+                           (p.window > 0 && k0 < q0 + BR - p.window);
     // Dimension outer, keys inner: each Q value is read once into one
     // register and used for all KPT keys.
     float s[KPT];
@@ -290,7 +296,7 @@ FL_DEV void fl_fwd(const FwdParams& p) {
       float sv = s[j] * p.scale_log2;
       if (need_mask) {
         const int key = k0 + c;
-        if (key >= len || (p.causal && key > qrow)) sv = -FL_INF;
+        if (key >= len || (p.causal && key > qrow) || (p.window > 0 && key <= qrow - p.window)) sv = -FL_INF;
       }
       s[j] = sv;
       mloc = fl_fmax(mloc, sv);
@@ -385,7 +391,9 @@ FL_DEV void fl_bwd(const BwdParams& p) {
   for (int i = 0; i < DPT; ++i) { dk[i] = 0.f; dv[i] = 0.f; }
 
   const int q_begin = p.causal ? (k0 / BQ) * BQ : 0;
-  for (int qs = q_begin; qs < len; qs += BQ) {
+  // Sliding window: the last query that sees any of these keys is window - 1 past the last.
+  const int q_end = p.window > 0 ? fl_imin(len, k0 + BC - 1 + p.window) : len;
+  for (int qs = q_begin; qs < q_end; qs += BQ) {
     FL_SYNC();
     for (int idx = tid; idx < BQ * D; idx += NT) {
       const int i = idx / D, d = idx % D;
@@ -407,7 +415,8 @@ FL_DEV void fl_bwd(const BwdParams& p) {
     }
     FL_SYNC();
 
-    const bool need_mask = (p.causal && qs < k0 + BC) || (qs + BQ > len) || (k0 + BC > len);
+    const bool need_mask = (p.causal && qs < k0 + BC) || (qs + BQ > len) || (k0 + BC > len) ||
+                           (p.window > 0 && qs + BQ - p.window > k0);
 #pragma unroll
     for (int j = 0; j < RPT; ++j) {
       const int i = l + TPK * j;
@@ -419,7 +428,8 @@ FL_DEV void fl_bwd(const BwdParams& p) {
         dp += sO[i * DP + kk] * sV[c * DP + kk];
       }
       float pv = fl_exp2(sdot * p.scale_log2 - sL[i]);
-      if (need_mask && (row >= len || key >= len || (p.causal && key > row))) pv = 0.f;
+      if (need_mask && (row >= len || key >= len || (p.causal && key > row) ||
+                        (p.window > 0 && key <= row - p.window))) pv = 0.f;
       sP[i * (BC + 1) + c] = pv;
       sS[i * (BC + 1) + c] = pv * (dp - sDv[i]);
     }

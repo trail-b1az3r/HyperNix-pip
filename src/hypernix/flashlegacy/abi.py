@@ -20,7 +20,7 @@ __all__ = ["ABI", "SOURCE", "HEAD_DIMS", "FwdShape", "BwdShape", "FWD", "BWD", "
 
 #: Bumped when a parameter block or a kernel's meaning changes; part of the
 #: build cache key.
-ABI = 1
+ABI = 2   # 2: FwdParams/BwdParams carry a sliding window
 SOURCE = Path(__file__).resolve().parent / "csrc" / "flashlegacy.cu"
 HEAD_DIMS = (32, 64, 128)
 
@@ -91,7 +91,7 @@ class FwdParams(ctypes.Structure):
                 ("tile_q0", ctypes.c_void_p), ("q_scale", ctypes.c_void_p),
                 ("k_scale", ctypes.c_void_p), ("scale_log2", ctypes.c_float),
                 ("H", ctypes.c_int), ("Hk", ctypes.c_int), ("total", ctypes.c_int),
-                ("causal", ctypes.c_int), ("pad_", ctypes.c_int)]
+                ("causal", ctypes.c_int), ("window", ctypes.c_int)]
 
 
 class BwdParams(ctypes.Structure):
@@ -101,7 +101,8 @@ class BwdParams(ctypes.Structure):
                 ("cu_seqlens", ctypes.c_void_p), ("tile_doc", ctypes.c_void_p),
                 ("tile_k0", ctypes.c_void_p), ("scale", ctypes.c_float),
                 ("scale_log2", ctypes.c_float), ("H", ctypes.c_int), ("Hk", ctypes.c_int),
-                ("total", ctypes.c_int), ("causal", ctypes.c_int)]
+                ("total", ctypes.c_int), ("causal", ctypes.c_int),
+                ("window", ctypes.c_int), ("pad_", ctypes.c_int)]
 
 
 class CanonParams(ctypes.Structure):

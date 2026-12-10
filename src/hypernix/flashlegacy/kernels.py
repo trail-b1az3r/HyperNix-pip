@@ -128,32 +128,41 @@ def verify_launcher(launcher: Launcher, device: torch.device | str,
             bwd_name = abi.bwd_kernel(dim, dtype)
 
             def check_fwd(dim=dim, dtype=dtype, tol=tol, fwd_name=fwd_name) -> None:
-                for causal, (h, hk) in ((True, (2, 2)), (False, (2, 2)), (True, (4, 1))):
-                    q, k, v, cu = _inputs(dim, dtype, device, dim + h, h, hk)
-                    out, lse = launch.attention_forward(launcher, q, k, v, cu, causal=causal)
+                # The last two: a sliding window (HyperNix0xV4's SWA), shorter than a
+                # tile and spanning several.
+                for causal, (h, hk), window in ((True, (2, 2), 0), (False, (2, 2), 0), (True, (4, 1), 0),
+                                                (True, (4, 1), 23), (True, (2, 2), 97)):
+                    q, k, v, cu = _inputs(dim, dtype, device, dim + h + window, h, hk)
+                    out, lse = launch.attention_forward(launcher, q, k, v, cu, causal=causal,
+                                                        window=window)
                     ref, ref_lse = reference.attention_lse(q.cpu().double(), k.cpu().double(),
                                                            v.cpu().double(), cu.cpu(),
-                                                           causal=causal)
+                                                           causal=causal, window=window)
                     record(fwd_name, max(_rel(out, ref), _rel(lse, ref_lse)), tol)
 
             def check_bwd(dim=dim, dtype=dtype, tol=tol, bwd_name=bwd_name) -> None:
-                q, k, v, cu = _inputs(dim, dtype, device, 100 + dim, 4, 2)
-                g = torch.Generator().manual_seed(dim)
-                dout = torch.randn(q.shape, generator=g).to(dtype).to(device)
-                out, lse = launch.attention_forward(launcher, q, k, v, cu)
-                dq, dk, dv = launch.attention_backward(launcher, q, k, v, out, dout, lse, cu)
-                qr, kr, vr = (t.detach().cpu().double().requires_grad_() for t in (q, k, v))
-                reference.attention(qr, kr, vr, cu.cpu()).backward(dout.cpu().double())
-                err = max(_rel(dq, qr.grad), _rel(dk, kr.grad), _rel(dv, vr.grad))
-                record(bwd_name, err, tol)
+                for window in (0, 41):
+                    q, k, v, cu = _inputs(dim, dtype, device, 100 + dim + window, 4, 2)
+                    g = torch.Generator().manual_seed(dim + window)
+                    dout = torch.randn(q.shape, generator=g).to(dtype).to(device)
+                    out, lse = launch.attention_forward(launcher, q, k, v, cu, window=window)
+                    dq, dk, dv = launch.attention_backward(launcher, q, k, v, out, dout, lse, cu,
+                                                           window=window)
+                    qr, kr, vr = (t.detach().cpu().double().requires_grad_() for t in (q, k, v))
+                    reference.attention(qr, kr, vr, cu.cpu(), window=window).backward(dout.cpu().double())
+                    err = max(_rel(dq, qr.grad), _rel(dk, kr.grad), _rel(dv, vr.grad))
+                    record(bwd_name, err, tol)
 
             def check_int8(dim=dim, dtype=dtype) -> None:
                 q, k, v, cu = _inputs(dim, dtype, device, 200 + dim)
-                qp, qs = reference.quantize_int8_rows(q)
-                kp, ks = reference.quantize_int8_rows(k)
-                out, lse = launch.attention_forward(launcher, qp, kp, v, cu, int8=True,
-                                                    q_scale=qs, k_scale=ks)
-                ref, ref_lse = reference.attention_int8(q.cpu(), k.cpu(), v.cpu().double(), cu.cpu())
+                # Quantise once and give the kernel and the reference the same int8
+                # values: quantising again on the CPU rounds the rotation differently
+                # from the GPU, and a correct kernel failed by that alone.
+                qp, qs = reference.quantize_int8_rows(q.cpu())
+                kp, ks = reference.quantize_int8_rows(k.cpu())
+                out, lse = launch.attention_forward(launcher, qp.to(device), kp.to(device), v, cu, int8=True,
+                                                    q_scale=qs.to(device), k_scale=ks.to(device))
+                ref, ref_lse = reference.attention_int8_packed(qp, qs, kp, ks, v.cpu(), cu.cpu())
                 exact, _ = reference.attention_lse(q.cpu().double(), k.cpu().double(),
                                                    v.cpu().double(), cu.cpu())
                 tol8 = max(INT8_TOLERANCE, TOLERANCE[dtype])

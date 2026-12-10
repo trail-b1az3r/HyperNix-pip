@@ -3,6 +3,49 @@
   "source": "wiki/Changelog.md",
   "entries": [
     {
+      "version": "0.73.3.dev1",
+      "key": "0.73.3.dev1",
+      "aliases": [
+        "0.73.3.dev1",
+        "0.73.3dev1"
+      ],
+      "kind": "dev",
+      "heading": "0.73.3.dev1 \u2014 2026-12-10",
+      "date": "2026-12-10",
+      "title": "",
+      "summary": "Sliding windows in FlashLegacy (flashlegacy.attention(..., window=W)): the forward and backward kernels mask to the last W keys and skip the key tiles wholly outside them; hnx flash build verifies the windowed path too. HyperNix0xV4Config(attn_implementation=\"flash_legacy\")\u2026",
+      "patch": null,
+      "headline": "",
+      "highlights": [
+        "Sliding windows in FlashLegacy (flashlegacy.attention(..., window=W)): the forward and backward kernels mask to the last W keys and skip the key tiles wholly outside them; hnx flash build verifies the windowed path too. HyperNix0xV4Config(attn_implementation=\"flash_legacy\")\u2026",
+        "hnx flash build refused a correct fl_fwd_d128_f32_i8 on a GTX 1080 (error 1.14e-4, allowed 1e-4): its check quantised q and k on the GPU for the kernel and again on the CPU for the reference, and the two roundings of the Hadamard rotation put one int8 value in 92,672 on\u2026",
+        "tests/flashlegacy: sliding windows of 1 to 1024 tokens against the reference, forward and backward, at every head width, and with int8 scores; HyperNix0xV4 with FlashLegacy equal to PyTorch's path (logits and every gradient, 40-wide heads, the kernels counted as they run); the\u2026"
+      ],
+      "changes": [
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "Sliding windows in FlashLegacy (flashlegacy.attention(..., window=W)): the forward and backward kernels mask to the last W keys and skip the key tiles wholly outside them; hnx flash build verifies the windowed path too. HyperNix0xV4Config(attn_implementation=\"flash_legacy\")\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83d\udc1b",
+          "label": "fix",
+          "category": "Fixed",
+          "text": "hnx flash build refused a correct fl_fwd_d128_f32_i8 on a GTX 1080 (error 1.14e-4, allowed 1e-4): its check quantised q and k on the GPU for the kernel and again on the CPU for the reference, and the two roundings of the Hadamard rotation put one int8 value in 92,672 on\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/flashlegacy: sliding windows of 1 to 1024 tokens against the reference, forward and backward, at every head width, and with int8 scores; HyperNix0xV4 with FlashLegacy equal to PyTorch's path (logits and every gradient, 40-wide heads, the kernels counted as they run); the\u2026",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.2",
       "key": "0.73.2",
       "aliases": [
@@ -850,127 +893,7 @@
         "Benchie (hypernix.benchie, benchie, hnx benchie): bench a model on any benchmark, from an OpenTUI screen (black, white and grey; red for animation only) or the command line. RSOSTBTEST-pro, Humanity's Last Exam, SLM-Bench, MMLU, ARC-Challenge, GSM8K, HellaSwag and TruthfulQA\u2026",
         "Benchie shows the published WW2Bench and RSOSTBTEST-pro leaderboards beside this machine's runs; runs resume, report a 95% interval, count trap answers, and list every skipped item with its reason. --judge-url lets a second model grade free-form answers."
       ],
-      "changes": [
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "FlashLegacy (hypernix.flashlegacy, hnx flash): varlen causal attention over packed documents (forward and backward; fp16 or fp32 storage, fp32 arithmetic; head dim 32, 64, 128; MHA, GQA, MQA) and a fused Canon + rotary-embedding kernel, for Pascal and any CUDA GPU from sm_60\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "No CUDA toolkit needed: hnx flash build compiles the kernels with NVRTC, which PyTorch's CUDA 12 wheels ship, for the GPU's exact architecture, and launches them through the driver on PyTorch's stream. Each kernel is used only after it matched the PyTorch reference on that GPU\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "lm_head_loss: cross-entropy in row chunks; the full logit matrix never exists, dW is accumulated in fp32.",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "The paper's decoder on a 1080 (PaperDecoder, hnx flash train): 31 layers, width 512, Canon on q/k/v, rotary embeddings per document, SwiGLU, tied embedding, fp32 residual stream; 128.7M parameters (no n-gram table). Every matmul is fp32, since Pascal's fp16 runs at 1/64\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "Benchie (hypernix.benchie, benchie, hnx benchie): bench a model on any benchmark, from an OpenTUI screen (black, white and grey; red for animation only) or the command line. RSOSTBTEST-pro, Humanity's Last Exam, SLM-Bench, MMLU, ARC-Challenge, GSM8K, HellaSwag and TruthfulQA\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "Benchie shows the published WW2Bench and RSOSTBTEST-pro leaderboards beside this machine's runs; runs resume, report a 95% interval, count trap answers, and list every skipped item with its reason. --judge-url lets a second model grade free-form answers.",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "CLI and UX",
-          "text": "hnx flash status | build | verify | remove | bench | train.",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "CLI and UX",
-          "text": "benchie (no arguments: the screen), benchie list | info | run | runs | show | leaderboard.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd12",
-          "label": "security",
-          "category": "Security",
-          "text": "FlashLegacy's compiled kernels live in /.hypernix/flashlegacy/, written owner-only, and are refused if anyone else can write them.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udd12",
-          "label": "security",
-          "category": "Security",
-          "text": "Benchie reads API keys from an environment variable, never from its command line, and executes no model-written code: RSOSTBTEST-pro's unit-test items are skipped, not run.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udcda",
-          "label": "docs",
-          "category": "Documentation",
-          "text": "Wiki pages FlashLegacy and Benchie; CLI and Home link to them.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "The CUDA kernels are executed in the tests on a CPU: the same source is compiled against a shim that runs every CUDA thread as an OS thread, and compared with an exact PyTorch reference (forward, backward, int8, Canon+RoPE, every head dim and dtype), through the same host code\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "Benchie against a fake model and a fake dataset-viewer API on localhost; its screen has 12 bun tests and a CI job like hyped-pro's and tvtop-max's.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "The Strife registry and kernel-library tests check file modes only on POSIX: on Windows every file reports 0o666, which failed the Windows Strife smoke job on every run.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "FlashLegacy has not run on a GPU. Every kernel compiles for sm_60, 61, 70, 75 and 86 with no register spills and matches the reference when executed on a CPU, but its speed on a GTX 1080 is unmeasured, and the first hnx flash build on one is the first time it runs on real\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "The int8 path is an approximation (within 5% relative error of exact attention in the tests) and forward only.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "Benchie scores 29 of RSOSTBTEST-pro's 85 public items; the rest need its own runner. Humanity's Last Exam is matched exactly unless a judge is given, which is stricter than its official scoring.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.0",
