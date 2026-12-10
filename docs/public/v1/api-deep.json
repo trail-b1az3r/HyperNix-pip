@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "a0f4bae3f008854b3d33f699c7aadfd9e8b1d015",
+  "commit": "94dba3cc33829c391f731fbd916eaeb0121b4849",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -13390,6 +13390,157 @@
             {
               "kind": "added",
               "text": "def main(argv: list[str] | None = None) -> int:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.full",
+      "source": "src/hypernix/full/__init__.py",
+      "line_count": 3,
+      "summary": "Full training interfaces for HyperNix SLMs.",
+      "api": [],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "94dba3cc",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Expose full SLM trainer API",
+          "api_changes": []
+        }
+      ]
+    },
+    {
+      "module": "hypernix.full.train",
+      "source": "src/hypernix/full/train.py",
+      "line_count": 356,
+      "summary": "Full small-language-model trainer.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "FullTrainConfig",
+          "signature": "class FullTrainConfig",
+          "line": 26,
+          "doc": "",
+          "methods": [
+            {
+              "name": "validate",
+              "signature": "def validateself -> None",
+              "line": 57,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "FullTrainResult",
+          "signature": "class FullTrainResult",
+          "line": 81,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "train",
+          "signature": "def trainconfig: FullTrainConfig | None=None, /, **kwargs: Any -> FullTrainResult",
+          "line": 277,
+          "doc": "Train an SLM. Steps count optimizer updates, not micro-batches."
+        }
+      ],
+      "errors": [
+        "FileNotFoundError",
+        "FloatingPointError",
+        "ModuleNotFoundError",
+        "RuntimeError",
+        "TypeError",
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "bcba5479",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Add full SLM training engine",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class FullTrainConfig:"
+            },
+            {
+              "kind": "added",
+              "text": "def validate(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "class FullTrainResult:"
+            },
+            {
+              "kind": "added",
+              "text": "def _iter_text_files(path: Path, text_column: str) -> Iterator[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _iter_token_blocks(path: Path, tokenizer: Any, context_length: int,"
+            },
+            {
+              "kind": "added",
+              "text": "def _shuffle_stream(source: Iterator[torch.Tensor], size: int,"
+            },
+            {
+              "kind": "added",
+              "text": "class _BatchStream:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, path: Path, tokenizer: Any, cfg: FullTrainConfig,"
+            },
+            {
+              "kind": "added",
+              "text": "def _restart(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def next_batch(self, device: torch.device) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _loss(model: torch.nn.Module, inputs: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def _make_scheduler(optimizer: torch.optim.Optimizer, cfg: FullTrainConfig):"
+            },
+            {
+              "kind": "added",
+              "text": "def multiplier(step: int) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def _evaluate(model: torch.nn.Module, stream: _BatchStream, device: torch.device,"
+            },
+            {
+              "kind": "added",
+              "text": "def _append_metric(path: Path, record: dict[str, Any]) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _save_checkpoint(model: torch.nn.Module, optimizer: Any, scheduler: Any,"
+            },
+            {
+              "kind": "added",
+              "text": "def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainResult:"
             }
           ]
         }
