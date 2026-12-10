@@ -310,12 +310,23 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
     output.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(cfg.seed)
 
-    device = torch.device(cfg.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    if cfg.device:
+        device = torch.device(cfg.device)
+    elif torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
     dtype_map = {"float32": torch.float32, "float16": torch.float16,
                  "bfloat16": torch.bfloat16}
     dtype = dtype_map[cfg.dtype]
     if cfg.dtype == "float16" and device.type != "cuda":
         raise ValueError("float16 AMP requires CUDA; use float32 or bfloat16 on CPU")
+    if cfg.dtype == "bfloat16" and device.type not in {"cpu", "cuda"}:
+        raise ValueError("bfloat16 autocast is supported here only on CPU or CUDA")
+    if cfg.dtype == "bfloat16" and device.type == "cuda" and not torch.cuda.is_bf16_supported():
+        raise ValueError("this CUDA device does not support bfloat16; use float16 or float32")
     amp = cfg.dtype != "float32"
 
     source_model = Path(cfg.model_dir)
