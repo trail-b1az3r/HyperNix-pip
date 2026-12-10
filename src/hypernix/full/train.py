@@ -470,6 +470,6 @@ def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResu
 
     save_snapshot(model, output, tokenizer_source=tokenizer_source)
     _save_checkpoint(model, optimizer, scheduler, scaler, cfg,
-                     source_model, output, step, best_loss, bad_evals)
+                     tokenizer_source, output, step, best_loss, bad_evals)
     return FullTrainResult(output, step, best_loss, stopped_early,
                            time.monotonic() - started)
