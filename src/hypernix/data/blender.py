@@ -93,6 +93,8 @@ class CountertopBlender:
     def __iter__(self) -> Iterator[str]:
         rng = random.Random(self.seed)  # nosec B311 - seeded for reproducibility (shuffles, splits, jitter); nothing secret
         iters = [iter(_open_stream(s)) for s in self.sources]
+        if not iters:
+            return
         weights = list(self.weights) if self.weights is not None else [1.0] * len(iters)
         if len(weights) != len(iters):
             raise ValueError("len(weights) must equal len(sources)")
