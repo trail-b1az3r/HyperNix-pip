@@ -22,6 +22,9 @@ shards next to older ones.
 4. Writing via :mod:`datasets` so the ``huggingface`` metadata key
    embedded in the Parquet file matches the actual column layout.
 
+For very large record generators, ``Lunchbox.pack_jsonl_stream()`` writes
+a fixed-schema JSONL file in one pass without retaining rows in memory.
+
 The :mod:`datasets` library is a lazy dependency — it's pulled in
 via :func:`hypernix.deps.ensure` on first use, respecting
 ``HYPERNIX_AUTO_INSTALL=0``.
@@ -131,11 +134,15 @@ class Lunchbox:
             seen.update(r.keys())
         return sorted(seen)
 
-    def normalize(self) -> list[dict[str, Any]]:
-        """Return the records with every row having every column,
-        missing cells as ``None``."""
+    def iter_normalized(self) -> Iterable[dict[str, Any]]:
+        """Yield normalized rows without allocating a second full list."""
         cols = self.columns()
-        return [{c: r.get(c) for c in cols} for r in self.records]
+        for record in self.records:
+            yield {column: record.get(column) for column in cols}
+
+    def normalize(self) -> list[dict[str, Any]]:
+        """Return every record with a consistent column set."""
+        return list(self.iter_normalized())
 
     def validate(self) -> None:
         """Raise ``ValueError`` if a column has mixed non-None types
@@ -185,19 +192,75 @@ class Lunchbox:
         return p
 
     def pack_jsonl(self, path: Path | str) -> Path:
-        """Write one JSON object per line — same normalisation, but
-        no Parquet / pyarrow dependency."""
+        """Write normalized JSONL without duplicating the full record list."""
         self.validate()
         import json
 
-        p = Path(path)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        rows = self.normalize()
-        with p.open("w", encoding="utf-8") as f:
-            for row in rows:
-                f.write(json.dumps(row, ensure_ascii=False))
-                f.write("\n")
-        return p
+        output = Path(path)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("w", encoding="utf-8") as stream:
+            for row in self.iter_normalized():
+                stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False))
+                stream.write("\n")
+        return output
+
+    @classmethod
+    def pack_jsonl_stream(
+        cls,
+        records: Iterable[dict[str, Any]],
+        path: Path | str,
+        *,
+        required_columns: tuple[str, ...],
+    ) -> Path:
+        """Atomically write a large iterable with a fixed schema.
+
+        Unlike add()/pack_jsonl(), this consumes the input once and does
+        not retain rows in memory. A fixed schema keeps every JSONL row
+        consistent while allowing the source to be a generator.
+        """
+        import json
+
+        columns = tuple(required_columns)
+        if not columns or any(not isinstance(column, str) or not column for column in columns):
+            raise ValueError("required_columns must contain non-empty column names")
+        if len(set(columns)) != len(columns):
+            raise ValueError("required_columns must not contain duplicates")
+
+        output = Path(path)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        temporary = output.with_name(output.name + ".tmp")
+        column_types: dict[str, type] = {}
+        try:
+            with temporary.open("w", encoding="utf-8") as stream:
+                for index, record in enumerate(records, 1):
+                    if not isinstance(record, dict):
+                        raise TypeError(f"record {index} must be a dict")
+                    unknown = set(record) - set(columns)
+                    if unknown:
+                        raise ValueError(
+                            f"record {index} has unknown columns: {sorted(unknown)}"
+                        )
+                    normalized = {column: record.get(column) for column in columns}
+                    for column, value in normalized.items():
+                        if value is None:
+                            continue
+                        value_type = float if type(value) in {int, float} else type(value)
+                        previous = column_types.get(column)
+                        if previous is not None and previous is not value_type:
+                            raise ValueError(
+                                f"column {column!r} has mixed types at record {index}: "
+                                f"{previous.__name__} and {value_type.__name__}"
+                            )
+                        column_types[column] = value_type
+                    stream.write(json.dumps(
+                        normalized, ensure_ascii=False, allow_nan=False
+                    ))
+                    stream.write("\n")
+            temporary.replace(output)
+        except BaseException:
+            temporary.unlink(missing_ok=True)
+            raise
+        return output
 
     def push_to_hub(
         self,

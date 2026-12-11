@@ -25,16 +25,6 @@ modification.
 """
 from __future__ import annotations
 
-from hypernix.system.deprecation import deprecated_module
-
-# Announced before the heavy imports below, so the notice reaches the
-# operator immediately rather than after torch has finished loading.
-deprecated_module(
-    "hypernix.data.mediocre_fridge",
-    instead="hypernix.models.neo_oven",
-    since="0.71.5a2",
-)
-
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -52,6 +42,12 @@ class JudgeExample:
     prompt: str
     response: str
     label: str  # "GOOD" or "BAD"
+
+    def __post_init__(self) -> None:
+        if self.label not in {LABEL_GOOD, LABEL_BAD}:
+            raise ValueError("label must be GOOD or BAD")
+        if not isinstance(self.prompt, str) or not isinstance(self.response, str):
+            raise TypeError("prompt and response must be strings")
 
     def format(self) -> str:
         return (
@@ -114,7 +110,11 @@ def synthesize_judge_corpus(
     ``good_ratio`` of them keep the reference answer and get the
     ``GOOD`` label, while the rest are mangled and get ``BAD``.
     """
-    rng = random.Random(seed)  # nosec B311 - seeded for reproducibility (shuffles, splits, jitter); nothing secret
+    if n < 0:
+        raise ValueError("n must be >= 0")
+    if not 0.0 <= good_ratio <= 1.0:
+        raise ValueError("good_ratio must be in [0, 1]")
+    rng = random.Random(seed)  # nosec B311 - reproducible augmentation
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
 

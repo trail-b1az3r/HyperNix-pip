@@ -1,4 +1,7 @@
 """Full training interfaces for HyperNix SLMs."""
-from .train import FullTrainConfig, FullTrainResult, train
+from . import train
+
+FullTrainConfig = train.FullTrainConfig
+FullTrainResult = train.FullTrainResult
 
 __all__ = ["FullTrainConfig", "FullTrainResult", "train"]

@@ -13,6 +13,7 @@ import json
 import math
 import shutil
 import time
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterator
@@ -63,12 +64,24 @@ class FullTrainConfig:
                      "early_stopping_patience", "shuffle_buffer"):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must be >= 0")
+        numeric = (self.learning_rate, self.min_learning_rate, self.weight_decay,
+                   self.grad_clip, self.min_delta)
+        if not all(math.isfinite(float(value)) for value in numeric):
+            raise ValueError("learning-rate, decay, clipping, and delta values must be finite")
         if self.learning_rate <= 0 or self.min_learning_rate < 0:
             raise ValueError("learning_rate must be > 0 and min_learning_rate >= 0")
         if self.min_learning_rate > self.learning_rate:
             raise ValueError("min_learning_rate cannot exceed learning_rate")
+        if self.warmup_steps > self.steps:
+            raise ValueError("warmup_steps cannot exceed total steps")
+        if self.early_stopping_patience and (
+            self.validation_path is None or self.eval_every == 0
+        ):
+            raise ValueError("early_stopping_patience requires validation_path and eval_every > 0")
         if min(self.weight_decay, self.grad_clip, self.min_delta) < 0:
             raise ValueError("weight_decay, grad_clip, and min_delta must be >= 0")
+        if not self.text_column:
+            raise ValueError("text_column must be non-empty")
         if self.optimizer != "adamw":
             raise ValueError("optimizer currently supports only adamw")
         if self.scheduler not in {"cosine", "linear", "constant"}:
@@ -164,6 +177,7 @@ class _BatchStream:
         self.path, self.tokenizer, self.cfg = path, tokenizer, cfg
         self.shuffle, self.seed, self.epoch = shuffle, seed, 0
         self.iterator: Iterator[torch.Tensor] = iter(())
+        self.blocks_seen = 0
         self._restart()
 
     def _restart(self) -> None:
@@ -175,20 +189,37 @@ class _BatchStream:
         self.iterator = iter(source)
         self.epoch += 1
 
-    def next_batch(self, device: torch.device) -> torch.Tensor:
-        rows: list[torch.Tensor] = []
-        while len(rows) < self.cfg.batch_size:
+    def _next_block(self) -> torch.Tensor:
+        try:
+            block = next(self.iterator)
+        except StopIteration:
+            self._restart()
             try:
-                rows.append(next(self.iterator))
-            except StopIteration:
-                self._restart()
-                try:
-                    rows.append(next(self.iterator))
-                except StopIteration as exc:
-                    raise RuntimeError(
-                        f"{self.path} has no complete {self.cfg.context_length + 1}-token blocks"
-                    ) from exc
+                block = next(self.iterator)
+            except StopIteration as exc:
+                raise RuntimeError(
+                    f"{self.path} has no complete {self.cfg.context_length + 1}-token blocks"
+                ) from exc
+        self.blocks_seen += 1
+        return block
+
+    def seek(self, blocks: int) -> None:
+        """Recreate the deterministic stream position after a checkpoint."""
+        if blocks < 0:
+            raise ValueError("blocks must be >= 0")
+        for _ in range(blocks):
+            self._next_block()
+
+    def next_batch(self, device: torch.device) -> torch.Tensor:
+        rows = [self._next_block() for _ in range(self.cfg.batch_size)]
         return torch.stack(rows).to(device, non_blocking=True)
+
+
+def _gradients_finite(model: torch.nn.Module) -> bool:
+    return all(
+        parameter.grad is None or bool(torch.isfinite(parameter.grad).all().item())
+        for parameter in model.parameters()
+    )
 
 
 def _loss(model: torch.nn.Module, inputs: torch.Tensor,
@@ -222,6 +253,12 @@ def _make_scheduler(optimizer: torch.optim.Optimizer, cfg: FullTrainConfig):
     return torch.optim.lr_scheduler.LambdaLR(optimizer, multiplier)
 
 
+def _autocast(device: torch.device, dtype: torch.dtype, enabled: bool):
+    if not enabled:
+        return nullcontext()
+    return torch.autocast(device_type=device.type, dtype=dtype)
+
+
 def _evaluate(model: torch.nn.Module, stream: _BatchStream, device: torch.device,
               dtype: torch.dtype, amp: bool, count: int) -> float:
     model.eval()
@@ -230,7 +267,7 @@ def _evaluate(model: torch.nn.Module, stream: _BatchStream, device: torch.device
         with torch.no_grad():
             for _ in range(count):
                 batch = stream.next_batch(device)
-                with torch.autocast(device_type=device.type, dtype=dtype, enabled=amp):
+                with _autocast(device, dtype, amp):
                     values.append(float(_loss(model, batch[:, :-1], batch[:, 1:]).item()))
     finally:
         model.train()
@@ -259,7 +296,9 @@ def _save_checkpoint(model: torch.nn.Module, optimizer: Any, scheduler: Any,
         "torch_rng": torch.get_rng_state(),
         "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
         "best_validation_loss": best_loss, "bad_evals": bad_evals,
-        "config": asdict(cfg),
+        "train_blocks_seen": step * cfg.gradient_accumulation_steps * cfg.batch_size,
+        "config": {key: str(value) if isinstance(value, Path) else value
+                    for key, value in asdict(cfg).items()},
     }, temporary / "trainer_state.pt")
     if final.exists():
         shutil.rmtree(final)
@@ -274,7 +313,7 @@ def _save_checkpoint(model: torch.nn.Module, optimizer: Any, scheduler: Any,
     return final
 
 
-def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainResult:
+def train(config: FullTrainConfig | None = None, **kwargs: Any) -> FullTrainResult:
     """Train an SLM. Steps count optimizer updates, not micro-batches.
 
     Supports plain text, JSONL records, and CSV rows. JSONL/CSV use
@@ -290,16 +329,40 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
     output.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(cfg.seed)
 
-    device = torch.device(cfg.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    if cfg.device:
+        device = torch.device(cfg.device)
+    elif torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
     dtype_map = {"float32": torch.float32, "float16": torch.float16,
                  "bfloat16": torch.bfloat16}
     dtype = dtype_map[cfg.dtype]
     if cfg.dtype == "float16" and device.type != "cuda":
         raise ValueError("float16 AMP requires CUDA; use float32 or bfloat16 on CPU")
+    if cfg.dtype == "bfloat16" and device.type not in {"cpu", "cuda"}:
+        raise ValueError("bfloat16 autocast is supported here only on CPU or CUDA")
+    if cfg.dtype == "bfloat16" and device.type == "cuda" and not torch.cuda.is_bf16_supported():
+        raise ValueError("this CUDA device does not support bfloat16; use float16 or float32")
     amp = cfg.dtype != "float32"
 
     source_model = Path(cfg.model_dir)
     resume = Path(cfg.resume_from) if cfg.resume_from else None
+    if resume is not None and (resume / "latest.json").is_file():
+        pointer = json.loads((resume / "latest.json").read_text(encoding="utf-8"))
+        relative = pointer.get("checkpoint") if isinstance(pointer, dict) else None
+        if not isinstance(relative, str) or not relative:
+            raise ValueError(f"invalid latest checkpoint pointer in {resume}")
+        root = resume.resolve()
+        candidate = (root / relative).resolve()
+        if root not in candidate.parents:
+            raise ValueError("latest checkpoint pointer escapes the output directory")
+        resume = candidate
+    tokenizer_source = source_model if source_model.exists() else resume
+    if tokenizer_source is None:
+        raise FileNotFoundError(f"model/tokenizer snapshot not found: {source_model}")
     model, _ = load_snapshot(resume or source_model)
     model.to(device)
     if cfg.gradient_checkpointing:
@@ -313,7 +376,7 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
         raise ModuleNotFoundError(
             "Full SLM training requires transformers: pip install 'hypernix[train]'"
         ) from exc
-    tokenizer = AutoTokenizer.from_pretrained(str(source_model), use_fast=True)
+    tokenizer = AutoTokenizer.from_pretrained(str(tokenizer_source), use_fast=True)
     train_stream = _BatchStream(Path(cfg.dataset_path), tokenizer, cfg, True, cfg.seed)
     valid_stream = (_BatchStream(Path(cfg.validation_path), tokenizer, cfg, False, cfg.seed)
                     if cfg.validation_path else None)
@@ -327,39 +390,77 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
         state_file = resume / "trainer_state.pt"
         if not state_file.is_file():
             raise FileNotFoundError(f"checkpoint missing trainer_state.pt: {resume}")
-        state = torch.load(state_file, map_location="cpu", weights_only=True)
+        try:
+            state = torch.load(state_file, map_location="cpu", weights_only=True)
+        except TypeError:  # PyTorch 1.13 compatibility; this is our own local checkpoint.
+            state = torch.load(state_file, map_location="cpu")
         optimizer.load_state_dict(state["optimizer"])
         scheduler.load_state_dict(state["scheduler"])
         scaler.load_state_dict(state.get("scaler", {}))
+        saved_config = state.get("config", {})
+        for key in ("model_dir", "dataset_path", "text_column", "context_length",
+                    "batch_size", "gradient_accumulation_steps", "shuffle_buffer",
+                    "seed", "learning_rate", "min_learning_rate", "warmup_steps",
+                    "weight_decay", "grad_clip", "optimizer", "scheduler", "dtype"):
+            saved_value = saved_config.get(key)
+            current_value = getattr(cfg, key)
+            if isinstance(current_value, Path):
+                current_value = str(current_value)
+            if saved_value is not None and saved_value != current_value:
+                raise ValueError(
+                    f"resume configuration mismatch for {key}: checkpoint={saved_value!r}, "
+                    f"current={current_value!r}"
+                )
         step = int(state["step"])
+        if step > cfg.steps:
+            raise ValueError(
+                f"checkpoint is already at step {step}, beyond requested total steps {cfg.steps}"
+            )
         best_loss = state.get("best_validation_loss")
         bad_evals = int(state.get("bad_evals", 0))
         torch.set_rng_state(state["torch_rng"])
         if device.type == "cuda" and state.get("cuda_rng"):
             torch.cuda.set_rng_state_all(state["cuda_rng"])
+        train_stream.seek(int(state.get(
+            "train_blocks_seen", step * cfg.gradient_accumulation_steps * cfg.batch_size
+        )))
 
     metrics_path = output / "metrics.jsonl"
     if step == 0:
         metrics_path.write_text("", encoding="utf-8")
     optimizer.zero_grad(set_to_none=True)
     stopped_early = False
-    for update in range(step, cfg.steps):
+    consecutive_overflows = 0
+    while step < cfg.steps:
         micro_losses: list[float] = []
         for _ in range(cfg.gradient_accumulation_steps):
             batch = train_stream.next_batch(device)
-            with torch.autocast(device_type=device.type, dtype=dtype, enabled=amp):
+            with _autocast(device, dtype, amp):
                 loss = _loss(model, batch[:, :-1], batch[:, 1:])
                 scaled_loss = loss / cfg.gradient_accumulation_steps
             scaler.scale(scaled_loss).backward()
             micro_losses.append(float(loss.detach().item()))
+        scaler.unscale_(optimizer)
+        if not _gradients_finite(model):
+            optimizer.zero_grad(set_to_none=True)
+            if cfg.dtype == "float16" and device.type == "cuda":
+                scaler.update()
+                consecutive_overflows += 1
+                if consecutive_overflows >= 10:
+                    raise FloatingPointError(
+                        "10 consecutive FP16 gradient overflows; lower the learning rate "
+                        "or use bfloat16/float32"
+                    )
+                continue
+            raise FloatingPointError("non-finite gradients detected; optimizer step was not applied")
+        consecutive_overflows = 0
         if cfg.grad_clip:
-            scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
         scaler.step(optimizer)
         scaler.update()
         optimizer.zero_grad(set_to_none=True)
         scheduler.step()
-        step = update + 1
+        step += 1
         record: dict[str, Any] = {
             "step": step, "train_loss": sum(micro_losses) / len(micro_losses),
             "learning_rate": optimizer.param_groups[0]["lr"],
@@ -371,24 +472,26 @@ def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainR
             record["validation_loss"] = val_loss
             if best_loss is None or val_loss < best_loss - cfg.min_delta:
                 best_loss, bad_evals = val_loss, 0
-                save_snapshot(model, output / "best", tokenizer_source=source_model)
+                save_snapshot(model, output / "best", tokenizer_source=tokenizer_source)
             else:
                 bad_evals += 1
             if cfg.early_stopping_patience and bad_evals >= cfg.early_stopping_patience:
                 stopped_early = True
-        if step % cfg.log_every == 0 or step == 1:
+        if (step % cfg.log_every == 0 or step == 1 or step == cfg.steps
+                or stopped_early or "validation_loss" in record):
             _append_metric(metrics_path, record)
+        if step % cfg.log_every == 0 or step == 1 or step == cfg.steps or stopped_early:
             print(f"[hypernix.full.train] step {step}/{cfg.steps} "
                   f"loss={record['train_loss']:.5f} lr={record['learning_rate']:.3e}",
                   flush=True)
         if cfg.save_every and step % cfg.save_every == 0:
             _save_checkpoint(model, optimizer, scheduler, scaler, cfg,
-                             source_model, output, step, best_loss, bad_evals)
+                             tokenizer_source, output, step, best_loss, bad_evals)
         if stopped_early:
             break
 
-    save_snapshot(model, output, tokenizer_source=source_model)
+    save_snapshot(model, output, tokenizer_source=tokenizer_source)
     _save_checkpoint(model, optimizer, scheduler, scaler, cfg,
-                     source_model, output, step, best_loss, bad_evals)
+                     tokenizer_source, output, step, best_loss, bad_evals)
     return FullTrainResult(output, step, best_loss, stopped_early,
                            time.monotonic() - started)
