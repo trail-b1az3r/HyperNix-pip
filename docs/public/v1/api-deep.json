@@ -1,14 +1,14 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "94dba3cc33829c391f731fbd916eaeb0121b4849",
+  "commit": "d882399b13520daa234415ebedbb6962cb85dceb",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
     {
       "module": "hypernix",
       "source": "src/hypernix/__init__.py",
-      "line_count": 984,
+      "line_count": 986,
       "summary": "hypernix \u2014 end-to-end toolkit for HyperNix-family PyTorch models.",
       "api": [],
       "errors": [
@@ -17,6 +17,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "ca32032b",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Port full SLM training refresh",
+          "api_changes": []
+        },
         {
           "sha": "496457c9",
           "date": "2026-12-10",
@@ -64,13 +71,6 @@
           "date": "2026-11-20",
           "author": "Claude",
           "subject": "0.73.0: release notes, README section and version",
-          "api_changes": []
-        },
-        {
-          "sha": "5d1dbfcc",
-          "date": "2026-11-15",
-          "author": "Claude",
-          "subject": "0.73.0a2: Optimizer Framework V2 and the Pressure Cooker V7 family",
           "api_changes": []
         }
       ]
@@ -6495,14 +6495,14 @@
     {
       "module": "hypernix.data.blender",
       "source": "src/hypernix/data/blender.py",
-      "line_count": 118,
+      "line_count": 132,
       "summary": "blender \u2014 mix multiple data streams into one corpus.",
       "api": [
         {
           "kind": "class",
           "name": "HandBlender",
           "signature": "class HandBlender",
-          "line": 39,
+          "line": 38,
           "doc": "Straight concatenation. Source A, then source B, then C, \u2026",
           "methods": []
         },
@@ -6510,7 +6510,7 @@
           "kind": "class",
           "name": "PersonalBlender",
           "signature": "class PersonalBlender",
-          "line": 55,
+          "line": 54,
           "doc": "Round-robin interleave. Pulls one line from each source in order, repeating until every source is exhausted.",
           "methods": []
         },
@@ -6518,7 +6518,7 @@
           "kind": "class",
           "name": "CountertopBlender",
           "signature": "class CountertopBlender",
-          "line": 81,
+          "line": 80,
           "doc": "Weighted random sampling with replacement.",
           "methods": []
         },
@@ -6526,15 +6526,15 @@
           "kind": "class",
           "name": "HighPowerBlender",
           "signature": "class HighPowerBlender",
-          "line": 114,
-          "doc": "Buffers every source into RAM, concatenates, then shuffles. Near-uniform output distribution \u2014 the strongest homogenization available. Memory footprint scales with the total input size, so for multi-GB corpora prefer :class:`CountertopBlender`.",
+          "line": 117,
+          "doc": "Bounded-buffer shuffle across all sources.",
           "methods": []
         },
         {
           "kind": "function",
           "name": "blender",
           "signature": "def blendertier: str, sources: list[Path | str | Iterable[str]], **kw",
-          "line": 147,
+          "line": 163,
           "doc": "Construct a blender tier by name."
         }
       ],
@@ -6544,6 +6544,32 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "0ed93fb4",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Preserve empty-source blender behavior",
+          "api_changes": []
+        },
+        {
+          "sha": "27ebbf78",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Reject non-finite blend weights",
+          "api_changes": []
+        },
+        {
+          "sha": "7581c200",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Port full SLM training refresh",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            }
+          ]
+        },
         {
           "sha": "99ddc1ae",
           "date": "2026-09-29",
@@ -7482,74 +7508,86 @@
     {
       "module": "hypernix.data.lunchbox",
       "source": "src/hypernix/data/lunchbox.py",
-      "line_count": 220,
+      "line_count": 277,
       "summary": "lunchbox \u2014 pack an eval / judge dataset for the HuggingFace Hub.",
       "api": [
         {
           "kind": "class",
           "name": "Lunchbox",
           "signature": "class Lunchbox",
-          "line": 89,
+          "line": 92,
           "doc": "Consistent-schema dataset packager.",
           "methods": [
             {
               "name": "add",
               "signature": "def addself, **fields: Any -> None",
-              "line": 103,
+              "line": 106,
               "doc": "Append one record. Extra keys are allowed; missing keys are tolerated at pack time (filled with None)."
             },
             {
               "name": "extend",
               "signature": "def extendself, iterable: Iterable[dict[str, Any]] -> None",
-              "line": 115,
+              "line": 118,
               "doc": ""
             },
             {
               "name": "columns",
               "signature": "def columnsself -> list[str]",
-              "line": 126,
+              "line": 129,
               "doc": ""
+            },
+            {
+              "name": "iter_normalized",
+              "signature": "def iter_normalizedself -> Iterable[dict[str, Any]]",
+              "line": 137,
+              "doc": "Yield normalized rows without allocating a second full list."
             },
             {
               "name": "normalize",
               "signature": "def normalizeself -> list[dict[str, Any]]",
-              "line": 134,
-              "doc": "Return the records with every row having every column, missing cells as ``None``."
+              "line": 143,
+              "doc": "Return every record with a consistent column set."
             },
             {
               "name": "validate",
               "signature": "def validateself -> None",
-              "line": 140,
+              "line": 147,
               "doc": "Raise ``ValueError`` if a column has mixed non-None types across rows (e.g. ``keyword_score`` as float in some rows and str in others)."
             },
             {
               "name": "pack",
               "signature": "def packself, path: Path | str -> Path",
-              "line": 178,
+              "line": 185,
               "doc": "Write a single Parquet file to ``path`` with a coherent schema. Returns the written path."
             },
             {
               "name": "pack_jsonl",
               "signature": "def pack_jsonlself, path: Path | str -> Path",
-              "line": 187,
-              "doc": "Write one JSON object per line \u2014 same normalisation, but no Parquet / pyarrow dependency."
+              "line": 194,
+              "doc": "Write normalized JSONL without duplicating the full record list."
+            },
+            {
+              "name": "pack_jsonl_stream",
+              "signature": "def pack_jsonl_streamcls, records: Iterable[dict[str, Any]], path: Path | str, *, required_columns: tuple[str, ...] -> Path",
+              "line": 208,
+              "doc": "Atomically write a large iterable with a fixed schema."
             },
             {
               "name": "push_to_hub",
               "signature": "def push_to_hubself, repo_id: str, *, token: str | None=None, private: bool=False, commit_message: str='Update dataset via hypernix.lunchbox', split: str='train' -> str",
-              "line": 202,
+              "line": 265,
               "doc": "Push the packed dataset to the HuggingFace Hub. Uses ``datasets.Dataset.push_to_hub`` so the per-shard ``huggingface`` metadata is coherent with the actual column layout \u2014 this is the fix for the classic ``CastError: Couldn't cast ... because column names don't match`` seen in the Hub dataset viewer when parquet shards drift."
             },
             {
               "name": "for_eval",
               "signature": "def for_evalcls -> Lunchbox",
-              "line": 230,
+              "line": 293,
               "doc": "Return a Lunchbox pre-configured with the recommended eval-results column set (:data:`EVAL_SCHEMA`)."
             },
             {
               "name": "from_records",
               "signature": "def from_recordscls, records: Iterable[dict[str, Any]], required_columns: tuple[str, ...] | None=None -> Lunchbox",
-              "line": 236,
+              "line": 299,
               "doc": ""
             }
           ]
@@ -7558,16 +7596,55 @@
           "kind": "function",
           "name": "lunchbox",
           "signature": "def lunchboxrecords: Iterable[dict[str, Any]] | None=None, *, required_columns: tuple[str, ...] | None=None -> Lunchbox",
-          "line": 246,
+          "line": 309,
           "doc": "Construct a :class:`Lunchbox`. Accepts an optional records iterable to preload."
         }
       ],
       "errors": [
+        "TypeError",
         "ValueError"
       ],
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "55c5946a",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Document Lunchbox large-corpus streaming path",
+          "api_changes": []
+        },
+        {
+          "sha": "28cc5e5d",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Write real newline delimiters in Lunchbox JSONL output",
+          "api_changes": []
+        },
+        {
+          "sha": "8348e1a7",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Add streaming JSONL export to legacy Lunchbox",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def normalize(self) -> list[dict[str, Any]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def iter_normalized(self) -> Iterable[dict[str, Any]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def normalize(self) -> list[dict[str, Any]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def pack_jsonl_stream("
+            }
+          ]
+        },
         {
           "sha": "8c25846c",
           "date": "2026-08-21",
@@ -7637,20 +7714,20 @@
     {
       "module": "hypernix.data.mediocre_fridge",
       "source": "src/hypernix/data/mediocre_fridge.py",
-      "line_count": 136,
+      "line_count": 137,
       "summary": "mediocre_fridge \u2014 dataset generation for judge / evaluator training.",
       "api": [
         {
           "kind": "class",
           "name": "JudgeExample",
           "signature": "class JudgeExample",
-          "line": 51,
+          "line": 41,
           "doc": "",
           "methods": [
             {
               "name": "format",
               "signature": "def formatself -> str",
-              "line": 56,
+              "line": 52,
               "doc": ""
             }
           ]
@@ -7659,7 +7736,7 @@
           "kind": "function",
           "name": "synthesize_judge_corpus",
           "signature": "def synthesize_judge_corpusn: int, out_path: Path | str, *, seed: int | None=0, good_ratio: float=0.5 -> Path",
-          "line": 104,
+          "line": 100,
           "doc": "Write ``n`` judge examples to ``out_path`` as newline-separated text."
         },
         {
@@ -7677,18 +7754,29 @@
           "doc": "Serialize a sequence of JudgeExamples to a plain-text file."
         }
       ],
-      "errors": [],
-      "deprecations": [
-        {
-          "name": "hypernix.data.mediocre_fridge",
-          "instead": "hypernix.models.neo_oven",
-          "since": "0.71.5a2",
-          "removed_in": null,
-          "extra": null
-        }
+      "errors": [
+        "TypeError",
+        "ValueError"
       ],
+      "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "ecad42a5",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Port full SLM training refresh",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "deprecated_module("
+            },
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            }
+          ]
+        },
         {
           "sha": "99ddc1ae",
           "date": "2026-09-29",
@@ -7745,7 +7833,7 @@
     {
       "module": "hypernix.data.pans",
       "source": "src/hypernix/data/pans.py",
-      "line_count": 220,
+      "line_count": 229,
       "summary": "pans \u2014 five progressive tiers of training-data preprocessing.",
       "api": [
         {
@@ -7834,12 +7922,12 @@
           "name": "Wok",
           "signature": "class Wok",
           "line": 201,
-          "doc": "Heaviest. Buffers the whole source in memory, shuffles it, and optionally injects line-reversal augmentation (``reverse_ratio`` fraction of lines emitted in reverse word order). Use this for small corpora where order-randomization matters and you can afford the memory.",
+          "doc": "Bounded-memory shuffle plus optional line-reversal augmentation.",
           "methods": [
             {
               "name": "iter",
               "signature": "def iterself -> Iterator[str]",
-              "line": 212,
+              "line": 220,
               "doc": ""
             }
           ]
@@ -7848,7 +7936,7 @@
           "kind": "function",
           "name": "pick_pan",
           "signature": "def pick_pantier: str, source: Path | str | Iterable[str], **kwargs: Any -> Pan",
-          "line": 246,
+          "line": 259,
           "doc": "Return a pan instance by tier name (``\"frying-pan\"``..``\"wok\"``)."
         }
       ],
@@ -7858,6 +7946,22 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "d89fe3e3",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Port full SLM training refresh",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def emit(line: str) -> str:"
+            }
+          ]
+        },
         {
           "sha": "99ddc1ae",
           "date": "2026-09-29",
@@ -11255,50 +11359,56 @@
     {
       "module": "hypernix.evaluation.new_fridge",
       "source": "src/hypernix/evaluation/new_fridge.py",
-      "line_count": 134,
+      "line_count": 156,
       "summary": "new_fridge \u2014 graphing and analytics.",
       "api": [
         {
           "kind": "function",
           "name": "parse_training_log",
           "signature": "def parse_training_logtext: str -> list[tuple[int, float]]",
-          "line": 41,
-          "doc": "Return ``(step, loss)`` pairs parsed from ``hypernix.train`` stdout."
+          "line": 34,
+          "doc": "Parse legacy console logs and full-trainer JSONL metrics."
         },
         {
           "kind": "function",
           "name": "plot_loss_curve",
           "signature": "def plot_loss_curvepairs: Sequence[tuple[int, float]], out_path: Path | str, *, title: str='Training loss' -> Path",
-          "line": 85,
+          "line": 96,
           "doc": "Save a loss curve as a PNG. Returns the path written."
         },
         {
           "kind": "function",
           "name": "plot_score_distribution",
           "signature": "def plot_score_distributionscores: Sequence[float], out_path: Path | str, *, title: str='Judge score distribution', bins: int=20 -> Path",
-          "line": 111,
+          "line": 126,
           "doc": "Histogram of judge scores (one pass through a dataset)."
         },
         {
           "kind": "function",
           "name": "plot_round_losses",
           "signature": "def plot_round_lossesrounds: Sequence[Sequence[tuple[int, float]]], out_path: Path | str, *, title: str='Multi-round training loss', round_labels: Sequence[str] | None=None -> Path",
-          "line": 135,
+          "line": 155,
           "doc": "Plot loss curves for multiple training rounds (e.g. from :mod:`tupperware`)."
         }
       ],
-      "errors": [],
-      "deprecations": [
-        {
-          "name": "hypernix.evaluation.new_fridge",
-          "instead": "hypernix.models.neo_oven",
-          "since": "0.71.5a2",
-          "removed_in": null,
-          "extra": null
-        }
+      "errors": [
+        "ValueError"
       ],
+      "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "6a30a13f",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Port full SLM training refresh",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "deprecated_module("
+            }
+          ]
+        },
         {
           "sha": "316780e9",
           "date": "2026-10-06",
@@ -13398,13 +13508,20 @@
     {
       "module": "hypernix.full",
       "source": "src/hypernix/full/__init__.py",
-      "line_count": 3,
+      "line_count": 5,
       "summary": "Full training interfaces for HyperNix SLMs.",
       "api": [],
       "errors": [],
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "35c8740a",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Keep hypernix.full.train exposed as a module",
+          "api_changes": []
+        },
         {
           "sha": "94dba3cc",
           "date": "2026-12-10",
@@ -13417,20 +13534,20 @@
     {
       "module": "hypernix.full.train",
       "source": "src/hypernix/full/train.py",
-      "line_count": 356,
+      "line_count": 453,
       "summary": "Full small-language-model trainer.",
       "api": [
         {
           "kind": "class",
           "name": "FullTrainConfig",
           "signature": "class FullTrainConfig",
-          "line": 26,
+          "line": 27,
           "doc": "",
           "methods": [
             {
               "name": "validate",
               "signature": "def validateself -> None",
-              "line": 57,
+              "line": 58,
               "doc": ""
             }
           ]
@@ -13439,15 +13556,15 @@
           "kind": "class",
           "name": "FullTrainResult",
           "signature": "class FullTrainResult",
-          "line": 81,
+          "line": 94,
           "doc": "",
           "methods": []
         },
         {
           "kind": "function",
           "name": "train",
-          "signature": "def trainconfig: FullTrainConfig | None=None, /, **kwargs: Any -> FullTrainResult",
-          "line": 277,
+          "signature": "def trainconfig: FullTrainConfig | None=None, **kwargs: Any -> FullTrainResult",
+          "line": 316,
           "doc": "Train an SLM. Steps count optimizer updates, not micro-batches."
         }
       ],
@@ -13469,78 +13586,63 @@
       ],
       "changes": [
         {
-          "sha": "bcba5479",
+          "sha": "73889d5c",
           "date": "2026-12-10",
           "author": "Rayla",
-          "subject": "Add full SLM training engine",
+          "subject": "Reject non-finite SLM training hyperparameters",
+          "api_changes": []
+        },
+        {
+          "sha": "59c4cef9",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Validate early stopping cadence and resumed step target",
+          "api_changes": []
+        },
+        {
+          "sha": "3ae44551",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Allow resuming from the output directory latest checkpoint pointer",
+          "api_changes": []
+        },
+        {
+          "sha": "30d00db1",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Use resolved tokenizer source for final checkpoint",
+          "api_changes": []
+        },
+        {
+          "sha": "8ccd16ec",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Resume from checkpoint-contained tokenizer when source is unavailable",
+          "api_changes": []
+        },
+        {
+          "sha": "f81ce0c0",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Sort full trainer standard-library imports",
+          "api_changes": []
+        },
+        {
+          "sha": "ddcce951",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Apply no-op autocast to all FP32 training paths",
+          "api_changes": []
+        },
+        {
+          "sha": "4c1469f3",
+          "date": "2026-12-10",
+          "author": "Rayla",
+          "subject": "Use no-op autocast context for FP32 and MPS",
           "api_changes": [
             {
               "kind": "added",
-              "text": "class FullTrainConfig:"
-            },
-            {
-              "kind": "added",
-              "text": "def validate(self) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "class FullTrainResult:"
-            },
-            {
-              "kind": "added",
-              "text": "def _iter_text_files(path: Path, text_column: str) -> Iterator[str]:"
-            },
-            {
-              "kind": "added",
-              "text": "def _iter_token_blocks(path: Path, tokenizer: Any, context_length: int,"
-            },
-            {
-              "kind": "added",
-              "text": "def _shuffle_stream(source: Iterator[torch.Tensor], size: int,"
-            },
-            {
-              "kind": "added",
-              "text": "class _BatchStream:"
-            },
-            {
-              "kind": "added",
-              "text": "def __init__(self, path: Path, tokenizer: Any, cfg: FullTrainConfig,"
-            },
-            {
-              "kind": "added",
-              "text": "def _restart(self) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def next_batch(self, device: torch.device) -> torch.Tensor:"
-            },
-            {
-              "kind": "added",
-              "text": "def _loss(model: torch.nn.Module, inputs: torch.Tensor,"
-            },
-            {
-              "kind": "added",
-              "text": "def _make_scheduler(optimizer: torch.optim.Optimizer, cfg: FullTrainConfig):"
-            },
-            {
-              "kind": "added",
-              "text": "def multiplier(step: int) -> float:"
-            },
-            {
-              "kind": "added",
-              "text": "def _evaluate(model: torch.nn.Module, stream: _BatchStream, device: torch.device,"
-            },
-            {
-              "kind": "added",
-              "text": "def _append_metric(path: Path, record: dict[str, Any]) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def _save_checkpoint(model: torch.nn.Module, optimizer: Any, scheduler: Any,"
-            },
-            {
-              "kind": "added",
-              "text": "def train(config: FullTrainConfig | None = None, /, **kwargs: Any) -> FullTrainResult:"
+              "text": "def _autocast(device: torch.device, dtype: torch.dtype, enabled: bool):"
             }
           ]
         }
@@ -86084,24 +86186,6 @@
     }
   ],
   "deprecations": [
-    {
-      "name": "hypernix.data.mediocre_fridge",
-      "instead": "hypernix.models.neo_oven",
-      "since": "0.71.5a2",
-      "removed_in": null,
-      "extra": null,
-      "module": "hypernix.data.mediocre_fridge",
-      "source": "src/hypernix/data/mediocre_fridge.py"
-    },
-    {
-      "name": "hypernix.evaluation.new_fridge",
-      "instead": "hypernix.models.neo_oven",
-      "since": "0.71.5a2",
-      "removed_in": null,
-      "extra": null,
-      "module": "hypernix.evaluation.new_fridge",
-      "source": "src/hypernix/evaluation/new_fridge.py"
-    },
     {
       "name": "warnings.warn",
       "instead": null,
