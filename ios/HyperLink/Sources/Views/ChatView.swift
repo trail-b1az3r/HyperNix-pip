@@ -55,13 +55,17 @@ struct ChatView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            messageList
-            if let error = state.lastError {
-                errorBanner(error)
+        // The composer floats over the thread (1.2.26.12), so messages
+        // scroll under it and the glass has something to refract.
+        messageList
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    if let error = state.lastError {
+                        errorBanner(error)
+                    }
+                    composer
+                }
             }
-            composer
-        }
         .navigationTitle(session?.title ?? "Chat")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -278,12 +282,12 @@ struct ChatView: View {
                         .id("streaming")
                         .messageArrival()
                     } else if state.isSending {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text("Thinking…").font(.caption).foregroundStyle(.secondary)
+                        HStack {
+                            TypingDots()
+                            Spacer()
                         }
-                        .padding(.horizontal)
                         .id("streaming")
+                        .messageArrival()
                     }
                 }
                 .padding()
@@ -393,17 +397,23 @@ struct ChatView: View {
 
                 TextField("Message", text: $draft, axis: .vertical)
                     .lineLimit(1...6)
-                    .textFieldStyle(.roundedBorder)
+                    .padding(.vertical, 6)
 
                 Button {
                     send()
                 } label: {
                     Image(systemName: state.isSending ? "stop.circle.fill" : "arrow.up.circle.fill")
                         .font(.title)
+                        .contentTransition(.symbolEffect(.replace))
                 }
+                .buttonStyle(PressableStyle())
+                .sensoryFeedback(.impact(weight: .light), trigger: state.isSending)
                 .disabled(!state.isSending && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && pendingAttachments.isEmpty)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .floatingSurface()
+            .padding(.horizontal, 10)
             .padding(.bottom, 8)
 
             if isUploading {
@@ -418,7 +428,6 @@ struct ChatView: View {
                 .padding(.bottom, 4)
             }
         }
-        .background(.bar)
     }
 
     /// Every five seconds while the chat is on screen; SwiftUI cancels

@@ -71,7 +71,8 @@ struct MessageArrival: ViewModifier {
                 : .asymmetric(
                     insertion: .move(edge: .bottom)
                         .combined(with: .opacity)
-                        .combined(with: .scale(scale: 0.97, anchor: .bottom)),
+                        .combined(with: .scale(scale: 0.97, anchor: .bottom))
+                        .combined(with: .blurIn),
                     removal: .opacity
                 )
         )

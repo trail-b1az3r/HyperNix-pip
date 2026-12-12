@@ -8,6 +8,8 @@
 
 - **Breaking:** none. FlashLegacy's kernel ABI is 2 (the parameter blocks carry a window); a build made by an older hypernix is not used, and `hnx flash build` (or first use) builds again.
 - **Security:** none.
+- **T1 v1.2.26.12.0.1:** adds `/maintenance/ping`, `/maintenance/reboot-timer`, `/maintenance/update-timer`, `/util/get-connections` and `/util/debug/log`. Scheduling or cancelling a timer needs an admin token and `?confirm=true`. Same generation, so every 1.2 client still connects.
+- **HyperLink for iOS:** plain-HTTP Tailscale IPs (100.64.0.0/10, fd7a:115c:a1e0::/48) are allowed through App Transport Security, so a server reached by its Tailscale IP no longer times out. A signed build now needs a second provisioning profile, for the Live Activity widget (`com.hypernix.hyperlink.widgets`).
 
 </details>
 

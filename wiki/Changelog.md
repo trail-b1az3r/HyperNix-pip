@@ -37,39 +37,33 @@ Historical wording and technical detail are retained during format normalization
 
 ## 0.73.3.dev1 — 2026-12-10
 
-### Full SLM training and legacy module refresh
-
-๋࣭⭑ Added `hypernix.full.train`, a dedicated SLM training API separate
-from the compatibility `hypernix.train` loop. It streams text, JSONL and
-CSV corpora; supports gradient accumulation, AdamW, warmup and configurable
-learning-rate schedules, FP16/BF16 autocast, FP16 gradient scaling,
-validation, early stopping, JSONL metrics, retained checkpoints and
-optimizer/scheduler/scaler/RNG-state resume. The current entry point is
-single-process and single-device; DDP/FSDP and multi-node are not claimed.
-
-⚡ The legacy Wok and HighPowerBlender pipelines now use configurable
-bounded shuffle buffers instead of buffering entire corpora in RAM.
-CountertopBlender validates weights and the blender factory reports
-unknown tiers clearly. Lunchbox also gains one-pass fixed-schema JSONL export
-for large record streams and avoids a second full normalized-row copy.
-
-𖢥 The training-curve parser accepts both historical console output and
-the full trainer's JSONL metrics, and rejects non-finite losses.
-𖢥 JudgeExample validates labels and the judge-corpus generator validates
-sample counts and label ratios. Removed misleading deprecation notices
-that pointed active data/evaluation modules at the unrelated NeoOven.
-
-🧪 Added focused tests for streaming ingestion, deterministic bounded
-shuffling, invalid configuration, weighted blending, log parsing, and
-judge-corpus validation, streaming Lunchbox export, and deterministic
-training-stream resume-position checks.
-
-
 FlashLegacy gains a sliding window, so HyperNix0xV4's attention layers can
 train on it, and a GTX 1080 verifies all 20 of its kernels again.
 
 ### Added
 
+✨ T1 is now v1.2.26.12.0.1. Five routes: `GET /maintenance/ping`,
+  `/maintenance/reboot-timer` and `/maintenance/update-timer` (GET to read,
+  admin POST/DELETE with `?confirm=true` to schedule or cancel a process
+  restart or a pip upgrade), `GET /util/get-connections` and
+  `GET /util/debug/log` (an in-memory ring of the last 500 records). Same
+  generation as 1.2.26.11, so no client is refused.
+✨ HyperLink shows a Live Activity on the Lock Screen and Dynamic Island
+  while a reply is written and when it is ready. Updates are local; private
+  chats show no text. A new `HyperLinkWidgets` extension needs a second
+  provisioning profile (`IOS_WIDGET_PROVISIONING_PROFILE`) for signed builds.
+✨ HyperLink checks the server's T1 version, shows when it is too old or
+  too new, and adds a Maintenance screen (ping, timers, connections, live
+  log). The UI moves to the iOS 18 `Tab` API with a sidebar on iPad, a
+  floating composer (Liquid Glass on iOS 26), a typing indicator and a
+  blur-in for new messages.
+๋࣭⭑ Added `hypernix.full.train`, a dedicated SLM training API separate
+  from the compatibility `hypernix.train` loop. It streams text, JSONL and
+  CSV corpora; supports gradient accumulation, AdamW, warmup and configurable
+  learning-rate schedules, FP16/BF16 autocast, FP16 gradient scaling,
+  validation, early stopping, JSONL metrics, retained checkpoints and
+  optimizer/scheduler/scaler/RNG-state resume. The current entry point is
+  single-process and single-device; DDP/FSDP and multi-node are not claimed.
 ✨ **Sliding windows in FlashLegacy** (`flashlegacy.attention(..., window=W)`):
   the forward and backward kernels mask to the last `W` keys and skip the
   key tiles wholly outside them; `hnx flash build` verifies the windowed
@@ -78,8 +72,27 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
   64) without changing a score, and uses PyTorch's path wherever no kernel
   was verified.
 
+### Performance
+
+⚡ The legacy Wok and HighPowerBlender pipelines now use configurable
+  bounded shuffle buffers instead of buffering entire corpora in RAM.
+  CountertopBlender validates weights and the blender factory reports
+  unknown tiers clearly. Lunchbox also gains one-pass fixed-schema JSONL export
+  for large record streams and avoids a second full normalized-row copy.
+
 ### Fixed
 
+𖢥 HyperLink for iOS no longer times out over Tailscale. App Transport
+  Security refused plain HTTP to the 100.x address whenever MagicDNS did not
+  resolve on the phone, and failover waited out the LAN address's 20-second
+  timeout first. ATS now excepts 100.64.0.0/10 and fd7a:115c:a1e0::/48, and
+  the app races `/health` on every address (5 s) and keeps the winner,
+  probing again when the network changes.
+𖢥 The training-curve parser accepts both historical console output and
+  the full trainer's JSONL metrics, and rejects non-finite losses.
+𖢥 JudgeExample validates labels and the judge-corpus generator validates
+  sample counts and label ratios. Removed misleading deprecation notices
+  that pointed active data/evaluation modules at the unrelated NeoOven.
 🐛 `hnx flash build` refused a correct `fl_fwd_d128_f32_i8` on a GTX 1080
   (error 1.14e-4, allowed 1e-4): its check quantised q and k on the GPU for
   the kernel and again on the CPU for the reference, and the two roundings
@@ -89,6 +102,10 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
 
 ### Tests
 
+🧪 Added focused tests for streaming ingestion, deterministic bounded
+  shuffling, invalid configuration, weighted blending, log parsing, and
+  judge-corpus validation, streaming Lunchbox export, and deterministic
+  training-stream resume-position checks.
 🧪 `tests/flashlegacy`: sliding windows of 1 to 1024 tokens against the
   reference, forward and backward, at every head width, and with int8
   scores; HyperNix0xV4 with FlashLegacy equal to PyTorch's path (logits and

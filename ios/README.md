@@ -6,7 +6,7 @@ code, switch models, and turn any Hugging Face GGUF link into a download
 plan your PC can actually run.
 
 The app is a client for the HyperNix **T1 API** (`hypernix.t1api`,
-T1 v1.0.26.8.0.1). It has no model of its own and never will: inference
+T1 v1.2.26.12.0.1). It has no model of its own and never will: inference
 happens on the machine with the GPU, which is the whole point.
 
 ---
@@ -138,8 +138,12 @@ property of the format, not a permission you can grant it.
 
 Install [Tailscale](https://tailscale.com) on both the PC and the phone
 and sign both into the same tailnet. Nothing in the app changes: the
-Tailscale address is already in its list and it will be used
-automatically the moment the LAN address stops answering.
+Tailscale address is already in its list. The app asks every address
+at once and keeps whichever answers first, so it switches within a few
+seconds of the LAN address going away, and asks again when the phone
+changes network. Plain HTTP to Tailscale addresses (100.64.0.0/10 and
+fd7a:115c:a1e0::/48) is allowed, so this works even when MagicDNS is not
+resolving on the phone.
 
 ---
 
@@ -264,6 +268,7 @@ instead of an unsigned one. Leave them unset and the build still works.
 | `IOS_DIST_CERTIFICATE_P12` | Base64 of your `.p12` distribution certificate |
 | `IOS_DIST_CERTIFICATE_PASSWORD` | Its password |
 | `IOS_PROVISIONING_PROFILE` | Base64 of the `.mobileprovision` |
+| `IOS_WIDGET_PROVISIONING_PROFILE` | Base64 of the profile for the Live Activity extension, whose bundle ID is the app's with `.widgets` on the end. Without it a signed build cannot sign the extension |
 | `IOS_TEAM_ID` | Your ten-character Apple team ID |
 | `IOS_EXPORT_METHOD` | Optional — `ad-hoc` (default), `development`, `app-store`, `enterprise` |
 

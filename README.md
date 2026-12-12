@@ -23,7 +23,7 @@ is next.
 
 ## What's new: 0.73.0 — Strife, Pressure Cooker V7, and ATC
 
-T1 is now **T1 v1.2.26.11.0.0**, a new generation because `/web/v1` is
+T1 is now **T1 v1.2.26.12.0.1**, a new generation because `/web/v1` is
 gone: every route under it answers `410 Gone` and names its `/web/v2`
 successor.
 
@@ -50,7 +50,7 @@ The HyperLink DMGs for the Mac are paused until 0.73.2.
 
 ## What's new: 0.72.8 — Claude Code, relays, image models, and Python 3.15
 
-T1 is now **T1 v1.2.26.11.0.0**: the [T1 API](wiki/T1-API.md) page has
+T1 is now **T1 v1.2.26.12.0.1**: the [T1 API](wiki/T1-API.md) page has
 every route.
 
 - **Claude Code on your own models.** T1 speaks the Anthropic Messages

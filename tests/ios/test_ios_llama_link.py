@@ -223,14 +223,15 @@ class TestItDegradesWithoutTheEngine:
         )
         import yaml
         deps = yaml.safe_load(spec)["targets"]["HyperLink"]["dependencies"]
-        assert any("llama.xcframework" in d["framework"] for d in deps)
+        assert any("llama.xcframework" in d.get("framework", "") for d in deps)
 
     def test_the_generator_leaves_it_out_when_it_is_not(self):
         spec = _prepare().render(
             PROJECT.read_text(encoding="utf-8"), with_engine=False
         )
         import yaml
-        assert not yaml.safe_load(spec)["targets"]["HyperLink"].get("dependencies")
+        deps = yaml.safe_load(spec)["targets"]["HyperLink"].get("dependencies") or []
+        assert not [d for d in deps if "llama" in str(d)]
 
     @pytest.mark.parametrize("with_engine", [True, False])
     def test_both_branches_are_valid_yaml(self, with_engine):
@@ -280,7 +281,7 @@ class TestItDegradesWithoutTheEngine:
             PROJECT.read_text(encoding="utf-8"), with_engine=True
         )
         deps = yaml.safe_load(spec)["targets"]["HyperLink"]["dependencies"]
-        framework = next(d for d in deps if "llama" in d["framework"])
+        framework = next(d for d in deps if "llama" in d.get("framework", ""))
         assert framework.get("embed") is True, (
             "llama.framework is dynamic; not embedding it means dyld cannot "
             "find it and the app is killed at launch on a real device"

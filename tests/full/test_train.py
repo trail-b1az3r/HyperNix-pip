@@ -6,8 +6,8 @@ import pytest
 import torch
 
 from hypernix.full.train import (
-    _BatchStream,
     FullTrainConfig,
+    _BatchStream,
     _iter_text_files,
     _iter_token_blocks,
     _shuffle_stream,

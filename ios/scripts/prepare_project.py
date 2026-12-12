@@ -68,8 +68,7 @@ XCCONFIG = IOS_DIR / "vendor" / "LocalLlama.xcconfig"
 #
 # Reading the cmake flag and stopping is what produced the wrong answer;
 # the install_name is the thing that decides it.
-DEPENDENCY_BLOCK = """    dependencies:
-      # Written by ios/scripts/prepare_project.py because the engine is
+DEPENDENCY_BLOCK = """      # Written by ios/scripts/prepare_project.py because the engine is
       # vendored. Dynamic (upstream combines the static libs into one
       # dylib with install_name @rpath/llama.framework/llama), so it has
       # to be embedded or dyld cannot find it at launch.

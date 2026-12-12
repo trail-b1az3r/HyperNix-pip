@@ -340,6 +340,7 @@ jobs:
           CERT_P12: ${{ secrets.IOS_DIST_CERTIFICATE_P12 }}
           CERT_PASSWORD: ${{ secrets.IOS_DIST_CERTIFICATE_PASSWORD }}
           PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          WIDGET_PROFILE: ${{ secrets.IOS_WIDGET_PROVISIONING_PROFILE }}
         run: |
           set -euo pipefail
           keychain="$RUNNER_TEMP/hyperlink-signing.keychain-db"
@@ -360,6 +361,13 @@ jobs:
           profiles="$HOME/Library/MobileDevice/Provisioning Profiles"
           mkdir -p "$profiles"
           echo "$PROFILE" | base64 --decode > "$profiles/hyperlink.mobileprovision"
+          # The Live Activity extension (com.hypernix.hyperlink.widgets)
+          # is signed separately and needs its own profile.
+          if [ -n "$WIDGET_PROFILE" ]; then
+            echo "$WIDGET_PROFILE" | base64 --decode > "$profiles/hyperlink-widgets.mobileprovision"
+          else
+            echo "::warning::IOS_WIDGET_PROVISIONING_PROFILE is not set; a signed archive cannot sign the Live Activity extension"
+          fi
 
       # The check that would have caught the crash-on-launch.
       #

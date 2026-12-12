@@ -5,7 +5,7 @@ mountable into any Python server. The client requests an operation; the
 server decides what exists, what's available, and how much is left — see
 [Design principle](#design-principle).
 
-**Status: T1 v1.2.26.11.0.0** (long form `1.2.2026.11.0.0`) in
+**Status: T1 v1.2.26.12.0.1** (long form `1.2.2026.12.0.1`) in
 `0.73.3.dev1` (pre-alpha 1): the 1.2 generation. It is new because
 `/web/v1` was removed (it answers `410` with its `/web/v2` successor),
 and it adds [ATC](#atc-api-traffic-control), with end-to-end encryption.
@@ -1845,7 +1845,7 @@ and runs T1 v1.1.26.10.1.0 or newer sends one heartbeat an hour, unless
 `T1_PUBLIC_COUNTER=0`:
 
 ```json
-{"id": "<32 hex>", "t1_version": "1.2.26.11.0.0", "version": "0.73.3.dev1"}
+{"id": "<32 hex>", "t1_version": "1.2.26.12.0.1", "version": "0.73.3.dev1"}
 ```
 
 `id` is a SHA-256 of a random value the server made once and keeps in
@@ -2849,6 +2849,26 @@ model: the move ejects another application's model. The file is found
 with `lms ls --json` when LM Studio's `lms` command is installed, and
 otherwise by matching the model id against LM Studio's models folder. A
 match that is not unique is refused, with the candidates listed.
+
+
+#### Maintenance and diagnostics (T1 1.2.26.12.0.1)
+
+Every route needs a HyperLink key (any paired device) and `hyperlink_enabled`.
+
+| Route | Who | What it does |
+| --- | --- | --- |
+| `GET /maintenance/ping` | any device | `{pong, server_time, t1_version, version, uptime_seconds, pending[], request_id}`. A cheap authenticated liveness check; `pending` lists scheduled timers |
+| `GET /maintenance/reboot-timer` | any device | `{kind, timer, action, available, unavailable_reason, last_result, request_id}`. `timer` is `null` or `{kind, due_at, seconds_remaining, reason, scheduled_by, scheduled_at}` |
+| `POST /maintenance/reboot-timer?confirm=true` | admin | `{"delay_seconds": 10–86400, "reason"?}`. Restarts the T1 server process when the timer fires. Scheduling again replaces the pending timer |
+| `DELETE /maintenance/reboot-timer?confirm=true` | admin | Cancels it; 404 when nothing is scheduled |
+| `GET/POST/DELETE /maintenance/update-timer` | as above | Same shapes. When it fires, runs `pip install --upgrade hypernix` with the server's own interpreter and restarts only if pip succeeded. Refused (409 `CONFLICT`) on an editable install |
+| `GET /util/get-connections` | operator | `{clients[], devices[], generations[], in_flight, window_seconds}`. Clients seen in the last 15 minutes (address, key label, request count, last path), paired devices' last activity, and replies being written now |
+| `GET /util/debug/log?limit=&level=&after=` | admin | `{entries[], capacity, last_seq}`. The last 500 log records from the `hypernix` and `uvicorn` loggers, kept in memory. Poll with `after=last_seq` to tail |
+
+"Reboot" restarts the server process (`os.execv` of the same command
+line), not the computer. Timers live in memory, so restarting the
+server cancels them. POST and DELETE need `?confirm=true` like the other
+destructive routes, and answer 409 `CONFIRMATION_REQUIRED` without it.
 
 ## Trusted network mode
 

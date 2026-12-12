@@ -19,6 +19,7 @@
 //     "your PC has no model loaded" instead of "something went wrong".
 
 import Foundation
+import Network
 
 enum HyperLinkError: LocalizedError, Sendable {
     case notConfigured
@@ -190,6 +191,15 @@ actor HyperLinkClient {
     /// rights server-side, so an admin screen must not be shown for one.
     private var keyless: Bool = false
     private let session: URLSession
+    /// Used only to race `/health` across every address. Separate and
+    /// ephemeral, with a short timeout, so a probe never queues behind a
+    /// long-running request and never inherits the 20-second wait.
+    private let probeSession: URLSession
+    /// Set when the network changes (Wi-Fi to cellular, Tailscale up or
+    /// down). The address that worked a moment ago is then a guess, so
+    /// the next request races all of them first instead of trusting it.
+    private var needsProbe = true
+    private let pathMonitor = NWPathMonitor()
     private let decoder = JSONDecoder()
     private let encoder = JSONEncoder()
 
@@ -215,7 +225,23 @@ actor HyperLinkClient {
         config.allowsExpensiveNetworkAccess = true
         config.allowsConstrainedNetworkAccess = true
         self.session = URLSession(configuration: config)
+
+        let probe = URLSessionConfiguration.ephemeral
+        probe.timeoutIntervalForRequest = Self.probeTimeout
+        probe.timeoutIntervalForResource = Self.probeTimeout
+        probe.waitsForConnectivity = false
+        probe.requestCachePolicy = .reloadIgnoringLocalCacheData
+        self.probeSession = URLSession(configuration: probe)
+
+        pathMonitor.pathUpdateHandler = { [weak self] _ in
+            Task { await self?.networkChanged() }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "HyperLinkClient.path"))
     }
+
+    deinit { pathMonitor.cancel() }
+
+    private func networkChanged() { needsProbe = true }
 
     // MARK: - Configuration
 
@@ -225,6 +251,7 @@ actor HyperLinkClient {
         self.keyless = keyless
         self.preferredIndex = 0
         self.generation &+= 1
+        self.needsProbe = true
     }
 
     func setToken(_ token: String?) { self.token = token }
@@ -264,7 +291,67 @@ actor HyperLinkClient {
         return request
     }
 
-    /// Run a request against each endpoint in turn until one answers.
+    // MARK: - Finding the address that answers
+
+    /// How long a `/health` probe waits for any one address. A tailnet
+    /// path through a DERP relay takes a second or two to come up from
+    /// cold; five seconds covers that without stalling on a dead LAN.
+    static let probeTimeout: TimeInterval = 5
+
+    /// Race `GET /health` on every address at once and return the index of
+    /// the first to answer, or nil when none does within `probeTimeout`.
+    ///
+    /// This replaced trying addresses one after another. Off the home
+    /// network the list is typically [ts.net name, 100.x, 192.168.x]: when
+    /// MagicDNS was not resolving on the phone, the name failed, the LAN
+    /// address waited out its full 20-second timeout, and the request
+    /// timed out before the address that worked was ever reached. Racing
+    /// them costs one round trip to the fastest address that is alive.
+    func probe() async -> Int? {
+        let bases = endpoints
+        let setup = generation
+        guard !bases.isEmpty else { return nil }
+        let session = probeSession
+        let agent = "HyperLink-iOS/\(Self.appVersion)"
+        let winner: Int? = await withTaskGroup(of: Int?.self) { group in
+            for (index, base) in bases.enumerated() {
+                group.addTask {
+                    let trimmed = base.hasSuffix("/") ? String(base.dropLast()) : base
+                    guard let url = URL(string: trimmed + "/health") else { return nil }
+                    var request = URLRequest(url: url)
+                    request.timeoutInterval = Self.probeTimeout
+                    request.setValue(agent, forHTTPHeaderField: "User-Agent")
+                    guard let (_, response) = try? await session.data(for: request),
+                          let http = response as? HTTPURLResponse,
+                          (200..<500).contains(http.statusCode)
+                    else { return nil }
+                    return index
+                }
+            }
+            for await result in group {
+                if let result {
+                    group.cancelAll()
+                    return result
+                }
+            }
+            return nil
+        }
+        guard generation == setup else { return nil }
+        if let winner { preferredIndex = winner }
+        needsProbe = false
+        return winner
+    }
+
+    /// Probe if the network changed since the last request. Cheap when
+    /// it did not; used before building a streaming request, which goes
+    /// to `currentEndpoint` without passing through `send`.
+    func ensureReachableEndpoint() async {
+        guard needsProbe, endpoints.count > 1 else { return }
+        _ = await probe()
+    }
+
+    /// Run a request against the address that answered last, and when it
+    /// does not, race every address and retry once on the winner.
     ///
     /// "Answers" means the HTTP layer completed — a 404 is an answer and
     /// stops failover, because the address is clearly a server and
@@ -281,36 +368,30 @@ actor HyperLinkClient {
         // A copy, taken once. This is an actor, and an actor is
         // re-entrant at every `await`: while one request waited on a dead
         // address, `configure` could swap in a shorter list -- connecting
-        // to another server, a new pairing, signing in -- and the loop
+        // to another server, a new pairing, signing in -- and the code
         // went on indexing the new list with the old one's indices.
-        // Index out of range is a crash, not an error. Away from home on
-        // Tailscale it was the usual case: the LAN address in the list
-        // takes its full timeout to fail, and that is time enough to
-        // connect somewhere else.
+        // Index out of range is a crash, not an error.
         let bases = endpoints
         let setup = generation
         guard !bases.isEmpty else { throw HyperLinkError.notConfigured }
 
+        if needsProbe && bases.count > 1 {
+            _ = await probe()
+            guard generation == setup else { throw CancellationError() }
+        }
+
         var tried: [String] = []
         var lastTransportError: Error?
 
-        // Start at the endpoint that worked last time, then wrap around.
-        let start = preferredIndex % bases.count
-        let order = (0..<bases.count).map { (start + $0) % bases.count }
-        for index in order {
-            // Reconfigured while this was waiting: these addresses (and
-            // the credential going with them) are no longer the ones to use.
+        /// One attempt. Nil means a transport failure: try elsewhere.
+        func attempt(_ index: Int) async throws -> Data? {
             guard generation == setup else { throw CancellationError() }
             let base = bases[index]
             tried.append(base)
             do {
                 let request = try makeRequest(
-                    base: base,
-                    path: path,
-                    method: method,
-                    body: body,
-                    contentType: contentType,
-                    authenticated: authenticated,
+                    base: base, path: path, method: method, body: body,
+                    contentType: contentType, authenticated: authenticated,
                     timeout: timeout
                 )
                 let (data, response) = try await session.data(for: request)
@@ -324,20 +405,36 @@ actor HyperLinkClient {
                 // A `.transport` failure means this address is not
                 // usable (unparseable, wrong scheme) — that is exactly
                 // what failover is for. Anything else is an answer from
-                // a real server and trying the next address would just
-                // produce the same answer more slowly.
+                // a real server.
                 if case .transport = error {
                     lastTransportError = error
-                    continue
+                    return nil
                 }
                 throw error
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                lastTransportError = error        // dead address; try the next
-                continue
+                lastTransportError = error        // dead address
+                return nil
             }
         }
+
+        let first = preferredIndex % bases.count
+        if let data = try await attempt(first) { return data }
+
+        if bases.count > 1 {
+            // The address that worked last time did not. Rather than wait
+            // out every other one in turn, ask them all at once.
+            if let winner = await probe() {
+                guard generation == setup else { throw CancellationError() }
+                if let data = try await attempt(winner) { return data }
+            }
+        } else {
+            // One address: retry once. The first try over a cold tailnet
+            // path often fails while the relay connection comes up.
+            if let data = try await attempt(first) { return data }
+        }
+
         if let lastTransportError, bases.count == 1 {
             throw HyperLinkError.transport(lastTransportError.localizedDescription)
         }
@@ -671,7 +768,13 @@ actor HyperLinkClient {
             }
             if case .transport = error {
                 throw HyperLinkError.transport(
-                    "The server did not answer within 4 seconds. Check the connection and send again."
+                    "The server did not answer. Check the connection and send again."
+                )
+            }
+            if case .noReachableEndpoint = error {
+                throw HyperLinkError.transport(
+                    "None of the server's addresses answered. If you are away from "
+                        + "home, check Tailscale is connected on this iPhone."
                 )
             }
             throw error
@@ -712,7 +815,7 @@ actor HyperLinkClient {
         datasets: [DatasetPick] = [],
         codeSandboxID: String? = nil
     ) async throws -> URLRequest {
-        guard let base = currentEndpoint else { throw HyperLinkError.notConfigured }
+        await ensureReachableEndpoint()
         let signature = try await prepareSignature(
             action: regenerate ? "resend" : "send", sessionID: sessionID,
             content: regenerate ? "" : content, pressedAt: pressedAt
@@ -738,6 +841,9 @@ actor HyperLinkClient {
                  stream: true, regenerate: regenerate, signature: signature,
                  datasets: datasets, code_sandbox_id: codeSandboxID)
         )
+        // Read after the ping: a probe there may have moved to the address
+        // that actually answers.
+        guard let base = currentEndpoint else { throw HyperLinkError.notConfigured }
         var request = try makeRequest(
             base: base,
             path: "/hyperlink/sessions/\(sessionID)/chat/stream",
@@ -1113,6 +1219,49 @@ actor HyperLinkClient {
     /// answer matters most.
     func version() async throws -> ServerVersion {
         try await get("/version", as: ServerVersion.self, timeout: 15)
+    }
+
+    // MARK: - Maintenance (T1 v1.2.26.12.0.1)
+
+    func maintenancePing() async throws -> MaintenancePing {
+        try await get("/maintenance/ping", as: MaintenancePing.self, timeout: 10)
+    }
+
+    func maintenanceTimer(_ kind: MaintenanceKind) async throws -> MaintenanceTimerState {
+        try await get("/maintenance/\(kind.rawValue)-timer", as: MaintenanceTimerState.self, timeout: 15)
+    }
+
+    /// Schedule a restart or an update. `?confirm=true` because the
+    /// server treats both as destructive; the app asks the person first.
+    func scheduleMaintenance(
+        _ kind: MaintenanceKind, inSeconds delay: Int, reason: String
+    ) async throws -> MaintenanceTimerState {
+        struct Body: Encodable { let delay_seconds: Int; let reason: String }
+        return try await post(
+            "/maintenance/\(kind.rawValue)-timer?confirm=true",
+            body: Body(delay_seconds: delay, reason: reason),
+            as: MaintenanceTimerState.self, timeout: 15
+        )
+    }
+
+    func cancelMaintenance(_ kind: MaintenanceKind) async throws -> MaintenanceTimerState {
+        try decode(
+            MaintenanceTimerState.self,
+            from: await send(
+                path: "/maintenance/\(kind.rawValue)-timer?confirm=true",
+                method: "DELETE", timeout: 15
+            )
+        )
+    }
+
+    func connections() async throws -> ServerConnections {
+        try await get("/util/get-connections", as: ServerConnections.self, timeout: 15)
+    }
+
+    func debugLog(after: Int = 0, level: String? = nil, limit: Int = 200) async throws -> DebugLog {
+        var path = "/util/debug/log?limit=\(limit)&after=\(after)"
+        if let level { path += "&level=\(level)" }
+        return try await get(path, as: DebugLog.self, timeout: 15)
     }
 
     /// How long the server and the machine have been up.

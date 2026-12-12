@@ -87,6 +87,7 @@ class TestVersion:
         # And moved again in 0.73.0.dev1 (1.1 -> 1.2): /web/v1 was removed.
         assert not T1_VERSION.compatible_with("1.1.26.9.0.0")
         assert T1_VERSION.compatible_with("1.2.26.11.0.0")
+        assert T1_VERSION.compatible_with("1.2.26.12.0.1")
 
     def test_status_reports_an_identity_for_discovery(self, client):
         # Without a name to match on, `waiter -F <name>` is silently

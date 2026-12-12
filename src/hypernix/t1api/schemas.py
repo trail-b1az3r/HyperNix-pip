@@ -2336,3 +2336,119 @@ class ChatRingResponse(BaseModel):
     inner: dict[str, Any]
     outer: dict[str, Any]
     request_id: str = ""
+
+
+# ---------------------------------------------------------------------------
+# /maintenance and /util (T1 v1.2.26.12.0.1)
+# ---------------------------------------------------------------------------
+
+
+class MaintenanceTimer(BaseModel):
+    """A pending reboot or update. ``seconds_left`` is from when the
+    response was built; ``due_at`` is the Unix time it fires."""
+
+    kind: str
+    due_at: float
+    scheduled_at: float
+    seconds_left: float
+    scheduled_by: str
+    reason: str = ""
+
+
+class MaintenancePingResponse(BaseModel):
+    """``GET /maintenance/ping``: the server is up and this credential
+    works. ``server_time`` lets the app show clock drift; the round trip
+    is measured by the app, not reported."""
+
+    pong: bool = True
+    server_time: float
+    t1_version: str
+    version: str
+    uptime_seconds: float
+    pending: list[MaintenanceTimer] = Field(default_factory=list)
+    request_id: str
+
+
+class MaintenanceTimerRequest(BaseModel):
+    """``POST /maintenance/reboot-timer`` and ``/maintenance/update-timer``.
+    Scheduling again replaces the pending timer of that kind."""
+
+    delay_seconds: int = Field(..., ge=10, le=86_400)
+    reason: str = Field("", max_length=200)
+
+
+class MaintenanceTimerResponse(BaseModel):
+    """The timer of one kind, or ``timer: null`` when none is pending.
+
+    ``action`` says what "reboot" or "update" does on this server, so the
+    app can show it before anyone taps confirm. ``available`` is false
+    (with ``unavailable_reason``) when this install cannot do it at all,
+    such as an update on an editable install. ``last_result`` is the
+    outcome of the last timer of this kind that fired in this process.
+    """
+
+    kind: str
+    timer: MaintenanceTimer | None = None
+    action: str
+    available: bool = True
+    unavailable_reason: str = ""
+    last_result: str = ""
+    request_id: str
+
+
+class ConnectionEntry(BaseModel):
+    address: str
+    first_seen: float
+    last_seen: float
+    idle_seconds: float
+    requests: int
+    in_flight: int
+    last_path: str = ""
+    user_agent: str = ""
+
+
+class PairedDeviceActivity(BaseModel):
+    device_id: str
+    name: str
+    platform: str = ""
+    app_version: str = ""
+    last_seen: float | None = None
+    last_address: str = ""
+
+
+class ConnectionsResponse(BaseModel):
+    """``GET /util/get-connections``: who is talking to this server.
+
+    ``clients`` is by address, from the last 15 minutes of requests
+    (paths only, never query strings). ``devices`` is every paired
+    device and when it was last seen. ``generations`` is what is
+    generating right now, for every caller.
+    """
+
+    clients: list[ConnectionEntry]
+    devices: list[PairedDeviceActivity]
+    generations: list[dict[str, Any]]
+    in_flight: int
+    window_seconds: float
+    request_id: str
+
+
+class DebugLogEntry(BaseModel):
+    seq: int
+    time: float
+    level: str
+    logger: str
+    message: str
+
+
+class DebugLogResponse(BaseModel):
+    """``GET /util/debug/log``: the newest log records this process kept.
+
+    Pass ``after=<last seq>`` to read only what is new since the last
+    call. ``capacity`` is how many records the ring holds.
+    """
+
+    entries: list[DebugLogEntry]
+    capacity: int
+    last_seq: int
+    request_id: str

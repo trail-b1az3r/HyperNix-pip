@@ -37,6 +37,8 @@ struct HyperLinkApp: App {
                 // HyperLink's colour: one accent, applied everywhere,
                 // saying nothing about which bubble is whose.
                 .hyperLinkTheme(themes.theme)
+                // hyperlink://chat/<id>, from the Live Activity.
+                .onOpenURL { url in state.openDeepLink(url) }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -54,6 +56,7 @@ struct HyperLinkApp: App {
                 }
             case .active:
                 background.finish()
+                ResponseActivityController.shared.appBecameActive(stillStreaming: state.isSending)
                 guard state.isPaired else { return }
                 // Coming back is the moment the phone is most likely to
                 // be on a different network than when it went away —

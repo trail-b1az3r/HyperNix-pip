@@ -487,6 +487,12 @@ def create_app(
     # cooperative -- see hyperlink.generation -- so there has to be
     # somewhere to look the running one up.
     app.state.t1_generations = GenerationRegistry()
+    # T1 v1.2.26.12.0.1: /maintenance timers, /util connections and log.
+    from .maintenance import ConnectionTracker, MaintenanceScheduler, log_ring
+
+    app.state.t1_maintenance = MaintenanceScheduler()
+    app.state.t1_connections = ConnectionTracker()
+    log_ring()
     app.state.t1_memory_store = MemoryStore(db)
     # 0.72.6 -- conceal mode and 36-hour retention (t1api.privacy). The
     # sweeper thread starts with the server, not with create_app, so an
@@ -533,6 +539,8 @@ def create_app(
             if pinger is not None:
                 pinger.stop()
             retention.stop()
+            # A timer must not fire into a server that is shutting down.
+            app.state.t1_maintenance.cancel_all()
             hyperchat = getattr(lifespan_app.state, "t1_hyperchat", None)
             if hyperchat is not None:
                 hyperchat.close()
@@ -652,6 +660,11 @@ def create_app(
     # Outside every @app.middleware("http") layer above, which hide a
     # client's disconnect from streaming endpoints (see t1api.disconnect).
     app.add_middleware(ClientGoneWatch)
+    # Pure ASGI as well, so a streamed reply counts as in flight until it
+    # really ends. Inside ATC, so a jailed or refused probe is not listed.
+    from .maintenance import ConnectionTrackerMiddleware
+
+    app.add_middleware(ConnectionTrackerMiddleware, tracker=app.state.t1_connections)
 
     # 0.73.0: ATC (API traffic control) outside everything else -- the
     # jail, probe refusals, body limits, in-flight limits, compression

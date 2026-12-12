@@ -8,7 +8,11 @@ import pytest
 torch = pytest.importorskip("torch")
 
 from hypernix.models import brewer_adapter  # noqa: E402
-from hypernix.models.hnx0xv3_2 import HyperNix0xV32Config, HyperNix0xV32Model, is_v3_family  # noqa: E402
+from hypernix.models.hnx0xv3_2 import (  # noqa: E402
+    HyperNix0xV32Config,
+    HyperNix0xV32Model,
+    is_v3_family,
+)
 from hypernix.models.hnx0xv3_3 import (  # noqa: E402
     PRESETS,
     HyperNix0xV33Config,

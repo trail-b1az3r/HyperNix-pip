@@ -81,6 +81,16 @@ struct ChatListView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { state.privateChats.lock() }
         }
+        // The Live Activity's tap (hyperlink://chat/<id>), passed on by
+        // AppState.openDeepLink. Only pushed when the chat is in the list,
+        // so a stale link lands on the list rather than an empty chat.
+        .onChange(of: state.pendingDeepLinkSessionID, initial: true) { _, id in
+            guard let id else { return }
+            state.pendingDeepLinkSessionID = nil
+            guard state.sessions.contains(where: { $0.sessionID == id }),
+                  !hiddenIDs.contains(id) else { return }
+            if path.last != id { path = [id] }
+        }
         .onChange(of: state.sessions) { _, sessions in
             guard !state.isLoadingSessions, !sessions.isEmpty else { return }
             state.privateChats.prune(existing: Set(sessions.map(\.sessionID)), server: server)
