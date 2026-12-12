@@ -391,10 +391,15 @@ def restart_process() -> None:
 
     Same interpreter, same arguments, same environment, so uvicorn binds
     the same address again. Logging is flushed first, because ``execv``
-    does not run ``atexit`` handlers.
+    does not run ``atexit`` handlers. ``sys.orig_argv`` rather than
+    ``sys.argv``, so a server started with ``python -m ...`` comes back
+    the same way instead of as a bare script path.
     """
     logging.shutdown()
-    os.execv(sys.executable, [sys.executable, *sys.argv])  # nosec B606 - own argv
+    argv = [sys.executable, *sys.orig_argv[1:]]
+    # The arguments are this process's own command line, not request data.
+    # nosemgrep: python.lang.security.audit.dangerous-os-exec-tainted-env-args.dangerous-os-exec-tainted-env-args
+    os.execv(sys.executable, argv)  # nosec B606 - own argv
 
 
 def update_refusal() -> str:
