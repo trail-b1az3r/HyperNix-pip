@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 291688,
-  "code_files": 1019,
+  "total_lines": 292671,
+  "code_files": 1022,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -16,12 +16,12 @@
       "lines": 2141
     },
     {
-      "path": "src/hypernix/hyped_pro.js",
-      "lines": 1924
+      "path": "src/hypernix/t1api/schemas.py",
+      "lines": 1942
     },
     {
-      "path": "src/hypernix/t1api/schemas.py",
-      "lines": 1855
+      "path": "src/hypernix/hyped_pro.js",
+      "lines": 1924
     },
     {
       "path": "src/hypernix/interfaces/cli.py",
@@ -127,12 +127,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 526164,
-      "deletions": 27593,
-      "net": 498571,
-      "changes": 553757,
-      "commits": 396,
-      "files": 1940
+      "additions": 527362,
+      "deletions": 27613,
+      "net": 499749,
+      "changes": 554975,
+      "commits": 398,
+      "files": 1945
     },
     {
       "author": "minerofthesoal",
@@ -208,6 +208,6 @@
     }
   ],
   "history_available": true,
-  "commit": "25c3702b230042605ce8d270909558ed19b7e53c",
+  "commit": "16ea540a2bb00e567c4868a25975190474c808a5",
   "generated_at": null
 }

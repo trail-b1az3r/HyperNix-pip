@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "25c3702b230042605ce8d270909558ed19b7e53c",
+  "commit": "16ea540a2bb00e567c4868a25975190474c808a5",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -768,7 +768,7 @@
     {
       "module": "hypernix.t1api.app",
       "source": "src/hypernix/t1api/app.py",
-      "line_count": 765,
+      "line_count": 776,
       "summary": "t1api.app \u2014 ``create_app()``, the T1 API's FastAPI factory.",
       "api": [
         {
@@ -792,6 +792,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "4fb4a223",
+          "date": "2026-12-12",
+          "author": "Claude",
+          "subject": "HyperLink for iOS: T1 1.2.26.12.0.1, Tailscale fix, Live Activities",
+          "api_changes": []
+        },
         {
           "sha": "af5f2127",
           "date": "2026-11-06",
@@ -848,13 +855,6 @@
           "date": "2026-09-28",
           "author": "Claude",
           "subject": "Model sync: mirror ~/.hypernix/models into ~/.hypernix/t1api/models",
-          "api_changes": []
-        },
-        {
-          "sha": "a4b757dd",
-          "date": "2026-09-27",
-          "author": "Claude",
-          "subject": "0.72.6.post3: HyperLink on the web opens at the server's own address",
           "api_changes": []
         }
       ]
@@ -5598,6 +5598,322 @@
       ]
     },
     {
+      "module": "hypernix.t1api.maintenance",
+      "source": "src/hypernix/t1api/maintenance.py",
+      "line_count": 370,
+      "summary": "Maintenance and diagnostics behind ``/maintenance/*`` and ``/util/*``.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "LogEntry",
+          "signature": "class LogEntry",
+          "line": 58,
+          "doc": "",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 65,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "LogRing",
+          "signature": "class LogRing",
+          "line": 75,
+          "doc": "The last ``capacity`` log records, newest last.",
+          "methods": [
+            {
+              "name": "capacity",
+              "signature": "def capacityself -> int",
+              "line": 94,
+              "doc": ""
+            },
+            {
+              "name": "emit",
+              "signature": "def emitself, record: logging.LogRecord -> None",
+              "line": 97,
+              "doc": ""
+            },
+            {
+              "name": "entries",
+              "signature": "def entriesself, *, limit: int=100, level: str | None=None, after: int=0 -> list[LogEntry]",
+              "line": 110,
+              "doc": "Newest ``limit`` entries at or above ``level``, after ``after``."
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "log_ring",
+          "signature": "def log_ring -> LogRing",
+          "line": 133,
+          "doc": "The process's one ring, attached on first use."
+        },
+        {
+          "kind": "class",
+          "name": "ClientActivity",
+          "signature": "class ClientActivity",
+          "line": 158,
+          "doc": "",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself, now: float -> dict[str, Any]",
+              "line": 167,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "ConnectionTracker",
+          "signature": "class ConnectionTracker",
+          "line": 180,
+          "doc": "Who has talked to this server recently, by client address.",
+          "methods": [
+            {
+              "name": "begin",
+              "signature": "def beginself, address: str, path: str, user_agent: str='' -> None",
+              "line": 194,
+              "doc": ""
+            },
+            {
+              "name": "end",
+              "signature": "def endself, address: str -> None",
+              "line": 209,
+              "doc": ""
+            },
+            {
+              "name": "snapshot",
+              "signature": "def snapshotself -> list[dict[str, Any]]",
+              "line": 216,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "ConnectionTrackerMiddleware",
+          "signature": "class ConnectionTrackerMiddleware",
+          "line": 240,
+          "doc": "Pure ASGI, so it sees streaming responses end when they really do.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "ScheduledAction",
+          "signature": "class ScheduledAction",
+          "line": 271,
+          "doc": "",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself, now: float | None=None -> dict[str, Any]",
+              "line": 279,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "MaintenanceError",
+          "signature": "class MaintenanceError",
+          "line": 291,
+          "doc": "A timer request that cannot be honoured, with a reason to show.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "MaintenanceScheduler",
+          "signature": "class MaintenanceScheduler",
+          "line": 295,
+          "doc": "One pending timer per kind. Scheduling again replaces it.",
+          "methods": [
+            {
+              "name": "get",
+              "signature": "def getself, kind: str -> ScheduledAction | None",
+              "line": 310,
+              "doc": ""
+            },
+            {
+              "name": "pending",
+              "signature": "def pendingself -> list[ScheduledAction]",
+              "line": 315,
+              "doc": ""
+            },
+            {
+              "name": "schedule",
+              "signature": "def scheduleself, kind: str, delay_seconds: float, *, by: str, reason: str='' -> ScheduledAction",
+              "line": 319,
+              "doc": ""
+            },
+            {
+              "name": "cancel",
+              "signature": "def cancelself, kind: str, *, by: str -> ScheduledAction | None",
+              "line": 352,
+              "doc": ""
+            },
+            {
+              "name": "cancel_all",
+              "signature": "def cancel_allself -> None",
+              "line": 361,
+              "doc": "For shutdown and tests: nothing fires after this."
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "restart_process",
+          "signature": "def restart_process -> None",
+          "line": 389,
+          "doc": "Replace this process with a fresh copy of itself."
+        },
+        {
+          "kind": "function",
+          "name": "update_refusal",
+          "signature": "def update_refusal -> str",
+          "line": 405,
+          "doc": "Why this install cannot update itself, or \"\" when it can."
+        },
+        {
+          "kind": "function",
+          "name": "update_and_restart",
+          "signature": "def update_and_restart -> None",
+          "line": 423,
+          "doc": "``pip install -U hypernix`` into this interpreter, then restart."
+        }
+      ],
+      "errors": [
+        "MaintenanceError",
+        "RuntimeError",
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "fastapi / uvicorn / pydantic",
+          "extra": "t1api",
+          "requirement": "pip install 'hypernix[t1api]'"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "16ea540a",
+          "date": "2026-12-12",
+          "author": "Claude",
+          "subject": "T1 maintenance: restart from sys.orig_argv; mark the reviewed Semgrep exec finding",
+          "api_changes": []
+        },
+        {
+          "sha": "4fb4a223",
+          "date": "2026-12-12",
+          "author": "Claude",
+          "subject": "HyperLink for iOS: T1 1.2.26.12.0.1, Tailscale fix, Live Activities",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class LogEntry:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "class LogRing(logging.Handler):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, capacity: int = 500, level: int = logging.DEBUG) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def capacity(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def emit(self, record: logging.LogRecord) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def entries("
+            },
+            {
+              "kind": "added",
+              "text": "def log_ring() -> LogRing:"
+            },
+            {
+              "kind": "added",
+              "text": "class ClientActivity:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self, now: float) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "class ConnectionTracker:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, *, window_seconds: float = 15 * 60, max_clients: int = 256) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def begin(self, address: str, path: str, user_agent: str = \"\") -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def end(self, address: str) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def snapshot(self) -> list[dict[str, Any]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _prune(self, now: float) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "class ConnectionTrackerMiddleware:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, app: Any, tracker: ConnectionTracker) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "async def __call__(self, scope: dict, receive: Any, send: Any) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "class ScheduledAction:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self, now: float | None = None) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "class MaintenanceError(Exception):"
+            },
+            {
+              "kind": "added",
+              "text": "class MaintenanceScheduler:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__("
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "hypernix.t1api.mcp",
       "source": "src/hypernix/t1api/mcp.py",
       "line_count": 431,
@@ -8381,7 +8697,7 @@
     {
       "module": "hypernix.t1api.routers",
       "source": "src/hypernix/t1api/routers/__init__.py",
-      "line_count": 172,
+      "line_count": 180,
       "summary": "t1api.routers \u2014 one module per resource group, matching the spec's 'PRIMARY ENDPOINT SET'.",
       "api": [],
       "errors": [],
@@ -8394,6 +8710,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "4fb4a223",
+          "date": "2026-12-12",
+          "author": "Claude",
+          "subject": "HyperLink for iOS: T1 1.2.26.12.0.1, Tailscale fix, Live Activities",
+          "api_changes": []
+        },
         {
           "sha": "1fa621ba",
           "date": "2026-11-04",
@@ -8441,13 +8764,6 @@
           "date": "2026-09-30",
           "author": "Claude",
           "subject": "t1api: /code \u2014 sandboxes that run code, with perms in the web settings grammar",
-          "api_changes": []
-        },
-        {
-          "sha": "0068bbf2",
-          "date": "2026-09-23",
-          "author": "Claude",
-          "subject": "T1: conceal mode with 36-hour retention, and a public /server/info",
           "api_changes": []
         }
       ]
@@ -11337,6 +11653,150 @@
       ]
     },
     {
+      "module": "hypernix.t1api.routers.maintenance",
+      "source": "src/hypernix/t1api/routers/maintenance.py",
+      "line_count": 226,
+      "summary": "``/maintenance/*`` and ``/util/*`` (T1 v1.2.26.12.0.1).",
+      "api": [
+        {
+          "kind": "function",
+          "name": "get_scheduler",
+          "signature": "def get_schedulerrequest: Request -> MaintenanceScheduler",
+          "line": 89,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "get_tracker",
+          "signature": "def get_trackerrequest: Request -> ConnectionTracker",
+          "line": 93,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "maintenance_ping",
+          "signature": "def maintenance_pingprincipal: HyperLinkPrincipal=Depends(get_hyperlink_principal), scheduler: MaintenanceScheduler=Depends(get_scheduler), config: T1APIConfig=Depends(get_config), request_id: str=Depends(get_request_id) -> MaintenancePingResponse",
+          "line": 126,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "get_connections",
+          "signature": "def get_connectionsrequest: Request, principal: HyperLinkPrincipal=Depends(require_hyperlink_operator), tracker: ConnectionTracker=Depends(get_tracker), config: T1APIConfig=Depends(get_config), request_id: str=Depends(get_request_id) -> ConnectionsResponse",
+          "line": 200,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "debug_log",
+          "signature": "def debug_loglimit: int=Query(default=100, ge=1, le=500), level: str | None=Query(default=None, max_length=10), after: int=Query(default=0, ge=0), principal: HyperLinkPrincipal=Depends(get_hyperlink_principal), config: T1APIConfig=Depends(get_config), request_id: str=Depends(get_request_id) -> DebugLogResponse",
+          "line": 238,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "T1APIError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "fastapi",
+          "extra": "t1api",
+          "requirement": "fastapi>=0.110,<1"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4fb4a223",
+          "date": "2026-12-12",
+          "author": "Claude",
+          "subject": "HyperLink for iOS: T1 1.2.26.12.0.1, Tailscale fix, Live Activities",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _require_enabled(config: T1APIConfig) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _require_admin(principal: HyperLinkPrincipal) -> HyperLinkPrincipal:"
+            },
+            {
+              "kind": "added",
+              "text": "def get_scheduler(request: Request) -> MaintenanceScheduler:"
+            },
+            {
+              "kind": "added",
+              "text": "def get_tracker(request: Request) -> ConnectionTracker:"
+            },
+            {
+              "kind": "added",
+              "text": "def _timer_response("
+            },
+            {
+              "kind": "added",
+              "text": "def _package_version() -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _uptime() -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "@router.get(\"/maintenance/ping\", response_model=MaintenancePingResponse)"
+            },
+            {
+              "kind": "added",
+              "text": "def maintenance_ping("
+            },
+            {
+              "kind": "added",
+              "text": "def _register_timer_routes(kind: str) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "@router.get(path, response_model=MaintenanceTimerResponse, name=f\"get_{kind}_timer\")"
+            },
+            {
+              "kind": "added",
+              "text": "def read_timer("
+            },
+            {
+              "kind": "added",
+              "text": "@router.post(path, response_model=MaintenanceTimerResponse, name=f\"set_{kind}_timer\")"
+            },
+            {
+              "kind": "added",
+              "text": "def set_timer("
+            },
+            {
+              "kind": "added",
+              "text": "@router.delete(path, response_model=MaintenanceTimerResponse, name=f\"cancel_{kind}_timer\")"
+            },
+            {
+              "kind": "added",
+              "text": "def cancel_timer("
+            },
+            {
+              "kind": "added",
+              "text": "@router.get(\"/util/get-connections\", response_model=ConnectionsResponse)"
+            },
+            {
+              "kind": "added",
+              "text": "def get_connections("
+            },
+            {
+              "kind": "added",
+              "text": "@router.get(\"/util/debug/log\", response_model=DebugLogResponse)"
+            },
+            {
+              "kind": "added",
+              "text": "def debug_log("
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "hypernix.t1api.routers.mcp",
       "source": "src/hypernix/t1api/routers/mcp.py",
       "line_count": 256,
@@ -14036,7 +14496,7 @@
     {
       "module": "hypernix.t1api.schemas",
       "source": "src/hypernix/t1api/schemas.py",
-      "line_count": 1855,
+      "line_count": 1942,
       "summary": "t1api.schemas \u2014 Pydantic v2 request/response models for the T1 API.",
       "api": [
         {
@@ -15598,6 +16058,78 @@
           "line": 2330,
           "doc": "``GET /hyperlink/sessions/{id}/ring``: the two rings beside the chat box (0.72.8). ``inner`` is the context; ``outer`` the person's usage allowance, or GPU or CPU load when there is no allowance.",
           "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "MaintenanceTimer",
+          "signature": "class MaintenanceTimer",
+          "line": 2346,
+          "doc": "A pending reboot or update. ``seconds_left`` is from when the response was built; ``due_at`` is the Unix time it fires.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "MaintenancePingResponse",
+          "signature": "class MaintenancePingResponse",
+          "line": 2358,
+          "doc": "``GET /maintenance/ping``: the server is up and this credential works. ``server_time`` lets the app show clock drift; the round trip is measured by the app, not reported.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "MaintenanceTimerRequest",
+          "signature": "class MaintenanceTimerRequest",
+          "line": 2372,
+          "doc": "``POST /maintenance/reboot-timer`` and ``/maintenance/update-timer``. Scheduling again replaces the pending timer of that kind.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "MaintenanceTimerResponse",
+          "signature": "class MaintenanceTimerResponse",
+          "line": 2380,
+          "doc": "The timer of one kind, or ``timer: null`` when none is pending.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "ConnectionEntry",
+          "signature": "class ConnectionEntry",
+          "line": 2399,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "PairedDeviceActivity",
+          "signature": "class PairedDeviceActivity",
+          "line": 2410,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "ConnectionsResponse",
+          "signature": "class ConnectionsResponse",
+          "line": 2419,
+          "doc": "``GET /util/get-connections``: who is talking to this server.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "DebugLogEntry",
+          "signature": "class DebugLogEntry",
+          "line": 2436,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "DebugLogResponse",
+          "signature": "class DebugLogResponse",
+          "line": 2444,
+          "doc": "``GET /util/debug/log``: the newest log records this process kept.",
+          "methods": []
         }
       ],
       "errors": [],
@@ -15610,6 +16142,50 @@
         }
       ],
       "changes": [
+        {
+          "sha": "4fb4a223",
+          "date": "2026-12-12",
+          "author": "Claude",
+          "subject": "HyperLink for iOS: T1 1.2.26.12.0.1, Tailscale fix, Live Activities",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class MaintenanceTimer(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class MaintenancePingResponse(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class MaintenanceTimerRequest(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class MaintenanceTimerResponse(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class ConnectionEntry(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class PairedDeviceActivity(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class ConnectionsResponse(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class DebugLogEntry(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class DebugLogResponse(BaseModel):"
+            }
+          ]
+        },
         {
           "sha": "7ea12404",
           "date": "2026-11-10",
@@ -15696,22 +16272,6 @@
             {
               "kind": "added",
               "text": "class DocumentResponse(BaseModel):"
-            }
-          ]
-        },
-        {
-          "sha": "0364ead4",
-          "date": "2026-10-14",
-          "author": "t",
-          "subject": "HyperLink chats per account/key, signed prompts, ping; web v2 search",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "class HyperLinkPingRequest(BaseModel):"
-            },
-            {
-              "kind": "added",
-              "text": "class HyperLinkPingResponse(BaseModel):"
             }
           ]
         }
@@ -17018,74 +17578,74 @@
     {
       "module": "hypernix.t1api.version",
       "source": "src/hypernix/t1api/version.py",
-      "line_count": 286,
+      "line_count": 297,
       "summary": "t1api.version \u2014 the T1 API's own six-part version scheme.",
       "api": [
         {
           "kind": "class",
           "name": "T1Version",
           "signature": "class T1Version",
-          "line": 83,
+          "line": 84,
           "doc": "One T1 API version, in its six-part form.",
           "methods": [
             {
               "name": "parse",
               "signature": "def parsecls, text: str -> T1Version",
-              "line": 101,
+              "line": 102,
               "doc": "Parse either spelling, with or without a ``t1 v`` prefix."
             },
             {
               "name": "short",
               "signature": "def shortself -> str",
-              "line": 133,
+              "line": 134,
               "doc": "``1.0.26.8.0.1`` \u2014 two-digit year. The canonical wire form."
             },
             {
               "name": "long",
               "signature": "def longself -> str",
-              "line": 138,
+              "line": 139,
               "doc": "``1.0.2026.8.0.1`` \u2014 four-digit year. The changelog form."
             },
             {
               "name": "display",
               "signature": "def displayself -> str",
-              "line": 143,
+              "line": 144,
               "doc": "``t1 v1.0.26.8.0.1`` \u2014 what a CLI banner prints."
             },
             {
               "name": "generation",
               "signature": "def generationself -> str",
-              "line": 148,
+              "line": 149,
               "doc": "``1.0`` \u2014 the part a client pins against for compatibility."
             },
             {
               "name": "release",
               "signature": "def releaseself -> str",
-              "line": 153,
+              "line": 154,
               "doc": "``2026-08`` \u2014 the release month, for humans and changelogs."
             },
             {
               "name": "key",
               "signature": "def keyself -> tuple[int, int, int, int, int, int]",
-              "line": 166,
+              "line": 167,
               "doc": "The normalised ordering tuple. Long and short spellings share one."
             },
             {
               "name": "compatible_with",
               "signature": "def compatible_withself, other: T1Version | str -> bool",
-              "line": 197,
+              "line": 198,
               "doc": "True when both sides are the same ``api.major`` generation."
             },
             {
               "name": "bump",
               "signature": "def bumpself, *, api: int | None=None, major: int | None=None, year: int | None=None, month: int | None=None, feature: int | None=None, fix: int | None=None -> T1Version",
-              "line": 206,
+              "line": 207,
               "doc": "Return a new version with the named components replaced."
             },
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, Any]",
-              "line": 234,
+              "line": 235,
               "doc": "The shape ``GET /status`` and the SDK exchange."
             }
           ]
@@ -17094,7 +17654,7 @@
           "kind": "function",
           "name": "parse_version",
           "signature": "def parse_versiontext: str -> T1Version",
-          "line": 266,
+          "line": 267,
           "doc": "Module-level alias for :meth:`T1Version.parse`."
         }
       ],
@@ -17110,6 +17670,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "4fb4a223",
+          "date": "2026-12-12",
+          "author": "Claude",
+          "subject": "HyperLink for iOS: T1 1.2.26.12.0.1, Tailscale fix, Live Activities",
+          "api_changes": []
+        },
         {
           "sha": "233cfa72",
           "date": "2026-11-04",
@@ -17157,13 +17724,6 @@
           "date": "2026-08-27",
           "author": "Claude",
           "subject": "T1 v1.0.2026.8.1.1: server IDs advance, and undo/redo actually works",
-          "api_changes": []
-        },
-        {
-          "sha": "370119db",
-          "date": "2026-08-26",
-          "author": "Claude",
-          "subject": "T1 v1.0.26.8.1.0: T2 recognition, auth undo/redo, and backups",
           "api_changes": []
         }
       ]
@@ -19340,6 +19900,16 @@
   ],
   "routes": [
     {
+      "method": "DELETE",
+      "router": "router",
+      "path": "/",
+      "handler": "cancel_timer",
+      "response_model": "MaintenanceTimerResponse",
+      "source": "src/hypernix/t1api/routers/maintenance.py",
+      "line": 177,
+      "tag": "maintenance"
+    },
+    {
       "method": "GET",
       "router": "hyperlink_web",
       "path": "/",
@@ -19348,6 +19918,26 @@
       "source": "src/hypernix/t1api/hyperlink_web.py",
       "line": 52,
       "tag": "hyperlink-web"
+    },
+    {
+      "method": "GET",
+      "router": "router",
+      "path": "/",
+      "handler": "read_timer",
+      "response_model": "MaintenanceTimerResponse",
+      "source": "src/hypernix/t1api/routers/maintenance.py",
+      "line": 147,
+      "tag": "maintenance"
+    },
+    {
+      "method": "POST",
+      "router": "router",
+      "path": "/",
+      "handler": "set_timer",
+      "response_model": "MaintenanceTimerResponse",
+      "source": "src/hypernix/t1api/routers/maintenance.py",
+      "line": 157,
+      "tag": "maintenance"
     },
     {
       "method": "GET",
@@ -20810,6 +21400,16 @@
       "tag": "keys"
     },
     {
+      "method": "GET",
+      "router": "router",
+      "path": "/maintenance/ping",
+      "handler": "maintenance_ping",
+      "response_model": "MaintenancePingResponse",
+      "source": "src/hypernix/t1api/routers/maintenance.py",
+      "line": 125,
+      "tag": "maintenance"
+    },
+    {
       "method": "DELETE",
       "router": "router",
       "path": "/mcp/",
@@ -21800,6 +22400,26 @@
       "tag": "usage"
     },
     {
+      "method": "GET",
+      "router": "router",
+      "path": "/util/debug/log",
+      "handler": "debug_log",
+      "response_model": "DebugLogResponse",
+      "source": "src/hypernix/t1api/routers/maintenance.py",
+      "line": 237,
+      "tag": "maintenance"
+    },
+    {
+      "method": "GET",
+      "router": "router",
+      "path": "/util/get-connections",
+      "handler": "get_connections",
+      "response_model": "ConnectionsResponse",
+      "source": "src/hypernix/t1api/routers/maintenance.py",
+      "line": 199,
+      "tag": "maintenance"
+    },
+    {
       "method": "POST",
       "router": "router",
       "path": "/v1/messages",
@@ -22002,6 +22622,10 @@
       "module": "hypernix.t1api.mcpclient"
     },
     {
+      "name": "MaintenanceError",
+      "module": "hypernix.t1api.maintenance"
+    },
+    {
       "name": "NotImplementedError",
       "module": "hypernix.t1api.db"
     },
@@ -22012,6 +22636,10 @@
     {
       "name": "RuntimeError",
       "module": "hypernix.t1api.claudecode"
+    },
+    {
+      "name": "RuntimeError",
+      "module": "hypernix.t1api.maintenance"
     },
     {
       "name": "RuntimeError",
@@ -22132,6 +22760,10 @@
     {
       "name": "T1APIError",
       "module": "hypernix.t1api.routers.inference"
+    },
+    {
+      "name": "T1APIError",
+      "module": "hypernix.t1api.routers.maintenance"
     },
     {
       "name": "T1APIError",
@@ -22320,6 +22952,10 @@
     {
       "name": "ValueError",
       "module": "hypernix.t1api.db"
+    },
+    {
+      "name": "ValueError",
+      "module": "hypernix.t1api.maintenance"
     },
     {
       "name": "ValueError",
