@@ -21,8 +21,8 @@ name: public-release
 # Nightly builds
 # --------------
 # The same pipeline also makes a nightly build, from the default branch,
-# at 03:23 UTC. It is off until the repository variable
-# PUBLIC_RELEASE_NIGHTLY is set to true (Settings -> Secrets and
+# at 03:23 UTC. It is on unless the repository variable
+# PUBLIC_RELEASE_NIGHTLY is set to false (Settings -> Secrets and
 # variables -> Actions -> Variables), and a night with no new commits is
 # skipped -- counting only people's commits: the stat bots' (JSON stats,
 # generated docs data, the README header, the architecture chart) do not
@@ -52,7 +52,7 @@ name: public-release
 
 on:
   schedule:
-    # Nightly, when PUBLIC_RELEASE_NIGHTLY=true. Off the hour, because
+    # Nightly, unless PUBLIC_RELEASE_NIGHTLY=false. Off the hour, because
     # scheduled runs at :00 are the ones GitHub delays most.
     - cron: "23 3 * * *"
   workflow_dispatch:
@@ -183,7 +183,8 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
             echo "::notice::$tag is a rebuild of an existing version (-> PyPI, as a post-release)"
           # Treat postr as a post-release (prerelease for PyPI purposes)
-          elif [[ "$v" =~ (rc|pre|alpha|beta|a|b|postr)[0-9]*$ ]]; then
+          # .devN is a development snapshot: never stable, never PyPI.
+          elif [[ "$v" =~ (rc|pre|alpha|beta|a|b|postr|dev)[0-9]*$ ]]; then
             echo "prerelease=true"  >> "$GITHUB_OUTPUT"
             echo "::notice::$tag is a prerelease (-> TestPyPI)"
           else
@@ -415,7 +416,7 @@ jobs:
             # older commit later can't put it ahead of a newer version.
             baseline=""
             for t in $(git tag --list 'v*' --sort=-v:refname); do
-              if ! [[ "$t" =~ (rc|pre|alpha|beta|a|b|postr)[0-9]*$ ]]; then
+              if ! [[ "$t" =~ (rc|pre|alpha|beta|a|b|postr|dev)[0-9]*$ ]]; then
                 baseline="$t"
                 break
               fi

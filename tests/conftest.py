@@ -293,3 +293,68 @@ if _maintenance is not None:
     for _name in ("update_and_restart",):
         if hasattr(_maintenance, _name):
             setattr(_maintenance, _name, _refuse)
+
+
+# ---------------------------------------------------------------------------
+# One release series at a time: ``pytest --series 0.72``
+# ---------------------------------------------------------------------------
+#
+# CI runs one pytest job per release series instead of one job for the whole
+# suite. tests/release_series.json says which series added each test file; a
+# file it does not list belongs to the newest series, so a new test is never
+# left out of every job.
+
+import json  # noqa: E402
+
+_SERIES_FILE = _TESTS / "release_series.json"
+
+
+def load_release_series() -> dict[str, list[str]]:
+    """``{series: [test file, ...]}`` in release order, oldest first."""
+    data = json.loads(_SERIES_FILE.read_text(encoding="utf-8"))
+    return data["series"]
+
+
+def series_of(path: Path, series: dict[str, list[str]]) -> str:
+    """The series a test file belongs to: its listed one, else the newest."""
+    try:
+        rel = path.resolve().relative_to(_TESTS.parent).as_posix()
+    except ValueError:
+        rel = path.as_posix()
+    for name, files in series.items():
+        if rel in files:
+            return name
+    return list(series)[-1]
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--series",
+        action="store",
+        default=None,
+        help="run only the test files the given release series added "
+             "(older, 0.5x, 0.6x, 0.70, 0.71, 0.72, 0.73); "
+             "see tests/release_series.json",
+    )
+
+
+def pytest_configure(config):
+    wanted = config.getoption("--series")
+    if wanted is None:
+        return
+    series = load_release_series()
+    if wanted not in series:
+        raise pytest.UsageError(
+            f"--series {wanted!r}: choose one of {', '.join(series)}")
+    config._hnx_series = (wanted, series)
+
+
+def pytest_ignore_collect(collection_path, config):
+    chosen = getattr(config, "_hnx_series", None)
+    if chosen is None or collection_path.is_dir():
+        return None
+    name = collection_path.name
+    if not (name.startswith("test_") and name.endswith(".py")):
+        return None
+    wanted, series = chosen
+    return True if series_of(collection_path, series) != wanted else None

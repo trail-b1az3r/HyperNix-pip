@@ -27,7 +27,7 @@ lives in [`.github/scripts/`](#githubscripts) instead.
 | Script | What it does | Run by |
 |---|---|---|
 | `version_guard.py` | Refuses a release version that goes backwards, or that names code a tag already names, and prints the PEP 440 spelling | `public-release.yml` |
-| `release_plan.py` | Decides whether a run is a release, a nightly, or nothing: the nightly setting (`PUBLIC_RELEASE_NIGHTLY`), and skipping nights with no change but the stat bots' | `public-release.yml` |
+| `release_plan.py` | Decides whether a run is a release, a nightly, or nothing: the nightly setting (`PUBLIC_RELEASE_NIGHTLY`, on unless set to `false`), and skipping nights with no change but the stat bots' | `public-release.yml` |
 | `codacy_sarif_filter.py` | Cuts Codacy's SARIF to correctness and security findings, under GitHub's 25,000-result limit | `codacy.yml` |
 | `security_autofix.py` | Turns open code-scanning and Dependabot alerts into fixes on an autofix branch | `security-autofix.yml` |
 | `update_readme.py` | Rewrites the README header between its markers with the current PyPI version | `update-readme.yml` |
