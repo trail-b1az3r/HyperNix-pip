@@ -67,14 +67,16 @@ def sync(pages: list[Path] | None = None, version: str = "", *, root: Path = ROO
     """
     version = version or package_version(root)
     t1, t1_long = t1_versions(root)
-    wanted = {str(Path(p)) for p in (pages or PAGES)}
+    # POSIX spelling everywhere, so the result and the rule match read the
+    # same on Windows as anywhere else.
+    wanted = {Path(p).as_posix() for p in (pages or PAGES)}
     changed: list[str] = []
     for page in sorted(wanted):
         path = root / page
         text = path.read_text(encoding="utf-8")
         new = text
         for rule_page, pattern, replacement in RULES:
-            if str(Path(rule_page)) != page:
+            if Path(rule_page).as_posix() != page:
                 continue
             value = replacement.format(version=version, t1=t1, t1_long=t1_long)
             new, count = re.subn(pattern, lambda _m, value=value: value, new)

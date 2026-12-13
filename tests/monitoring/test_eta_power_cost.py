@@ -8,6 +8,7 @@ first frame (or says it is measuring), and stays there.
 """
 from __future__ import annotations
 
+import sys
 import time
 from datetime import datetime, timedelta
 
@@ -130,6 +131,9 @@ def test_the_price_comes_from_the_time_zone_or_what_you_set(monkeypatch, tmp_pat
     assert energy_price.current_price().per_kwh is None
 
 
+# Linux powercap names its zones "intel-rapl:0", and Windows cannot make a
+# folder with a colon in its name.
+@pytest.mark.skipif(sys.platform == "win32", reason="powercap is Linux sysfs; its names have colons")
 def test_cpu_power_from_energy_counters(monkeypatch, tmp_path):
     zone = tmp_path / "intel-rapl:0"
     zone.mkdir()

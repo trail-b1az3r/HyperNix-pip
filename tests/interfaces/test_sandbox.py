@@ -76,7 +76,9 @@ class TestMacProfile:
     def test_the_profile_denies_what_is_off(self, tmp_path):
         text = sandbox.seatbelt_profile(tmp_path, SandboxSettings(), "/Users/me")
         assert "(deny network*)" in text and "(deny file-write*)" in text
-        assert f'(allow file-write* (subpath "{tmp_path}"))' in text
+        # The profile escapes backslashes, which a Windows tmp_path is full of.
+        quoted = str(tmp_path).replace("\\", "\\\\")
+        assert f'(allow file-write* (subpath "{quoted}"))' in text
         assert '(deny file-read* (subpath "/Users/me"))' in text
 
     def test_no_write_allows_no_directory(self, tmp_path):

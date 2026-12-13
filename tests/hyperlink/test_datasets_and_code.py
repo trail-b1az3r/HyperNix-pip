@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 import time
 
 import pytest
@@ -167,6 +168,9 @@ class TestTheModelsTools:
         ok, text = tools.call("code_edit_file", {"path": "lib/util.py", "old_text": "nothing", "new_text": "x"})
         assert not ok and "occurs 0 times" in text
 
+    # Running code in the sandbox is bash and POSIX limits, as in
+    # tests/t1api/test_code_sandbox.py.
+    @pytest.mark.skipif(sys.platform == "win32", reason="runs bash and POSIX limits")
     def test_running(self, box):
         store, sandbox, perms = box
         ok, text = CodeTools(store, sandbox, perms, may_write=True).call("code_run", {"path": "main.py"})

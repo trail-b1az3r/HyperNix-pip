@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from shell_support import BASH, NO_BASH_REASON
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "ios" / "scripts" / "make_macos_dmg.sh"
@@ -65,8 +66,11 @@ def test_a_missing_dmg_never_holds_the_release():
     assert "hyperlink-dmg" not in condition
 
 
+# The repo's bash (Git's on Windows), not whatever "bash" PATH finds first:
+# on the Windows runner that is WSL's launcher, which has no distribution.
+@pytest.mark.skipif(BASH is None, reason=NO_BASH_REASON)
 def test_the_script_is_valid_bash():
-    subprocess.run(["bash", "-n", str(SCRIPT)], check=True)
+    subprocess.run([BASH, "-n", str(SCRIPT)], check=True)
 
 
 @pytest.mark.parametrize("argv,needle", [
@@ -74,8 +78,9 @@ def test_the_script_is_valid_bash():
     (["arm64", "1.0;rm -rf ~"], "does not look like a version"),
     (["arm64", "1.0", "1a"], "BUILD must be a whole number"),
 ])
+@pytest.mark.skipif(BASH is None, reason=NO_BASH_REASON)
 def test_bad_arguments_are_refused_before_anything_runs(argv, needle):
-    done = subprocess.run(["bash", str(SCRIPT), *argv], capture_output=True, text=True)
+    done = subprocess.run([BASH, str(SCRIPT), *argv], capture_output=True, text=True)
     assert done.returncode == 2
     assert needle in done.stderr
 
