@@ -173,7 +173,19 @@ def test_a_slow_list_does_not_freeze_the_keys():
     pump(0.2)
     os.write(fd, b"\r")
     sent = time.time()
-    _, status = os.waitpid(pid, 0)
+    # Keep reading while it exits: on macOS the child's terminal restore
+    # (TCSADRAIN) waits for its output to be read, so a bare waitpid here
+    # left both sides waiting on each other until the test limit.
+    status = None
+    while status is None and time.time() - sent < 10:
+        pump(0.05)
+        done, code = os.waitpid(pid, os.WNOHANG)
+        if done:
+            status = code
+    if status is None:
+        os.kill(pid, 9)
+        os.waitpid(pid, 0)
+        pytest.fail("the picker did not exit after Enter")
     assert time.time() - sent < 2.5, "the keys waited for the refresh"
     assert os.WEXITSTATUS(status) == 12, output[-400:]
 
