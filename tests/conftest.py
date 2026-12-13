@@ -244,6 +244,17 @@ def pytest_runtest_makereport(item, call):
 _TRACE = os.environ.get("HNX_TEST_TRACE")
 
 
+if _TRACE:
+    # `kill -USR1 <pytest pid>` writes every thread's Python stack beside
+    # the trail, which is what a hang that never times out needs.
+    import faulthandler as _faulthandler
+    import signal as _signal
+
+    if hasattr(_signal, "SIGUSR1"):
+        _STACKS = open(_TRACE + ".stacks", "a", encoding="utf-8")  # noqa: SIM115 - lives for the run
+        _faulthandler.register(_signal.SIGUSR1, file=_STACKS, all_threads=True)
+
+
 def _trace(line: str) -> None:
     if not _TRACE:
         return

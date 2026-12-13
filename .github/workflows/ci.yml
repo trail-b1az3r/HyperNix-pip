@@ -135,17 +135,24 @@ jobs:
         run: |
           f="${{ runner.temp }}/tests-started.txt"
           [ -f "$f" ] || exit 0
-          grep '^FAILED ' "$f" || true
+          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
           echo "Last tests started:"
           grep '^START ' "$f" | tail -n 3
           echo "Tests started: $(grep -c '^START ' "$f")"
           echo "Python processes still running:"
-          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-200 || true
-          if [ "$RUNNER_OS" = macOS ]; then
-            for pid in $(pgrep -f 'pytest' || true); do
-              echo "== native stack of $pid"
-              sample "$pid" 2 2>/dev/null | grep -E 'Thread_|[0-9]+ [A-Za-z_]' | head -n 60 || true
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
+          if [ "$RUNNER_OS" != Windows ]; then
+            for pid in $(pgrep -f 'python' || true); do
+              # Which test started it: pytest exports the running test's id.
+              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
+                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
             done
+            for pid in $(pgrep -f 'bin/pytest' || true); do
+              kill -USR1 "$pid" 2>/dev/null || true
+            done
+            sleep 3
+            echo "Python stacks of the running pytest:"
+            cat "$f.stacks" 2>/dev/null | head -n 200 || true
           fi
       - name: CLI smoke tests
         run: |
@@ -222,17 +229,24 @@ jobs:
         run: |
           f="${{ runner.temp }}/tests-started.txt"
           [ -f "$f" ] || exit 0
-          grep '^FAILED ' "$f" || true
+          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
           echo "Last tests started:"
           grep '^START ' "$f" | tail -n 3
           echo "Tests started: $(grep -c '^START ' "$f")"
           echo "Python processes still running:"
-          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-200 || true
-          if [ "$RUNNER_OS" = macOS ]; then
-            for pid in $(pgrep -f 'pytest' || true); do
-              echo "== native stack of $pid"
-              sample "$pid" 2 2>/dev/null | grep -E 'Thread_|[0-9]+ [A-Za-z_]' | head -n 60 || true
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
+          if [ "$RUNNER_OS" != Windows ]; then
+            for pid in $(pgrep -f 'python' || true); do
+              # Which test started it: pytest exports the running test's id.
+              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
+                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
             done
+            for pid in $(pgrep -f 'bin/pytest' || true); do
+              kill -USR1 "$pid" 2>/dev/null || true
+            done
+            sleep 3
+            echo "Python stacks of the running pytest:"
+            cat "$f.stacks" 2>/dev/null | head -n 200 || true
           fi
       - name: CLI smoke tests
         run: |
@@ -308,17 +322,24 @@ jobs:
         run: |
           f="${{ runner.temp }}/tests-started.txt"
           [ -f "$f" ] || exit 0
-          grep '^FAILED ' "$f" || true
+          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
           echo "Last tests started:"
           grep '^START ' "$f" | tail -n 3
           echo "Tests started: $(grep -c '^START ' "$f")"
           echo "Python processes still running:"
-          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-200 || true
-          if [ "$RUNNER_OS" = macOS ]; then
-            for pid in $(pgrep -f 'pytest' || true); do
-              echo "== native stack of $pid"
-              sample "$pid" 2 2>/dev/null | grep -E 'Thread_|[0-9]+ [A-Za-z_]' | head -n 60 || true
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
+          if [ "$RUNNER_OS" != Windows ]; then
+            for pid in $(pgrep -f 'python' || true); do
+              # Which test started it: pytest exports the running test's id.
+              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
+                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
             done
+            for pid in $(pgrep -f 'bin/pytest' || true); do
+              kill -USR1 "$pid" 2>/dev/null || true
+            done
+            sleep 3
+            echo "Python stacks of the running pytest:"
+            cat "$f.stacks" 2>/dev/null | head -n 200 || true
           fi
       - name: CLI smoke tests
         run: |
