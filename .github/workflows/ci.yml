@@ -42,8 +42,10 @@ jobs:
       - id: scope
         name: Read the Autofix-Scope trailer, if any
         shell: bash
+        env:
+          QUICK: ${{ inputs.quick }}
         run: |
-          if [ "${{ inputs.quick }}" = "true" ]; then
+          if [ "$QUICK" = "true" ]; then
             echo "quick=true" >> "$GITHUB_OUTPUT"
             echo "narrow=false" >> "$GITHUB_OUTPUT"
             echo "::notice::quick test: Python tests on Windows and macOS (3.12, 3.15) and lint only"
