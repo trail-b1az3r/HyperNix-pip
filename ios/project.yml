@@ -193,7 +193,7 @@ targets:
       # no ActivityKit, so the Mac build leaves the extension out.
       - target: HyperLinkWidgets
         embed: true
-        platformFilter: ios
+        platformFilter: iOS
     # @prepare_project: dependencies
     settings:
       base:
