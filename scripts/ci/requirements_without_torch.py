@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Print hypernix's requirements, minus torch, one per line.
 
-For CI on a Python that PyTorch has no wheel for yet (CPython 3.15 as of
-torch 2.14.1): install these, then `pip install --no-deps -e .`, and the
+For a Python or a machine that PyTorch has no wheel for (CPython 3.15
+had none until torch 2.15), or where torch is installed separately: install these, then `pip install --no-deps -e .`, and the
 suite runs everything that does not need torch. The tests that do need
 it skip with a reason that says so.
 

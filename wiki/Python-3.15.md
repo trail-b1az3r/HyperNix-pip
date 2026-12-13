@@ -256,23 +256,23 @@ torch 2.14.0 CPU on 3.12–3.14): the full suite on each, 9,344, 9,348,
 9,348 and 7,802 tests passing. Fixes made after those runs were re-tested
 locally on 3.12 and 3.15 by the suites they touch, and in full by CI.
 
-Not tested: Python 3.15 with torch (none exists to install), PySide6 on
-3.15 (it declares `<3.15`), and a free-threaded (`t`) build of any
+Not tested in the runs above: Python 3.15 with torch (PyTorch had no 3.15
+wheel until 2.15; CI runs it from 0.73.3), PySide6 on 3.15 (it declares
+`<3.15`), and a free-threaded (`t`) build of any
 version.
 
 
 ## Known issues
 
-- **torch on 3.15.** PyTorch publishes no CPython 3.15 wheel yet (2.14.1
-  stops at cp314), so `pip install hypernix` on 3.15 cannot resolve its
-  torch requirement from PyPI. Until it does, install the rest with
-  `python scripts/ci/requirements_without_torch.py dev t1api > reqs.txt
-  && pip install -r reqs.txt && pip install --no-deps hypernix` (what CI
-  does), or a torch built from source. Everything that does not touch
-  torch — the T1 API, HyperLink, the CLIs, GGUF and header tools — runs;
-  training, conversion and PyTorch inference need torch.
-- **sentencepiece on 3.15** builds from source: install a C++ compiler
-  and CMake first.
+- **torch on 3.15.** PyTorch 2.15.0 publishes CPython 3.15 wheels for
+  Linux, macOS and Windows, so the torch shim installs stable PyTorch on
+  3.15 and no longer falls back to the nightly build. torch stays out of
+  the package's pip requirements on 3.15 so that an older pip index, or a
+  machine with no wheel for its platform, still installs everything else.
+  From 0.73.3 CI installs `torch>=2.15` on its 3.15 jobs and runs the
+  tests that need it.
+- **sentencepiece on 3.15:** 0.2.3 has CPython 3.15 wheels; older versions
+  build from source and need a C++ compiler and CMake.
 - **Extras without 3.15 wheels:** `gui-qt` (PySide6 declares `<3.15`),
   and rawpy and pillow-jxl-plugin in `images`.
 - **3.15 is a release candidate** (3.15.0rc3 was tested). The final

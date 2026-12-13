@@ -188,7 +188,7 @@ def _isolate_the_environment() -> None:
         _redirect_environment()
 
 
-# ---------------------------------------------------------------------------
+# A Python with no torch installed (CPython 3.15 had no wheel until torch 2.15)
 # A Python that torch has no wheel for (CPython 3.15, as of torch 2.14.1)
 # ---------------------------------------------------------------------------
 

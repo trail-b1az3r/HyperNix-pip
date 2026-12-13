@@ -1,6 +1,6 @@
 # Roadmap
 
-> Planned release scopes summarize [`.prompts/.v1/main.md`](../.prompts/.v1/main.md), the detailed implementation specification. A roadmap item is not complete until its implementation, tests, documentation, and supporting evidence satisfy its acceptance criteria.
+> Planned release scopes summarize [`.prompts/.v1/main.md`](../.prompts/.v1/main.md), the detailed implementation specification. A roadmap item is not complete until its implementation, tests, documentation, and supporting evidence satisfy its acceptance criteria. The 0.74.0 (HyperNix0xV3) and 0.75.0 (HyperNix0xV4) sections of that specification are superseded: both architectures shipped as experimental in 0.73.x, and 0.74.0 is now the seven-repository split.
 
 ## 0.71.4b2 (Shipped)
 
