@@ -471,8 +471,12 @@ jobs:
             echo "No IPA attached means the app build did not run this time; the"
             echo "Python package is unaffected."
             echo ""
-            # The Mac DMGs are paused until 0.73.2 (see hyperlink-dmg);
-            # their paragraph comes back with them.
+            echo "The \`HyperLink-*-macos-apple-silicon.dmg\` and"
+            echo "\`HyperLink-*-macos-intel.dmg\` are the same app for the Mac"
+            echo "(Mac Catalyst). They are ad hoc signed, not notarised: open the"
+            echo "app the first time with Control-click > Open. Verify them against"
+            echo "\`SHA256SUMS.macos\`."
+            echo ""
           } > CHANGELOG_FRAGMENT.md
           echo "--- fragment ---"
           cat CHANGELOG_FRAGMENT.md
@@ -895,14 +899,11 @@ jobs:
   # built with Mac Catalyst. Like the IPA, a bonus attachment: a missing
   # DMG never holds the release.
   #
-  # PAUSED until 0.73.2: the leading `false` keeps the job (and the
-  # attach steps below, which only run when it succeeded) wired but off.
-  # Delete `false &&` to turn it back on.
+  # Paused from 0.73.0 to 0.73.2; on again in 0.73.3.dev1.
   hyperlink-dmg:
     name: HyperLink DMG
     needs: [cut]
     if: >-
-      false &&
       always() &&
       needs.cut.result == 'success' &&
       !inputs.dry_run &&

@@ -106,6 +106,11 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
 𖢥 JudgeExample validates labels and the judge-corpus generator validates
   sample counts and label ratios. Removed misleading deprecation notices
   that pointed active data/evaluation modules at the unrelated NeoOven.
+📦 HyperLink for the Mac is back: releases attach the Apple-silicon and
+  Intel `.dmg` again, and pull requests that touch `ios/` build them. The
+  Mac build had broken because `platformFilter: ios` in `ios/project.yml`
+  (XcodeGen only reads `iOS`) embedded the iPhone-only Live Activity
+  extension in the Mac app.
 🐛 `hnx flash build` refused a correct `fl_fwd_d128_f32_i8` on a GTX 1080
   (error 1.14e-4, allowed 1e-4): its check quantised q and k on the GPU for
   the kernel and again on the CPU for the reference, and the two roundings

@@ -1,4 +1,4 @@
-"""0.73.0 pre-alpha 1: HyperLink for the Mac (paused until 0.73.2).
+"""0.73.0 pre-alpha 1: HyperLink for the Mac (paused from 0.73.0 to 0.73.2).
 
 An Apple-silicon and an Intel .dmg, built with Mac Catalyst by
 ios/scripts/make_macos_dmg.sh in .github/workflows/macos.yml and attached
@@ -40,15 +40,14 @@ def test_both_architectures_are_built():
     assert "workflow_call" in _load(WORKFLOW)[True]  # yaml reads `on:` as True
 
 
-def test_paused_until_0_73_2():
-    """The Mac app is paused until 0.73.2: wired, but neither the release
-    nor pull requests build it. Turning it back on means deleting the
-    `false &&` and restoring the pull_request trigger -- and this test."""
+def test_on_again_since_0_73_3_dev1():
+    """Paused from 0.73.0 to 0.73.2; the release and pull requests that
+    touch ios/ build it again."""
     condition = _load(RELEASE)["jobs"]["hyperlink-dmg"]["if"]
-    assert condition.strip().startswith("false &&")
-    assert "pull_request" not in _load(WORKFLOW)[True]
-    assert "workflow_dispatch" in _load(WORKFLOW)[True]
-    assert "macos-apple-silicon.dmg" not in RELEASE.read_text(encoding="utf-8")
+    assert "false" not in condition.split()
+    triggers = _load(WORKFLOW)[True]
+    assert "ios/**" in triggers["pull_request"]["paths"]
+    assert "workflow_dispatch" in triggers
 
 
 def test_the_release_is_still_wired_to_attach_them():
