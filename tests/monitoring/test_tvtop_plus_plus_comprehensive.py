@@ -13,6 +13,7 @@ Tests cover:
 """
 from __future__ import annotations
 
+import os
 import platform
 import time
 from pathlib import Path
@@ -510,8 +511,10 @@ class TestPerformance:
             tvt.latest_frame()
         elapsed = time.time() - start
         
-        # Should generate 10 frames in under 1 second
-        assert elapsed < 1.0
+        # Should generate 10 frames in under 1 second. A shared CI runner
+        # is slower and noisier (a macOS one took 1.18 s), so CI gets 3.
+        limit = 3.0 if os.environ.get("CI") else 1.0
+        assert elapsed < limit
 
     def test_the_process_table_is_not_rescanned_every_frame(self, tmp_path: Path, monkeypatch):
         """Listing every process costs about a second on Windows; the
