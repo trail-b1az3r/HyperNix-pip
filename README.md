@@ -1077,6 +1077,7 @@ Topic-focused reference guides live in the `wiki/` directory:
 - [`wiki/CLI.md`](wiki/CLI.md) — full CLI cheat sheet
 - [`wiki/Quantization.md`](wiki/Quantization.md) — GGUF conversion + k-quant pipeline
 - [`wiki/Changelog.md`](wiki/Changelog.md) — full per-release version history
+- [`BROKEN.md`](BROKEN.md) — breaking changes from 0.73.2 on, and what to do about each
 - [`wiki/Pressure-Cooker-V5.md`](wiki/Pressure-Cooker-V5.md) — Pressure Cooker V5 / V5+ / V5S with QAT and MTP
 - [`wiki/MTP.md`](wiki/MTP.md) — Multi-Token Prediction guide
 - [`wiki/Scavenger.md`](wiki/Scavenger.md) — HuggingFace dataset discovery

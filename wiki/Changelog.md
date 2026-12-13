@@ -40,39 +40,36 @@ Historical wording and technical detail are retained during format normalization
 FlashLegacy gains a sliding window, so HyperNix0xV4's attention layers can
 train on it, and a GTX 1080 verifies all 20 of its kernels again.
 
-### Added
+Breaking changes: none.
 
-✨ T1 is now v1.2.26.12.0.1. Five routes: `GET /maintenance/ping`,
-  `/maintenance/reboot-timer` and `/maintenance/update-timer` (GET to read,
-  admin POST/DELETE with `?confirm=true` to schedule or cancel a process
-  restart or a pip upgrade), `GET /util/get-connections` and
-  `GET /util/debug/log` (an in-memory ring of the last 500 records). Same
-  generation as 1.2.26.11, so no client is refused.
-✨ HyperLink shows a Live Activity on the Lock Screen and Dynamic Island
-  while a reply is written and when it is ready. Updates are local; private
-  chats show no text. A new `HyperLinkWidgets` extension needs a second
-  provisioning profile (`IOS_WIDGET_PROVISIONING_PROFILE`) for signed builds.
-✨ HyperLink checks the server's T1 version, shows when it is too old or
-  too new, and adds a Maintenance screen (ping, timers, connections, live
-  log). The UI moves to the iOS 18 `Tab` API with a sidebar on iPad, a
-  floating composer (Liquid Glass on iOS 26), a typing indicator and a
-  blur-in for new messages.
-๋࣭⭑ Added `hypernix.full.train`, a dedicated SLM training API separate
+
+
+### Features
+
+- Added `hypernix.full.train`, a dedicated SLM training API separate
   from the compatibility `hypernix.train` loop. It streams text, JSONL and
   CSV corpora; supports gradient accumulation, AdamW, warmup and configurable
   learning-rate schedules, FP16/BF16 autocast, FP16 gradient scaling,
   validation, early stopping, JSONL metrics, retained checkpoints and
   optimizer/scheduler/scaler/RNG-state resume. The current entry point is
   single-process and single-device; DDP/FSDP and multi-node are not claimed.
-✨ **Sliding windows in FlashLegacy** (`flashlegacy.attention(..., window=W)`):
+- HyperLink shows a Live Activity on the Lock Screen and Dynamic Island
+  while a reply is written and when it is ready. Updates are local; private
+  chats show no text. A new `HyperLinkWidgets` extension needs a second
+  provisioning profile (`IOS_WIDGET_PROVISIONING_PROFILE`) for signed builds.
+- HyperLink checks the server's T1 version, shows when it is too old or
+  too new, and adds a Maintenance screen (ping, timers, connections, live
+  log). The UI moves to the iOS 18 `Tab` API with a sidebar on iPad, a
+  floating composer (Liquid Glass on iOS 26), a typing indicator and a
+  blur-in for new messages.
+- **Sliding windows in FlashLegacy** (`flashlegacy.attention(..., window=W)`):
   the forward and backward kernels mask to the last `W` keys and skip the
   key tiles wholly outside them; `hnx flash build` verifies the windowed
   path too. `HyperNix0xV4Config(attn_implementation="flash_legacy")` runs
   V4's sliding-window layers on it, padding an unsupported head width (40 to
   64) without changing a score, and uses PyTorch's path wherever no kernel
   was verified.
-
-✨ **`hnx cuda-cc61`: CUDA 13.x for Pascal again.** CUDA 13 cannot compile
+- **`hnx cuda-cc61`: CUDA 13.x for Pascal again.** CUDA 13 cannot compile
   for compute capability 6.1, so a GTX 1080 on a distribution with CUDA 13
   had no working toolkit. `hnx cuda-cc61 build` clones the system-packaged
   CUDA 13.x (every file `pacman`, `dpkg` or `rpm` says it owns) and replaces
@@ -84,8 +81,7 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
   driver (590 dropped Pascal) and a 12.x toolkit such as the AUR's
   `cuda-12.9`, and says so when either is missing. See
   [CUDA cc6.1](CUDA-cc61.md).
-
-✨ **tvtop-max: `ttop`, and the mouse.** `ttop` (and `hnx ttop`) starts
+- **tvtop-max: `ttop`, and the mouse.** `ttop` (and `hnx ttop`) starts
   tvtop-max. A click selects a panel and the wheel scrolls it; each panel's
   ⊟ (bottom right) hides it into a dock above the footer, where a click or
   its number brings it back. In the processes panel each row has ⎘, which
@@ -93,72 +89,93 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
   works over SSH), and ✖, which ends the process on a second click within
   5 seconds. `--no-mouse` leaves the mouse to the terminal.
 
+
+
+### API
+
+- T1 is now v1.2.26.12.0.1. Five routes: `GET /maintenance/ping`,
+  `/maintenance/reboot-timer` and `/maintenance/update-timer` (GET to read,
+  admin POST/DELETE with `?confirm=true` to schedule or cancel a process
+  restart or a pip upgrade), `GET /util/get-connections` and
+  `GET /util/debug/log` (an in-memory ring of the last 500 records). Same
+  generation as 1.2.26.11, so no client is refused.
+
+
+
 ### Performance
 
-⚡ The legacy Wok and HighPowerBlender pipelines now use configurable
+- The legacy Wok and HighPowerBlender pipelines now use configurable
   bounded shuffle buffers instead of buffering entire corpora in RAM.
   CountertopBlender validates weights and the blender factory reports
   unknown tiers clearly. Lunchbox also gains one-pass fixed-schema JSONL export
   for large record streams and avoids a second full normalized-row copy.
 
-### Fixed
 
-𖢥 tvtop-max's panels said "… N more" but nothing scrolled to those lines:
+
+### Fixes
+
+- tvtop-max's panels said "… N more" but nothing scrolled to those lines:
   ↑↓ only moved the log, and → only went sideways, so the cut lines showed
   only once other panels were hidden. A selected panel (← or a click) now
   scrolls up and down with ↑↓, j/k, Page Up/Down, Home/End and the wheel,
   says how many lines are above and below, and shows ↕ and how far in its
   title.
-
-𖢥 HyperLink for iOS no longer times out over Tailscale. App Transport
+- HyperLink for iOS no longer times out over Tailscale. App Transport
   Security refused plain HTTP to the 100.x address whenever MagicDNS did not
   resolve on the phone, and failover waited out the LAN address's 20-second
   timeout first. ATS now excepts 100.64.0.0/10 and fd7a:115c:a1e0::/48, and
   the app races `/health` on every address (5 s) and keeps the winner,
   probing again when the network changes.
-𖢥 The training-curve parser accepts both historical console output and
+- The training-curve parser accepts both historical console output and
   the full trainer's JSONL metrics, and rejects non-finite losses.
-𖢥 JudgeExample validates labels and the judge-corpus generator validates
+- JudgeExample validates labels and the judge-corpus generator validates
   sample counts and label ratios. Removed misleading deprecation notices
   that pointed active data/evaluation modules at the unrelated NeoOven.
-📦 HyperLink for the Mac is back: releases attach the Apple-silicon and
-  Intel `.dmg` again, and pull requests that touch `ios/` build them. The
-  Mac build had broken because `platformFilter: ios` in `ios/project.yml`
-  (XcodeGen only reads `iOS`) embedded the iPhone-only Live Activity
-  extension in the Mac app.
-🐛 `hnx flash build` refused a correct `fl_fwd_d128_f32_i8` on a GTX 1080
+- `hnx flash build` refused a correct `fl_fwd_d128_f32_i8` on a GTX 1080
   (error 1.14e-4, allowed 1e-4): its check quantised q and k on the GPU for
   the kernel and again on the CPU for the reference, and the two roundings
   of the Hadamard rotation put one int8 value in 92,672 on different sides
   of a step. Both now get the same int8 values, scored in float64. The
   build check had also never run a 128-wide kernel on the emulator.
 
+
+
+### Packaging
+
+- HyperLink for the Mac is back: releases attach the Apple-silicon and
+  Intel `.dmg` again, and pull requests that touch `ios/` build them. The
+  Mac build had broken because `platformFilter: ios` in `ios/project.yml`
+  (XcodeGen only reads `iOS`) embedded the iPhone-only Live Activity
+  extension in the Mac app.
+
+
+
 ### Tests
 
-🧪 tvtop-max: every line of a cut panel is reachable by scrolling, rows map
+- tvtop-max: every line of a cut panel is reachable by scrolling, rows map
   to the right process when scrolled, the buttons stay put when the panel
   scrolls sideways, and on a real (test) screen: ⊟ hides and the dock
   restores, ✖ kills only on the second click, ⎘ copies, the wheel and ↓
   reach the last process. The bridge's `kill` ends only a listed process,
   never tvtop-max's own.
-
-🧪 Added focused tests for streaming ingestion, deterministic bounded
+- Added focused tests for streaming ingestion, deterministic bounded
   shuffling, invalid configuration, weighted blending, log parsing, and
   judge-corpus validation, streaming Lunchbox export, and deterministic
   training-stream resume-position checks.
-🧪 `tests/flashlegacy`: sliding windows of 1 to 1024 tokens against the
+- `tests/flashlegacy`: sliding windows of 1 to 1024 tokens against the
   reference, forward and backward, at every head width, and with int8
   scores; HyperNix0xV4 with FlashLegacy equal to PyTorch's path (logits and
   every gradient, 40-wide heads, the kernels counted as they run); the int8
   check passing a kernel whose inputs were rounded as a GPU rounds them;
   the build check at all three head widths.
-
-🧪 `tests/system/test_cuda_cc61.py`: the router's choice for every way
+- `tests/system/test_cuda_cc61.py`: the router's choice for every way
   nvcc, CMake and PyTorch name an architecture; the router run end to end
   against fake 12.x and 13.x toolkits (compiler, path remapping, rpath only
   when linking); the clone from a prefix and from a pacman file list, the
   PKGBUILD, the install and restore scripts, and the plan's driver and
   toolkit checks.
+
+
 
 <details>
 <summary>0.73.3.dev1 — In-development bug-fix log</summary>
@@ -169,61 +186,91 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
 
 ## 0.73.2 — 2026-12-10
 
+Breaking changes: none.
+
+
+
 ### Beta / Dev → Release Summary
 
 This release is the finished work of `0.73.2.dev1`. The T1 contract is
 unchanged. Bugs fixed: 4; security issues fixed: 0.
 
-#### Major Changes
 
-๋࣭⭑ HyperNix0xV4 and V4-MoE (experimental, `brew new -E v4` / `-E v4-moe`):
+
+### Features
+
+- HyperNix0xV4 and V4-MoE (experimental, `brew new -E v4` / `-E v4-moe`):
   Gated DeltaNet-2 with sliding-window attention and an Engram n-gram
   memory that grows with the model, on its own 47,847-token tokenizer
   (hnx47847). They export to GGUF (`hnx0xv4`), run on Strife (a brewed
   folder as it is) and on the llama.cpp fork.
-๋࣭⭑ HyperNix0xV3-3 (experimental, `brew new -E v3-3`): V3-2 decoded one
+- HyperNix0xV3-3 (experimental, `brew new -E v3-3`): V3-2 decoded one
   token at a time through a compact TurboQuant KV cache, and
   `hnx-v3convert` to move a model between V3, V3-2 and V3-3.
-๋࣭⭑ HyperNix Lab (`lab/`): a desktop app and a terminal app for running
+- HyperNix Lab (`lab/`): a desktop app and a terminal app for running
   models on any llama.cpp engine or Strife, with chat, MCP tools, a split
   view, model discovery and downloads, and a local OpenAI- and
   Anthropic-compatible API.
-๋࣭⭑ `hypernix.wrap` (`hnx-wrap`): HyperNix's V3 family in Transformers and
+- `hypernix.wrap` (`hnx-wrap`): HyperNix's V3 family in Transformers and
   lm-eval; Benchie runs HyperNix models by name, folder or Hub repo.
-✨ tvtop-max shows the machine's power and what the run costs, per hour,
+- tvtop-max shows the machine's power and what the run costs, per hour,
   so far and to finish, at your location's electricity price.
-✨ `brew train` fine-tunes a model on its own tokenizer's tokens.
+- `brew train` fine-tunes a model on its own tokenizer's tokens.
 
-#### API and Compatibility
 
-🔗 Nothing is removed or renamed.
-🔗 The llama.cpp pin is `b13132` for the desktop fork, its submodule and
+
+### API
+
+- Nothing is removed or renamed.
+- The llama.cpp pin is `b13132` for the desktop fork, its submodule and
   the iOS build alike (it was `b13056` during the dev cycle; the C API
   the iOS runner uses is the same at both).
 
-#### Fixes Carried Into Release
 
-𖢥 The training ETA in tvtop-max, tvtop-pro and tvtop is measured from
+
+### Fixes
+
+- The training ETA in tvtop-max, tvtop-pro and tvtop is measured from
   when the steps happened; it was divided by the time the dashboard had
   been open (0 s to 50 minutes as it stayed open).
-𖢥 The llama.cpp fork's submodule was pinned at a different version from
+- The llama.cpp fork's submodule was pinned at a different version from
   the one `build.sh` builds, and `llama-server` did not build there.
-🐛 A percentage in a log line moved the dashboards' step, and NeoOven's
+- A percentage in a log line moved the dashboards' step, and NeoOven's
   learning rate was not read.
-🐛 The wiki's pages were symlinks, so the GitHub wiki got links, not pages.
+- The wiki's pages were symlinks, so the GitHub wiki got links, not pages.
 
-#### Testing
 
-🧪 About 11,300 tests: the llama.cpp fork against PyTorch for V2, V3, V3-2,
+
+### Documentation
+
+- The pages are real files in `wiki/` again; layer diagrams for V3-3, V4
+  and V4-MoE; pages for V4, V3-3, the Lab, Strife and TvTopMax.
+
+
+
+### Site
+
+- The Pages site publishes the diagrams and edits pages in `wiki/`.
+
+
+
+### Tests
+
+- About 11,300 tests: the llama.cpp fork against PyTorch for V2, V3, V3-2,
   V3-3 and V4 at `b13132`; Strife against PyTorch for V4 and V4-MoE; the
   Lab's core against a real llama-server; TvTopMax's ETA on logs opened
   mid-run.
 
-#### Documentation and Site
 
-📚 The pages are real files in `wiki/` again; layer diagrams for V3-3, V4
-  and V4-MoE; pages for V4, V3-3, the Lab, Strife and TvTopMax.
-🛜 The Pages site publishes the diagrams and edits pages in `wiki/`.
+
+### Known Issues
+
+- HyperNix0xV4, V4-MoE and V3-3 are experimental: their checkpoint
+  formats may change.
+- The HyperLink DMGs for the Mac are still paused; the IPA and the Python
+  package are unaffected.
+
+
 
 <details>
 <summary>0.73.2 — In-development bug-fix log</summary>
@@ -242,13 +289,6 @@ unchanged. Bugs fixed: 4; security issues fixed: 0.
   install; they are skipped without it.
 
 </details>
-
-### Known Issues
-
-❗ HyperNix0xV4, V4-MoE and V3-3 are experimental: their checkpoint
-  formats may change.
-❗ The HyperLink DMGs for the Mac are still paused; the IPA and the Python
-  package are unaffected.
 
 ## 0.73.2.dev1 — 2026-12-02
 

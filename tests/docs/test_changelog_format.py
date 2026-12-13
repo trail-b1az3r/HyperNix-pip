@@ -10,6 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 CHANGELOG = ROOT / "wiki" / "Changelog.md"
 GUIDE = ROOT / "wiki" / "Changelog-guide.md"
+BROKEN = ROOT / "BROKEN.md"
 
 CATEGORIES = (
     "Beta / Dev → Release Summary",
@@ -37,6 +38,28 @@ CATEGORIES = (
     "Notes",
 )
 CATEGORY_SET = set(CATEGORIES)
+#: Guide v3: the sections of an entry for 0.73.2 or later, in order.
+PLAIN_SECTIONS = (
+    "Beta / Dev → Release Summary",
+    "Features",
+    "API",
+    "Changes",
+    "Performance",
+    "Compatibility",
+    "Security",
+    "Fixes",
+    "Packaging",
+    "Data and Migrations",
+    "Deprecated",
+    "Removed",
+    "Documentation",
+    "Site",
+    "Tests",
+    "Known Issues",
+    "Workarounds",
+    "Caveats",
+    "Notes",
+)
 SUMMARY = "Beta / Dev → Release Summary"
 SYMBOLS = (
     "๋࣭⭑", "✨", "𖥔", "𖢥", "🐛", "🛡️", "🔁", "🔧", "⚡", "🔒", "⚠️",
@@ -65,6 +88,31 @@ def _entries(text: str) -> list[tuple[str, str]]:
         end = all_headings[next_index].start() if next_index < len(all_headings) else len(text)
         entries.append((header, text[match.end():end]))
     return entries
+
+
+def _label(header: str) -> str:
+    return header.split(" — ", 1)[0].strip().lstrip("v")
+
+
+def uses_plain_format(label: str) -> bool:
+    """Guide v3: 0.73.2 and every release after it, but not 0.73.2's own
+    pre-releases, which were written in the symbol format."""
+    match = re.match(r"^v?(\d+)\.(\d+)\.(\d+)(.*)$", label.strip())
+    if not match:
+        return False
+    base = tuple(int(x) for x in match.groups()[:3])
+    tail = re.sub(r"\.post\d+$", "", match.group(4))
+    if base == (0, 73, 2):
+        return not tail
+    return base > (0, 73, 2)
+
+
+def _legacy(entries):
+    return [(h, b) for h, b in entries if not uses_plain_format(_label(h))]
+
+
+def _plain(entries):
+    return [(h, b) for h, b in entries if uses_plain_format(_label(h))]
 
 
 def _release_kind(version: str) -> str:
@@ -108,14 +156,14 @@ class TestEveryReleaseEntry:
 
     def test_all_level3_headings_are_canonical_categories(self, text):
         bad: list[str] = []
-        for header, body in _entries(text):
+        for header, body in _legacy(_entries(text)):
             for heading in re.findall(r"^###\s+(.+)$", body, re.M):
                 if heading.strip() not in CATEGORY_SET:
                     bad.append(f"{header}: {heading.strip()}")
         assert not bad, bad
 
     def test_no_category_is_empty(self, text):
-        for header, body in _entries(text):
+        for header, body in _legacy(_entries(text)):
             blocks = re.split(r"^###\s+", body, flags=re.M)[1:]
             for block in blocks:
                 name = block.splitlines()[0].strip()
@@ -127,7 +175,7 @@ class TestEveryReleaseEntry:
     def test_category_order_follows_the_guide(self, text):
         positions = {name: index for index, name in enumerate(CATEGORIES)}
         errors: list[str] = []
-        for header, body in _entries(text):
+        for header, body in _legacy(_entries(text)):
             used = [h.strip() for h in re.findall(r"^###\s+(.+)$", body, re.M)]
             indexes = [positions[x] for x in used]
             if indexes != sorted(indexes):
@@ -136,7 +184,7 @@ class TestEveryReleaseEntry:
 
     def test_every_top_level_change_line_has_a_symbol(self, text):
         bad: list[str] = []
-        for header, body in _entries(text):
+        for header, body in _legacy(_entries(text)):
             current_category = None
             in_details = False
             for line in body.splitlines():
@@ -180,6 +228,105 @@ class TestEveryReleaseEntry:
             if prerelease_seen and f"### {SUMMARY}" not in body:
                 problems.append(header)
         assert not problems, problems
+
+
+class TestPlainFormat:
+    """Guide v3, for 0.73.2 and later: no symbols, BROKEN.md, three blank
+    lines before every section."""
+
+    def test_the_rule_starts_at_0_73_2(self):
+        assert uses_plain_format("0.73.2")
+        assert uses_plain_format("0.73.2.post1")
+        assert uses_plain_format("0.73.3.dev1")
+        assert uses_plain_format("0.74.0")
+        assert not uses_plain_format("0.73.2.dev1")
+        assert not uses_plain_format("0.73.1")
+        assert not uses_plain_format("0.72.8")
+
+    def test_the_guide_documents_it(self, guide):
+        assert "## Format for 0.73.2 and later" in guide
+        missing = [name for name in PLAIN_SECTIONS if f"`{name}`" not in guide]
+        assert not missing, missing
+        assert "BROKEN.md" in guide
+
+    def test_there_are_plain_entries(self, text):
+        assert _plain(_entries(text))
+
+    def test_sections_are_known_and_in_order(self, text):
+        positions = {name: index for index, name in enumerate(PLAIN_SECTIONS)}
+        errors: list[str] = []
+        for header, body in _plain(_entries(text)):
+            used = [h.strip() for h in re.findall(r"^###\s+(.+)$", body, re.M)]
+            unknown = [h for h in used if h not in positions]
+            if unknown:
+                errors.append(f"{header}: unknown {unknown}")
+                continue
+            indexes = [positions[x] for x in used]
+            if indexes != sorted(indexes) or len(set(indexes)) != len(indexes):
+                errors.append(f"{header}: {used}")
+        assert not errors, errors
+
+    def test_three_blank_lines_before_every_section(self, text):
+        errors: list[str] = []
+        for header, body in _plain(_entries(text)):
+            lines = body.splitlines()
+            for index, line in enumerate(lines):
+                if not (line.startswith("### ") or line.startswith("<details")):
+                    continue
+                before = lines[max(0, index - 4):index]
+                if len(before) < 4 or any(x.strip() for x in before[1:]) or not before[0].strip():
+                    errors.append(f"{header}: {line}")
+        assert not errors, errors
+
+    def test_no_legend_symbols(self, text):
+        bad: list[str] = []
+        for header, body in _plain(_entries(text)):
+            for line in body.splitlines():
+                stripped = line.strip()
+                if any(stripped.startswith(symbol) for symbol in SYMBOLS):
+                    bad.append(f"{header}: {line[:80]}")
+        assert not bad, bad
+
+    def test_changes_are_bullets(self, text):
+        bad: list[str] = []
+        for header, body in _plain(_entries(text)):
+            section = None
+            in_details = False
+            for line in body.splitlines():
+                if line.strip().startswith("<details"):
+                    in_details = True
+                if in_details:
+                    in_details = not line.strip().startswith("</details>")
+                    continue
+                if line.startswith("### "):
+                    section = line[4:].strip()
+                    continue
+                if section in (None, SUMMARY) or not line.strip() or line[:1] in (" ", "\t"):
+                    continue
+                if not line.startswith("- "):
+                    bad.append(f"{header} / {section}: {line[:80]}")
+        assert not bad, bad
+
+    def test_every_entry_says_what_broke(self, text):
+        broken = BROKEN.read_text(encoding="utf-8")
+        headings = set(re.findall(r"^##\s+(\S+)\s*$", broken, re.M))
+        errors: list[str] = []
+        for header, body in _plain(_entries(text)):
+            line = next((x for x in body.splitlines() if x.startswith("Breaking changes:")), None)
+            if line is None:
+                errors.append(f"{header}: no 'Breaking changes:' line")
+            elif line.strip() != "Breaking changes: none.":
+                label = _label(header)
+                anchor = label.replace(".", "")
+                if f"BROKEN.md#{anchor})" not in line or label not in headings:
+                    errors.append(f"{header}: {line}")
+        assert not errors, errors
+
+    def test_broken_md_only_lists_real_releases(self, text):
+        broken = BROKEN.read_text(encoding="utf-8")
+        labels = {_label(h) for h, _b in _entries(text)}
+        listed = [x for x in re.findall(r"^##\s+(.+?)\s*$", broken, re.M) if re.match(r"^\d", x)]
+        assert all(x in labels for x in listed), listed
 
 
 class TestNewestEntry:
