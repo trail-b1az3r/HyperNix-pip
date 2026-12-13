@@ -185,3 +185,29 @@ def test_neo_ovens_lines_give_their_learning_rate(tmp_path):
     tail = LogTail(log)
     tail.poll()
     assert tail.lr == pytest.approx(3e-4) and tail.step == 5 and tail.loss == 2.5
+
+
+def test_powermetrics_is_sampled_once_per_couple_of_seconds(monkeypatch):
+    """Each sample blocks for about 0.4 s, and the dashboard reads every
+    frame: on a Mac with passwordless sudo, ten frames took four seconds."""
+    import subprocess as _subprocess
+    import sys as _sys
+    from types import SimpleNamespace
+
+    from hypernix.monitoring import power
+
+    calls = []
+
+    def fake_run(argv, **_k):
+        calls.append(argv)
+        return SimpleNamespace(returncode=0, stdout="CPU Power: 4200 mW\nGPU Power: 900 mW\n")
+
+    monkeypatch.setattr(_sys, "platform", "darwin")
+    monkeypatch.setattr(power.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(power.subprocess, "run", fake_run)
+    assert power.subprocess is _subprocess
+
+    meter = power.PowerMeter()
+    for _ in range(10):
+        assert meter._apple() == (4.2, 0.9)
+    assert len(calls) == 1

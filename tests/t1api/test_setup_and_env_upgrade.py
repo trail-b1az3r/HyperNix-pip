@@ -173,7 +173,7 @@ class TestTheManager:
         env = {**os.environ, "HOME": str(tmp_path / "home"), "T1_CONFIG_DIR": str(tmp_path / "t1"),
                "NO_COLOR": "1", "PYTHONPATH": str(ROOT / "src"),
                "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"}
-        done = subprocess.run(["bash", str(SCRIPT), *argv], capture_output=True, text=True, env=env, timeout=120)
+        done = subprocess.run(["bash", str(SCRIPT), *argv], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=120)
         return done.returncode, done.stdout + done.stderr
 
     def test_setup_runs_the_installer(self, tmp_path):

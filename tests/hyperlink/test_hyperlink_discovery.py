@@ -513,3 +513,36 @@ class TestPeers:
         row = body["peers"][0]
         assert row["name"] == "laptop.ts.net"
         assert row["verified"] is False
+
+
+def test_a_hostname_lookup_that_never_returns_does_not_hang(monkeypatch):
+    """On some Macs getaddrinfo(gethostname()) waits on mDNS for good.
+
+    That froze the pairing endpoint, and with it a whole macOS test run.
+    """
+    import socket as _socket
+    import threading as _threading
+    import time as _time
+
+    from hypernix.hyperlink import discovery
+
+    release = _threading.Event()
+
+    def stuck(*_a, **_k):
+        release.wait(30)
+        raise OSError("released")
+
+    monkeypatch.setattr(_socket, "getaddrinfo", stuck)
+    try:
+        started = _time.monotonic()
+        assert discovery._hostname_addresses(timeout=0.2) == []
+        # A second call while the first is still stuck returns at once.
+        assert discovery._hostname_addresses(timeout=5) == []
+        assert _time.monotonic() - started < 3
+    finally:
+        release.set()
+    for _ in range(50):
+        if not discovery._hostname_lookup_running.is_set():
+            break
+        _time.sleep(0.05)
+    assert not discovery._hostname_lookup_running.is_set()

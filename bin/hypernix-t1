@@ -662,7 +662,7 @@ cmd_upgrade() {
   fi
   if [ "$do_env" = "1" ]; then
     [ -f "$ENV_FILE" ] || die "No config at $ENV_FILE — \`hnx-t1 setup\` writes one."
-    say "Upgrading the configuration in $ENV_FILE…"
+    say "Upgrading the configuration in ${ENV_FILE}…"
     T1_CONFIG_DIR="${T1_CONFIG_DIR:-$CONFIG_DIR}" \
       "$py" -m hypernix.t1api.envupgrade --env-file "$ENV_FILE" ${env_args[@]+"${env_args[@]}"} \
       || die "Could not upgrade $ENV_FILE."

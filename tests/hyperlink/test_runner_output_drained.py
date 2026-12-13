@@ -34,7 +34,14 @@ CHATTY = textwrap.dedent('''
         def log_message(self, *a): pass
         def do_GET(self):
             self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
-    HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+    class S(HTTPServer):
+        # HTTPServer.server_bind looks up the host's FQDN, which on some
+        # Macs waits on mDNS for longer than the whole load timeout.
+        def server_bind(self):
+            import socketserver
+            socketserver.TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address[:2]
+    S(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
 ''')
 
 

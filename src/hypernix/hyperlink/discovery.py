@@ -32,6 +32,7 @@ import os
 import shutil
 import socket
 import subprocess
+import threading
 from dataclasses import dataclass
 from typing import Any
 
@@ -181,14 +182,47 @@ def lan_addresses() -> list[str]:
     # Also take whatever the hostname resolves to: on a machine with
     # several interfaces the route probe finds one, and the phone may be
     # on the other.
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            addr = info[4][0]
-            if _is_private(addr) and addr not in found and not addr.startswith("127."):
-                found.append(addr)
-    except (OSError, socket.gaierror):
-        pass
+    for addr in _hostname_addresses():
+        if _is_private(addr) and addr not in found and not addr.startswith("127."):
+            found.append(addr)
     return found
+
+
+#: How long the hostname lookup may take. It is a nicety (a second
+#: interface), and on some Macs it never returns: the resolver waits on
+#: mDNS for the machine's own name, which froze the pairing endpoint.
+HOSTNAME_LOOKUP_TIMEOUT = 2.0
+
+_hostname_lookup_running = threading.Event()
+
+
+def _hostname_addresses(timeout: float = HOSTNAME_LOOKUP_TIMEOUT) -> list[str]:
+    """IPv4 addresses the hostname resolves to, or none if that is slow.
+
+    The lookup runs in a daemon thread because ``getaddrinfo`` cannot be
+    interrupted. While one is still stuck, later calls skip it rather than
+    piling up more blocked threads.
+    """
+    if _hostname_lookup_running.is_set():
+        return []
+    result: list[str] = []
+
+    def lookup() -> None:
+        try:
+            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+                result.append(str(info[4][0]))
+        except (OSError, UnicodeError):
+            pass
+        finally:
+            _hostname_lookup_running.clear()
+
+    _hostname_lookup_running.set()
+    worker = threading.Thread(target=lookup, name="hnx-hostname-lookup", daemon=True)
+    worker.start()
+    worker.join(timeout)
+    if worker.is_alive():
+        return []
+    return list(result)
 
 
 def _is_private(addr: str) -> bool:
