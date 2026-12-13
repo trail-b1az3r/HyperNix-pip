@@ -39,12 +39,14 @@ struct MainTabView: View {
             Tab("Models", systemImage: "cpu", value: MainTab.models) {
                 NavigationStack {
                     ModelsView()
+                        .onBackdrop()
                 }
             }
 
             Tab("Server", systemImage: "desktopcomputer", value: MainTab.server) {
                 NavigationStack {
                     SettingsView()
+                        .onBackdrop()
                 }
             }
 
@@ -55,6 +57,7 @@ struct MainTabView: View {
             Tab("On iPhone", systemImage: "iphone.gen3", value: MainTab.onDevice) {
                 NavigationStack {
                     OnDeviceModelsView()
+                        .onBackdrop()
                 }
             }
 
@@ -65,6 +68,7 @@ struct MainTabView: View {
             Tab("You", systemImage: "person.crop.circle", value: MainTab.you) {
                 NavigationStack {
                     MySettingsView()
+                        .onBackdrop()
                 }
             }
         }

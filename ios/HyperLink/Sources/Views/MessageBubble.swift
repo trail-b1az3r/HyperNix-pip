@@ -57,7 +57,8 @@ struct MessageBubble: View {
                     ThinkingCaret()
                 }
             }
-            .padding(12)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
             // The theme's two bubble colours at full strength, rather
             // than one accent at 18% and the system grey at 12%. Those
             // two were close enough in several appearances that the only
@@ -66,6 +67,8 @@ struct MessageBubble: View {
                 message.isUser ? theme.userBubble : theme.assistantBubble,
                 in: BubbleShape(isUser: message.isUser, showsTail: showsTail)
             )
+            // Lifts the bubbles off the backdrop (1.2 look).
+            .shadow(color: (message.isUser ? theme.userBubble : Color.black).opacity(0.12), radius: 8, y: 3)
             // Room for the tail, which is drawn outside the bubble's own
             // rectangle and would otherwise be clipped by the screen edge.
             .padding(message.isUser ? .trailing : .leading, 5)
@@ -79,9 +82,12 @@ struct MessageBubble: View {
                     .padding(.leading, 5)
             }
             if message.isAssistant && !message.modelID.isEmpty && !isStreaming {
-                Text(shortModelName(message.modelID))
+                HStack(spacing: 5) {
+                    ModelAvatar(modelID: message.modelID, size: 16)
+                    Text(shortModelName(message.modelID))
+                }
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     // In line with the bubble, which sits 5pt in to leave
                     // room for its tail, rather than under the tail.
                     .padding(.leading, 5)

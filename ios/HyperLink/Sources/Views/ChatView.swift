@@ -66,9 +66,29 @@ struct ChatView: View {
                     composer
                 }
             }
+        .background { AmbientBackdrop() }
         .navigationTitle(session?.title ?? "Chat")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Title and model together, so which model is answering is
+            // never more than a glance away.
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 8) {
+                    ModelAvatar(modelID: activeLoadedModel, size: 26)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(session?.title ?? "Chat")
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        if !activeLoadedModel.isEmpty {
+                            Text(shortModelName(activeLoadedModel))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -223,6 +243,9 @@ struct ChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
+                    if shown.isEmpty && !state.isSending && state.streamingText.isEmpty {
+                        emptyState
+                    }
                     // The system prompt is part of the conversation on
                     // the server but is not something to read as a
                     // message, so it is filtered out here rather than
@@ -301,6 +324,54 @@ struct ChatView: View {
             .onChange(of: state.streamingText) { _, _ in scrollToEnd(proxy) }
         }
     }
+
+    /// A new conversation: who is answering, and a few ways to start.
+    private var emptyState: some View {
+        VStack(spacing: 16) {
+            ModelAvatar(modelID: activeLoadedModel, size: 64)
+            VStack(spacing: 4) {
+                Text("Ask anything")
+                    .font(.title2.weight(.bold))
+                Text(activeLoadedModel.isEmpty
+                     ? "Pick a model from the menu, then start typing."
+                     : "\(shortModelName(activeLoadedModel)) on \(state.connection.serverName)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            VStack(spacing: 8) {
+                ForEach(Self.starters, id: \.self) { starter in
+                    Button {
+                        draft = starter
+                    } label: {
+                        HStack {
+                            Text(starter)
+                                .font(.callout)
+                                .multilineTextAlignment(.leading)
+                            Spacer()
+                            Image(systemName: "arrow.up.left")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .contentCard(cornerRadius: 14)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 48)
+        .transition(.opacity)
+    }
+
+    private static let starters = [
+        "Explain this like I'm new to it",
+        "Help me write a short message",
+        "Summarise what I paste next",
+    ]
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
         // Anchor on the streaming bubble while one exists, otherwise the
