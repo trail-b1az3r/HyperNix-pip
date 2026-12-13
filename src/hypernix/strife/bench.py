@@ -63,8 +63,8 @@ from typing import Any
 _QUALITY_PROMPT = (3, 141, 59, 26, 53, 58, 97, 93, 23, 84, 62, 64)
 
 
-def _median(values: list[float]) -> float:
-    return round(statistics.median(values), 3) if values else 0.0
+def _median(values: list[float], digits: int = 3) -> float:
+    return round(statistics.median(values), digits) if values else 0.0
 
 
 def _spread(values: list[float]) -> float:
@@ -176,10 +176,12 @@ def bench_strife(path: Path, *, prompt_tokens: int, gen_tokens: int, repeat: int
             "load_seconds": round(load_s, 3),
             "cold": {"prefill_tps": round(cold["prefill_tps"], 3),
                      "decode_tps": round(cold["decode_tps"], 3),
-                     "first_token_seconds": round(cold["first_token_seconds"], 4)},
+                     "first_token_seconds": round(cold["first_token_seconds"], 6)},
             "prefill_tps": _median(prefill), "prefill_spread": _spread(prefill),
             "decode_tps": _median(decode), "decode_spread": _spread(decode),
-            "first_token_seconds": _median(ttft), "first_token_spread": _spread(ttft),
+            # Seconds to six places: a small model's first token can come in
+            # under half a millisecond, which three places reported as 0.0.
+            "first_token_seconds": _median(ttft, 6), "first_token_spread": _spread(ttft),
             "token_latency_ms": {"p50": _percentile(gaps, 0.50), "p90": _percentile(gaps, 0.90),
                                  "p99": _percentile(gaps, 0.99),
                                  "max": round(max(gaps), 3) if gaps else 0.0,

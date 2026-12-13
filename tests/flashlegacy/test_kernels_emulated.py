@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ctypes
+import sys
 
 import pytest
 import torch
@@ -141,6 +142,17 @@ def test_tile_schedule_is_longest_document_first():
     assert kdocs[0] == 1 and k0s[:2] == [0, 32]
 
 
+# `kernels.verify_launcher` launches every kernel it checks on the CPU
+# emulator, which runs each CUDA thread as an OS thread: about 12 s a head
+# dim on Linux, and past the 15-minute test limit on the macOS runners. The
+# routine is the same code on every OS, so Linux checks it; the other kernel
+# tests here still run on every OS.
+verify_on_linux_only = pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason="verify_launcher on the CPU emulator is too slow off Linux")
+
+
+@verify_on_linux_only
 def test_the_build_verification_passes_the_emulated_kernels(emu):
     # The same routine `hnx flash build` runs on the GPU decides what is used.
     from hypernix.flashlegacy import kernels
@@ -152,6 +164,7 @@ def test_the_build_verification_passes_the_emulated_kernels(emu):
             abi.fwd_kernel(64, torch.float32, True), abi.canon_kernel(torch.float16)} <= set(results)
 
 
+@verify_on_linux_only
 def test_verification_fails_a_wrong_kernel(emu):
     from hypernix.flashlegacy import kernels
 
@@ -166,6 +179,7 @@ def test_verification_fails_a_wrong_kernel(emu):
     assert results[abi.fwd_kernel(32, torch.float16)]["ok"] is True
 
 
+@verify_on_linux_only
 def test_the_int8_check_gives_the_kernel_and_the_reference_the_same_int8_values(emu):
     """Quantising twice (GPU for the kernel, CPU for the reference) rounds the rotation
     differently: one int8 value in 92,672 moved a 128-wide head by 1.14e-4 and the GTX 1080
