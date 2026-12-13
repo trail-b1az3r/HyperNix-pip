@@ -1358,7 +1358,15 @@ class TestWindowsSaysWhatWorks:
                      extra_env={"HNX_T1_UNAME": "MSYS_NT-10.0"})
         assert result.returncode == 0 and "Start it in the background" in result.output
 
-    def test_posix_is_unaffected(self, tmp_path):
-        result = run("start", home=tmp_path / "home", config=tmp_path / "cfg",
-                     extra_env={"HNX_T1_UNAME": "Linux"})
+    def test_posix_is_unaffected(self, configured):
+        # A real start, so it gets a free port and is always stopped: with
+        # an empty config it used to bind 127.0.0.1:8000 and outlive the
+        # run, and later tests that reach "this machine's" T1 server then
+        # waited on it for good.
+        home, config = configured
+        try:
+            result = run("start", home=home, config=config,
+                         extra_env={"HNX_T1_UNAME": "Linux"})
+        finally:
+            run("kill", home=home, config=config)
         assert "this is Windows" not in result.output
