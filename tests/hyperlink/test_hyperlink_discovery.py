@@ -533,6 +533,9 @@ def test_a_hostname_lookup_that_never_returns_does_not_hang(monkeypatch):
         raise OSError("released")
 
     monkeypatch.setattr(_socket, "getaddrinfo", stuck)
+    # Its own flag: on the Mac runner a real lookup from an earlier test
+    # may still be stuck, and that one never clears.
+    monkeypatch.setattr(discovery, "_hostname_lookup_running", _threading.Event())
     try:
         started = _time.monotonic()
         assert discovery._hostname_addresses(timeout=0.2) == []
