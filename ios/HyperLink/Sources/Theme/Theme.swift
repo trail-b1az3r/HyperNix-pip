@@ -1,7 +1,7 @@
 //  Theme.swift
 //  HyperLink — colour, everywhere.
 //
-//  Eight themes, one definition, read by the phone app and by CarPlay.
+//  Nine themes, one definition, read by the phone app and by CarPlay.
 //
 //  Why a definition rather than a tint
 //  -----------------------------------
@@ -47,6 +47,16 @@ struct HyperLinkTheme: Identifiable, Hashable, Sendable {
     let good: Color
     /// Disconnected, failed, stopped.
     let bad: Color
+
+    /// The screen behind everything. Nil: the system background.
+    var surface: Color? = nil
+    /// Cards and rows. Nil: a material.
+    var card: Color? = nil
+    /// Card borders and dividers. Nil: a faint system line.
+    var edge: Color? = nil
+    /// Dark even when the phone is in light mode, because the theme's
+    /// surfaces are only defined dark.
+    var alwaysDark = false
 
     /// Text on top of `userBubble`. Computed rather than stored because
     /// getting it wrong is the difference between a readable bubble and
@@ -114,10 +124,28 @@ extension Color {
 extension HyperLinkTheme {
     /// The themes that ship.
     ///
-    /// Eight, and deliberately not eighty: every one has to stay readable
+    /// Nine, and deliberately not ninety: every one has to stay readable
     /// in both appearances and in a car, and a list nobody can check is a
     /// list where one of them is unreadable.
     static let all: [HyperLinkTheme] = [
+        // The HyperNix UI design system as the desktop tools draw it
+        // (hypernix.scriptgen.theme): warm dark neutrals, obsidian to
+        // slate, and one red. No gradient, no purple. Surfaces are set
+        // here as well as bubbles, since the look is the surfaces.
+        HyperLinkTheme(
+            id: "og",
+            name: "OG",
+            note: "The original HyperNix look: obsidian, charcoal and HyperNix red.",
+            accent: Color(hex: 0xB92525),
+            userBubble: Color(hex: 0xB92525),
+            assistantBubble: Color(hex: 0x252523),
+            good: Color(hex: 0x6DBB80),
+            bad: Color(hex: 0xC22626),
+            surface: Color(hex: 0x10100F),
+            card: Color(hex: 0x1A1A18),
+            edge: Color(hex: 0x41403C),
+            alwaysDark: true
+        ),
         HyperLinkTheme(
             id: "hypernix",
             name: "HyperNix",
@@ -211,7 +239,12 @@ extension HyperLinkTheme {
         ),
     ]
 
-    static let fallback = all[0]
+    /// HyperNix green stays the default; OG is listed first to be found.
+    static let fallback = named("hypernix", in: all)
+
+    private static func named(_ id: String, in list: [HyperLinkTheme]) -> HyperLinkTheme {
+        list.first { $0.id == id } ?? list[0]
+    }
 
     static func named(_ id: String) -> HyperLinkTheme {
         all.first { $0.id == id } ?? fallback
@@ -263,6 +296,8 @@ extension EnvironmentValues {
 extension View {
     /// Apply a theme to this view and everything under it.
     func hyperLinkTheme(_ theme: HyperLinkTheme) -> some View {
-        environment(\.hyperLinkTheme, theme).tint(theme.accent)
+        environment(\.hyperLinkTheme, theme)
+            .tint(theme.accent)
+            .preferredColorScheme(theme.alwaysDark ? .dark : nil)
     }
 }

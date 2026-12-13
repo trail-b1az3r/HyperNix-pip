@@ -1,39 +1,25 @@
 //  Backdrop.swift
-//  The 1.2 look: a slow colour field behind every screen, cards for the
-//  content and Liquid Glass only for the controls that float over it.
-//
-//  Glass needs something to refract. Over the old flat system background
-//  the floating composer read as a grey slab, so each screen now sits on
-//  a soft mesh drawn from the theme's own colours. Content (chat rows,
-//  settings rows) goes on cards, which are material, never glass: glass
-//  is for the functional layer, and glass on glass flattens.
+//  A flat background behind every screen, cards for the content and
+//  Liquid Glass only for the controls that float over it. Content (chat
+//  rows, settings rows) goes on cards, never glass: glass is for the
+//  functional layer, and glass on glass flattens.
 
 import SwiftUI
 
-/// The theme's colour field, behind a whole screen.
+/// The screen behind everything: one flat colour.
+///
+/// 1.2 shipped a soft mesh gradient here. It was taken out again
+/// (0.73.3): a moving colour field behind a transcript competes with the
+/// bubbles, which are the only thing telling the two speakers apart.
+/// Plain system background, or the theme's own surface where it has one
+/// (OG's obsidian).
 struct AmbientBackdrop: View {
     @Environment(\.hyperLinkTheme) private var theme
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let base: Color = scheme == .dark ? .black : Color(.systemGroupedBackground)
-        let strength = scheme == .dark ? 0.32 : 0.20
-        MeshGradient(
-            width: 3, height: 3,
-            points: [
-                [0, 0], [0.5, 0], [1, 0],
-                [0, 0.5], [0.55, 0.45], [1, 0.5],
-                [0, 1], [0.5, 1], [1, 1],
-            ],
-            colors: [
-                theme.accent.opacity(strength), base, theme.userBubble.opacity(strength * 0.8),
-                base, base, base,
-                theme.assistantBubble.opacity(strength * 0.6), base, theme.accent.opacity(strength * 0.7),
-            ]
-        )
-        .background(base)
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        (theme.surface ?? Color(.systemGroupedBackground))
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
@@ -55,10 +41,10 @@ struct ContentCard: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
-            .background(.regularMaterial, in: shape)
+            .background(theme.card.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.regularMaterial), in: shape)
             .overlay(
                 shape.strokeBorder(
-                    highlighted ? theme.accent.opacity(0.55) : Color.primary.opacity(0.06),
+                    highlighted ? theme.accent.opacity(0.55) : (theme.edge ?? Color.primary.opacity(0.06)),
                     lineWidth: highlighted ? 1 : 0.5
                 )
             )

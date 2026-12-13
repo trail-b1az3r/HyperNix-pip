@@ -123,7 +123,8 @@ targets:
               NSExceptionAllowsInsecureHTTPLoads: true
         NSLocalNetworkUsageDescription: >-
           HyperLink connects to the HyperNix server running on your own computer
-          over your local network.
+          over your local network, and can serve this iPhone's model to your
+          other devices when you turn that on.
         NSPhotoLibraryUsageDescription: >-
           Attach photos from your library to a conversation so the model can look at them.
         NSCameraUsageDescription: >-

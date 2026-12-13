@@ -17,6 +17,8 @@ final class OnDeviceHub: ObservableObject {
     let settings: OnDeviceSettings
     let store: ModelStore
     let inference: LocalInference
+    /// Serves `inference` over the network. See PhoneServer.swift.
+    let server: PhoneServer
     let search = HuggingFaceSearch()
     private var forwarding: Set<AnyCancellable> = []
 
@@ -25,13 +27,15 @@ final class OnDeviceHub: ObservableObject {
         self.settings = settings
         self.store = store
         self.inference = LocalInference(settings: settings)
+        self.server = PhoneServer(inference: inference)
         // A view observing the hub is not observing what the hub holds:
         // `inference.loaded` changing would not redraw a screen that
         // reads it through here, and "Load" would stay "Load" after the
         // model had loaded. Each child's change is the hub's change.
         for publisher in [inference.objectWillChange.eraseToAnyPublisher(),
                           store.objectWillChange.eraseToAnyPublisher(),
-                          settings.objectWillChange.eraseToAnyPublisher()] {
+                          settings.objectWillChange.eraseToAnyPublisher(),
+                          server.objectWillChange.eraseToAnyPublisher()] {
             publisher
                 .receive(on: RunLoop.main)
                 .sink { [weak self] _ in self?.objectWillChange.send() }
