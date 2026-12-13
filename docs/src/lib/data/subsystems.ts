@@ -74,10 +74,10 @@ export const MODELS = [
 
 
 export const QUICKSTART = [
-  { step: '01', title: 'Install', code: 'pip install "hypernix[llama-cpp]"', desc: 'Core toolkit + llama-cpp-python bundled' },
-  { step: '02', title: 'Chat', code: 'hypernix chat --repo-id nix2.5 --message "hello"', desc: 'Chat with any supported model using short names' },
-  { step: '03', title: 'Convert', code: 'hypernix --repo-id ray0rf1re/hyper-nix.1 --quants fp32 fp16 q4_k_m', desc: 'Convert to GGUF with k-quants in one command' },
-  { step: '04', title: 'Train', code: 'python examples/train_hypernix_1_5_gtx1080.py', desc: 'Train on consumer GPUs with automatic optimization' },
+  { step: '1', title: 'Install', code: 'pip install hypernix', desc: 'Python 3.12 to 3.15. On 3.15, PyTorch 2.15 is installed for you on first use.' },
+  { step: '2', title: 'Chat with a model', code: 'hypernix chat -r nix2.5 --message "hello"', desc: '-r downloads the model from Hugging Face the first time; -M runs a folder or a .gguf you already have.' },
+  { step: '3', title: 'Make a GGUF', code: 'hnx auto HuggingFaceTB/SmolLM2-135M-Instruct', desc: 'Downloads, converts and quantizes to Q4_K_M. Add -q Q8_0 for another quant.' },
+  { step: '4', title: 'Train your own', code: 'hypernix brew new --preset cpu-nano --name my-model && hypernix brew train --name my-model --data corpus.txt --steps 2000', desc: 'Builds a small model and trains it on a text file, on a CPU or a consumer GPU.' },
 ]
 
 
