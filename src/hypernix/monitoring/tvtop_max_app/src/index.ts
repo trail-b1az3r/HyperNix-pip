@@ -17,6 +17,7 @@ export interface Args {
   script?: string
   pid?: number
   refreshMs: number
+  mouse: boolean
   hidden: PanelId[]
   shown: PanelId[]
   error?: string
@@ -39,18 +40,24 @@ Usage: tvtop-max [options]
       --region CODE     use this place's average price, e.g. US-CA, DE, GB
       --hide a,b        start with panels hidden: ${PANELS.filter((p) => !p.hidden).map((p) => p.id).join(", ")}
       --show a,b        start with hidden panels shown: ${PANELS.filter((p) => p.hidden).map((p) => p.id).join(", ")}
+      --no-mouse        leave the mouse to the terminal (for selecting text)
   -V, --version
   -h, --help
 
 Keys: 0-9 toggle panels, Shift+1-5 the five hidden ones, ← select a panel,
-→ / Shift+→ scroll it sideways, o change its sort, d deselect, s switch
-layout, p pause, r rescan, ↑↓ scroll, q quit.
+↑↓ / PgUp PgDn / Home End scroll it, → / Shift+→ scroll it sideways,
+o change its sort, d deselect, s switch layout, p pause, r rescan, q quit.
+With nothing selected ↑↓ scroll the log (wide) or the column (phone).
+
+Mouse: click a panel to select it, the wheel scrolls it, ⊟ (bottom right)
+hides it and a click in the dock brings it back. Processes: ⎘ copies the
+pid, ✖ twice ends the process.
 
 Sound: TVTOP_MAX_LOUD_DB sets the output gain called loud (default -6 dB).
 tvtop-pro, the Rich version, is still available.`
 
 export function parseArgs(argv: string[]): Args {
-  const out: Args = { help: false, version: false, mode: "auto", refreshMs: 1000, hidden: [], shown: [] }
+  const out: Args = { help: false, version: false, mode: "auto", refreshMs: 1000, mouse: true, hidden: [], shown: [] }
   const value = (i: number, flag: string): string | undefined => {
     const next = argv[i + 1]
     if (next === undefined || next.startsWith("-")) out.error = `${flag} needs a value`
@@ -65,6 +72,7 @@ export function parseArgs(argv: string[]): Args {
       case "-V": case "--version": out.version = true; break
       case "-s": case "--small": case "--phone": out.mode = "phone"; break
       case "-w": case "--wide": out.mode = "wide"; break
+      case "--no-mouse": out.mouse = false; break
       case "-l": case "--log": out.log = take(); break
       case "-S": case "--script": out.script = take(); break
       case "-P": case "--pid": {
@@ -118,7 +126,7 @@ async function main(): Promise<void> {
   }
   const bridge = spawnBridge(pythonCommand({ log: args.log, script: args.script, pid: args.pid,
     price: args.price, currency: args.currency, region: args.region }))
-  const renderer = await createCliRenderer({ exitOnCtrlC: false, targetFps: 15 })
+  const renderer = await createCliRenderer({ exitOnCtrlC: false, targetFps: 15, useMouse: args.mouse })
   const app = new App(renderer, bridge, { mode: args.mode, refreshMs: args.refreshMs, hidden: args.hidden, shown: args.shown })
   process.on("SIGTERM", () => app.quit())
   process.on("SIGINT", () => app.quit())

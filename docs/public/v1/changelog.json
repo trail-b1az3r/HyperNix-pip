@@ -22,7 +22,7 @@
         "HyperLink checks the server's T1 version, shows when it is too old or too new, and adds a Maintenance screen (ping, timers, connections, live log). The UI moves to the iOS 18 Tab API with a sidebar on iPad, a floating composer (Liquid Glass on iOS 26), a typing indicator and a\u2026",
         "Added hypernix.full.train, a dedicated SLM training API separate from the compatibility hypernix.train loop. It streams text, JSONL and CSV corpora; supports gradient accumulation, AdamW, warmup and configurable learning-rate schedules, FP16/BF16 autocast, FP16 gradient\u2026",
         "Sliding windows in FlashLegacy (flashlegacy.attention(..., window=W)): the forward and backward kernels mask to the last W keys and skip the key tiles wholly outside them; hnx flash build verifies the windowed path too. HyperNix0xV4Config(attn_implementation=\"flash_legacy\")\u2026",
-        "The legacy Wok and HighPowerBlender pipelines now use configurable bounded shuffle buffers instead of buffering entire corpora in RAM. CountertopBlender validates weights and the blender factory reports unknown tiers clearly. Lunchbox also gains one-pass fixed-schema JSONL\u2026"
+        "hnx cuda-cc61: CUDA 13.x for Pascal again. CUDA 13 cannot compile for compute capability 6.1, so a GTX 1080 on a distribution with CUDA 13 had no working toolkit. hnx cuda-cc61 build clones the system-packaged CUDA 13.x (every file pacman, dpkg or rpm says it owns) and replaces\u2026"
       ],
       "changes": [
         {
@@ -61,10 +61,31 @@
           "details": []
         },
         {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "hnx cuda-cc61: CUDA 13.x for Pascal again. CUDA 13 cannot compile for compute capability 6.1, so a GTX 1080 on a distribution with CUDA 13 had no working toolkit. hnx cuda-cc61 build clones the system-packaged CUDA 13.x (every file pacman, dpkg or rpm says it owns) and replaces\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\u2728",
+          "label": "feature",
+          "category": "Added",
+          "text": "tvtop-max: ttop, and the mouse. ttop (and hnx ttop) starts tvtop-max. A click selects a panel and the wheel scrolls it; each panel's \u229f (bottom right) hides it into a dock above the footer, where a click or its number brings it back. In the processes panel each row has \u2398, which\u2026",
+          "details": []
+        },
+        {
           "symbol": "\u26a1",
           "label": "performance",
           "category": "Performance",
           "text": "The legacy Wok and HighPowerBlender pipelines now use configurable bounded shuffle buffers instead of buffering entire corpora in RAM. CountertopBlender validates weights and the blender factory reports unknown tiers clearly. Lunchbox also gains one-pass fixed-schema JSONL\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud81a\udca5",
+          "label": "major fix",
+          "category": "Fixed",
+          "text": "tvtop-max's panels said \"\u2026 N more\" but nothing scrolled to those lines: \u2191\u2193 only moved the log, and \u2192 only went sideways, so the cut lines showed only once other panels were hidden. A selected panel (\u2190 or a click) now scrolls up and down with \u2191\u2193, j/k, Page Up/Down, Home/End and\u2026",
           "details": []
         },
         {
@@ -89,10 +110,24 @@
           "details": []
         },
         {
+          "symbol": "\ud83d\udce6",
+          "label": "packaging",
+          "category": "Fixed",
+          "text": "HyperLink for the Mac is back: releases attach the Apple-silicon and Intel .dmg again, and pull requests that touch ios/ build them. The Mac build had broken because platformFilter: ios in ios/project.yml (XcodeGen only reads iOS) embedded the iPhone-only Live Activity\u2026",
+          "details": []
+        },
+        {
           "symbol": "\ud83d\udc1b",
           "label": "fix",
           "category": "Fixed",
           "text": "hnx flash build refused a correct fl_fwd_d128_f32_i8 on a GTX 1080 (error 1.14e-4, allowed 1e-4): its check quantised q and k on the GPU for the kernel and again on the CPU for the reference, and the two roundings of the Hadamard rotation put one int8 value in 92,672 on\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tvtop-max: every line of a cut panel is reachable by scrolling, rows map to the right process when scrolled, the buttons stay put when the panel scrolls sideways, and on a real (test) screen: \u229f hides and the dock restores, \u2716 kills only on the second click, \u2398 copies, the wheel\u2026",
           "details": []
         },
         {
@@ -107,6 +142,13 @@
           "label": "tests",
           "category": "Tests",
           "text": "tests/flashlegacy: sliding windows of 1 to 1024 tokens against the reference, forward and backward, at every head width, and with int8 scores; HyperNix0xV4 with FlashLegacy equal to PyTorch's path (logits and every gradient, 40-wide heads, the kernels counted as they run); the\u2026",
+          "details": []
+        },
+        {
+          "symbol": "\ud83e\uddea",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/system/test_cuda_cc61.py: the router's choice for every way nvcc, CMake and PyTorch name an architecture; the router run end to end against fake 12.x and 13.x toolkits (compiler, path remapping, rpath only when linking); the clone from a prefix and from a pacman file\u2026",
           "details": []
         }
       ]

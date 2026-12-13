@@ -5,6 +5,7 @@
 
 import {
   BoxRenderable,
+  type MouseEvent,
   ScrollBoxRenderable,
   StyledText,
   TextRenderable,
@@ -16,9 +17,23 @@ import {
 } from "@opentui/core"
 
 import { Bridge, BridgeError } from "./bridge.ts"
+import { copyText, spawnCopy } from "./clipboard.ts"
 import { truncate, type Line } from "./format.ts"
 import { chooseMode, drawOrder, phoneColumn, phoneWidth, wideRows, type Mode } from "./layout.ts"
-import { bridgeStatus, horizontalView, PANELS, panelForKey, panelTitle, type PanelId, type PanelSpec } from "./panels.ts"
+import {
+  bridgeStatus,
+  horizontalView,
+  lineAtRow,
+  PANELS,
+  panelForKey,
+  panelTitle,
+  procAtLine,
+  PROC_COPY_COLUMN,
+  PROC_KILL_COLUMN,
+  type PanelId,
+  type PanelSpec,
+  type ScrollReport,
+} from "./panels.ts"
 import { theme } from "./theme.ts"
 import type { Frame, Info } from "./types.ts"
 
@@ -32,8 +47,45 @@ export interface AppOptions {
   shown?: PanelId[]
 }
 
-export const KEYS_WIDE = "q quit · 0-9 ⇧1-5 panels · ← select · → ⇧→ scroll · o sort · d deselect · s phone · p pause · ↑↓ log"
-export const KEYS_PHONE = "q quit · ↑↓ scroll · ← select · o sort · d deselect · s wide · p pause"
+export const KEYS_WIDE = "q quit · 0-9 ⇧1-5 panels · ← or click select · ↑↓ wheel scroll it · → ⇧→ sideways · o sort · d deselect · ⊟ hide · s phone · p pause"
+export const KEYS_PHONE = "q quit · ↑↓ scroll · ← or tap select · o sort · d deselect · ⊟ hide · s wide · p pause"
+
+// The minimize button, at the right of each panel's bottom border.
+export const MINIMIZE_LABEL = " ⊟ "
+
+// Lines one notch of the mouse wheel scrolls a panel.
+export const WHEEL_STEP = 3
+
+// How long a first click on a process's ✖ waits for the second.
+export const KILL_CONFIRM_MS = 5000
+
+// ↑↓ and the paging keys on a selected panel: lines to move (±Infinity:
+// to the top or the end).
+export const VERTICAL_KEYS: Record<string, number> = {
+  up: -1, k: -1, down: 1, j: 1, pageup: -10, pagedown: 10, space: 10,
+  home: -Infinity, g: -Infinity, end: Infinity, f: Infinity,
+}
+
+// Whether a click at (x, y) on the screen is on a panel's minimize button:
+// the right end of its bottom border.
+export function onMinimize(box: { x: number; y: number; width: number; height: number }, x: number, y: number): boolean {
+  if (y !== box.y + box.height - 1) return false
+  return x >= box.x + box.width - 1 - MINIMIZE_LABEL.length - 1 && x < box.x + box.width
+}
+
+// The dock of minimized panels, as text and the columns each one takes.
+export function dockLayout(ids: PanelId[]): { text: string; spans: { id: PanelId; from: number; to: number }[] } {
+  let text = " hidden:"
+  const spans: { id: PanelId; from: number; to: number }[] = []
+  for (const id of ids) {
+    const spec = PANELS.find((p) => p.id === id)!
+    const label = ` ▣ ${spec.key} ${spec.title} `
+    text += " "
+    spans.push({ id, from: text.length, to: text.length + label.length })
+    text += label
+  }
+  return { text, spans }
+}
 
 // Columns → and Shift+→ move a panel's view by.
 export const SCROLL_STEP = 8
@@ -91,11 +143,43 @@ export class Selection {
   // → (or Shift+→, the other way) on the selected panel.
   scroll(back: boolean): { ok: boolean; message: string } {
     if (!this.selected) return { ok: false, message: "select a panel with ← first, then → scrolls it" }
-    const spec = PANELS.find((p) => p.id === this.selected) as PanelSpec
+    return this.scrollX(this.selected, back)
+  }
+
+  scrollX(id: PanelId, back: boolean): { ok: boolean; message: string } {
+    const spec = PANELS.find((p) => p.id === id) as PanelSpec
     const max = this.limits.get(spec.id) ?? 0
     if (!spec.scrollX || max <= 0) return { ok: false, message: `${spec.title} fits: nothing to scroll` }
     const now = this.offset(spec.id)
     this.offsets.set(spec.id, Math.max(0, Math.min(max, now + (back ? -SCROLL_STEP : SCROLL_STEP))))
+    return { ok: true, message: "" }
+  }
+
+  // -- up and down ------------------------------------------------------------
+
+  private offsetsY = new Map<PanelId, number>()
+  private limitsY = new Map<PanelId, number>()
+
+  offsetY(id: PanelId): number {
+    return this.offsetsY.get(id) ?? 0
+  }
+
+  // What the last draw found: how many lines down the panel can go.
+  setLimitY(id: PanelId, maxOffset: number, offset: number): void {
+    this.limitsY.set(id, maxOffset)
+    this.offsetsY.set(id, offset)
+  }
+
+  // ↑↓ or the wheel: `delta` lines down (negative: up). Every line a
+  // panel cut ("… N more") can be reached this way.
+  scrollY(id: PanelId, delta: number): { ok: boolean; message: string } {
+    const spec = PANELS.find((p) => p.id === id) as PanelSpec
+    const max = this.limitsY.get(id) ?? 0
+    if (max <= 0) return { ok: false, message: `${spec.title} fits: nothing to scroll` }
+    const now = this.offsetY(id)
+    const next = Math.max(0, Math.min(max, now + delta))
+    this.offsetsY.set(id, next)
+    if (next === now) return { ok: false, message: `${spec.title}: already at the ${delta > 0 ? "bottom" : "top"}` }
     return { ok: true, message: "" }
   }
 }
@@ -134,6 +218,12 @@ export class App {
   private body: BoxRenderable | ScrollBoxRenderable | null = null
   private root!: BoxRenderable
   private views = new Map<PanelId, PanelView>()
+  private dock!: TextRenderable
+  private dockSpans: { id: PanelId; from: number; to: number }[] = []
+  // Panels hidden with their ⊟ button, in the order they were hidden.
+  private minimized: PanelId[] = []
+  private reports = new Map<PanelId, { report: ScrollReport; shown: number }>()
+  private armed: { pid: number; until: number } | null = null
 
   constructor(
     private renderer: CliRenderer,
@@ -171,7 +261,10 @@ export class App {
     })
     this.header = new TextRenderable(r, { id: "header", content: "", height: 1, flexShrink: 0 })
     this.footer = new TextRenderable(r, { id: "footer", content: "", fg: theme.hint, height: 1, flexShrink: 0 })
+    this.dock = new TextRenderable(r, { id: "dock", content: "", height: 1, flexShrink: 0, visible: false })
+    this.dock.onMouseDown = (event: MouseEvent) => this.onDockClick(event)
     this.root.add(this.header)
+    this.root.add(this.dock)
     this.root.add(this.footer)
     r.root.add(this.root)
     this.buildBody()
@@ -222,13 +315,17 @@ export class App {
       borderColor: theme.border,
       title: ` ${spec.key} ${spec.title} `,
       titleColor: theme.title,
+      bottomTitle: MINIMIZE_LABEL,
+      bottomTitleAlignment: "right",
       backgroundColor: theme.background,
       flexDirection: "column",
       overflow: "hidden",
       ...size,
     })
-    const text = new TextRenderable(r, { id: `panel-${id}-text`, content: "", flexGrow: 1 })
+    const text = new TextRenderable(r, { id: `panel-${id}-text`, content: "", flexGrow: 1, selectable: false })
     box.add(text)
+    box.onMouseDown = (event: MouseEvent) => this.onPanelClick(id, event)
+    box.onMouseScroll = (event: MouseEvent) => this.onPanelWheel(id, event)
     this.views.set(id, { box, text })
     return box
   }
@@ -300,6 +397,7 @@ export class App {
       if (!view) continue
       const inner = { width: Math.max(4, view.box.width - 2), height: Math.max(1, view.box.height - 2) }
       const sort = this.selection.sort(spec.id)
+      const report: ScrollReport = { total: 0, offset: 0, maxOffset: 0, top: false, bottom: false }
       const shown = horizontalView(spec.id, {
         info: this.info,
         frame: this.frame,
@@ -308,16 +406,138 @@ export class App {
         compact: this.mode === "phone",
         logOffset: this.logOffset,
         sort,
+        scrollY: this.selection.offsetY(spec.id),
+        report,
+        armedPid: this.armedPid(),
       }, this.selection.offset(spec.id))
       this.selection.setLimit(spec.id, shown.maxOffset, shown.offset)
+      this.selection.setLimitY(spec.id, report.maxOffset, report.offset)
+      this.reports.set(spec.id, { report, shown: shown.lines.length })
       view.text.content = styled(shown.lines)
       const selected = this.selection.selected === spec.id
       const sorted = sort && sort !== spec.sorts?.[0] ? ` · ${sort}` : ""
       const scrolled = shown.maxOffset ? (shown.offset ? ` ⇆ ${shown.offset}/${shown.maxOffset}` : " ⇆") : ""
-      view.box.title = ` ${selected ? "▸ " : ""}${spec.key} ${panelTitle(spec, { info: this.info, frame: this.frame })}${sorted}${scrolled} `
+      const down = spec.id !== "logs" && report.maxOffset ? ` ↕ ${report.offset}/${report.maxOffset}` : ""
+      view.box.title = ` ${selected ? "▸ " : ""}${spec.key} ${panelTitle(spec, { info: this.info, frame: this.frame })}${sorted}${scrolled}${down} `
       view.box.borderColor = selected ? theme.borderFocused : theme.border
     }
+    const dock = dockLayout(this.minimized)
+    this.dockSpans = dock.spans
+    this.dock.visible = this.minimized.length > 0
+    this.dock.content = styled([[{ text: truncate(dock.text, width), fg: theme.textDim }]])
     this.renderer.requestRender()
+  }
+
+  // -- mouse -----------------------------------------------------------------
+
+  private armedPid(): number | null {
+    return this.armed && this.armed.until > Date.now() ? this.armed.pid : null
+  }
+
+  private onPanelClick(id: PanelId, event: MouseEvent): void {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    const view = this.views.get(id)
+    if (!view) return
+    if (onMinimize(view.box, event.x, event.y)) {
+      this.minimize(id)
+      return
+    }
+    this.selection.selected = id
+    if (id === "procs") this.onProcessClick(event.x - view.box.x - 1, event.y - view.box.y - 1)
+    this.draw()
+  }
+
+  // A click inside the processes panel: its ⎘ copies the pid, its ✖ arms
+  // and then kills.
+  private onProcessClick(column: number, row: number): void {
+    const drawn = this.reports.get("procs")
+    if (!drawn) return
+    const index = lineAtRow(drawn.report, row, drawn.shown)
+    const proc = procAtLine({ frame: this.frame, sort: this.selection.sort("procs") }, index)
+    if (!proc) return
+    const name = proc.command ?? proc.name ?? ""
+    if (column === PROC_COPY_COLUMN || column === PROC_COPY_COLUMN + 1) {
+      const result = copyText(String(proc.pid), process.env, (c) => Bun.which(c), {
+        osc52: (text) => this.renderer.copyToClipboardOSC52(text),
+        spawn: spawnCopy,
+      })
+      this.say(result.ok ? `copied pid ${proc.pid} (${result.how})` : `could not copy pid ${proc.pid}: ${result.how}`)
+    } else if (column === PROC_KILL_COLUMN || column === PROC_KILL_COLUMN + 1) {
+      if (this.armedPid() === proc.pid) {
+        this.armed = null
+        this.say(`killing ${proc.pid}…`)
+        this.bridge.call<{ pid: number; name?: string }>("kill", { pid: proc.pid }).then(
+          (done) => {
+            this.say(`killed ${done.pid}${done.name ? ` (${done.name})` : ""}`)
+            void this.tick()
+          },
+          (error) => this.say(`could not kill ${proc.pid}: ${error instanceof Error ? error.message : String(error)}`),
+        )
+      } else {
+        this.armed = { pid: proc.pid, until: Date.now() + KILL_CONFIRM_MS }
+        this.say(`click ✖ again to kill ${proc.pid} ${name}`.trim())
+        setTimeout(() => this.draw(), KILL_CONFIRM_MS + 100)
+      }
+    }
+  }
+
+  private onPanelWheel(id: PanelId, event: MouseEvent): void {
+    const direction = event.scroll?.direction
+    if (!direction) return
+    const notches = Math.max(1, event.scroll?.delta ?? 1)
+    let moved = false
+    if (direction === "left" || direction === "right" || event.modifiers.shift) {
+      const back = direction === "left" || (event.modifiers.shift && direction === "up")
+      moved = this.selection.scrollX(id, back).ok
+    } else {
+      moved = this.scrollPanel(id, (direction === "down" ? 1 : -1) * WHEEL_STEP * notches).ok
+    }
+    // On a phone the page itself scrolls once the panel has no further to go.
+    if (moved || this.mode !== "phone") event.stopPropagation()
+    if (moved) this.draw()
+  }
+
+  private onDockClick(event: MouseEvent): void {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    const column = event.x - this.dock.x
+    const hit = this.dockSpans.find((s) => column >= s.from && column < s.to)
+    if (hit) this.restore(hit.id)
+  }
+
+  // ⊟: hide a panel. It waits in the dock above the footer, and its key or
+  // a click there brings it back.
+  minimize(id: PanelId): void {
+    if (!this.visible.has(id)) return
+    this.visible.delete(id)
+    if (!this.minimized.includes(id)) this.minimized.push(id)
+    if (this.selection.selected === id) this.selection.clear()
+    const spec = PANELS.find((p) => p.id === id)!
+    this.buildBody()
+    this.say(`${spec.title} hidden · ${spec.key} or a click below shows it`)
+    this.draw()
+  }
+
+  restore(id: PanelId): void {
+    this.minimized = this.minimized.filter((m) => m !== id)
+    this.visible.add(id)
+    this.buildBody()
+    this.draw()
+  }
+
+  // Move a panel's view down `delta` lines (up when negative). The log
+  // counts back from its end, so it goes the other way round.
+  scrollPanel(id: PanelId, delta: number): { ok: boolean; message: string } {
+    if (id !== "logs") return this.selection.scrollY(id, delta)
+    const lines = this.frame?.log_lines?.length ?? 0
+    const drawn = this.reports.get("logs")?.report
+    const back = drawn?.maxOffset ?? lines
+    if (back <= 0) return { ok: false, message: "logs fits: nothing to scroll" }
+    const before = this.logOffset
+    this.logOffset = Math.max(0, Math.min(back, this.logOffset - delta))
+    if (this.logOffset === before) return { ok: false, message: `logs: already at the ${delta > 0 ? "end" : "start"}` }
+    return { ok: true, message: "" }
   }
 
   // -- keys ------------------------------------------------------------------
@@ -335,12 +555,13 @@ export class App {
         if (this.selection.selected === spec.id) this.selection.clear()
       } else {
         this.visible.add(spec.id)
+        this.minimized = this.minimized.filter((m) => m !== spec.id)
       }
       this.buildBody()
     } else if (name === "left") {
       const id = this.selection.cycle(drawOrder(this.mode, this.visible), key.shift)
       const picked = PANELS.find((p) => p.id === id)
-      this.say(picked ? `${picked.title} selected${picked.sorts ? " · o sorts" : ""}${picked.scrollX ? " · → scrolls" : ""}` : "no panels shown")
+      this.say(picked ? `${picked.title} selected · ↑↓ scroll${picked.sorts ? " · o sorts" : ""}${picked.scrollX ? " · → sideways" : ""}` : "no panels shown")
     } else if (name === "right") {
       const result = this.selection.scroll(key.shift)
       if (result.message) this.say(result.message)
@@ -357,6 +578,11 @@ export class App {
     } else if (name === "r") {
       this.info = null
       void this.bridge.call("rescan").then(() => this.loadInfo(), () => this.loadInfo())
+    } else if (this.selection.selected && name in VERTICAL_KEYS) {
+      // A selected panel scrolls itself, so its "… N more" lines can be read
+      // without hiding the other panels.
+      const result = this.scrollPanel(this.selection.selected, VERTICAL_KEYS[name] * (key.shift ? 5 : 1))
+      if (result.message) this.say(result.message)
     } else if (this.mode === "phone" && this.body instanceof ScrollBoxRenderable) {
       const step = name === "pagedown" || name === "space" ? 10 : name === "pageup" ? -10 : name === "down" || name === "j" ? 2 : name === "up" || name === "k" ? -2 : 0
       if (step) this.body.scrollBy(step)
@@ -377,10 +603,20 @@ export class App {
     setTimeout(() => this.draw(), 2600)
   }
 
-  quit(): void {
-    if (this.quitting) return
+  redraw(): void {
+    this.draw()
+  }
+
+  // Stops sampling; the tests end an App this way.
+  stop(): void {
     this.quitting = true
     if (this.timer) clearInterval(this.timer)
+    this.timer = null
+  }
+
+  quit(): void {
+    if (this.quitting) return
+    this.stop()
     this.bridge.close()
     this.renderer.destroy()
     process.exit(0)

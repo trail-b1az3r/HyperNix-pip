@@ -151,7 +151,7 @@ describe("sound", () => {
 
 describe("processes, disks and network sort", () => {
   test("processes by cpu, memory, age or pid", () => {
-    const first = (sort?: string) => panelText("procs", ctx({ sort }))[1].split(/\s+/)[0]
+    const first = (sort?: string) => panelText("procs", ctx({ sort }))[1].slice(4).split(/\s+/)[0]
     expect(first()).toBe("10")
     expect(first("memory")).toBe("30")
     expect(first("age")).toBe("10")

@@ -22,6 +22,11 @@ Commands:
     in it.
 ``rescan``
     Look for the script and log again, as at start.
+``kill``
+    End one of the processes the processes panel lists (``{"pid": N}``),
+    with SIGTERM, then SIGKILL if it is still there after a few seconds.
+    Only a pid from that list, and never tvtop-max itself or what started
+    it. The screen asks for two clicks before it sends this.
 
 The statistics come from the same source as tvtop-pro
 (:class:`~hypernix.monitoring.tvtop_plus_plus.TVTopPlusPlus`), so the
@@ -32,6 +37,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import signal
 import sys
 import threading
 import time
@@ -48,6 +54,8 @@ LOG_LINES = 400
 
 #: Seconds between process-table scans, which are slow on some systems.
 PROCESS_REFRESH_SECONDS = 5.0
+# How long `kill` waits after SIGTERM before SIGKILL.
+KILL_GRACE_SECONDS = 3.0
 
 
 def _resolved(path: Path) -> Path:
@@ -345,6 +353,40 @@ class Monitor:
             self._processes_at = now
         return self._processes
 
+    def kill(self, pid: Any) -> dict[str, Any]:
+        """End a process the processes panel shows. Raises ValueError for
+        anything else, which the reply carries as its error."""
+        if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+            raise ValueError("kill needs a process id")
+        if pid in _own_family():
+            raise ValueError(f"{pid} is tvtop-max itself (or what started it)")
+        listed = {row.get("pid"): row for row in self._process_table()}
+        if pid not in listed:
+            raise ValueError(f"{pid} is not in the processes panel")
+        row = listed[pid]
+        name = str(row.get("name") or row.get("command") or "")
+        try:
+            import psutil
+        except ImportError:
+            psutil = None  # type: ignore[assignment]
+        if psutil is not None:
+            try:
+                proc = psutil.Process(pid)
+                proc.terminate()
+                try:
+                    proc.wait(timeout=KILL_GRACE_SECONDS)
+                except psutil.TimeoutExpired:
+                    proc.kill()
+            except psutil.NoSuchProcess:
+                pass  # already gone: what was asked for
+            except psutil.AccessDenied as exc:
+                raise PermissionError(f"not allowed to end {pid} ({name or 'process'})") from exc
+        else:
+            os.kill(pid, signal.SIGTERM)
+        # The next frame must not list it.
+        self._processes_at = 0.0
+        return {"pid": pid, "name": name}
+
     # -- the protocol ------------------------------------------------------
 
     def handle(self, message: dict[str, Any]) -> dict[str, Any]:
@@ -358,6 +400,8 @@ class Monitor:
                 data = self.frame()
             elif command == "rescan":
                 data = self.rescan()
+            elif command == "kill":
+                data = self.kill(message.get("pid"))
             elif command == "ping":
                 data = {"pong": True}
             else:

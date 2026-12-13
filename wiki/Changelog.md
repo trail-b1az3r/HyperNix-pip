@@ -85,6 +85,14 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
   `cuda-12.9`, and says so when either is missing. See
   [CUDA cc6.1](CUDA-cc61.md).
 
+✨ **tvtop-max: `ttop`, and the mouse.** `ttop` (and `hnx ttop`) starts
+  tvtop-max. A click selects a panel and the wheel scrolls it; each panel's
+  ⊟ (bottom right) hides it into a dock above the footer, where a click or
+  its number brings it back. In the processes panel each row has ⎘, which
+  copies its pid (wl-copy, xclip or pbcopy, and the terminal's OSC 52 so it
+  works over SSH), and ✖, which ends the process on a second click within
+  5 seconds. `--no-mouse` leaves the mouse to the terminal.
+
 ### Performance
 
 ⚡ The legacy Wok and HighPowerBlender pipelines now use configurable
@@ -94,6 +102,13 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
   for large record streams and avoids a second full normalized-row copy.
 
 ### Fixed
+
+𖢥 tvtop-max's panels said "… N more" but nothing scrolled to those lines:
+  ↑↓ only moved the log, and → only went sideways, so the cut lines showed
+  only once other panels were hidden. A selected panel (← or a click) now
+  scrolls up and down with ↑↓, j/k, Page Up/Down, Home/End and the wheel,
+  says how many lines are above and below, and shows ↕ and how far in its
+  title.
 
 𖢥 HyperLink for iOS no longer times out over Tailscale. App Transport
   Security refused plain HTTP to the 100.x address whenever MagicDNS did not
@@ -119,6 +134,13 @@ train on it, and a GTX 1080 verifies all 20 of its kernels again.
   build check had also never run a 128-wide kernel on the emulator.
 
 ### Tests
+
+🧪 tvtop-max: every line of a cut panel is reachable by scrolling, rows map
+  to the right process when scrolled, the buttons stay put when the panel
+  scrolls sideways, and on a real (test) screen: ⊟ hides and the dock
+  restores, ✖ kills only on the second click, ⎘ copies, the wheel and ↓
+  reach the last process. The bridge's `kill` ends only a listed process,
+  never tvtop-max's own.
 
 🧪 Added focused tests for streaming ingestion, deterministic bounded
   shuffling, invalid configuration, weighted blending, log parsing, and

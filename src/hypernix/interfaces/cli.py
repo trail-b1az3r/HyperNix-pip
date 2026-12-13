@@ -176,6 +176,7 @@ _COMMAND_ALIASES: dict[str, str] = {
     "dashboard": "cctvtop",
     "monitor": "cctvtop",
     "tvtop-max": "tvtopmax",
+    "ttop": "tvtopmax",
     "hyped-pro": "hypedpro",
     "fetch-llama-quantise": "fetch-llama-quantize",
     "fetch-llama-quantisize": "fetch-llama-quantize",

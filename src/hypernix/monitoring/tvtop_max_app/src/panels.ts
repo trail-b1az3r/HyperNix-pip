@@ -24,7 +24,7 @@ import {
   type Seg,
 } from "./format.ts"
 import { theme } from "./theme.ts"
-import type { Finding, Frame, ImportInfo, Info } from "./types.ts"
+import type { Finding, Frame, ImportInfo, Info, ProcessRow } from "./types.ts"
 
 export type PanelId =
   | "cpu" | "mem" | "gpu" | "train" | "cooker" | "model" | "logs" | "warnings" | "modules" | "procs"
@@ -40,6 +40,9 @@ export interface PanelSpec {
   sorts?: string[]
   // Lines wider than the panel can be scrolled sideways (→ and Shift+→).
   scrollX?: boolean
+  // Columns at the left that stay put when it scrolls sideways (the
+  // process panel's buttons).
+  pinX?: number
 }
 
 export const PANELS: PanelSpec[] = [
@@ -52,7 +55,7 @@ export const PANELS: PanelSpec[] = [
   { id: "logs", key: "7", title: "logs", scrollX: true },
   { id: "warnings", key: "8", title: "warnings" },
   { id: "modules", key: "9", title: "modules & libraries", scrollX: true },
-  { id: "procs", key: "0", title: "processes", sorts: ["cpu", "memory", "age", "pid"], scrollX: true },
+  { id: "procs", key: "0", title: "processes", sorts: ["cpu", "memory", "age", "pid"], scrollX: true, pinX: 4 },
   // 0.72.8: five more, hidden until Shift+1 … Shift+5.
   { id: "temps", key: "⇧1", title: "temperatures", hidden: true, sorts: ["core", "hottest"] },
   { id: "audio", key: "⇧2", title: "sound", hidden: true },
@@ -83,6 +86,20 @@ export interface PanelContext {
   logOffset?: number
   // The panel's sort (one of its spec's `sorts`), from `o`.
   sort?: string
+  // Lines scrolled down from the top (↑↓ or the wheel on a selected panel).
+  scrollY?: number
+  // Filled in by the panel: how far it can scroll down, and what it shows.
+  report?: ScrollReport
+  // Processes panel: the pid whose ✖ was clicked once and waits for a second.
+  armedPid?: number | null
+}
+
+export interface ScrollReport {
+  total: number // lines the panel has
+  offset: number // first line shown, as clamped
+  maxOffset: number // 0: everything fits
+  top: boolean // the first line shown is the "↑ N above" hint
+  bottom: boolean // the last line shown is the "… N more" hint
 }
 
 function meterRow(name: string, fraction: number | null | undefined, value: string, width: number, nameWidth = 5, valueColor: string = theme.text): Line {
@@ -106,10 +123,49 @@ const fmtRate = (bps: number | null | undefined) => (bps == null ? "—" : `${fm
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${v.toFixed(0)}%`)
 
-function fit(lines: Line[], height: number, width: number): Line[] {
-  if (height <= 0 || lines.length <= height) return lines
-  const hidden = lines.length - height + 1
-  return [...lines.slice(0, height - 1), [seg(truncate(`… ${hidden} more`, width), theme.hint)]]
+// The lines a panel of `height` rows shows from `offset` lines down. When
+// some are cut, the first row says how many are above and the last how
+// many are below, and those can be reached by scrolling: `maxOffset` is
+// how far.
+export function windowLines(lines: Line[], height: number, width: number, offset = 0): { lines: Line[]; report: ScrollReport } {
+  const total = lines.length
+  if (height <= 0 || total <= height) {
+    return { lines, report: { total, offset: 0, maxOffset: 0, top: false, bottom: false } }
+  }
+  if (height === 1) {
+    return { lines: [[seg(truncate(`… ${total} lines`, width), theme.hint)]], report: { total, offset: 0, maxOffset: 0, top: false, bottom: true } }
+  }
+  // At the end the top row is the "above" hint and the rest are the last
+  // height - 1 lines.
+  const maxOffset = total - (height - 1)
+  const at = Math.max(0, Math.min(Math.floor(offset), maxOffset))
+  const out: Line[] = []
+  let first = at
+  if (at > 0) out.push([seg(truncate(`↑ ${at} above`, width), theme.hint)])
+  const room = height - out.length
+  const rest = total - first
+  // Two rows scrolled down: a line and no "more" hint rather than two hints
+  // and no line. The title's ↕ still says there is more.
+  const bottom = rest > room && room > 1
+  const take = rest > room ? (bottom ? room - 1 : room) : rest
+  out.push(...lines.slice(first, first + take))
+  if (bottom) out.push([seg(truncate(`… ${rest - take} more ↓`, width), theme.hint)])
+  return { lines: out, report: { total, offset: at, maxOffset, top: at > 0, bottom } }
+}
+
+// Which of the panel's own lines is on row `row` of what it shows, or null
+// for a hint row.
+export function lineAtRow(report: ScrollReport, row: number, shown: number): number | null {
+  if (row < 0 || row >= shown) return null
+  if (report.top && row === 0) return null
+  if (report.bottom && row === shown - 1) return null
+  return report.offset + row - (report.top ? 1 : 0)
+}
+
+function fit(lines: Line[], c: PanelContext): Line[] {
+  const { lines: out, report } = windowLines(lines, c.height, c.width, c.scrollY ?? 0)
+  if (c.report) Object.assign(c.report, report)
+  return out
 }
 
 // -- 1 cpu -----------------------------------------------------------------
@@ -147,7 +203,7 @@ export function cpuPanel(c: PanelContext): Line[] {
   }
   const graphHeight = c.compact ? 2 : Math.max(2, Math.min(4, c.height - lines.length))
   for (const row of brailleGraph(f.cpu_history ?? [], c.width, graphHeight)) lines.push([seg(row, theme.graph)])
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- 2 mem -----------------------------------------------------------------
@@ -195,7 +251,7 @@ export function memPanel(c: PanelContext): Line[] {
       ])
     }
   }
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- 3 gpu -----------------------------------------------------------------
@@ -220,7 +276,7 @@ export function gpuPanel(c: PanelContext): Line[] {
     lines.push([seg(pad("temp", 6), theme.textDim), seg(`${f.gpu_temp_c.toFixed(0)}°C`, hot ? theme.error : theme.text), ...(hot ? [seg("  hot", theme.error)] : [])])
   }
   if (!c.compact) for (const row of brailleGraph(f.gpu_util_history ?? [], c.width, 2)) lines.push([seg(row, theme.graph)])
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- power and what it costs (training panel) --------------------------------
@@ -288,7 +344,7 @@ export function trainPanel(c: PanelContext): Line[] {
   if (f.log_age_seconds != null && f.log_age_seconds > 600) {
     lines.push([seg(truncate(`log untouched for ${fmtDuration(f.log_age_seconds)}: is the run still going?`, c.width), theme.warn)])
   }
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- 5 pressure cooker -----------------------------------------------------
@@ -319,7 +375,7 @@ export function cookerPanel(c: PanelContext): Line[] {
     }
   }
   if (c.frame?.lr != null) lines.push([seg(pad("lr now (log)", 14), theme.textDim), seg(fmtNumber(c.frame.lr), theme.ok)])
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- 6 model ---------------------------------------------------------------
@@ -362,7 +418,7 @@ export function modelPanel(c: PanelContext): Line[] {
   for (const [key, value] of Object.entries(arch.fields ?? {})) add(key, value, false)
   if (!c.compact) for (const [key, value] of Object.entries(arch.preset ?? {})) add(key, value, true)
   if (arch.note) for (const text of wrap(arch.note, c.width)) lines.push([seg(text, theme.hint)])
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- 7 logs ----------------------------------------------------------------
@@ -384,6 +440,9 @@ export function logsPanel(c: PanelContext): Line[] {
   const visible = lines.slice(Math.max(0, end - c.height), end)
   const out = visible.map((text) => [seg(truncate(text.replace(/\t/g, "  "), c.width), logLineColor(text))])
   if (offset > 0 && out.length) out[out.length - 1] = [seg(truncate(`↓ ${offset} newer lines (end to follow)`, c.width), theme.accentText)]
+  // Scrolled from the end, not the top: maxOffset is how far back it goes.
+  const back = Math.max(0, lines.length - c.height)
+  if (c.report) Object.assign(c.report, { total: lines.length, offset: back - offset, maxOffset: back, top: false, bottom: offset > 0 })
   return out
 }
 
@@ -422,7 +481,7 @@ export function warningsPanel(c: PanelContext): Line[] {
     for (const rest of body.slice(1, c.compact ? 2 : 3)) lines.push([seg("  "), seg(rest, theme.text)])
     lines.push([seg("  "), seg(truncate(where, c.width - 2), theme.hint)])
   }
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- 9 modules & libraries -------------------------------------------------
@@ -462,36 +521,62 @@ export function modulesPanel(c: PanelContext): Line[] {
   const stdlib = by("stdlib")
   if (stdlib.length) lines.push([seg("stdlib ", theme.textDim), seg(truncate(stdlib.map((l) => l.module).join(", "), c.width - 7), theme.textMuted)])
   if (!lines.length) lines.push([seg("the script imports nothing", theme.hint)])
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- 0 processes -----------------------------------------------------------
 
-export function procsPanel(c: PanelContext): Line[] {
+// The buttons at the start of each process row: copy the pid, and kill
+// (a first click arms it, a second kills).
+export const PROC_COPY_ICON = "⎘"
+export const PROC_KILL_ICON = "✖"
+export const PROC_COPY_COLUMN = 0
+export const PROC_KILL_COLUMN = 2
+export const PROC_BUTTONS_WIDTH = 4
+
+// The processes in the order the panel lists them.
+export function procRows(c: Pick<PanelContext, "frame" | "sort">): ProcessRow[] {
   const rows = [...(c.frame?.processes ?? [])]
-  if (!rows.length) return [[seg("no Python processes (or psutil is not installed)", theme.hint)]]
   const sort = c.sort ?? "cpu"
   if (sort === "memory") rows.sort((a, b) => (b.rss_bytes ?? 0) - (a.rss_bytes ?? 0))
   else if (sort === "age") rows.sort((a, b) => (b.age_seconds ?? 0) - (a.age_seconds ?? 0))
   else if (sort === "pid") rows.sort((a, b) => a.pid - b.pid)
   else rows.sort((a, b) => (b.cpu_percent ?? 0) - (a.cpu_percent ?? 0))
+  return rows
+}
+
+// The process on line `index` of the panel's lines (line 0 is the header).
+export function procAtLine(c: Pick<PanelContext, "frame" | "sort">, index: number | null): ProcessRow | null {
+  if (index == null || index < 1) return null
+  return procRows(c)[index - 1] ?? null
+}
+
+export function procsPanel(c: PanelContext): Line[] {
+  const rows = procRows(c)
+  if (!rows.length) return [[seg("no Python processes (or psutil is not installed)", theme.hint)]]
+  const sort = c.sort ?? "cpu"
   const lines: Line[] = []
+  const width = Math.max(0, c.width - PROC_BUTTONS_WIDTH)
   const header = c.compact ? "pid     cpu%  command" : "pid     cpu%   mem   age      command"
-  lines.push([seg(truncate(sort === "cpu" ? header : `${header} · by ${sort}`, c.width), theme.textDim)])
+  lines.push([seg(" ".repeat(PROC_BUTTONS_WIDTH)), seg(truncate(sort === "cpu" ? header : `${header} · by ${sort}`, width), theme.textDim)])
   for (const p of rows) {
     const watched = c.info?.pid === p.pid
+    const armed = c.armedPid === p.pid
     const cols = c.compact
       ? `${String(p.pid).padEnd(7)} ${(p.cpu_percent ?? 0).toFixed(0).padStart(4)}  `
       : `${String(p.pid).padEnd(7)} ${(p.cpu_percent ?? 0).toFixed(0).padStart(4)} ${fmtBytes(p.rss_bytes).padStart(5)}  ${fmtDuration(p.age_seconds).padEnd(8)} `
     // The columns can be wider than a phone's panel; they give way first.
-    const shown = truncate(cols, c.width)
-    const room = c.width - shown.length
+    const shown = truncate(cols, width)
+    const room = width - shown.length
+    const what = armed ? "click ✖ again to kill" : p.command ?? p.name ?? ""
     lines.push([
-      seg(shown, watched ? theme.accentText : theme.text),
-      ...(room > 0 ? [seg(truncate(p.command ?? p.name ?? "", room), watched ? theme.accentText : theme.textMuted)] : []),
+      seg(`${PROC_COPY_ICON} `, theme.accentText),
+      seg(`${PROC_KILL_ICON} `, armed ? theme.error : theme.textMuted, armed),
+      seg(shown, armed ? theme.error : watched ? theme.accentText : theme.text),
+      ...(room > 0 ? [seg(truncate(what, room), armed ? theme.error : watched ? theme.accentText : theme.textMuted, armed)] : []),
     ])
   }
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- ⇧1 temperatures ----------------------------------------------------------
@@ -516,7 +601,7 @@ export function tempsPanel(c: PanelContext): Line[] {
     lines.push(meterRow(truncate(name, 6), (celsius - 30) / 70, `${celsius.toFixed(0)}°C`, c.width, 6, tempColor(celsius)))
   }
   if (t.note) for (const text of wrap(t.note, c.width)) lines.push([seg(text, theme.hint)])
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- ⇧2 sound ------------------------------------------------------------------
@@ -539,7 +624,7 @@ export function audioPanel(c: PanelContext): Line[] {
   }
   if (a.warning) for (const text of wrap(a.warning, c.width)) lines.push([seg(text, levelColor, true)])
   if (!c.compact && a.note) for (const text of wrap(a.note, c.width)) lines.push([seg(text, theme.hint)])
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- ⇧3 disks ------------------------------------------------------------------
@@ -557,7 +642,7 @@ export function disksPanel(c: PanelContext): Line[] {
     lines.push(meterRow(truncateStart(d.mount, 8), (d.percent ?? NaN) / 100, `${fmtBytes(d.used_bytes)}/${fmtBytes(d.total_bytes)}`, c.width, 8))
     if (!c.compact) lines.push([seg(pad("", 9)), seg(truncate(`r ${fmtRate(d.read_bps)}  w ${fmtRate(d.write_bps)}  ${d.device ?? ""} ${d.fstype ?? ""}`, c.width - 9), theme.textDim)])
   }
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- ⇧4 network ----------------------------------------------------------------
@@ -573,7 +658,7 @@ export function netPanel(c: PanelContext): Line[] {
     lines.push([seg(pad(n.name, 10), theme.text, true), seg(truncate(`↓ ${fmtRate(n.down_bps)}  ↑ ${fmtRate(n.up_bps)}`, c.width - 10), theme.text)])
     if (!c.compact) lines.push([seg(pad("", 10)), seg(truncate(`total ↓ ${fmtBytes(n.recv_bytes)} ↑ ${fmtBytes(n.sent_bytes)}${n.link_mbps ? `  ${n.link_mbps} Mb/s link` : ""}`, c.width - 10), theme.textDim)])
   }
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- ⇧5 system -----------------------------------------------------------------
@@ -594,7 +679,7 @@ export function systemPanel(c: PanelContext): Line[] {
     lines.push(row("battery", `${(b.percent ?? 0).toFixed(0)}% ${b.plugged ? "charging" : `on battery${b.seconds_left ? `, ${fmtDuration(b.seconds_left)} left` : ""}`}`,
       !b.plugged && (b.percent ?? 100) < 20 ? theme.warn : theme.text))
   }
-  return fit(lines, c.height, c.width)
+  return fit(lines, c)
 }
 
 // -- sideways scrolling ----------------------------------------------------------
@@ -618,7 +703,10 @@ export function horizontalView(id: PanelId, c: PanelContext, offset: number): Ho
   const maxOffset = Math.max(0, natural - c.width)
   const clamped = Math.max(0, Math.min(offset, maxOffset))
   if (!clamped) return { lines: BUILDERS[id](c), offset: 0, maxOffset }
-  return { lines: wide.map((line) => sliceLine(line, clamped, c.width)), offset: clamped, maxOffset }
+  const pin = Math.min(spec.pinX ?? 0, c.width)
+  const slice = (line: Line) =>
+    pin ? [...sliceLine(line, 0, pin), ...sliceLine(line, pin + clamped, c.width - pin)] : sliceLine(line, clamped, c.width)
+  return { lines: wide.map(slice), offset: clamped, maxOffset }
 }
 
 // -- the footer, while tvtop-max is still waiting ---------------------------
