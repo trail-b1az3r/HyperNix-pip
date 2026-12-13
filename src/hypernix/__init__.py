@@ -386,6 +386,8 @@ MODULE_CATEGORIES: dict[str, tuple[str, ...]] = {
     "system": (
         "compactor",
         "config",
+        "cuda_cc61",
+        "cuda_cc61_cli",
         "deps",
         "dishwasher",
         "doctor",
