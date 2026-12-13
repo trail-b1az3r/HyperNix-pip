@@ -94,12 +94,12 @@ class TestTheClientsDrawIt:
         from pathlib import Path
 
         web = Path(__file__).resolve().parents[2] / "src" / "hypernix" / "hyperlink" / "web"
-        assert 'id="ring-inner"' in (web / "index.html").read_text() and 'id="ring-outer"' in (web / "index.html").read_text()
-        assert "/ring`" in (web / "app.js").read_text()
+        assert 'id="ring-inner"' in (web / "index.html").read_text(encoding="utf-8") and 'id="ring-outer"' in (web / "index.html").read_text(encoding="utf-8")
+        assert "/ring`" in (web / "app.js").read_text(encoding="utf-8")
 
     def test_the_ios_app(self):
         from pathlib import Path
 
         ios = Path(__file__).resolve().parents[2] / "ios" / "HyperLink" / "Sources"
-        assert "struct UsageRing: View" in (ios / "Views" / "ChatView.swift").read_text()
-        assert "/ring\"" in (ios / "Networking" / "HyperLinkClient.swift").read_text()
+        assert "struct UsageRing: View" in (ios / "Views" / "ChatView.swift").read_text(encoding="utf-8")
+        assert "/ring\"" in (ios / "Networking" / "HyperLinkClient.swift").read_text(encoding="utf-8")

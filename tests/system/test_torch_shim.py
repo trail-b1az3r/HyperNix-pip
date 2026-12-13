@@ -129,7 +129,7 @@ class TestThePackage:
     """The markers that let pip install hypernix on 3.15 at all."""
 
     def test_torch_and_sentencepiece_are_not_pip_dependencies_from_3_15(self):
-        deps = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["dependencies"]
+        deps = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
         for name in ("torch", "sentencepiece"):
             spec = next(d for d in deps if d.startswith(name))
             assert "python_version < '3.15'" in spec, spec
@@ -137,10 +137,10 @@ class TestThePackage:
     def test_setup_cfg_does_not_repeat_them(self):
         """Since 0.73.0 the dependencies live only in pyproject.toml: a
         second copy in setup.cfg was overwritten on every build."""
-        assert "install_requires =" not in (ROOT / "setup.cfg").read_text()
+        assert "install_requires =" not in (ROOT / "setup.cfg").read_text(encoding="utf-8")
 
     def test_the_installer_runs_the_shim(self):
-        assert "-m hypernix.system.torch_shim" in (ROOT / "install-t1.sh").read_text()
+        assert "-m hypernix.system.torch_shim" in (ROOT / "install-t1.sh").read_text(encoding="utf-8")
 
 
 def test_help_never_runs_the_shim(monkeypatch):
