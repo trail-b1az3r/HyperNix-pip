@@ -1,6 +1,6 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 292671,
+  "total_lines": 292820,
   "code_files": 1022,
   "top_files": [
     {
@@ -121,18 +121,18 @@
     },
     {
       "path": "src/hypernix/security/keymaster.py",
-      "lines": 999
+      "lines": 1011
     }
   ],
   "contributors": [
     {
       "author": "Claude",
-      "additions": 527362,
-      "deletions": 27613,
-      "net": 499749,
-      "changes": 554975,
-      "commits": 398,
-      "files": 1945
+      "additions": 527599,
+      "deletions": 27680,
+      "net": 499919,
+      "changes": 555279,
+      "commits": 408,
+      "files": 1947
     },
     {
       "author": "minerofthesoal",
@@ -208,6 +208,6 @@
     }
   ],
   "history_available": true,
-  "commit": "16ea540a2bb00e567c4868a25975190474c808a5",
+  "commit": "93c68be5165e241201deb7f4088df85f75f0d069",
   "generated_at": null
 }

@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "16ea540a2bb00e567c4868a25975190474c808a5",
+  "commit": "93c68be5165e241201deb7f4088df85f75f0d069",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -3450,49 +3450,49 @@
     {
       "module": "hypernix.benchie.runner",
       "source": "src/hypernix/benchie/runner.py",
-      "line_count": 166,
+      "line_count": 171,
       "summary": "hypernix.benchie.runner \u2014 ask, score, record.",
       "api": [
         {
           "kind": "function",
           "name": "runs_dir",
           "signature": "def runs_dir -> Path",
-          "line": 36,
+          "line": 37,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "summarize",
           "signature": "def summarizerecords: list[dict[str, Any]], skipped: Counter[str] -> dict[str, Any]",
-          "line": 44,
+          "line": 45,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "run",
           "signature": "def runbench: Benchmark, model: Model, *, limit: int | None=None, judge: Model | None=None, resume: str | None=None, refresh: bool=False, events: Callable[[dict[str, Any]], None] | None=None, cancel: threading.Event | None=None, root: Path | None=None -> dict[str, Any]",
-          "line": 74,
+          "line": 75,
           "doc": "Run ``bench`` on ``model`` and return the run record."
         },
         {
           "kind": "function",
           "name": "load_run",
           "signature": "def load_runrun_id: str, *, root: Path | None=None, with_items: bool=False -> dict[str, Any]",
-          "line": 152,
+          "line": 157,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "list_runs",
           "signature": "def list_runs*, root: Path | None=None -> list[dict[str, Any]]",
-          "line": 163,
+          "line": 168,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "local_leaderboard",
           "signature": "def local_leaderboardbenchmark_id: str, *, root: Path | None=None -> list[dict[str, Any]]",
-          "line": 178,
+          "line": 183,
           "doc": "This machine's finished runs of one benchmark, best accuracy per model."
         }
       ],
@@ -3502,6 +3502,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "766302ff",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "Fix the Windows test failures",
+          "api_changes": []
+        },
         {
           "sha": "1bdd0154",
           "date": "2026-12-01",
@@ -14653,7 +14660,7 @@
     {
       "module": "hypernix.hyperlink.defaultmodel",
       "source": "src/hypernix/hyperlink/defaultmodel.py",
-      "line_count": 100,
+      "line_count": 102,
       "summary": "LFM2.5-2.6B, the runner's default model (0.72.8).",
       "api": [
         {
@@ -14692,6 +14699,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "b4593c4b",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "Fix a macOS picker test deadlock and a Windows delete of an open file",
+          "api_changes": []
+        },
         {
           "sha": "c530df6a",
           "date": "2026-10-14",
@@ -31523,7 +31537,7 @@
     {
       "module": "hypernix.monitoring.energy_price",
       "source": "src/hypernix/monitoring/energy_price.py",
-      "line_count": 200,
+      "line_count": 230,
       "summary": "What a kilowatt-hour costs where this machine is.",
       "api": [
         {
@@ -31552,14 +31566,14 @@
           "kind": "function",
           "name": "region_for_timezone",
           "signature": "def region_for_timezonetz: str -> str",
-          "line": 178,
+          "line": 211,
           "doc": "The PRICES entry for a time zone: a region, else its country, else \"\"."
         },
         {
           "kind": "function",
           "name": "current_price",
           "signature": "def current_price*, price: float | None=None, currency: str | None=None, region: str | None=None -> Price",
-          "line": 204,
+          "line": 237,
           "doc": "The price to use: given, then the environment, then the file, then the time zone."
         }
       ],
@@ -31567,6 +31581,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "766302ff",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "Fix the Windows test failures",
+          "api_changes": []
+        },
         {
           "sha": "59b60201",
           "date": "2026-12-09",
@@ -48494,14 +48515,14 @@
     {
       "module": "hypernix.security.keymaster",
       "source": "src/hypernix/security/keymaster.py",
-      "line_count": 999,
+      "line_count": 1011,
       "summary": "keymaster \u2014 API key generation, lifecycle management, and secure storage.",
       "api": [
         {
           "kind": "class",
           "name": "KeyType",
           "signature": "class KeyType",
-          "line": 99,
+          "line": 100,
           "doc": "Supported API key types.",
           "methods": []
         },
@@ -48509,7 +48530,7 @@
           "kind": "class",
           "name": "KeyScope",
           "signature": "class KeyScope",
-          "line": 109,
+          "line": 110,
           "doc": "Permission scopes a key may be granted.",
           "methods": []
         },
@@ -48517,25 +48538,25 @@
           "kind": "class",
           "name": "T1KeyGenerator",
           "signature": "class T1KeyGenerator",
-          "line": 209,
+          "line": 210,
           "doc": "Generates and validates T1-format API keys.",
           "methods": [
             {
               "name": "generate",
               "signature": "def generatebody_length: int=24 -> str",
-              "line": 217,
+              "line": 218,
               "doc": "Return a fresh T1 key string."
             },
             {
               "name": "validate",
               "signature": "def validatekey: str -> bool",
-              "line": 237,
+              "line": 238,
               "doc": "Return True if *key* matches the T1 format exactly."
             },
             {
               "name": "deconstruct",
               "signature": "def deconstructkey: str -> dict[str, str]",
-              "line": 242,
+              "line": 243,
               "doc": "Parse a T1 key into its structural parts."
             }
           ]
@@ -48544,43 +48565,43 @@
           "kind": "class",
           "name": "KeyMeta",
           "signature": "class KeyMeta",
-          "line": 271,
+          "line": 272,
           "doc": "Complete metadata for a single managed key.",
           "methods": [
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, Any]",
-              "line": 298,
+              "line": 299,
               "doc": ""
             },
             {
               "name": "from_dict",
               "signature": "def from_dictcls, data: dict[str, Any] -> KeyMeta",
-              "line": 322,
+              "line": 323,
               "doc": ""
             },
             {
               "name": "is_expired",
               "signature": "def is_expiredself -> bool",
-              "line": 346,
+              "line": 347,
               "doc": ""
             },
             {
               "name": "expires_soon",
               "signature": "def expires_soonself -> bool",
-              "line": 352,
+              "line": 353,
               "doc": "True if the key expires within its rotation_window hours."
             },
             {
               "name": "is_valid",
               "signature": "def is_validself -> bool",
-              "line": 360,
+              "line": 361,
               "doc": ""
             },
             {
               "name": "display",
               "signature": "def displayself -> str",
-              "line": 363,
+              "line": 364,
               "doc": "Human-readable summary line."
             }
           ]
@@ -48589,127 +48610,127 @@
           "kind": "class",
           "name": "Keymaster",
           "signature": "class Keymaster",
-          "line": 432,
+          "line": 444,
           "doc": "Full-lifecycle API key manager.",
           "methods": [
             {
               "name": "create",
               "signature": "def createself, key_type: KeyType=KeyType.USER, scopes: set[KeyScope] | None=None, expires_at: float | None=None, usage_cap: int | None=None, request_limit: int | None=None, prefix: str='', tags: dict[str, str] | None=None, rotation_window: int=24, note: str='', body_length: int=24 -> KeyMeta",
-              "line": 626,
+              "line": 643,
               "doc": "Create and persist a new T1 API key."
             },
             {
               "name": "get",
               "signature": "def getself, key_id: str -> KeyMeta | None",
-              "line": 670,
+              "line": 687,
               "doc": "Return a key by its ID, or *None* if not found."
             },
             {
               "name": "get_by_key",
               "signature": "def get_by_keyself, key_str: str -> KeyMeta | None",
-              "line": 690,
+              "line": 707,
               "doc": "Return the KeyMeta for a given raw T1 key string."
             },
             {
               "name": "restore_key",
               "signature": "def restore_keyself, key_id: str, key_str: str -> KeyMeta",
-              "line": 749,
+              "line": 766,
               "doc": "Put previous key material back on an existing key."
             },
             {
               "name": "set_key_type",
               "signature": "def set_key_typeself, key_id: str, key_type: KeyType | str -> KeyMeta",
-              "line": 774,
+              "line": 791,
               "doc": "Change a key's type. Reverses a promotion."
             },
             {
               "name": "set_scopes",
               "signature": "def set_scopesself, key_id: str, scopes: Iterable[KeyScope | str] -> KeyMeta",
-              "line": 786,
+              "line": 803,
               "doc": "Replace a key's scope set. Reverses a scope change."
             },
             {
               "name": "set_access_level",
               "signature": "def set_access_levelself, key_id: str, level: int | None -> KeyMeta",
-              "line": 800,
+              "line": 817,
               "doc": "Grant a key an access level (1-9), or clear it with ``None``."
             },
             {
               "name": "set_server_id",
               "signature": "def set_server_idself, key_id: str, server_id: str -> KeyMeta",
-              "line": 824,
+              "line": 841,
               "doc": "Move a key to a different V1 Server ID."
             },
             {
               "name": "set_revoked",
               "signature": "def set_revokedself, key_id: str, revoked: bool -> KeyMeta",
-              "line": 849,
+              "line": 866,
               "doc": "Revoke or un-revoke a key."
             },
             {
               "name": "store_dir",
               "signature": "def store_dirself -> Path",
-              "line": 886,
+              "line": 903,
               "doc": "Where this Keymaster's keys live."
             },
             {
               "name": "on_revoke",
               "signature": "def on_revokeself, callback: Callable[[str, str], None] -> None",
-              "line": 895,
+              "line": 912,
               "doc": "Register a callback to run when a key is revoked or rotated away."
             },
             {
               "name": "on_rotate",
               "signature": "def on_rotateself, callback: Callable[[str, str], None] -> None",
-              "line": 910,
+              "line": 927,
               "doc": "Register a callback for ``(old_key_id, new_key_id)`` on rotation."
             },
             {
               "name": "revoke",
               "signature": "def revokeself, key_id: str, reason: str='' -> None",
-              "line": 938,
+              "line": 955,
               "doc": "Revoke a key. It is archived but not deleted."
             },
             {
               "name": "rotate",
               "signature": "def rotateself, key_id: str -> KeyMeta",
-              "line": 960,
+              "line": 977,
               "doc": "Replace *key_id* with a fresh key, archiving the old one."
             },
             {
               "name": "list",
               "signature": "def listself, key_type: KeyType | None=None, scope: KeyScope | None=None, active_only: bool=True, include_expired: bool=False -> list[KeyMeta]",
-              "line": 1008,
+              "line": 1025,
               "doc": "Return keys matching the given filters."
             },
             {
               "name": "list_archived",
               "signature": "def list_archivedself -> list[KeyMeta]",
-              "line": 1030,
+              "line": 1047,
               "doc": "Return all archived (revoked/rotated) keys."
             },
             {
               "name": "record_usage",
               "signature": "def record_usageself, key_id: str, tokens: int=0, requests: int=1 -> None",
-              "line": 1045,
+              "line": 1062,
               "doc": "Increment usage counters for *key_id*."
             },
             {
               "name": "export",
               "signature": "def exportself, path: str | Path | None=None, key_id: str | None=None -> dict[str, Any]",
-              "line": 1059,
+              "line": 1076,
               "doc": "Export key(s) as a JSON-serialisable dict."
             },
             {
               "name": "import_keys",
               "signature": "def import_keysself, source: str | Path | dict[str, Any] -> list[str]",
-              "line": 1088,
+              "line": 1105,
               "doc": "Import keys from a JSON file path, file object, or dict."
             },
             {
               "name": "stop",
               "signature": "def stopself -> None",
-              "line": 1140,
+              "line": 1153,
               "doc": "Stop the background auto-rotation thread."
             }
           ]
@@ -48718,14 +48739,14 @@
           "kind": "function",
           "name": "generate_t1_key",
           "signature": "def generate_t1_keybody_length: int=24 -> str",
-          "line": 1155,
+          "line": 1168,
           "doc": "Shortcut: generate a single T1 key string without creating a Keymaster."
         },
         {
           "kind": "function",
           "name": "validate_t1_key",
           "signature": "def validate_t1_keykey: str -> bool",
-          "line": 1160,
+          "line": 1173,
           "doc": "Shortcut: validate a T1 key string."
         }
       ],
@@ -48744,6 +48765,22 @@
       ],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "ce8353f1",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "CI: fix the Python test failures on py3.15, macOS and ubuntu-22.04",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _auto_rotate_loop(ref: weakref.ref[Keymaster], stop: threading.Event,"
+            },
+            {
+              "kind": "removed",
+              "text": "def _auto_rotate_loop(self, poll_interval: float) -> None:"
+            }
+          ]
+        },
         {
           "sha": "69b14ca9",
           "date": "2026-11-04",
@@ -48825,13 +48862,6 @@
               "text": "def store_dir(self) -> Path:"
             }
           ]
-        },
-        {
-          "sha": "1eb81216",
-          "date": "2026-09-01",
-          "author": "Claude",
-          "subject": "Import Callable from collections.abc, not typing",
-          "api_changes": []
         }
       ]
     },
@@ -50302,7 +50332,7 @@
     {
       "module": "hypernix.strife.bench",
       "source": "src/hypernix/strife/bench.py",
-      "line_count": 433,
+      "line_count": 435,
       "summary": "strife.bench \u2014 Strife's benchmark: one GGUF, measured, next to llama.cpp.",
       "api": [
         {
@@ -50316,28 +50346,28 @@
           "kind": "function",
           "name": "bench_llama",
           "signature": "def bench_llamapath: Path, *, prompt_tokens: int, gen_tokens: int, repeat: int, threads: int, gpu_layers: int=0 -> dict[str, Any]",
-          "line": 221,
+          "line": 223,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "write_csv",
           "signature": "def write_csvrecord: dict[str, Any], path: Path -> None",
-          "line": 273,
+          "line": 275,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "render_report",
           "signature": "def render_reportrecord: dict[str, Any] -> str",
-          "line": 283,
+          "line": 285,
           "doc": "The record as Markdown, for a person."
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 341,
+          "line": 343,
           "doc": ""
         }
       ],
@@ -50345,6 +50375,22 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "ce8353f1",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "CI: fix the Python test failures on py3.15, macOS and ubuntu-22.04",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def _median(values: list[float]) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def _median(values: list[float], digits: int = 3) -> float:"
+            }
+          ]
+        },
         {
           "sha": "0aaacbeb",
           "date": "2026-11-14",
@@ -64446,7 +64492,7 @@
     {
       "module": "hypernix.t1api.envupgrade",
       "source": "src/hypernix/t1api/envupgrade.py",
-      "line_count": 217,
+      "line_count": 219,
       "summary": "``hnx-t1 upgrade -S env`` \u2014 bring a T1 server's .env up to this version (0.72.8a4).",
       "api": [
         {
@@ -64504,7 +64550,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 222,
+          "line": 224,
           "doc": ""
         }
       ],
@@ -64514,6 +64560,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "766302ff",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "Fix the Windows test failures",
+          "api_changes": []
+        },
         {
           "sha": "fd848f59",
           "date": "2026-10-22",

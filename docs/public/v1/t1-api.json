@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "16ea540a2bb00e567c4868a25975190474c808a5",
+  "commit": "93c68be5165e241201deb7f4088df85f75f0d069",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -4117,7 +4117,7 @@
     {
       "module": "hypernix.t1api.envupgrade",
       "source": "src/hypernix/t1api/envupgrade.py",
-      "line_count": 217,
+      "line_count": 219,
       "summary": "``hnx-t1 upgrade -S env`` \u2014 bring a T1 server's .env up to this version (0.72.8a4).",
       "api": [
         {
@@ -4175,7 +4175,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 222,
+          "line": 224,
           "doc": ""
         }
       ],
@@ -4191,6 +4191,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "766302ff",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "Fix the Windows test failures",
+          "api_changes": []
+        },
         {
           "sha": "fd848f59",
           "date": "2026-10-22",
