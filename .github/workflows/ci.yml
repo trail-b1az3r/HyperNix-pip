@@ -125,7 +125,19 @@ jobs:
             pip install -e ".[dev,security,t1api]"
           fi
       - name: pytest
+        timeout-minutes: 100
+        env:
+          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
         run: pytest -q
+      - name: Show where pytest stopped
+        if: ${{ failure() || cancelled() }}
+        shell: bash
+        run: |
+          f="${{ runner.temp }}/tests-started.txt"
+          [ -f "$f" ] || exit 0
+          grep '^FAILED ' "$f" || true
+          echo "Last tests started:"
+          grep '^START ' "$f" | tail -n 3
       - name: CLI smoke tests
         run: |
           hypernix --help
@@ -191,7 +203,19 @@ jobs:
             pip install -e ".[dev,security,t1api]"
           fi
       - name: pytest
+        timeout-minutes: 100
+        env:
+          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
         run: pytest -q
+      - name: Show where pytest stopped
+        if: ${{ failure() || cancelled() }}
+        shell: bash
+        run: |
+          f="${{ runner.temp }}/tests-started.txt"
+          [ -f "$f" ] || exit 0
+          grep '^FAILED ' "$f" || true
+          echo "Last tests started:"
+          grep '^START ' "$f" | tail -n 3
       - name: CLI smoke tests
         run: |
           hypernix --help
@@ -256,7 +280,19 @@ jobs:
             pip install -e ".[dev,security,t1api]"
           fi
       - name: pytest
+        timeout-minutes: 100
+        env:
+          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
         run: pytest -q
+      - name: Show where pytest stopped
+        if: ${{ failure() || cancelled() }}
+        shell: bash
+        run: |
+          f="${{ runner.temp }}/tests-started.txt"
+          [ -f "$f" ] || exit 0
+          grep '^FAILED ' "$f" || true
+          echo "Last tests started:"
+          grep '^START ' "$f" | tail -n 3
       - name: CLI smoke tests
         run: |
           hypernix --help

@@ -236,3 +236,28 @@ def pytest_runtest_makereport(item, call):
         report.outcome = "skipped"
         report.longrepr = (str(item.path), item.location[1] or 0,
                            "Skipped: needs torch, which has no wheel for this Python")
+
+
+# A trail for CI. When HNX_TEST_TRACE names a file, every test's start and
+# every failure is appended to it, so a run that hangs (and never reaches its
+# summary) still says which test it was in and what had already failed.
+_TRACE = os.environ.get("HNX_TEST_TRACE")
+
+
+def _trace(line: str) -> None:
+    if not _TRACE:
+        return
+    try:
+        with open(_TRACE, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError:
+        pass
+
+
+def pytest_runtest_logstart(nodeid, location):
+    _trace(f"START {nodeid}")
+
+
+def pytest_runtest_logreport(report):
+    if report.failed:
+        _trace(f"FAILED {report.nodeid} ({report.when})")
