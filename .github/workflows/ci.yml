@@ -138,6 +138,15 @@ jobs:
           grep '^FAILED ' "$f" || true
           echo "Last tests started:"
           grep '^START ' "$f" | tail -n 3
+          echo "Tests started: $(grep -c '^START ' "$f")"
+          echo "Python processes still running:"
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-200 || true
+          if [ "$RUNNER_OS" = macOS ]; then
+            for pid in $(pgrep -f 'pytest' || true); do
+              echo "== native stack of $pid"
+              sample "$pid" 2 2>/dev/null | grep -E 'Thread_|[0-9]+ [A-Za-z_]' | head -n 60 || true
+            done
+          fi
       - name: CLI smoke tests
         run: |
           hypernix --help
@@ -216,6 +225,15 @@ jobs:
           grep '^FAILED ' "$f" || true
           echo "Last tests started:"
           grep '^START ' "$f" | tail -n 3
+          echo "Tests started: $(grep -c '^START ' "$f")"
+          echo "Python processes still running:"
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-200 || true
+          if [ "$RUNNER_OS" = macOS ]; then
+            for pid in $(pgrep -f 'pytest' || true); do
+              echo "== native stack of $pid"
+              sample "$pid" 2 2>/dev/null | grep -E 'Thread_|[0-9]+ [A-Za-z_]' | head -n 60 || true
+            done
+          fi
       - name: CLI smoke tests
         run: |
           hypernix --help
@@ -293,6 +311,15 @@ jobs:
           grep '^FAILED ' "$f" || true
           echo "Last tests started:"
           grep '^START ' "$f" | tail -n 3
+          echo "Tests started: $(grep -c '^START ' "$f")"
+          echo "Python processes still running:"
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-200 || true
+          if [ "$RUNNER_OS" = macOS ]; then
+            for pid in $(pgrep -f 'pytest' || true); do
+              echo "== native stack of $pid"
+              sample "$pid" 2 2>/dev/null | grep -E 'Thread_|[0-9]+ [A-Za-z_]' | head -n 60 || true
+            done
+          fi
       - name: CLI smoke tests
         run: |
           hypernix --help

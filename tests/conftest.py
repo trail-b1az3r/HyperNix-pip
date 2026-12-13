@@ -261,3 +261,24 @@ def pytest_runtest_logstart(nodeid, location):
 def pytest_runtest_logreport(report):
     if report.failed:
         _trace(f"FAILED {report.nodeid} ({report.when})")
+        for line in str(report.longreprtext).splitlines()[-40:]:
+            _trace(f"    {line}")
+
+
+# A maintenance timer that fires for real would execv the test run into a
+# fresh copy of itself (or run an update). Every test that wants one passes
+# its own restart and update; anything that reaches the real ones is a bug,
+# and should fail loudly rather than replace pytest.
+def _refuse(*_a, **_k):
+    raise RuntimeError("a test reached the real maintenance restart or update")
+
+
+try:
+    from hypernix.t1api import maintenance as _maintenance
+except Exception:  # noqa: BLE001 - the T1 extras may not be installed
+    _maintenance = None
+if _maintenance is not None:
+    _maintenance.restart_process = _refuse
+    for _name in ("update_and_restart",):
+        if hasattr(_maintenance, _name):
+            setattr(_maintenance, _name, _refuse)
