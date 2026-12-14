@@ -1017,13 +1017,13 @@ Pass any of these to `hypernix chat --repo-id`, `old_oven.preheat`,
 | **HyperNix** | `hyper-nix.1`, `hyper-nix`, `hypernix`, `nano-nano-v4`, `nano-mini-6.99-v2`, `nano-nano-927-v3` |
 | **Nix** (ray0rf1re/nix collection) | `nix`, `nix2.5`, `nix2.6-m`, `nix2.6-mm`, `nix-2.7a`, `nix2.7`, `nix2.6` |
 | **Llama 3.x** | `llama-3.1-8b`, `llama-3.1-8b-instruct`, `llama-3.2-1b`, `llama-3.2-3b`, `llama-3.3-70b-instruct` |
-| **Qwen 2.5 / 3 / 3.5 / 3.6** | `qwen2.5-*`, `qwen3-0.6b`, `qwen3-8b`, `qwen3.5-{0.8b,2b,4b,9b,27b,35b-a3b,122b-a10b,397b-a17b}`, `qwen3.6-35b-a3b` |
+| **Qwen 2.5 / 3 / 3.5 / 3.6 / 4** | `qwen2.5-*`, `qwen3-0.6b`, `qwen3-8b`, `qwen3.5-{0.8b,2b,4b,9b,27b,35b-a3b,122b-a10b,397b-a17b}`, `qwen3.6-35b-a3b`, `qwen4-35b-a3b`, `qwen4-35b-a3b-fp8` |
 | **Gemma 2 / 3 / 4** | `gemma-2-{2b,9b,27b}`, `gemma-3-{1b,4b}`, `gemma-4-{e2b,e4b,26b-a4b,31b}` |
 | **Phi 3 / 3.5 / 4** | `phi-3-mini`, `phi-3.5-mini`, `phi-4` |
-| **DeepSeek** | `deepseek-r1-distill-llama-8b`, `deepseek-r1-distill-qwen-7b`, `deepseek-v2-lite`, `deepseek-v3` |
-| **GLM 4 / 5 / 5.1** | `glm-4-9b-chat`, `glm-4.1v`, `glm-5`, `glm-5.1`, `glm-5.1-fp8` |
+| **DeepSeek** | `deepseek-r1-distill-llama-8b`, `deepseek-r1-distill-qwen-7b`, `deepseek-v2-lite`, `deepseek-v3`, `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1017` |
+| **GLM 4 / 5 / 5.1 / 5.2 / 5.3** | `glm-4-9b-chat`, `glm-4.1v`, `glm-5`, `glm-5.1`, `glm-5.1-fp8`, `glm-5.2`, `glm-5.2-fp8`, `glm-5.3`, `glm-5.3-bf16` |
 | **Mistral / Mixtral** | `mistral-7b-instruct`, `mixtral-8x7b-instruct` |
-| **NVIDIA** | `nemotron-4-15b`, `llama-3.1-nemotron-70b-instruct`, `mistral-nemo-12b` |
+| **NVIDIA** | `nemotron-4-15b`, `llama-3.1-nemotron-70b-instruct`, `mistral-nemo-12b`, `nemotron-3.5-lightning`, `nemotron-3.5-lightning-nvfp4`, `nemotron-3.5-lightning-base` |
 | **OpenAI gpt-oss** | `gpt-oss-20b`, `gpt-oss-120b` |
 
 The full registry lives in `hypernix.KNOWN_MODELS`.
@@ -1034,17 +1034,28 @@ The full registry lives in `hypernix.KNOWN_MODELS`.
 shape of any of these families:
 
 - `hypernix`, `llama`, `llama3`, `llama3.1`, `llama3.2`, `llama3.3`, `llama4`
-- `qwen2`, `qwen2.5`, `qwen3`, `qwen3.5`, `qwen3.6`
+- `qwen2`, `qwen2.5`, `qwen3`, `qwen3.5`, `qwen3.6`, `qwen4`, `qwen4-35b`
 - `gemma`, `gemma2`, `gemma3`, `gemma4`
 - `mistral`, `phi3`, `phi4`
-- `glm4`, `glm5`, `glm5.1`
-- `deepseek`, `deepseek-r1`, `nemotron`, `gpt-oss` / `gptoss`
+- `glm4`, `glm5`, `glm5.1`, `glm5.2`, `glm5.3`
+- `deepseek`, `deepseek-r1`, `deepseek4.1-flash`, `nemotron`, `nemotron3.5-lightning`, `gpt-oss` / `gptoss`
 - `nix`, `nix2`
 
 Presets are seeds for brand-new parametric models. **Loading** a
 pretrained checkpoint for any of these families works without a matching
 preset because non-HyperNix `model_type` values route through
 `transformers.AutoModelForCausalLM`.
+
+DeepSeek V4.1 Flash's checkpoint needs a transformers that registers
+`deepseek_v41`; 5.27.1 does not, so `new_oven("deepseek4.1-flash")`
+builds V4's shape in its place.
+
+### HyperNix's own architectures
+
+HyperNix 0xV2 (brewer), 0xV3, 0xV3-2, 0xV3-3, 0xV4 and 0xV4-MoE, with
+their presets, are in [wiki/Architectures.md](wiki/Architectures.md). The
+[architecture lineage page](wiki/architecture/HyperNix-Lineage.html)
+draws them step by step from a Qwen2 decoder, at any preset.
 
 ## Examples
 

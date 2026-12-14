@@ -62,13 +62,13 @@ export const FEATURES = [
 export const MODELS = [
   { family: 'HyperNix / Nix', models: ['hyper-nix.1', 'nix2.5', 'nix2.6-m', 'nix2.6-mm', 'nix-2.7a', 'nix2.7', 'nano-nano-v4'] },
   { family: 'Llama 3.x / 4', models: ['llama-3.1-8b', 'llama-3.2-1b', 'llama-3.2-3b', 'llama-3.3-70b-instruct', 'llama4'] },
-  { family: 'Qwen 2.5 / 3 / 3.5 / 3.6', models: ['qwen2.5-*', 'qwen3-0.6b', 'qwen3-8b', 'qwen3.5-4b', 'qwen3.5-35b-a3b', 'qwen3.6-35b-a3b'] },
+  { family: 'Qwen 2.5 / 3 / 3.5 / 3.6 / 4', models: ['qwen2.5-*', 'qwen3-0.6b', 'qwen3-8b', 'qwen3.5-4b', 'qwen3.5-35b-a3b', 'qwen3.6-35b-a3b', 'qwen4-35b-a3b'] },
   { family: 'Gemma 2 / 3 / 4', models: ['gemma-2-2b', 'gemma-2-9b', 'gemma-3-1b', 'gemma-3-4b', 'gemma-4-e4b', 'gemma-4-26b-a4b'] },
   { family: 'Phi 3 / 3.5 / 4', models: ['phi-3-mini', 'phi-3.5-mini', 'phi-4'] },
-  { family: 'DeepSeek', models: ['deepseek-r1-distill-llama-8b', 'deepseek-r1-distill-qwen-7b', 'deepseek-v2-lite', 'deepseek-v3'] },
-  { family: 'GLM 4 / 5 / 5.1', models: ['glm-4-9b-chat', 'glm-4.1v', 'glm-5', 'glm-5.1', 'glm-5.1-fp8'] },
+  { family: 'DeepSeek', models: ['deepseek-r1-distill-llama-8b', 'deepseek-r1-distill-qwen-7b', 'deepseek-v2-lite', 'deepseek-v3', 'deepseek-v4.1-flash'] },
+  { family: 'GLM 4 / 5 / 5.1 / 5.2 / 5.3', models: ['glm-4-9b-chat', 'glm-4.1v', 'glm-5', 'glm-5.1', 'glm-5.2', 'glm-5.3'] },
   { family: 'Mistral / Mixtral', models: ['mistral-7b-instruct', 'mixtral-8x7b-instruct', 'mistral-nemo-12b'] },
-  { family: 'NVIDIA', models: ['nemotron-4-15b', 'llama-3.1-nemotron-70b-instruct'] },
+  { family: 'NVIDIA', models: ['nemotron-4-15b', 'llama-3.1-nemotron-70b-instruct', 'nemotron-3.5-lightning'] },
   { family: 'OpenAI gpt-oss', models: ['gpt-oss-20b', 'gpt-oss-120b'] },
 ]
 

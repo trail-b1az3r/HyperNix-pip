@@ -319,6 +319,55 @@ ARCH_PRESETS.update({
         "rms_norm_eps": 1e-6,
         "tie_word_embeddings": False,
     },
+    # ---- 0.73.3: GLM 5.2 / 5.3, Qwen4, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash
+    # Numbers read off each release's config.json on the Hub. The real models
+    # are MoE (GLM and DeepSeek with sparse MLA-style attention, Qwen4 and
+    # Nemotron hybrid linear-attention / Mamba); this table only seeds a dense
+    # model, so each collapses to the nearest of our four native shapes.
+    # Pretrained weights load through AutoModel; neo_oven.ARCH_PRESETS holds
+    # the transformers-side model_type of each.
+    "glm5.2": {  # zai-org/GLM-5.2
+        "attention_bias": False,
+        "model_type": "llama",
+        "rope_theta": 8000000.0,
+        "rms_norm_eps": 1e-5,
+        "tie_word_embeddings": False,
+    },
+    "glm5.3": {  # zai-org/GLM-5.3, same shape as 5.2
+        "attention_bias": False,
+        "model_type": "llama",
+        "rope_theta": 8000000.0,
+        "rms_norm_eps": 1e-5,
+        "tie_word_embeddings": False,
+    },
+    "qwen4": {  # Qwen/Qwen4-35B-A3B text model
+        "attention_bias": False,
+        "model_type": "qwen2",
+        "rope_theta": 10000000.0,
+        "rms_norm_eps": 1e-6,
+        "tie_word_embeddings": False,
+    },
+    "qwen4-35b": {  # alias
+        "attention_bias": False,
+        "model_type": "qwen2",
+        "rope_theta": 10000000.0,
+        "rms_norm_eps": 1e-6,
+        "tie_word_embeddings": False,
+    },
+    "nemotron3.5-lightning": {  # nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B
+        "attention_bias": False,
+        "model_type": "llama",
+        "rope_theta": 10000.0,
+        "rms_norm_eps": 1e-5,
+        "tie_word_embeddings": False,
+    },
+    "deepseek4.1-flash": {  # deepseek-ai/DeepSeek-V4.1-Flash; its eps really is 1e-20
+        "attention_bias": False,
+        "model_type": "llama",
+        "rope_theta": 10000.0,
+        "rms_norm_eps": 1e-20,
+        "tie_word_embeddings": False,
+    },
     # ---- Nix (ray0rf1re/nix collection) ----------------------------------
     # Nix models (1.0 through 2.7) are Qwen2-shape but with attention_bias
     # disabled and tied embeddings. They fit our existing qwen2 code path

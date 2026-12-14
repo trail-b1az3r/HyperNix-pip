@@ -10,5 +10,5 @@ A release that is not listed broke nothing.
 
 | Release | Breaking changes |
 | --- | --- |
-| 0.73.3.dev1 | None. T1 moves to 1.2.26.12.0.1 in the same generation, so no client is refused. |
+| 0.73.3.dev1 | None. T1 moves to 1.2.26.12.0.1 in the same generation, so no client is refused. `new_oven("glm5.3")` now builds GLM-5.3's released shape instead of a guessed GLM-4 one; models already built keep their saved config and load as before. |
 | 0.73.2 | None. Nothing is removed or renamed, and the T1 contract is unchanged. |

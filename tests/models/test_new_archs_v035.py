@@ -129,6 +129,12 @@ def test_new_oven_nix_builds_without_qkv_bias(tmp_path: Path) -> None:
         ("glm-5", "zai-org/GLM-5"),
         ("glm-5.1", "zai-org/GLM-5.1"),
         ("glm-5.1-fp8", "zai-org/GLM-5.1-FP8"),
+        ("glm-5.2", "zai-org/GLM-5.2"),
+        ("glm-5.3", "zai-org/GLM-5.3"),
+        # Qwen4 / Nemotron 3.5 / DeepSeek V4.1 (0.73.3)
+        ("qwen4-35b", "Qwen/Qwen4-35B-A3B"),
+        ("nemotron-3.5-lightning", "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"),
+        ("deepseek-v4.1-flash", "deepseek-ai/DeepSeek-V4.1-Flash"),
     ],
 )
 def test_known_model_resolves(short_name: str, expected_repo_id: str) -> None:

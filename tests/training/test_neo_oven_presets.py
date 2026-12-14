@@ -93,7 +93,7 @@ class TestEveryPresetNamesARealArchitecture:
 class TestTheNumbers:
     def test_glm_normalisation_is_not_off_by_two_orders(self):
         """It was 1e-5. The real default is 1.5625e-07."""
-        for name in ("glm4", "glm5", "glm5.1", "glm5.3"):
+        for name in ("glm4", "glm5", "glm5.1"):
             assert ARCH_PRESETS[name]["rms_norm_eps"] == pytest.approx(1.5625e-07)
 
     def test_qwen2_keeps_its_qkv_bias_and_qwen3_drops_it(self):
@@ -141,7 +141,7 @@ class TestTheNewOnes:
         read off a released config. That is a reasonable starting point
         and it is not a verified one — and FAMILY_ASSUMED is how anybody
         reading the table can tell which is which."""
-        for name in ("glm5.3", "qwen3.8", "qwen3.8-flash", "muse-spark",
+        for name in ("qwen3.8", "qwen3.8-flash", "muse-spark",
                      "spark-x2.5-1.7b", "spark-x2.5-4b"):
             assert name in FAMILY_ASSUMED
 
@@ -263,3 +263,52 @@ class TestRopeParameters:
 
         for name in ("qwen3.5", "qwen3.6", "qwen3.8", "qwen3.8-flash"):
             assert ARCH_PRESETS[name]["model_type"] in ROPE_PARAMETERS_MODEL_TYPES
+
+
+# ---------------------------------------------------------------------------
+# 0.73.3: GLM 5.2 / 5.3, Qwen4, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash
+# ---------------------------------------------------------------------------
+
+class TestReleasedConfigs:
+    """Each of these was read off the release's config.json on the Hub, so
+    the numbers are pinned here: a later edit that drifts from the release
+    has to change this file too, and say why."""
+
+    @pytest.mark.parametrize(
+        "name,model_type,rope_theta,eps,bias",
+        [
+            ("glm5.2", "glm_moe_dsa", 8e6, 1e-5, False),
+            ("glm5.3", "glm_moe_dsa", 8e6, 1e-5, False),
+            ("qwen4", "qwen4_moe_text", 1e7, 1e-6, False),
+            ("qwen4-35b", "qwen4_moe_text", 1e7, 1e-6, False),
+            ("nemotron3.5-lightning", "nemotron_h", 1e4, 1e-5, False),
+            ("nemotron-3.5-lightning", "nemotron_h", 1e4, 1e-5, False),
+            ("deepseek4.1-flash", "deepseek_v4", 1e4, 1e-20, False),
+        ],
+    )
+    def test_matches_the_release(self, name, model_type, rope_theta, eps, bias):
+        preset = ARCH_PRESETS[name]
+        assert preset["model_type"] == model_type
+        assert preset["rope_theta"] == pytest.approx(rope_theta)
+        assert preset["rms_norm_eps"] == pytest.approx(eps, rel=1e-9)
+        assert preset["attention_bias"] is bias
+        assert preset["tie_word_embeddings"] is False
+
+    def test_glm53_is_verified_now(self):
+        """It was a glm4-shaped guess until GLM-5.3's config was out."""
+        assert "glm5.3" not in FAMILY_ASSUMED
+
+    def test_the_proxy_is_declared(self):
+        """DeepSeek V4.1 Flash's own type is not in transformers yet, so
+        the preset writes the one it extends — and says so."""
+        from hypernix.models.neo_oven import PROXY_MODEL_TYPES
+
+        assert PROXY_MODEL_TYPES["deepseek4.1-flash"] == "deepseek_v41_text"
+        assert set(PROXY_MODEL_TYPES) <= set(ARCH_PRESETS)
+
+    def test_rope_parameters_types_write_the_nested_shape(self):
+        from hypernix.training.train import HyperNixConfig
+
+        for mt in ("glm_moe_dsa", "qwen4_moe_text"):
+            written = HyperNixConfig(model_type=mt, rope_theta=8e6).to_dict()
+            assert written["rope_parameters"]["rope_theta"] == 8e6

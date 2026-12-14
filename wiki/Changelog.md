@@ -99,6 +99,30 @@ Breaking changes: none.
   restart or a pip upgrade), `GET /util/get-connections` and
   `GET /util/debug/log` (an in-memory ring of the last 500 records). Same
   generation as 1.2.26.11, so no client is refused.
+- New architecture presets for `new_oven`, checked against each release's
+  `config.json` on the Hub: `glm5.2`, `glm5.3`, `qwen4` and `qwen4-35b`,
+  `nemotron3.5-lightning` (and `nemotron-3.5-lightning`) and
+  `deepseek4.1-flash`, in both `old_oven.ARCH_PRESETS` and
+  `neo_oven.ARCH_PRESETS`. The neo presets use the real model types:
+  `glm_moe_dsa`, `qwen4_moe_text`, `nemotron_h` and, for DeepSeek V4.1 Flash,
+  `deepseek_v4` in place of `deepseek_v41` (see Known Issues), recorded in
+  the new `neo_oven.PROXY_MODEL_TYPES`.
+- New `KNOWN_MODELS` names: `glm-5.2`, `glm-5.2-fp8`, `glm-5.3`,
+  `glm-5.3-bf16`, `qwen4-35b-a3b` (and `qwen4-35b`), `qwen4-35b-a3b-fp8`,
+  `nemotron-3.5-lightning`, `nemotron-3.5-lightning-nvfp4`,
+  `nemotron-3.5-lightning-base`, `deepseek-v4.1-flash` and
+  `deepseek-v4.1-flash-1017`.
+
+
+
+### Changes
+
+- `neo_oven.ARCH_PRESETS["glm5.3"]` was an inferred GLM-4 shape (q/k/v bias,
+  RoPE base 1,000,000) and is now GLM-5.3's released one: `glm_moe_dsa`,
+  RoPE base 8,000,000, `rms_norm_eps` 1e-5, no bias, untied. It is no longer
+  in `FAMILY_ASSUMED`. Models already built keep their saved config.
+- `qwen4_moe`, `qwen4_moe_text` and `glm_moe_dsa` write the nested
+  `rope_parameters` in a config, like the other model types that need it.
 
 
 
@@ -137,6 +161,8 @@ Breaking changes: none.
   of the Hadamard rotation put one int8 value in 92,672 on different sides
   of a step. Both now get the same int8 values, scored in float64. The
   build check had also never run a 128-wide kernel on the emulator.
+- `glm-5.2` in `KNOWN_MODELS` pointed at `THUDM/glm-5.2`, which does not
+  exist. It is now `zai-org/GLM-5.2`.
 
 
 
@@ -147,6 +173,33 @@ Breaking changes: none.
   Mac build had broken because `platformFilter: ios` in `ios/project.yml`
   (XcodeGen only reads `iOS`) embedded the iPhone-only Live Activity
   extension in the Mac app.
+
+
+
+### Documentation
+
+- `wiki/Architectures.md` lists the new presets and model names, adds
+  tables for HyperNix 0xV3, 0xV3-2, 0xV3-3, 0xV4 and 0xV4-MoE generated from
+  the code, and corrects 0xV2's parameter counts: small, medium and large
+  build 134M, 362M and 1.69B parameters, not the ~458M, ~918M and ~3.5B the
+  table said, and 33m builds 33,630,720. The README's supported-families
+  tables follow.
+
+
+
+### Site
+
+- A new page, the architecture lineage
+  (`wiki/architecture/HyperNix-Lineage.html`), draws HyperNix's
+  architectures one step at a time: a Qwen2 decoder, 0xV2, 0xV3, 0xV3-2,
+  0xV3-3, 0xV4 and 0xV4-MoE. As you scroll, the layer stack changes to the
+  next architecture; each bar is one layer as it runs, sized by its
+  parameters and coloured by its parts. A preset selector redraws every step
+  at that size, and each step has its stats, the decode cache at 8,192
+  tokens and a part-by-part spec table. `scripts/render_arch_lineage.py`
+  builds every preset on the `meta` device and writes the page.
+- The home page's model list adds GLM 5.2 / 5.3, Qwen4, Nemotron 3.5
+  Lightning and DeepSeek V4.1 Flash.
 
 
 
@@ -174,6 +227,22 @@ Breaking changes: none.
   when linking); the clone from a prefix and from a pacman file list, the
   PKGBUILD, the install and restore scripts, and the plan's driver and
   toolkit checks.
+- `tests/training/test_neo_oven_presets.py`: the release-pinned values of
+  every new and corrected preset, the proxy declaration, and the nested
+  RoPE shape for the new model types. `tests/models/test_new_archs_v035.py`
+  resolves the new model names. `tests/docs/test_arch_lineage_page.py`
+  checks that the lineage page has every step and matches the model code.
+
+
+
+### Known Issues
+
+- DeepSeek V4.1 Flash's config names `deepseek_v41`, which transformers
+  5.27.1 does not register, and the repository ships no model code. Loading
+  the checkpoint needs a transformers that adds it; until then
+  `new_oven("deepseek4.1-flash")` builds DeepSeek V4's shape.
+- `neo_oven`'s `glm5` and `glm5.1` presets are still GLM-4 shaped, though
+  GLM-5 and 5.1 are `glm_moe_dsa`. They were not changed in this release.
 
 
 
