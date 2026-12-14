@@ -3188,6 +3188,17 @@ it is listed as such in the [Roadmap](#roadmap).
 Before exposing a deployment:
 [`wiki/T1-API-Security-Checklist.md`](T1-API-Security-Checklist.md).
 
+## SafeTensors weight integrity module
+
+HyperNix also provides `hypernix.weights_hash` for finished model snapshots. It reads the raw bytes of `.safetensors` files in bounded chunks and does not deserialize or execute model content. The default algorithm is SHA-256; SHA3-256 is also supported. A directory is treated as a complete snapshot, including every sharded `.safetensors` file found recursively in deterministic relative-path order.
+
+```bash
+hypernix-weights-hash /path/to/finished-model
+hypernix-weights-hash /path/to/finished-model -a sha3-256 -o weights.sha3.json
+```
+
+The JSON report records each shard's relative path, size and digest, plus an aggregate digest over the ordered path/digest pairs. Python callers can use `hash_safetensors(path, algorithm="sha256")` or `write_manifest(path, output, algorithm="sha256")`. Generate the manifest after the final save/export has completed; regenerate it after any weight-file change. Verify a received snapshot by computing its report again and comparing the manifest. Keep the expected manifest in a trusted, separately distributed location: an unsigned hash manifest is an integrity check, not publisher authentication, provenance, malware detection, or a substitute for safe loading.
+
 ## Roadmap
 
 Matches the spec's own beta breakdown exactly — nothing here is
