@@ -174,6 +174,8 @@ benchie = "hypernix.benchie.cli:main"
 hnx-wrap = "hypernix.wrap.cli:cli_main"
 # 0.73.2: move a model between HyperNix0xV3, V3-2 and V3-3 (3.0 / 3.2 / 3.3).
 hnx-v3convert = "hypernix.models.v3convert:cli_main"
+# 0.73.3: streaming SHA-256 / SHA3-256 manifests for completed SafeTensors weights.
+hypernix-weights-hash = "hypernix.weights_hash:main"
 tvtopmax = "hypernix.monitoring.tvtop_max:cli_main"
 # 0.73.3: the short name.
 ttop = "hypernix.monitoring.tvtop_max:cli_main"
