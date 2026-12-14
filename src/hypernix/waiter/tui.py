@@ -83,6 +83,7 @@ HELP_LINES = [
     "u                 upload a local module (Modules pane)",
     "d                 deploy selected module to a server (Modules pane)",
     "c                 cancel selected job (Jobs pane)",
+    "R                 reset a model's quota: pick a model, then a key (admin)",
     "?                 toggle this help",
     "q                 quit",
 ]
@@ -343,6 +344,49 @@ class DashboardController:
         with self._lock:
             self.state.notice = text
         return text
+
+    # -- quota reset (admin) ---------------------------------------------
+
+    def catalog_models(self) -> list[dict[str, Any]]:
+        """Models a quota can be reset for: the server's catalog, as last
+        fetched. Nothing is offered that the registry didn't list."""
+        return [m for m in self.state.models if m.get("model_id")]
+
+    def reset_targets(self) -> list[dict[str, Any]]:
+        """Choices for the key picker. The first is always the current key;
+        the rest are the other active keys the server lists. Entries are
+        ``{"label", "key_id"}`` — ``key_id`` None means "the calling key"."""
+        targets: list[dict[str, Any]] = [{"label": "Reset current key", "key_id": None}]
+        try:
+            keys = self.client.list_keys()
+        except T1ClientError as exc:
+            self._note(f"Could not list keys: {exc}")
+            return targets
+        current = str(self.state.identity.get("key_id", ""))
+        for key in keys:
+            if not getattr(key, "active", True):
+                continue
+            if current and _same_key(key.key_id, current):
+                continue
+            plan = getattr(key, "plan", "") or ""
+            kind = getattr(key, "key_type", "") or ""
+            detail = " · ".join(part for part in (kind, plan) if part)
+            targets.append({
+                "label": f"{key.key_id}" + (f"  ({detail})" if detail else ""),
+                "key_id": key.key_id,
+            })
+        return targets
+
+    def reset_quota(self, model_id: str, key_id: str | None = None) -> str:
+        """Restart one key's quota window for one model. The server decides
+        whether the caller may (admin-only) and which key a masked id means."""
+        who = "current key" if key_id is None else key_id
+        try:
+            self.client.reset_model_usage(model_id, key_id)
+        except T1ClientError as exc:
+            return self._note(f"Reset of {model_id} for {who} refused: {exc}")
+        self.refresh()
+        return self._note(f"Quota for {model_id} reset ({who}).")
 
     def cancel_job(self, job_id: str) -> str:
         try:
@@ -744,7 +788,7 @@ def _loop(stdscr, controller: DashboardController, client: T1Client, refresh_int
                 stdscr.addnstr(footer_row, 0, f" {state.notice}"[: width - 1], width - 1,
                                curses.color_pair(4))
             else:
-                stdscr.addnstr(footer_row, 0, "  TAB panes · ENTER select · a auto-route · r refresh · ? help · q quit"[: width - 1], width - 1)
+                stdscr.addnstr(footer_row, 0, "  TAB panes · ENTER select · a auto-route · R reset quota · r refresh · ? help · q quit"[: width - 1], width - 1)
 
             if show_help:
                 _draw_help(stdscr, curses, height, width,
@@ -774,6 +818,10 @@ def _loop(stdscr, controller: DashboardController, client: T1Client, refresh_int
                 controller.track_jobs()
             elif key == ord("a"):
                 controller.toggle_automatic_routing()
+            elif key == ord("R"):
+                hovered = _row_item(state.models, selection) if pane == "models" else None
+                _reset_quota_flow(stdscr, curses, controller, height, width,
+                                  hovered["model_id"] if hovered else state.selected_model)
             elif key in (curses.KEY_ENTER, 10, 13):
                 _activate(controller, pane, selection, state)
             elif pane == CONTROL_PANE and key in (ord("b"), ord("w"), ord("x")):
@@ -803,6 +851,73 @@ def _loop(stdscr, controller: DashboardController, client: T1Client, refresh_int
     finally:
         stop.set()
     return 0
+
+
+def _same_key(a: str, b: str) -> bool:
+    """True if two key ids name the same key, whichever is masked. Listing
+    masks ids to a prefix, so compare on the shorter one."""
+    a, b = a.rstrip("…"), b.rstrip("…")
+    if not a or not b:
+        return False
+    shorter, longer = (a, b) if len(a) <= len(b) else (b, a)
+    return longer.startswith(shorter)
+
+
+def _pick_list(stdscr, curses, height: int, width: int, title: str,
+               options: list[str], start: int = 0) -> int | None:
+    """Modal list: UP/DOWN to move, ENTER to choose, ESC or q to cancel.
+    Returns the chosen index, or None if cancelled."""
+    if not options:
+        return None
+    index = max(0, min(start, len(options) - 1))
+    box_width = min(width - 4, max(len(title) + 4, *(len(o) + 6 for o in options), 40))
+    visible = max(1, min(len(options), height - 8))
+    top_row = max(1, (height - (visible + 4)) // 2)
+    left = max(0, (width - box_width) // 2)
+    while True:
+        first = max(0, min(index - visible + 1, len(options) - visible))
+        for row in range(visible + 4):
+            stdscr.addnstr(top_row + row, left, " " * box_width, box_width, curses.A_REVERSE)
+        stdscr.addnstr(top_row + 1, left + 2, title, box_width - 4, curses.A_REVERSE | curses.A_BOLD)
+        for row, label in enumerate(options[first : first + visible]):
+            absolute = first + row
+            mark = "▶ " if absolute == index else "  "
+            attr = curses.A_NORMAL if absolute == index else curses.A_REVERSE
+            stdscr.addnstr(top_row + 3 + row, left + 2, (mark + label).ljust(box_width - 4),
+                           box_width - 4, attr)
+        stdscr.refresh()
+        key = stdscr.getch()
+        if key == -1:
+            continue
+        if key == curses.KEY_DOWN:
+            index = (index + 1) % len(options)
+        elif key == curses.KEY_UP:
+            index = (index - 1) % len(options)
+        elif key in (curses.KEY_ENTER, 10, 13):
+            return index
+        elif key in (27, ord("q")):
+            return None
+
+
+def _reset_quota_flow(stdscr, curses, controller: DashboardController, height: int, width: int,
+                      preselect: str | None) -> None:
+    """R: pick a model from the catalog, then pick which key to reset."""
+    models = controller.catalog_models()
+    if not models:
+        controller._note("No models in the catalog to reset.")
+        return
+    ids = [m["model_id"] for m in models]
+    start = ids.index(preselect) if preselect in ids else 0
+    chosen = _pick_list(stdscr, curses, height, width, "Reset quota — choose a model", ids, start)
+    if chosen is None:
+        return
+    model_id = ids[chosen]
+    targets = controller.reset_targets()
+    picked = _pick_list(stdscr, curses, height, width, f"Reset {model_id} — choose a key",
+                        [t["label"] for t in targets])
+    if picked is None:
+        return
+    controller.reset_quota(model_id, targets[picked]["key_id"])
 
 
 def _row_item(rows: list[dict[str, Any]], selection: int) -> dict[str, Any] | None:

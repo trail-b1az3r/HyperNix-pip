@@ -266,6 +266,21 @@ class ModelUsageResponse(BaseModel):
     request_id: str
 
 
+class ModelUsageResetRequest(BaseModel):
+    key_id: str | None = Field(
+        default=None,
+        description="Masked or full key id to reset. Omit to reset the calling key.",
+    )
+
+
+class ModelUsageResetResponse(BaseModel):
+    model_id: str
+    key_id: str
+    reset_at: float
+    usage: ModelUsageResponse
+    request_id: str
+
+
 # ---------------------------------------------------------------------------
 # Usage
 # ---------------------------------------------------------------------------

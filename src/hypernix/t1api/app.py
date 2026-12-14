@@ -322,7 +322,13 @@ def create_app(
     db = backend or make_backend(database_url=cfg.database_url, db_path=cfg.db_path)
 
     store = usage_store or UsageStore(backend=db)
-    meter = UsageMeter(store, reg, reset_period_seconds=cfg.usage_reset_period_seconds)
+    meter = UsageMeter(
+        store,
+        reg,
+        reset_period_seconds=cfg.usage_reset_period_seconds,
+        free_plan_input_token_limit=cfg.free_plan_input_token_limit,
+        free_plan_output_token_limit=cfg.free_plan_output_token_limit,
+    )
     auth_service = T1AuthService(
         km,
         gk,
@@ -349,6 +355,7 @@ def create_app(
         enabled=cfg.rate_limit_enabled,
     )
     directory = key_directory or KeyDirectory(km, reg, db, default_plan=cfg.default_plan)
+    meter.plan_resolver = directory.resolve_plan
     cost_calculator = CostCalculator(store, reg, feature_prices=cfg.feature_prices())
     module_transport = transport or ModuleTransport(
         deploy_secret=cfg.deploy_secret,

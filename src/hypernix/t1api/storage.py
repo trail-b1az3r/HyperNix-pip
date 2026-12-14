@@ -48,6 +48,15 @@ CREATE TABLE IF NOT EXISTS usage_events (
 CREATE INDEX IF NOT EXISTS idx_usage_key_id ON usage_events(key_id);
 CREATE INDEX IF NOT EXISTS idx_usage_model_id ON usage_events(model_id);
 CREATE INDEX IF NOT EXISTS idx_usage_ts ON usage_events(ts);
+
+CREATE TABLE IF NOT EXISTS quota_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key_id TEXT NOT NULL,
+    model_id TEXT NOT NULL,
+    reset_by TEXT NOT NULL DEFAULT '',
+    ts REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_quota_resets_key_model ON quota_resets(key_id, model_id);
 """
 
 # Columns added after Beta 1. Applied by online migration so an existing
@@ -185,6 +194,32 @@ class UsageStore:
                     ts if ts is not None else time.time(),
                 ),
             )
+
+    def record_quota_reset(
+        self, *, key_id: str, model_id: str, reset_by: str = "", ts: float | None = None
+    ) -> float:
+        """Start a fresh quota window for ``(key_id, model_id)``.
+
+        A marker, not a delete: usage history, cost statements and audit
+        trails keep every event. :meth:`last_quota_reset` is what the
+        meter clamps its window start to. Returns the marker's timestamp.
+        """
+        stamp = ts if ts is not None else time.time()
+        with self._lock, self.backend.connect() as conn:
+            conn.execute(
+                "INSERT INTO quota_resets (key_id, model_id, reset_by, ts) VALUES (?, ?, ?, ?)",
+                (key_id, model_id, reset_by, stamp),
+            )
+        return stamp
+
+    def last_quota_reset(self, key_id: str, model_id: str) -> float | None:
+        with self._lock, self.backend.connect() as conn:
+            row = conn.execute(
+                "SELECT MAX(ts) AS ts FROM quota_resets WHERE key_id = ? AND model_id = ?",
+                (key_id, model_id),
+            ).fetchone()
+        value = row["ts"] if row is not None else None
+        return float(value) if value is not None else None
 
     # ------------------------------------------------------------------
     # Reads

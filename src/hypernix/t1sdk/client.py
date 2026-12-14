@@ -309,6 +309,19 @@ class T1Client:
     def model_usage(self, model_id: str) -> ModelUsage:
         return ModelUsage.from_dict(self._get(f"/models/{_q(model_id)}/usage", auth=True))
 
+    def reset_model_usage(self, model_id: str, key_id: str | None = None) -> dict[str, Any]:
+        """Restart a key's quota window for one model. Admin-only.
+
+        Omit *key_id* to reset the calling key; otherwise pass the masked
+        or full id from :meth:`list_keys`. Usage history is kept.
+        """
+        from urllib.parse import quote
+
+        body = {"key_id": key_id} if key_id else {}
+        return self._post(
+            f"/models/{quote(model_id, safe='')}/usage/reset", body=body, auth=True, idempotent=True
+        )
+
     def route(
         self,
         *,

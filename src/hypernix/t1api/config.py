@@ -227,6 +227,15 @@ class T1APIConfig:
     usage_reset_period_seconds: float = field(
         default_factory=lambda: _float_env("T1_USAGE_RESET_PERIOD_SECONDS", 86400.0)
     )
+    # Default per-model token caps for keys on the free plan. 0 = unset: the
+    # registry entry's own limits apply. A value only ever lowers a limit,
+    # never raises it past the model's registry cap.
+    free_plan_input_token_limit: int = field(
+        default_factory=lambda: max(0, _int_env("T1_FREE_PLAN_INPUT_TOKEN_LIMIT", 0))
+    )
+    free_plan_output_token_limit: int = field(
+        default_factory=lambda: max(0, _int_env("T1_FREE_PLAN_OUTPUT_TOKEN_LIMIT", 0))
+    )
 
     # --- Networking --------------------------------------------------------
     cors_allow_origins: tuple[str, ...] = field(
@@ -679,6 +688,8 @@ class T1APIConfig:
             "routing_policy_path": self.routing_policy_path,
             "default_plan": self.default_plan,
             "usage_reset_period_seconds": self.usage_reset_period_seconds,
+            "free_plan_input_token_limit": self.free_plan_input_token_limit,
+            "free_plan_output_token_limit": self.free_plan_output_token_limit,
             "scoped_token_default_ttl_seconds": self.scoped_token_default_ttl_seconds,
             "rate_limit_enabled": self.rate_limit_enabled,
             "audit_enabled": self.audit_enabled,

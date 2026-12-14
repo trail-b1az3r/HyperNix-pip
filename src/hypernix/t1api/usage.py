@@ -19,6 +19,8 @@ to do next (fall back, stop) is the router's job.
 from __future__ import annotations
 
 import logging
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,6 +31,10 @@ from .storage import UsageStore
 logger = logging.getLogger(__name__)
 
 _DAY_SECONDS = 86400.0
+
+#: The plan name the free-plan token limits (``T1_FREE_PLAN_INPUT_TOKEN_LIMIT``
+#: / ``T1_FREE_PLAN_OUTPUT_TOKEN_LIMIT``) apply to.
+FREE_PLAN = "free"
 
 
 @dataclass
@@ -84,15 +90,60 @@ class UsageMeter:
         registry: ModelRegistry,
         *,
         reset_period_seconds: float = _DAY_SECONDS,
+        free_plan_input_token_limit: int = 0,
+        free_plan_output_token_limit: int = 0,
+        plan_resolver: Callable[[str], str] | None = None,
     ) -> None:
         self.store = store
         self.registry = registry
         self.reset_period_seconds = reset_period_seconds
+        # 0 = no override: the registry entry's own limit applies. A value
+        # is a cap, never a grant — it can lower a limit, not raise it
+        # past what the model's registry entry allows.
+        self.free_plan_input_token_limit = max(0, int(free_plan_input_token_limit))
+        self.free_plan_output_token_limit = max(0, int(free_plan_output_token_limit))
+        # key_id -> plan name. Wired by create_app once the key directory
+        # exists; without it no key is treated as free-plan.
+        self.plan_resolver = plan_resolver
 
     def _since(self) -> float:
-        import time
-
         return time.time() - self.reset_period_seconds
+
+    def _limits_for(self, key_id: str, entry: ModelEntry) -> tuple[int, int]:
+        """``(input_limit, output_limit)`` for this key on this model."""
+        input_limit, output_limit = entry.input_token_limit, entry.output_token_limit
+        if not (self.free_plan_input_token_limit or self.free_plan_output_token_limit):
+            return input_limit, output_limit
+        if self.plan_resolver is None:
+            return input_limit, output_limit
+        try:
+            plan = self.plan_resolver(key_id)
+        except Exception:  # noqa: BLE001 - an unresolvable plan must not break metering
+            logger.exception("t1api.usage: could not resolve plan for a key")
+            return input_limit, output_limit
+        if plan != FREE_PLAN:
+            return input_limit, output_limit
+        if self.free_plan_input_token_limit:
+            input_limit = min(input_limit, self.free_plan_input_token_limit)
+        if self.free_plan_output_token_limit:
+            output_limit = min(output_limit, self.free_plan_output_token_limit)
+        return input_limit, output_limit
+
+    def _window_start(self, key_id: str, model_id: str) -> float:
+        """Start of the current quota window: the rolling-period start,
+        or the latest admin reset for this key and model if that is later."""
+        start = self._since()
+        reset = self.store.last_quota_reset(key_id, model_id)
+        return max(start, reset) if reset is not None else start
+
+    def reset_quota(self, key_id: str, model_id: str, *, reset_by: str = "") -> ModelUsageSnapshot:
+        """Start a fresh window for one key on one registered model.
+
+        Usage history is untouched; only the quota window restarts.
+        """
+        self.registry.require(model_id)
+        self.store.record_quota_reset(key_id=key_id, model_id=model_id, reset_by=reset_by)
+        return self.snapshot_for_model(key_id, model_id)
 
     def record(
         self,
@@ -167,14 +218,17 @@ class UsageMeter:
 
     def snapshot_for_model(self, key_id: str, model_id: str) -> ModelUsageSnapshot:
         entry: ModelEntry = self.registry.require(model_id)
-        totals = self.store.totals_for_key(key_id, since=self._since(), model_id=model_id)
+        totals = self.store.totals_for_key(
+            key_id, since=self._window_start(key_id, model_id), model_id=model_id
+        )
+        input_limit, output_limit = self._limits_for(key_id, entry)
         return ModelUsageSnapshot(
             model_id=model_id,
             input_tokens_used=totals["input_tokens"],
             output_tokens_used=totals["output_tokens"],
             requests=totals["requests"],
-            input_token_limit=entry.input_token_limit,
-            output_token_limit=entry.output_token_limit,
+            input_token_limit=input_limit,
+            output_token_limit=output_limit,
         )
 
     def assert_not_exhausted(self, key_id: str, model_id: str) -> ModelUsageSnapshot:

@@ -794,6 +794,14 @@ routing/cascade engine (Beta 2). What's enforced today:
   independent accounting."
 - The reset window is a fixed rolling period (`T1_USAGE_RESET_PERIOD_SECONDS`,
   default 24h) — a config value, not hard-coded logic.
+- An admin can restart one key's window for one model early
+  (`POST /models/{model_id}/usage/reset`, or `R` in the `waiter` TUI).
+  This records a reset marker; usage history and cost statements are
+  untouched.
+- `T1_FREE_PLAN_INPUT_TOKEN_LIMIT` / `T1_FREE_PLAN_OUTPUT_TOKEN_LIMIT`
+  set default per-model token caps for keys on the `free` plan (0 =
+  unset, use the registry's limits). They only lower a limit; they
+  cannot exceed the model's registry cap.
 
 **Not yet implemented** (Beta 2): automatic fallback when a model is
 exhausted, plan-aware cascade hierarchies (free vs. paired-plan fallback

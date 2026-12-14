@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: hypernix
-Version: 0.73.0a2
+Version: 0.73.3.dev1
 Summary: Download and quantize the HyperNix PyTorch model to GGUF (fp32/fp16/Q8_0/Q6_K/Q4_K_M). and train models with a massive ai toolkit 
 Home-page: https://github.com/trail-b1az3r/hypernix-pip
 Author: HyperNix contributors
@@ -41,6 +41,11 @@ Requires-Dist: llama-cpp-python>=0.2.90; extra == "llama-cpp"
 Provides-Extra: train
 Requires-Dist: transformers>=5.10; extra == "train"
 Requires-Dist: accelerate>=0.33; extra == "train"
+Provides-Extra: lmeval
+Requires-Dist: lm-eval>=0.4.5; extra == "lmeval"
+Provides-Extra: wrap
+Requires-Dist: transformers>=5.10; extra == "wrap"
+Requires-Dist: safetensors>=0.4; extra == "wrap"
 Provides-Extra: dev
 Requires-Dist: pytest>=9.0.3; extra == "dev"
 Requires-Dist: ruff>=0.5; extra == "dev"
@@ -90,7 +95,7 @@ Dynamic: license-file
 </p>
 
 <p align="center">
-  <img alt="PyPI" src="https://img.shields.io/badge/PyPI-v0.72.8.post1-ff2d55?style=for-the-badge&logo=pypi&logoColor=white" />
+  <img alt="PyPI" src="https://img.shields.io/badge/PyPI-v0.73.2-ff2d55?style=for-the-badge&logo=pypi&logoColor=white" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12--3.15-00c9ff?style=for-the-badge&logo=python&logoColor=white" />
   <img alt="License" src="https://img.shields.io/badge/License-HOS--1.1%20/%20Apache--2.0-00c853?style=for-the-badge" />
   <a href="https://github.com/trail-b1az3r/HyperNix-pip/blob/main/wiki/T1-API.md#the-public-server-counter"><img alt="Public T1 servers" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftrail-b1az3r%2FHyperNix-pip%2Fmain%2Fdocs%2Fpublic%2Fv1%2Ft1-counter-badge.json&style=for-the-badge" /></a>
@@ -101,15 +106,42 @@ Dynamic: license-file
 
 ## What's fixed in this update
 
-The first section below covers 0.72.8 (published as `0.72.8a0` to
-`a5`, `0.72.8rc1`, then `0.72.8`); the ones after it cover 0.72.6 and
-0.72.5. [`wiki/Changelog.md`](wiki/Changelog.md) is the canonical
+The first section below covers 0.73.0 (published as `0.73.0a1`, then
+`0.73.0`; `0.73.0.dev1`, `.dev2` and `0.73.0a2` were development
+builds); the ones after it cover 0.72.8, 0.72.6 and 0.72.5. [`wiki/Changelog.md`](wiki/Changelog.md) is the canonical
 per-release history, and [`wiki/Roadmap.md`](wiki/Roadmap.md) says what
 is next.
 
+## What's new: 0.73.0 — Strife, Pressure Cooker V7, and ATC
+
+T1 is now **T1 v1.2.26.12.0.1**, a new generation because `/web/v1` is
+gone: every route under it answers `410 Gone` and names its `/web/v2`
+successor.
+
+- **Strife, HyperNix's own GGUF runtime.** `hnx strife inspect | run |
+  chat | diag | benchmark MODEL`: native quantized kernels
+  (`hnx strife kernels build`), GPU offload with `--gpu-layers`, and the
+  qwen35, qwen35moe, lfm3 and glm4moe architectures. It is a runner
+  backend on T1 and in HyperLink. See [Strife](wiki/Strife.md).
+- **Pressure Cooker V7 and Optimizer Framework V2.** Six V7 variants
+  (Balanced, V7V, Mini, Q, S, M), one call that creates any HyperNix
+  optimizer, auto-selection that says why, and `hnx optimizer benchmark`.
+  The measured results, including where AdamW still wins, are on the
+  [Pressure Cooker V7](wiki/Pressure-Cooker-V7.md) page.
+- **ATC, API traffic control**: the outermost layer of the T1 API, with
+  end-to-end encryption (`hypernix-atc/1`).
+- **`hnx sandbox DIR`** (`hnx sb`): a command, or your shell, shut inside
+  one folder.
+- **`hnx chat` never downloads a model on its own.** `-r HF_ID` downloads
+  one from Hugging Face; `-M PATH` runs a folder or a `.gguf` file.
+- **Relay continuations in HyperLink**: an answer the context cut off
+  carries on.
+
+The HyperLink DMGs for the Mac are paused until 0.73.2.
+
 ## What's new: 0.72.8 — Claude Code, relays, image models, and Python 3.15
 
-T1 is now **T1 v1.2.26.11.0.0**: the [T1 API](wiki/T1-API.md) page has
+T1 is now **T1 v1.2.26.12.0.1**: the [T1 API](wiki/T1-API.md) page has
 every route.
 
 - **Claude Code on your own models.** T1 speaks the Anthropic Messages
@@ -150,6 +182,7 @@ every route.
 ## Table of contents
 
 - [What's fixed in this update](#whats-fixed-in-this-update)
+- [What's new: 0.73.0 — Strife, Pressure Cooker V7, and ATC](#whats-new-0730--strife-pressure-cooker-v7-and-atc)
 - [What's new: 0.72.8 — Claude Code, relays, image models, and Python 3.15](#whats-new-0728--claude-code-relays-image-models-and-python-315)
 - [What's new: 0.72.6 — daily keys, conceal, and a quicker waiter](#whats-new-0726--daily-keys-conceal-and-a-quicker-waiter)
 - [What's new: 0.72.5 — drafts, bundles, accounts, and a car](#whats-new-0725--drafts-bundles-accounts-and-a-car)
@@ -591,12 +624,13 @@ module between categories is a one-line change.
 Click a category below to expand it.
 
 <details>
-<summary><strong>Models & Training</strong> &nbsp;(12 modules)</summary>
+<summary><strong>Models & Training</strong> &nbsp;(13 modules)</summary>
 
 | Subsystem | What it does |
 |---|---|
 | `hypernix.download` | Pull snapshots from the Hub (short-name resolution, gated repos, offline cache). |
-| `hypernix.train` | `HyperNixConfig`, `HyperNixModel`, `init_from_scratch`, `expand_checkpoint`, `train`. Non-HyperNix archs route through `AutoModelForCausalLM`. |
+| `hypernix.train` | Backward-compatible model construction, expansion, and the original compact training loop. Non-HyperNix architectures route through `AutoModelForCausalLM`. |
+| `hypernix.full.train` | Full SLM training: streaming text/JSONL/CSV, gradient accumulation, AMP, validation, early stopping, metrics, retained checkpoints, and optimizer-state resume. Single-process CPU/GPU. |
 | `hypernix.brewer` | `hyperNix0x-v2` architecture preset family — `Brewer(config).build()` for a from-scratch `BrewerModel`; `brew export` / `brew gguf` write a GGUF any llama.cpp runs (as `llama`). GPU-oriented presets `33m` / `micro` / `small` / `medium` / `large` (33.6M-3.5B params), plus `cpu-nano` / `cpu-tiny` / `cpu-small` (2.1M/9.2M/26.5M params) sized for CPU-only training and inference. `custom_arch(**kwargs)` for a fully bespoke config. Also available as `hypernix brew new --preset <name>`. |
 | `hypernix.instant_pot` | `brew(recipe)` — one-shot end-to-end pipeline. Also available as `hypernix brew recipe.json`. |
 | `hypernix.coffee_maker` | 3 tiers (drip / french-press / percolator) + `cold_brew` type for long checkpointed runs. |
@@ -647,7 +681,7 @@ Click a category below to expand it.
 | `hypernix.pepper_shaker` | 3-tier sharp perturbations: `SmallShaker` (MLM-style mask) / `Dish` (typos) / `TallHandmade` (negation). |
 | `hypernix.qa` | *(v0.70.4)* **`QAProcessor`** — turns structured datasets (JSONL, `list[dict]`, plain text) into causal LM training strings. Two modes: `question_answer` (`Question: {q}\nAnswer: {a}`) and plain completion, with optional integrated `salt_shaker` / `pepper_shaker` seasoning. |
 | `hypernix.cutting_board` | Train / val / test splitting. `CuttingBoard` (deterministic random) + `StratifiedBoard` (preserves class distribution on labelled records). Renormalises ratios that don't sum to 1; writes per-split files or returns in-memory lists. |
-| `hypernix.lunchbox` | Consistent-schema dataset packager. `Lunchbox.for_eval()` pre-loads the recommended eval-results columns; `pack(path)` / `push_to_hub(repo_id)` routes through `datasets.Dataset` so column-schema mismatches fail fast instead of at upload time. |
+| `hypernix.lunchbox` | Consistent-schema dataset packager. `pack_jsonl_stream()` writes large record iterables with a fixed schema without retaining the corpus in RAM; `pack(path)` / `push_to_hub(repo_id)` handle Parquet and Hub export. |
 
 </details>
 
@@ -901,6 +935,36 @@ bf16), disables TF32 / SDPA / `torch.compile`, and wraps the training
 loop in a `FlashFreezer` so OOMs pause-and-halve rather than crash. See
 [`wiki/Pascal.md`](wiki/Pascal.md) for the full Pascal playbook.
 
+### Full SLM training
+
+Use the dedicated trainer for real small-language-model pretraining and
+continued pretraining. It streams the corpus instead of loading the whole
+file into RAM.
+
+```python
+from hypernix.full.train import FullTrainConfig, train
+
+result = train(FullTrainConfig(
+    model_dir="./base-model",
+    dataset_path="./corpus/",
+    validation_path="./validation.jsonl",
+    out_dir="./runs/slm",
+    steps=20_000,
+    batch_size=2,
+    gradient_accumulation_steps=8,
+    context_length=2048,
+    dtype="bfloat16",
+    save_every=500,
+    eval_every=500,
+))
+print(result)
+```
+
+The older `hypernix.train` API remains available for compatibility.
+The full trainer supports one process and one device; distributed training
+is not claimed by this entry point. Install the training extra with
+`pip install "hypernix[train]"`.
+
 ### Build a HyperNix 0.1.5 evaluator
 
 ```bash
@@ -1104,6 +1168,7 @@ Topic-focused reference guides live in the `wiki/` directory:
 - [`wiki/CLI.md`](wiki/CLI.md) — full CLI cheat sheet
 - [`wiki/Quantization.md`](wiki/Quantization.md) — GGUF conversion + k-quant pipeline
 - [`wiki/Changelog.md`](wiki/Changelog.md) — full per-release version history
+- [`BROKEN.md`](BROKEN.md) — breaking changes from 0.73.2 on, and what to do about each
 - [`wiki/Pressure-Cooker-V5.md`](wiki/Pressure-Cooker-V5.md) — Pressure Cooker V5 / V5+ / V5S with QAT and MTP
 - [`wiki/MTP.md`](wiki/MTP.md) — Multi-Token Prediction guide
 - [`wiki/Scavenger.md`](wiki/Scavenger.md) — HuggingFace dataset discovery

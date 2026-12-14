@@ -46,6 +46,9 @@ sentencepiece>=0.1.99
 [llama-cpp]
 llama-cpp-python>=0.2.90
 
+[lmeval]
+lm-eval>=0.4.5
+
 [security]
 cryptography>=50
 
@@ -68,3 +71,7 @@ httpx<1,>=0.27
 [train]
 transformers>=5.10
 accelerate>=0.33
+
+[wrap]
+transformers>=5.10
+safetensors>=0.4
