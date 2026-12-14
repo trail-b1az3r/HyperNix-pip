@@ -381,7 +381,7 @@ function Article({ doc, anchor, index, navigate }: { doc: string, anchor?: strin
   const architectureDiagrams = useMemo(() => {
     if (!md) return []
     const found = new Set<string>()
-    for (const match of md.matchAll(/\\]\((?:\\.\\/)?architecture\\/([A-Za-z0-9._-]+\\.html)(?:#[^)]*)?\\)/g)) found.add(match[1])
+    for (const match of md.matchAll(/\]\((?:\.\/)?architecture\/([A-Za-z0-9._-]+\.html)(?:#[^)]*)?\)/g)) found.add(match[1])
     return [...found]
   }, [md])
 
@@ -403,7 +403,7 @@ function Article({ doc, anchor, index, navigate }: { doc: string, anchor?: strin
               href={`./wiki/architecture/${file}`} target="_blank" rel="noreferrer"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 7,
                 border: '1px solid var(--border-hover)', background: 'var(--surface-2)', color: 'var(--accent-text)',
-                fontWeight: 650, textDecoration: 'none' }}>Open architecture diagram: {file.replace(/\\.html$/, '').replace(/-/g, ' ')}</a>)}
+                fontWeight: 650, textDecoration: 'none' }}>Open architecture diagram: {file.replace(/\.html$/, '').replace(/-/g, ' ')}</a>)}
           </div>
         </header>
         {failed && (
