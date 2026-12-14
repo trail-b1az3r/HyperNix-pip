@@ -702,6 +702,17 @@ Five new modules + major optimizer rewrites:
 - **`workshop`** — Model frameworks for TTS/ASR/LLM/Vision with pre-built templates, nano-nano collection support, 30+ architectures (LiquidAI LFM2.5, MiniCPM5, Gemma 4, Qwen3.5, Phi-4, DeepSeek-V2.x, and others)
 - **`tvtop`** — Runs `cctvtop` (tvtop++ plus hardware metrics and a remote-desktop panel); `tvtop-old` is tvtop++ and `tvtop-older` the original. See [Dashboards](wiki/Dashboards.md)
 
+## SafeTensors weight integrity hashes
+
+Completed SafeTensors weights can be fingerprinted without loading tensors or allocating model-sized memory. The new `hypernix.weights_hash` module streams each file and supports SHA-256 (default) or SHA3-256. For a single file or a directory containing sharded weights:
+
+```bash
+hypernix-weights-hash ./finished-model
+hypernix-weights-hash ./finished-model --algorithm sha3-256 --output ./finished-model/weights.sha3.json
+```
+
+Python API: `hash_file(path)`, `safetensors_files(path)`, `hash_safetensors(path, algorithm="sha256")`, and `write_manifest(path, output, algorithm="sha256")`. The result includes per-shard digests, byte sizes, and a deterministic aggregate digest that also covers each shard's relative path. Hashes detect accidental or unauthorized byte changes only when the expected manifest is obtained through a trusted channel; they do not prove who published the weights or make an untrusted model safe to load.
+
 ## Install
 
 From PyPI:
