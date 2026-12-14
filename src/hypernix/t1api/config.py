@@ -230,6 +230,14 @@ class T1APIConfig:
     # Default per-model token caps for keys on the free plan. 0 = unset: the
     # registry entry's own limits apply. A value only ever lowers a limit,
     # never raises it past the model's registry cap.
+    # T1_ADMIN_UNLIMITED=1: no quota, usage cap, rate limit or token limit
+    # applies to any admin key — current or minted later. Decided per
+    # request from the key's own type and scopes, never from a list of
+    # key ids, so a new admin key is covered the moment it exists and a
+    # key that stops being an admin stops being exempt. Off by default.
+    admin_unlimited: bool = field(
+        default_factory=lambda: _bool_env("T1_ADMIN_UNLIMITED", False)
+    )
     free_plan_input_token_limit: int = field(
         default_factory=lambda: max(0, _int_env("T1_FREE_PLAN_INPUT_TOKEN_LIMIT", 0))
     )
@@ -688,6 +696,7 @@ class T1APIConfig:
             "routing_policy_path": self.routing_policy_path,
             "default_plan": self.default_plan,
             "usage_reset_period_seconds": self.usage_reset_period_seconds,
+            "admin_unlimited": self.admin_unlimited,
             "free_plan_input_token_limit": self.free_plan_input_token_limit,
             "free_plan_output_token_limit": self.free_plan_output_token_limit,
             "scoped_token_default_ttl_seconds": self.scoped_token_default_ttl_seconds,

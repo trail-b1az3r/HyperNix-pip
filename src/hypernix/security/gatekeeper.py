@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import threading
 import time
 import urllib.error
@@ -45,7 +46,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from hypernix.security.keymaster import Keymaster, KeyMeta, KeyScope
+from hypernix.security.keymaster import Keymaster, KeyMeta, KeyScope, KeyType
 from hypernix.security.safeurl import urlopen as safe_urlopen
 
 logger = logging.getLogger(__name__)
@@ -238,8 +239,18 @@ class Gatekeeper:
         remote_sync_url: str | None = None,
         sync_interval: float = 300.0,
         log_to_file: bool = True,
+        admin_unlimited: bool | None = None,
     ) -> None:
         self._km = keymaster
+        # True: admin keys skip every quota check here (lifetime caps, the
+        # default quota and per-key windows). None reads T1_ADMIN_UNLIMITED
+        # so standalone users of Gatekeeper honour the same setting as the
+        # T1 API; the API overrides it from its own config.
+        if admin_unlimited is None:
+            admin_unlimited = os.environ.get("T1_ADMIN_UNLIMITED", "").strip().lower() in (
+                "1", "true", "yes", "on",
+            )
+        self.admin_unlimited = bool(admin_unlimited)
         self._data_dir = Path(data_dir) if data_dir else _DEFAULT_DATA
         self._data_dir.mkdir(parents=True, exist_ok=True)
 
@@ -367,6 +378,12 @@ class Gatekeeper:
             meta = self._km.get(key_id)
             if meta is None:
                 raise QuotaViolation(key_id, "Unknown key")
+
+            # Decided from the key's own type and scopes on every call, so
+            # an admin key minted after startup is covered and a demoted
+            # one is not. Unknown/revoked keys were refused above.
+            if self.admin_unlimited and meta.key_type == KeyType.ADMIN and KeyScope.ADMIN in meta.scopes:
+                return
 
             # Lifetime caps (from key metadata)
             if meta.request_limit is not None and meta.request_count >= meta.request_limit:

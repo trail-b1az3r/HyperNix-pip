@@ -96,6 +96,7 @@ class ModelUsage:
     input_remaining: int = 0
     output_remaining: int = 0
     is_exhausted: bool = False
+    unlimited: bool = False
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -110,6 +111,7 @@ class ModelUsage:
             input_remaining=int(_f(data, "input_remaining", 0) or 0),
             output_remaining=int(_f(data, "output_remaining", 0) or 0),
             is_exhausted=bool(_f(data, "is_exhausted", False)),
+            unlimited=bool(_f(data, "unlimited", False)),
             raw=data,
         )
 

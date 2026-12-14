@@ -809,7 +809,9 @@ def inference_token_count(
 
     snapshot = meter.snapshot_for_model(ctx.key_id, payload.model)
     remaining = None
-    if entry.input_token_limit:
+    if snapshot.unlimited:
+        remaining = None  # no cap to be remaining against
+    elif entry.input_token_limit:
         remaining = max(0, entry.input_token_limit - snapshot.input_tokens_used)
 
     return InferenceTokenCountResponse(

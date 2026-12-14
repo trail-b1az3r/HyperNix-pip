@@ -36,6 +36,11 @@ _DAY_SECONDS = 86400.0
 #: / ``T1_FREE_PLAN_OUTPUT_TOKEN_LIMIT``) apply to.
 FREE_PLAN = "free"
 
+#: Reported as the limit (and, less usage, the remainder) for a key that has
+#: no token limit. The largest integer every JSON client reads exactly, so
+#: arithmetic on it stays correct everywhere; ``unlimited`` is the flag.
+UNLIMITED_TOKENS = 2**53 - 1
+
 
 @dataclass
 class ModelUsageSnapshot:
@@ -45,6 +50,7 @@ class ModelUsageSnapshot:
     requests: int
     input_token_limit: int
     output_token_limit: int
+    unlimited: bool = False
 
     @property
     def input_remaining(self) -> int:
@@ -58,7 +64,10 @@ class ModelUsageSnapshot:
     def is_exhausted(self) -> bool:
         """A model's allowance is FULLY EXHAUSTED if EITHER the input or
         output cap has been reached — the spec's "either/or, absolute"
-        rule, not an average or a combined budget."""
+        rule, not an average or a combined budget. Never true for an
+        unlimited key, which has no cap to reach."""
+        if self.unlimited:
+            return False
         return self.input_remaining == 0 or self.output_remaining == 0
 
     def to_dict(self) -> dict[str, Any]:
@@ -72,6 +81,7 @@ class ModelUsageSnapshot:
             "input_remaining": self.input_remaining,
             "output_remaining": self.output_remaining,
             "is_exhausted": self.is_exhausted,
+            "unlimited": self.unlimited,
         }
 
 
@@ -93,6 +103,7 @@ class UsageMeter:
         free_plan_input_token_limit: int = 0,
         free_plan_output_token_limit: int = 0,
         plan_resolver: Callable[[str], str] | None = None,
+        unlimited_resolver: Callable[[str], bool] | None = None,
     ) -> None:
         self.store = store
         self.registry = registry
@@ -105,6 +116,20 @@ class UsageMeter:
         # key_id -> plan name. Wired by create_app once the key directory
         # exists; without it no key is treated as free-plan.
         self.plan_resolver = plan_resolver
+        # key_id -> True when that key has no token limits (T1_ADMIN_UNLIMITED
+        # and an admin key). Wired by create_app; without it every key is
+        # metered as before. Usage is still recorded for an unlimited key —
+        # only the cap goes away, so statements and history stay complete.
+        self.unlimited_resolver = unlimited_resolver
+
+    def is_unlimited(self, key_id: str) -> bool:
+        if self.unlimited_resolver is None:
+            return False
+        try:
+            return bool(self.unlimited_resolver(key_id))
+        except Exception:  # noqa: BLE001 - failing to look up must mean "metered", never "free"
+            logger.exception("t1api.usage: could not resolve unlimited status for a key")
+            return False
 
     def _since(self) -> float:
         return time.time() - self.reset_period_seconds
@@ -221,7 +246,11 @@ class UsageMeter:
         totals = self.store.totals_for_key(
             key_id, since=self._window_start(key_id, model_id), model_id=model_id
         )
-        input_limit, output_limit = self._limits_for(key_id, entry)
+        unlimited = self.is_unlimited(key_id)
+        if unlimited:
+            input_limit = output_limit = UNLIMITED_TOKENS
+        else:
+            input_limit, output_limit = self._limits_for(key_id, entry)
         return ModelUsageSnapshot(
             model_id=model_id,
             input_tokens_used=totals["input_tokens"],
@@ -229,6 +258,7 @@ class UsageMeter:
             requests=totals["requests"],
             input_token_limit=input_limit,
             output_token_limit=output_limit,
+            unlimited=unlimited,
         )
 
     def assert_not_exhausted(self, key_id: str, model_id: str) -> ModelUsageSnapshot:
@@ -268,4 +298,4 @@ class UsageMeter:
         return self.snapshot_for_model(key_id, model_id)
 
 
-__all__ = ["ModelUsageSnapshot", "UsageMeter"]
+__all__ = ["UNLIMITED_TOKENS", "ModelUsageSnapshot", "UsageMeter"]

@@ -798,6 +798,15 @@ routing/cascade engine (Beta 2). What's enforced today:
   (`POST /models/{model_id}/usage/reset`, or `R` in the `waiter` TUI).
   This records a reset marker; usage history and cost statements are
   untouched.
+- `T1_ADMIN_UNLIMITED=1` takes every limit off admin keys: the per-model
+  token quota (reported as `unlimited: true`), the Gatekeeper's lifetime
+  request/token caps and rate windows, and the HTTP rate limiter —
+  including operator-forced per-key limits. It is decided per request from
+  the key's own type and scopes (admin type **and** the `admin` scope), so
+  keys minted later are covered at once and a demoted or revoked key is not.
+  Usage is still recorded, so statements and history stay complete. Other
+  keys, and a key that fails authentication, are limited as before. Key
+  expiry is not a limit and still applies. Off by default.
 - `T1_FREE_PLAN_INPUT_TOKEN_LIMIT` / `T1_FREE_PLAN_OUTPUT_TOKEN_LIMIT`
   set default per-model token caps for keys on the `free` plan (0 =
   unset, use the registry's limits). They only lower a limit; they

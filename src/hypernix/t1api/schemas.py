@@ -263,6 +263,7 @@ class ModelUsageResponse(BaseModel):
     input_remaining: int
     output_remaining: int
     is_exhausted: bool
+    unlimited: bool = False
     request_id: str
 
 

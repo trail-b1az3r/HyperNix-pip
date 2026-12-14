@@ -93,6 +93,7 @@ examples/tvtoppro/nord.theme
 examples/tvtoppro/tokyo-night.theme
 scripts/README.md
 scripts/apply_hypernix_fixes.py
+scripts/arch_lineage.template.html
 scripts/autofix
 scripts/autofix-B
 scripts/autofix-E
@@ -109,6 +110,7 @@ scripts/install_macos_legacy.sh
 scripts/measure_optimizer_memory.py
 scripts/quantize_i7_7660u.sh
 scripts/render_arch_diagrams.py
+scripts/render_arch_lineage.py
 scripts/render_optimizer_results.py
 scripts/security_report.py
 scripts/sync_wiki_versions.py
@@ -731,6 +733,7 @@ tests/data/test_web_search.py
 tests/desktop/test_studio_core.py
 tests/desktop/test_studio_local.py
 tests/dilute/test_dilute.py
+tests/docs/test_arch_lineage_page.py
 tests/docs/test_changelog_format.py
 tests/docs/test_docs_changelog_data.py
 tests/docs/test_docs_current.py
@@ -1020,6 +1023,7 @@ tests/t1api/test_noodle_api.py
 tests/t1api/test_preferences.py
 tests/t1api/test_privacy_conceal.py
 tests/t1api/test_public_counter.py
+tests/t1api/test_quota_reset.py
 tests/t1api/test_relay_and_statement.py
 tests/t1api/test_runner_cli.py
 tests/t1api/test_runner_picker.py
@@ -1071,6 +1075,7 @@ tests/training/test_v0703_additional.py
 tests/training/test_v0714_cpu_presets.py
 tests/waiter/test_waiter.py
 tests/waiter/test_waiter_diagnose.py
+tests/waiter/test_waiter_quota_reset.py
 tests/waiter/test_waiter_serv_0726.py
 tests/wrap/test_wrap_hf.py
 wiki/3H.md
