@@ -13,142 +13,219 @@
       "heading": "0.73.3.dev1 \u2014 2026-12-10",
       "date": "2026-12-10",
       "title": "",
-      "summary": "T1 is now v1.2.26.12.0.1. Five routes: GET /maintenance/ping, /maintenance/reboot-timer and /maintenance/update-timer (GET to read, admin POST/DELETE with ?confirm=true to schedule or cancel a process restart or a pip upgrade), GET /util/get-connections and GET /util/debug/log\u2026",
+      "summary": "FlashLegacy gains a sliding window, so HyperNix0xV4's attention layers can train on it, and a GTX 1080 verifies all 20 of its kernels again.",
       "patch": null,
       "headline": "",
       "highlights": [
-        "T1 is now v1.2.26.12.0.1. Five routes: GET /maintenance/ping, /maintenance/reboot-timer and /maintenance/update-timer (GET to read, admin POST/DELETE with ?confirm=true to schedule or cancel a process restart or a pip upgrade), GET /util/get-connections and GET /util/debug/log\u2026",
+        "Added hypernix.full.train, a dedicated SLM training API separate from the compatibility hypernix.train loop. It streams text, JSONL and CSV corpora; supports gradient accumulation, AdamW, warmup and configurable learning-rate schedules, FP16/BF16 autocast, FP16 gradient\u2026",
         "HyperLink shows a Live Activity on the Lock Screen and Dynamic Island while a reply is written and when it is ready. Updates are local; private chats show no text. A new HyperLinkWidgets extension needs a second provisioning profile (IOS_WIDGET_PROVISIONING_PROFILE) for signed\u2026",
         "HyperLink checks the server's T1 version, shows when it is too old or too new, and adds a Maintenance screen (ping, timers, connections, live log). The UI moves to the iOS 18 Tab API with a sidebar on iPad, a floating composer (Liquid Glass on iOS 26), a typing indicator and a\u2026",
-        "Added hypernix.full.train, a dedicated SLM training API separate from the compatibility hypernix.train loop. It streams text, JSONL and CSV corpora; supports gradient accumulation, AdamW, warmup and configurable learning-rate schedules, FP16/BF16 autocast, FP16 gradient\u2026",
         "Sliding windows in FlashLegacy (flashlegacy.attention(..., window=W)): the forward and backward kernels mask to the last W keys and skip the key tiles wholly outside them; hnx flash build verifies the windowed path too. HyperNix0xV4Config(attn_implementation=\"flash_legacy\")\u2026",
-        "hnx cuda-cc61: CUDA 13.x for Pascal again. CUDA 13 cannot compile for compute capability 6.1, so a GTX 1080 on a distribution with CUDA 13 had no working toolkit. hnx cuda-cc61 build clones the system-packaged CUDA 13.x (every file pacman, dpkg or rpm says it owns) and replaces\u2026"
+        "hnx cuda-cc61: CUDA 13.x for Pascal again. CUDA 13 cannot compile for compute capability 6.1, so a GTX 1080 on a distribution with CUDA 13 had no working toolkit. hnx cuda-cc61 build clones the system-packaged CUDA 13.x (every file pacman, dpkg or rpm says it owns) and replaces\u2026",
+        "tvtop-max: ttop, and the mouse. ttop (and hnx ttop) starts tvtop-max. A click selects a panel and the wheel scrolls it; each panel's \u229f (bottom right) hides it into a dock above the footer, where a click or its number brings it back. In the processes panel each row has \u2398, which\u2026"
       ],
       "changes": [
         {
-          "symbol": "\u2728",
+          "symbol": "",
           "label": "feature",
-          "category": "Added",
-          "text": "T1 is now v1.2.26.12.0.1. Five routes: GET /maintenance/ping, /maintenance/reboot-timer and /maintenance/update-timer (GET to read, admin POST/DELETE with ?confirm=true to schedule or cancel a process restart or a pip upgrade), GET /util/get-connections and GET /util/debug/log\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "HyperLink shows a Live Activity on the Lock Screen and Dynamic Island while a reply is written and when it is ready. Updates are local; private chats show no text. A new HyperLinkWidgets extension needs a second provisioning profile (IOS_WIDGET_PROVISIONING_PROFILE) for signed\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "HyperLink checks the server's T1 version, shows when it is too old or too new, and adds a Maintenance screen (ping, timers, connections, live log). The UI moves to the iOS 18 Tab API with a sidebar on iPad, a floating composer (Liquid Glass on iOS 26), a typing indicator and a\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
+          "category": "Features",
           "text": "Added hypernix.full.train, a dedicated SLM training API separate from the compatibility hypernix.train loop. It streams text, JSONL and CSV corpora; supports gradient accumulation, AdamW, warmup and configurable learning-rate schedules, FP16/BF16 autocast, FP16 gradient\u2026",
           "details": []
         },
         {
-          "symbol": "\u2728",
+          "symbol": "",
           "label": "feature",
-          "category": "Added",
+          "category": "Features",
+          "text": "HyperLink shows a Live Activity on the Lock Screen and Dynamic Island while a reply is written and when it is ready. Updates are local; private chats show no text. A new HyperLinkWidgets extension needs a second provisioning profile (IOS_WIDGET_PROVISIONING_PROFILE) for signed\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "HyperLink checks the server's T1 version, shows when it is too old or too new, and adds a Maintenance screen (ping, timers, connections, live log). The UI moves to the iOS 18 Tab API with a sidebar on iPad, a floating composer (Liquid Glass on iOS 26), a typing indicator and a\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
           "text": "Sliding windows in FlashLegacy (flashlegacy.attention(..., window=W)): the forward and backward kernels mask to the last W keys and skip the key tiles wholly outside them; hnx flash build verifies the windowed path too. HyperNix0xV4Config(attn_implementation=\"flash_legacy\")\u2026",
           "details": []
         },
         {
-          "symbol": "\u2728",
+          "symbol": "",
           "label": "feature",
-          "category": "Added",
+          "category": "Features",
           "text": "hnx cuda-cc61: CUDA 13.x for Pascal again. CUDA 13 cannot compile for compute capability 6.1, so a GTX 1080 on a distribution with CUDA 13 had no working toolkit. hnx cuda-cc61 build clones the system-packaged CUDA 13.x (every file pacman, dpkg or rpm says it owns) and replaces\u2026",
           "details": []
         },
         {
-          "symbol": "\u2728",
+          "symbol": "",
           "label": "feature",
-          "category": "Added",
+          "category": "Features",
           "text": "tvtop-max: ttop, and the mouse. ttop (and hnx ttop) starts tvtop-max. A click selects a panel and the wheel scrolls it; each panel's \u229f (bottom right) hides it into a dock above the footer, where a click or its number brings it back. In the processes panel each row has \u2398, which\u2026",
           "details": []
         },
         {
-          "symbol": "\u26a1",
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "T1 is now v1.2.26.12.0.1. Five routes: GET /maintenance/ping, /maintenance/reboot-timer and /maintenance/update-timer (GET to read, admin POST/DELETE with ?confirm=true to schedule or cancel a process restart or a pip upgrade), GET /util/get-connections and GET /util/debug/log\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "New architecture presets for new_oven, checked against each release's config.json on the Hub: glm5.2, glm5.3, qwen4 and qwen4-35b, nemotron3.5-lightning (and nemotron-3.5-lightning) and deepseek4.1-flash, in both old_oven.ARCH_PRESETS and neo_oven.ARCH_PRESETS. The neo presets\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "New KNOWN_MODELS names: glm-5.2, glm-5.2-fp8, glm-5.3, glm-5.3-bf16, qwen4-35b-a3b (and qwen4-35b), qwen4-35b-a3b-fp8, nemotron-3.5-lightning, nemotron-3.5-lightning-nvfp4, nemotron-3.5-lightning-base, deepseek-v4.1-flash and deepseek-v4.1-flash-1017.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "change",
+          "category": "Changes",
+          "text": "neo_oven.ARCH_PRESETS[\"glm5.3\"] was an inferred GLM-4 shape (q/k/v bias, RoPE base 1,000,000) and is now GLM-5.3's released one: glm_moe_dsa, RoPE base 8,000,000, rms_norm_eps 1e-5, no bias, untied. It is no longer in FAMILY_ASSUMED. Models already built keep their saved config.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "change",
+          "category": "Changes",
+          "text": "qwen4_moe, qwen4_moe_text and glm_moe_dsa write the nested rope_parameters in a config, like the other model types that need it.",
+          "details": []
+        },
+        {
+          "symbol": "",
           "label": "performance",
           "category": "Performance",
           "text": "The legacy Wok and HighPowerBlender pipelines now use configurable bounded shuffle buffers instead of buffering entire corpora in RAM. CountertopBlender validates weights and the blender factory reports unknown tiers clearly. Lunchbox also gains one-pass fixed-schema JSONL\u2026",
           "details": []
         },
         {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Fixed",
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "tvtop-max's panels said \"\u2026 N more\" but nothing scrolled to those lines: \u2191\u2193 only moved the log, and \u2192 only went sideways, so the cut lines showed only once other panels were hidden. A selected panel (\u2190 or a click) now scrolls up and down with \u2191\u2193, j/k, Page Up/Down, Home/End and\u2026",
           "details": []
         },
         {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Fixed",
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "HyperLink for iOS no longer times out over Tailscale. App Transport Security refused plain HTTP to the 100.x address whenever MagicDNS did not resolve on the phone, and failover waited out the LAN address's 20-second timeout first. ATS now excepts 100.64.0.0/10 and\u2026",
           "details": []
         },
         {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Fixed",
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "The training-curve parser accepts both historical console output and the full trainer's JSONL metrics, and rejects non-finite losses.",
           "details": []
         },
         {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Fixed",
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "JudgeExample validates labels and the judge-corpus generator validates sample counts and label ratios. Removed misleading deprecation notices that pointed active data/evaluation modules at the unrelated NeoOven.",
           "details": []
         },
         {
-          "symbol": "\ud83d\udce6",
-          "label": "packaging",
-          "category": "Fixed",
-          "text": "HyperLink for the Mac is back: releases attach the Apple-silicon and Intel .dmg again, and pull requests that touch ios/ build them. The Mac build had broken because platformFilter: ios in ios/project.yml (XcodeGen only reads iOS) embedded the iPhone-only Live Activity\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
+          "symbol": "",
           "label": "fix",
-          "category": "Fixed",
+          "category": "Fixes",
           "text": "hnx flash build refused a correct fl_fwd_d128_f32_i8 on a GTX 1080 (error 1.14e-4, allowed 1e-4): its check quantised q and k on the GPU for the kernel and again on the CPU for the reference, and the two roundings of the Hadamard rotation put one int8 value in 92,672 on\u2026",
           "details": []
         },
         {
-          "symbol": "\ud83e\uddea",
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "glm-5.2 in KNOWN_MODELS pointed at THUDM/glm-5.2, which does not exist. It is now zai-org/GLM-5.2.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "packaging",
+          "category": "Packaging",
+          "text": "HyperLink for the Mac is back: releases attach the Apple-silicon and Intel .dmg again, and pull requests that touch ios/ build them. The Mac build had broken because platformFilter: ios in ios/project.yml (XcodeGen only reads iOS) embedded the iPhone-only Live Activity\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "wiki/Architectures.md lists the new presets and model names, adds tables for HyperNix 0xV3, 0xV3-2, 0xV3-3, 0xV4 and 0xV4-MoE generated from the code, and corrects 0xV2's parameter counts: small, medium and large build 134M, 362M and 1.69B parameters, not the 458M, 918M and\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "site",
+          "category": "Site",
+          "text": "A new page, the architecture lineage (wiki/architecture/HyperNix-Lineage.html), draws HyperNix's architectures one step at a time: a Qwen2 decoder, 0xV2, 0xV3, 0xV3-2, 0xV3-3, 0xV4 and 0xV4-MoE. As you scroll, the layer stack changes to the next architecture; each bar is one\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "site",
+          "category": "Site",
+          "text": "The home page's model list adds GLM 5.2 / 5.3, Qwen4, Nemotron 3.5 Lightning and DeepSeek V4.1 Flash.",
+          "details": []
+        },
+        {
+          "symbol": "",
           "label": "tests",
           "category": "Tests",
           "text": "tvtop-max: every line of a cut panel is reachable by scrolling, rows map to the right process when scrolled, the buttons stay put when the panel scrolls sideways, and on a real (test) screen: \u229f hides and the dock restores, \u2716 kills only on the second click, \u2398 copies, the wheel\u2026",
           "details": []
         },
         {
-          "symbol": "\ud83e\uddea",
+          "symbol": "",
           "label": "tests",
           "category": "Tests",
           "text": "Added focused tests for streaming ingestion, deterministic bounded shuffling, invalid configuration, weighted blending, log parsing, and judge-corpus validation, streaming Lunchbox export, and deterministic training-stream resume-position checks.",
           "details": []
         },
         {
-          "symbol": "\ud83e\uddea",
+          "symbol": "",
           "label": "tests",
           "category": "Tests",
           "text": "tests/flashlegacy: sliding windows of 1 to 1024 tokens against the reference, forward and backward, at every head width, and with int8 scores; HyperNix0xV4 with FlashLegacy equal to PyTorch's path (logits and every gradient, 40-wide heads, the kernels counted as they run); the\u2026",
           "details": []
         },
         {
-          "symbol": "\ud83e\uddea",
+          "symbol": "",
           "label": "tests",
           "category": "Tests",
           "text": "tests/system/test_cuda_cc61.py: the router's choice for every way nvcc, CMake and PyTorch name an architecture; the router run end to end against fake 12.x and 13.x toolkits (compiler, path remapping, rpath only when linking); the clone from a prefix and from a pacman file\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/training/test_neo_oven_presets.py: the release-pinned values of every new and corrected preset, the proxy declaration, and the nested RoPE shape for the new model types. tests/models/test_new_archs_v035.py resolves the new model names. tests/docs/test_arch_lineage_page.py\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "DeepSeek V4.1 Flash's config names deepseek_v41, which transformers 5.27.1 does not register, and the repository ships no model code. Loading the checkpoint needs a transformers that adds it; until then new_oven(\"deepseek4.1-flash\") builds DeepSeek V4's shape.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "neo_oven's glm5 and glm5.1 presets are still GLM-4 shaped, though GLM-5 and 5.1 are glm_moe_dsa. They were not changed in this release.",
           "details": []
         }
       ]
@@ -163,7 +240,7 @@
       "heading": "0.73.2 \u2014 2026-12-10",
       "date": "2026-12-10",
       "title": "",
-      "summary": "HyperNix0xV4 and V4-MoE (experimental, brew new -E v4 / -E v4-moe):",
+      "summary": "This release is the finished work of 0.73.2.dev1. The T1 contract is unchanged. Bugs fixed: 4; security issues fixed: 0.",
       "patch": null,
       "headline": "",
       "highlights": [
@@ -176,119 +253,119 @@
       ],
       "changes": [
         {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
           "text": "HyperNix0xV4 and V4-MoE (experimental, brew new -E v4 / -E v4-moe): Gated DeltaNet-2 with sliding-window attention and an Engram n-gram memory that grows with the model, on its own 47,847-token tokenizer (hnx47847). They export to GGUF (hnx0xv4), run on Strife (a brewed folder\u2026",
           "details": []
         },
         {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
           "text": "HyperNix0xV3-3 (experimental, brew new -E v3-3): V3-2 decoded one token at a time through a compact TurboQuant KV cache, and hnx-v3convert to move a model between V3, V3-2 and V3-3.",
           "details": []
         },
         {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
           "text": "HyperNix Lab (lab/): a desktop app and a terminal app for running models on any llama.cpp engine or Strife, with chat, MCP tools, a split view, model discovery and downloads, and a local OpenAI- and Anthropic-compatible API.",
           "details": []
         },
         {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
           "text": "hypernix.wrap (hnx-wrap): HyperNix's V3 family in Transformers and lm-eval; Benchie runs HyperNix models by name, folder or Hub repo.",
           "details": []
         },
         {
-          "symbol": "\u2728",
+          "symbol": "",
           "label": "feature",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "category": "Features",
           "text": "tvtop-max shows the machine's power and what the run costs, per hour, so far and to finish, at your location's electricity price.",
           "details": []
         },
         {
-          "symbol": "\u2728",
+          "symbol": "",
           "label": "feature",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "category": "Features",
           "text": "brew train fine-tunes a model on its own tokenizer's tokens.",
           "details": []
         },
         {
-          "symbol": "\ud83d\udd17",
+          "symbol": "",
           "label": "API",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "category": "API",
           "text": "Nothing is removed or renamed.",
           "details": []
         },
         {
-          "symbol": "\ud83d\udd17",
+          "symbol": "",
           "label": "API",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "category": "API",
           "text": "The llama.cpp pin is b13132 for the desktop fork, its submodule and the iOS build alike (it was b13056 during the dev cycle; the C API the iOS runner uses is the same at both).",
           "details": []
         },
         {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "The training ETA in tvtop-max, tvtop-pro and tvtop is measured from when the steps happened; it was divided by the time the dashboard had been open (0 s to 50 minutes as it stayed open).",
           "details": []
         },
         {
-          "symbol": "\ud81a\udca5",
-          "label": "major fix",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "The llama.cpp fork's submodule was pinned at a different version from the one build.sh builds, and llama-server did not build there.",
           "details": []
         },
         {
-          "symbol": "\ud83d\udc1b",
+          "symbol": "",
           "label": "fix",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "category": "Fixes",
           "text": "A percentage in a log line moved the dashboards' step, and NeoOven's learning rate was not read.",
           "details": []
         },
         {
-          "symbol": "\ud83d\udc1b",
+          "symbol": "",
           "label": "fix",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "category": "Fixes",
           "text": "The wiki's pages were symlinks, so the GitHub wiki got links, not pages.",
           "details": []
         },
         {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "About 11,300 tests: the llama.cpp fork against PyTorch for V2, V3, V3-2, V3-3 and V4 at b13132; Strife against PyTorch for V4 and V4-MoE; the Lab's core against a real llama-server; TvTopMax's ETA on logs opened mid-run.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udcda",
+          "symbol": "",
           "label": "docs",
-          "category": "Beta / Dev \u2192 Release Summary",
+          "category": "Documentation",
           "text": "The pages are real files in wiki/ again; layer diagrams for V3-3, V4 and V4-MoE; pages for V4, V3-3, the Lab, Strife and TvTopMax.",
           "details": []
         },
         {
-          "symbol": "\ud83d\udedc",
+          "symbol": "",
           "label": "site",
-          "category": "Beta / Dev \u2192 Release Summary",
-          "text": "The Pages site publishes the diagrams and edits pages in wiki/. <details> <summary>0.73.2 \u2014 In-development bug-fix log</summary> - FIXED DURING DEVELOPMENT \u2014 introduced by this update: the Lab's desktop app dropped the first message sent with no chat open, and hung on quit\u2026",
+          "category": "Site",
+          "text": "The Pages site publishes the diagrams and edits pages in wiki/.",
           "details": []
         },
         {
-          "symbol": "\u2757",
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "About 11,300 tests: the llama.cpp fork against PyTorch for V2, V3, V3-2, V3-3 and V4 at b13132; Strife against PyTorch for V4 and V4-MoE; the Lab's core against a real llama-server; TvTopMax's ETA on logs opened mid-run.",
+          "details": []
+        },
+        {
+          "symbol": "",
           "label": "known issue",
           "category": "Known Issues",
           "text": "HyperNix0xV4, V4-MoE and V3-3 are experimental: their checkpoint formats may change.",
           "details": []
         },
         {
-          "symbol": "\u2757",
+          "symbol": "",
           "label": "known issue",
           "category": "Known Issues",
           "text": "The HyperLink DMGs for the Mac are still paused; the IPA and the Python package are unaffected.",

@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 292820,
-  "code_files": 1022,
+  "total_lines": 295640,
+  "code_files": 1032,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -25,7 +25,7 @@
     },
     {
       "path": "src/hypernix/interfaces/cli.py",
-      "lines": 1812
+      "lines": 1819
     },
     {
       "path": "src/hypernix/hyped_pro.ts",
@@ -33,7 +33,7 @@
     },
     {
       "path": "src/hypernix/models/neo_oven.py",
-      "lines": 1571
+      "lines": 1602
     },
     {
       "path": "src/hypernix/quant/hyprslug.py",
@@ -65,7 +65,7 @@
     },
     {
       "path": "tests/t1api/test_hypernix_t1_service.py",
-      "lines": 1146
+      "lines": 1154
     },
     {
       "path": "src/hypernix/hyperlink/managed.py",
@@ -76,11 +76,11 @@
       "lines": 1122
     },
     {
-      "path": "docs/src/lib/data/learn-lessons.ts",
-      "lines": 1112
+      "path": "src/hypernix/training/train.py",
+      "lines": 1113
     },
     {
-      "path": "src/hypernix/training/train.py",
+      "path": "docs/src/lib/data/learn-lessons.ts",
       "lines": 1112
     },
     {
@@ -120,19 +120,19 @@
       "lines": 1016
     },
     {
-      "path": "src/hypernix/security/keymaster.py",
-      "lines": 1011
+      "path": "src/hypernix/models/old_oven.py",
+      "lines": 1012
     }
   ],
   "contributors": [
     {
       "author": "Claude",
-      "additions": 527599,
-      "deletions": 27680,
-      "net": 499919,
-      "changes": 555279,
-      "commits": 408,
-      "files": 1947
+      "additions": 532228,
+      "deletions": 28208,
+      "net": 504020,
+      "changes": 560436,
+      "commits": 422,
+      "files": 1965
     },
     {
       "author": "minerofthesoal",
@@ -208,6 +208,6 @@
     }
   ],
   "history_available": true,
-  "commit": "93c68be5165e241201deb7f4088df85f75f0d069",
+  "commit": "50d8ce4594f4767fb3d14ddeb3b983dea13e5270",
   "generated_at": null
 }

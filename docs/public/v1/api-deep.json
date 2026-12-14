@@ -1,14 +1,14 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "93c68be5165e241201deb7f4088df85f75f0d069",
+  "commit": "50d8ce4594f4767fb3d14ddeb3b983dea13e5270",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
     {
       "module": "hypernix",
       "source": "src/hypernix/__init__.py",
-      "line_count": 986,
+      "line_count": 988,
       "summary": "hypernix \u2014 end-to-end toolkit for HyperNix-family PyTorch models.",
       "api": [],
       "errors": [
@@ -17,6 +17,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "6ac452ce",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "hnx cuda-cc61: CUDA 13.x that builds for Pascal (sm_61) again",
+          "api_changes": []
+        },
         {
           "sha": "ca32032b",
           "date": "2026-12-10",
@@ -64,13 +71,6 @@
           "date": "2026-12-01",
           "author": "Claude",
           "subject": "0.73.1.dev1: FlashLegacy and Benchie docs, changelog, version; restore wiki links",
-          "api_changes": []
-        },
-        {
-          "sha": "7b425992",
-          "date": "2026-11-20",
-          "author": "Claude",
-          "subject": "0.73.0: release notes, README section and version",
           "api_changes": []
         }
       ]
@@ -14735,20 +14735,20 @@
     {
       "module": "hypernix.hyperlink.discovery",
       "source": "src/hypernix/hyperlink/discovery.py",
-      "line_count": 237,
+      "line_count": 263,
       "summary": "hyperlink.discovery \u2014 \"what addresses can my phone actually reach me on?\"",
       "api": [
         {
           "kind": "class",
           "name": "Endpoint",
           "signature": "class Endpoint",
-          "line": 42,
+          "line": 43,
           "doc": "",
           "methods": [
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, Any]",
-              "line": 48,
+              "line": 49,
               "doc": ""
             }
           ]
@@ -14757,35 +14757,35 @@
           "kind": "function",
           "name": "tailscale_diagnosis",
           "signature": "def tailscale_diagnosis*, timeout: float=4.0 -> str",
-          "line": 78,
+          "line": 79,
           "doc": "Why there is no tailnet address, in a sentence, or \"\" if there is one."
         },
         {
           "kind": "function",
           "name": "tailscale_self",
           "signature": "def tailscale_self*, timeout: float=4.0 -> tuple[str, list[str]]",
-          "line": 125,
+          "line": 126,
           "doc": "``(dns_name, ipv4_addresses)`` for *this* node, or ``(\"\", [])``."
         },
         {
           "kind": "function",
           "name": "lan_addresses",
           "signature": "def lan_addresses -> list[str]",
-          "line": 159,
+          "line": 160,
           "doc": "Private IPv4 addresses this host answers on."
         },
         {
           "kind": "function",
           "name": "local_endpoints",
           "signature": "def local_endpoints*, port: int=8000, scheme: str='http', include_loopback: bool=True, configured: str='', check_tailscale: bool=True -> list[Endpoint]",
-          "line": 207,
+          "line": 241,
           "doc": "Every address a client could try, best first."
         },
         {
           "kind": "function",
           "name": "advertise",
           "signature": "def advertise*, port: int=8000, scheme: str='http', configured: str='', server_name: str='', t1_version: str='' -> dict[str, Any]",
-          "line": 248,
+          "line": 282,
           "doc": "The payload ``GET /hyperlink/endpoints`` returns."
         }
       ],
@@ -14793,6 +14793,22 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "1b01aeb1",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "Fix the macOS hang and the three macOS-only test failures",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _hostname_addresses(timeout: float = HOSTNAME_LOOKUP_TIMEOUT) -> list[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def lookup() -> None:"
+            }
+          ]
+        },
         {
           "sha": "e392ac00",
           "date": "2026-09-01",
@@ -20580,14 +20596,14 @@
     {
       "module": "hypernix.interfaces.cli",
       "source": "src/hypernix/interfaces/cli.py",
-      "line_count": 1812,
+      "line_count": 1819,
       "summary": "Command-line interface for the hypernix package.",
       "api": [
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 1530,
+          "line": 1534,
           "doc": ""
         }
       ],
@@ -20598,6 +20614,20 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "c4d6d5c4",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "tvtop-max: ttop, panels that scroll to every line, and the mouse",
+          "api_changes": []
+        },
+        {
+          "sha": "6ac452ce",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "hnx cuda-cc61: CUDA 13.x that builds for Pascal (sm_61) again",
+          "api_changes": []
+        },
         {
           "sha": "ba724cd5",
           "date": "2026-12-08",
@@ -20638,33 +20668,6 @@
           "date": "2026-11-12",
           "author": "Claude",
           "subject": "hnx chat never downloads on its own; relay works in a 512-token context",
-          "api_changes": []
-        },
-        {
-          "sha": "bd1a7587",
-          "date": "2026-11-11",
-          "author": "Rayla",
-          "subject": "Add Hydrogen v1.1.0 dependencies and 3H .hnx runtime",
-          "api_changes": [
-            {
-              "kind": "removed",
-              "text": "def turn(user_msg: str) -> str:"
-            },
-            {
-              "kind": "added",
-              "text": "def session() -> int:"
-            },
-            {
-              "kind": "added",
-              "text": "def turn(user_msg: str) -> str:"
-            }
-          ]
-        },
-        {
-          "sha": "b2d72615",
-          "date": "2026-11-04",
-          "author": "Claude",
-          "subject": "Strife (0.73.0 alpha 1, part 1): HyperNix's own GGUF runtime, on the CPU",
           "api_changes": []
         }
       ]
@@ -25651,7 +25654,7 @@
     {
       "module": "hypernix.models.download",
       "source": "src/hypernix/models/download.py",
-      "line_count": 749,
+      "line_count": 809,
       "summary": "Fetch the HyperNix model snapshot from the HuggingFace Hub.",
       "api": [
         {
@@ -25666,28 +25669,28 @@
           "kind": "function",
           "name": "resolve_repo_id",
           "signature": "def resolve_repo_idname_or_repo_id: str -> str",
-          "line": 523,
+          "line": 583,
           "doc": "Resolve a short name (``\"nano-mini\"``) to a full ``org/repo`` id."
         },
         {
           "kind": "function",
           "name": "resolve_model_info",
           "signature": "def resolve_model_infoname_or_repo_id: str -> ModelInfo | None",
-          "line": 536,
+          "line": 596,
           "doc": "Return the :class:`ModelInfo` for a known short-or-full name, else None."
         },
         {
           "kind": "function",
           "name": "verify_snapshot",
           "signature": "def verify_snapshotmodel_dir: Path | str -> list[str]",
-          "line": 589,
+          "line": 649,
           "doc": "Verify a downloaded snapshot contains everything `convert` needs."
         },
         {
           "kind": "class",
           "name": "DownloadError",
           "signature": "class DownloadError",
-          "line": 622,
+          "line": 682,
           "doc": "A download that failed, with what to do about it.",
           "methods": []
         },
@@ -25695,14 +25698,14 @@
           "kind": "function",
           "name": "explain_hub_error",
           "signature": "def explain_hub_errorexc: BaseException | None, repo_id: str -> str",
-          "line": 626,
+          "line": 686,
           "doc": "One sentence for a Hub failure: gated, private, missing or offline."
         },
         {
           "kind": "function",
           "name": "download_model",
           "signature": "def download_modelrepo_id: str='ray0rf1re/hyper-nix.1', revision: str | None=None, cache_dir: str | None=None, local_dir: str | None=None, model_dir_name: str | None=None, token: str | None=None, quiet: bool=False, verify: bool=True -> Path",
-          "line": 659,
+          "line": 719,
           "doc": "Download a full HuggingFace model snapshot and return its directory."
         }
       ],
@@ -25719,6 +25722,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "50d8ce45",
+          "date": "2026-12-14",
+          "author": "Claude",
+          "subject": "feat(archs): GLM 5.2/5.3, Qwen4, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash; architecture lineage page",
+          "api_changes": []
+        },
         {
           "sha": "da36f8dc",
           "date": "2026-10-21",
@@ -29733,20 +29743,20 @@
     {
       "module": "hypernix.models.neo_oven",
       "source": "src/hypernix/models/neo_oven.py",
-      "line_count": 1571,
+      "line_count": 1602,
       "summary": "neo_oven \u2014 Unified, production-ready model management, generation, and data utilities.",
       "api": [
         {
           "kind": "class",
           "name": "ParamStats",
           "signature": "class ParamStats",
-          "line": 229,
+          "line": 262,
           "doc": "Counts of parameters and their memory footprint.",
           "methods": [
             {
               "name": "megabytes",
               "signature": "def megabytesself -> float",
-              "line": 237,
+              "line": 270,
               "doc": ""
             }
           ]
@@ -29755,99 +29765,99 @@
           "kind": "function",
           "name": "unwrap_model",
           "signature": "def unwrap_modelmodel: nn.Module -> nn.Module",
-          "line": 273,
+          "line": 306,
           "doc": "Return the inner model, unwrapping DDP / FSDP / DataParallel."
         },
         {
           "kind": "function",
           "name": "freeze",
           "signature": "def freezemodel: nn.Module, patterns: Iterable[str]=('embed_tokens',) -> int",
-          "line": 278,
+          "line": 311,
           "doc": "Set ``requires_grad=False`` on parameters matching ``patterns``."
         },
         {
           "kind": "function",
           "name": "unfreeze",
           "signature": "def unfreezemodel: nn.Module, patterns: Iterable[str]=('*',) -> int",
-          "line": 293,
+          "line": 326,
           "doc": "Inverse of :func:`freeze`. Default unfreezes everything."
         },
         {
           "kind": "function",
           "name": "parameter_stats",
           "signature": "def parameter_statsmodel: nn.Module -> ParamStats",
-          "line": 305,
+          "line": 338,
           "doc": "Return :class:`ParamStats` for ``model``."
         },
         {
           "kind": "function",
           "name": "offload_to_cpu",
           "signature": "def offload_to_cpumodel: nn.Module, patterns: Iterable[str]=('embed_tokens',) -> int",
-          "line": 320,
+          "line": 353,
           "doc": "Move submodules matched by ``patterns`` to CPU. Returns how many moved."
         },
         {
           "kind": "function",
           "name": "chill_cache",
           "signature": "def chill_cache -> None",
-          "line": 332,
+          "line": 365,
           "doc": "Run ``gc.collect()`` and empty the CUDA allocator cache."
         },
         {
           "kind": "function",
           "name": "vram_stats",
           "signature": "def vram_stats -> dict[str, float]",
-          "line": 339,
+          "line": 372,
           "doc": "Return current CUDA memory stats in MB. Empty dict on CPU-only systems."
         },
         {
           "kind": "function",
           "name": "parse_training_log",
           "signature": "def parse_training_logtext: str -> list[dict[str, Any]]",
-          "line": 359,
+          "line": 392,
           "doc": "Parse structured dicts from a hypernix training log string."
         },
         {
           "kind": "class",
           "name": "TrainingMetrics",
           "signature": "class TrainingMetrics",
-          "line": 378,
+          "line": 411,
           "doc": "Callback-based training metrics collector.",
           "methods": [
             {
               "name": "on_step",
               "signature": "def on_stepself, step: int, loss: float, **kwargs: Any -> None",
-              "line": 432,
+              "line": 465,
               "doc": "Record a training step. Pass any extra metrics as kwargs (lr, ppl, etc.)."
             },
             {
               "name": "plot_loss",
               "signature": "def plot_lossself, out_path: str | Path, *, title: str='Training Loss' -> Path",
-              "line": 456,
+              "line": 489,
               "doc": "Save a loss curve PNG."
             },
             {
               "name": "plot_score_distribution",
               "signature": "def plot_score_distributionself, scores: Sequence[float], out_path: str | Path, *, title: str='Score Distribution', bins: int=20 -> Path",
-              "line": 463,
+              "line": 496,
               "doc": "Histogram of judge / reward scores."
             },
             {
               "name": "plot_round_losses",
               "signature": "def plot_round_lossesself, rounds: Sequence[Sequence[tuple[int, float]]], out_path: str | Path, *, title: str='Multi-Round Loss', round_labels: Sequence[str] | None=None -> Path",
-              "line": 469,
+              "line": 502,
               "doc": "Loss curves for multiple training rounds."
             },
             {
               "name": "to_jsonl",
               "signature": "def to_jsonlself, out_path: str | Path -> Path",
-              "line": 480,
+              "line": 513,
               "doc": "Write all recorded steps to a JSONL file for offline analysis."
             },
             {
               "name": "close",
               "signature": "def closeself -> None",
-              "line": 489,
+              "line": 522,
               "doc": "Flush and close any open writers."
             }
           ]
@@ -29856,19 +29866,19 @@
           "kind": "class",
           "name": "JudgeExample",
           "signature": "class JudgeExample",
-          "line": 610,
+          "line": 643,
           "doc": "A (prompt, response, label) training triple for a judge / reward model.",
           "methods": [
             {
               "name": "format_text",
               "signature": "def format_textself -> str",
-              "line": 616,
+              "line": 649,
               "doc": "Serialize to the canonical plain-text delimiter format."
             },
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, str]",
-              "line": 624,
+              "line": 657,
               "doc": ""
             }
           ]
@@ -29877,37 +29887,37 @@
           "kind": "class",
           "name": "JudgeCorpus",
           "signature": "class JudgeCorpus",
-          "line": 662,
+          "line": 695,
           "doc": "A collection of JudgeExamples for reward model / judge training.",
           "methods": [
             {
               "name": "from_pairs",
               "signature": "def from_pairscls, pairs: Sequence[tuple[str, str]], n: int, *, seed: int | None=0, good_ratio: float=0.5 -> JudgeCorpus",
-              "line": 677,
+              "line": 710,
               "doc": "Build a corpus of ``n`` examples from ``(prompt, good_response)`` pairs."
             },
             {
               "name": "from_oven",
               "signature": "def from_ovencls, oven: NeoOven, prompts: Sequence[str], *, max_new_tokens: int=64, temperature: float=0.7, label_rule: Callable[[str, str], str] | None=None -> JudgeCorpus",
-              "line": 701,
+              "line": 734,
               "doc": "Collect real responses from a NeoOven and wrap them as JudgeExamples."
             },
             {
               "name": "from_hf_dataset",
               "signature": "def from_hf_datasetcls, dataset_name: str, prompt_col: str='prompt', response_col: str='response', label_col: str | None=None, *, split: str='train', max_examples: int | None=None -> JudgeCorpus",
-              "line": 725,
+              "line": 758,
               "doc": "Build a corpus from a HuggingFace dataset."
             },
             {
               "name": "save",
               "signature": "def saveself, out_path: str | Path, *, fmt: str='jsonl' -> Path",
-              "line": 759,
+              "line": 792,
               "doc": "Write corpus to disk."
             },
             {
               "name": "load",
               "signature": "def loadcls, path: str | Path, *, fmt: str='jsonl' -> JudgeCorpus",
-              "line": 778,
+              "line": 811,
               "doc": "Load a corpus written by :meth:`save`."
             }
           ]
@@ -29916,79 +29926,79 @@
           "kind": "class",
           "name": "NeoOven",
           "signature": "class NeoOven",
-          "line": 831,
+          "line": 864,
           "doc": "Production-ready model wrapper for generation, training, and evaluation.",
           "methods": [
             {
               "name": "complete",
               "signature": "def completeself, prompt: str, *, max_new_tokens: int=256, temperature: float=0.2, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1088,
+              "line": 1121,
               "doc": "Continue ``prompt`` as code / text."
             },
             {
               "name": "fill",
               "signature": "def fillself, prefix: str, suffix: str, *, max_new_tokens: int=128, temperature: float=0.2, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=FIM_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1108,
+              "line": 1141,
               "doc": "Fill-in-the-middle generation (starcoder FIM convention)."
             },
             {
               "name": "chat",
               "signature": "def chatself, messages: list[dict[str, str]], *, max_new_tokens: int=256, temperature: float=0.7, top_k: int=40, top_p: float=0.95, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1145,
+              "line": 1178,
               "doc": "Run a chat turn given a ``[{\"role\": ..., \"content\": ...}]`` list."
             },
             {
               "name": "stream",
               "signature": "def streamself, prompt: str, *, max_new_tokens: int=256, temperature: float=0.7, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None",
-              "line": 1166,
+              "line": 1199,
               "doc": "Token-by-token generator. Yields decoded text as it arrives."
             },
             {
               "name": "generate_batch",
               "signature": "def generate_batchself, prompts: list[str], *, max_new_tokens: int=128, temperature: float=0.7, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> list[str]",
-              "line": 1259,
+              "line": 1292,
               "doc": "Generate completions for multiple prompts sequentially."
             },
             {
               "name": "freeze_backbone",
               "signature": "def freeze_backboneself, prefix: str='embed_tokens' -> int",
-              "line": 1301,
+              "line": 1334,
               "doc": "Freeze parameters matching ``prefix``. Returns frozen count."
             },
             {
               "name": "unfreeze_backbone",
               "signature": "def unfreeze_backboneself, prefix: str='*' -> int",
-              "line": 1305,
+              "line": 1338,
               "doc": "Unfreeze parameters matching ``prefix``. Returns unfrozen count."
             },
             {
               "name": "memory_stats",
               "signature": "def memory_statsself -> ParamStats",
-              "line": 1309,
+              "line": 1342,
               "doc": "Return :class:`ParamStats` for the loaded model."
             },
             {
               "name": "vram",
               "signature": "def vramself -> dict[str, float]",
-              "line": 1313,
+              "line": 1346,
               "doc": "Return CUDA VRAM usage in MB. Empty dict on CPU-only systems."
             },
             {
               "name": "build_judge_corpus",
               "signature": "def build_judge_corpusself, prompts: Sequence[str], *, max_new_tokens: int=64, temperature: float=0.7, label_rule: Callable[[str, str], str] | None=None -> JudgeCorpus",
-              "line": 1321,
+              "line": 1354,
               "doc": "Generate responses and return a :class:`JudgeCorpus` for reward model training."
             },
             {
               "name": "train",
               "signature": "def trainself, dataset_path: Path | str, out_dir: Path | str | None=None, *, steps: int=1000, batch_size: int=2, context_length: int=512, lr: float=0.0003, weight_decay: float=0.1, grad_clip: float=1.0, log_every: int=10, save_every: int=500, seed: int | None=None, quiet: bool=False, optimizer_class: type | None=None, use_abbicus: bool=False, use_turbo_abbicus: bool=False, use_stml: bool=False, untrained_max_context: int=8192, segment_length: int=512, compute_framework: Any | None=None, metrics: bool | TrainingMetrics=False -> Path",
-              "line": 1337,
+              "line": 1370,
               "doc": "Continue-pretrain on a raw-text file."
             },
             {
               "name": "save_pt",
               "signature": "def save_ptself, out_path: Path | str -> Path",
-              "line": 1487,
+              "line": 1520,
               "doc": "Save a self-contained torch.load()-able bundle."
             }
           ]
@@ -29997,77 +30007,77 @@
           "kind": "function",
           "name": "preheat_brewed",
           "signature": "def preheat_brewedpath: Path | str, *, tokenizer_source: Path | str | None=None, device: str | None=None, dtype: str='float32', gpu_layers: int | None=None -> NeoOven",
-          "line": 1506,
+          "line": 1539,
           "doc": "Load a ``hyperNix0x-v2`` model into a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "new_brewed",
           "signature": "def new_brewedout_dir: Path | str, *, preset: str='small', device: str | None=None, dtype: str='float32', tokenizer_source: Path | str | None=None -> NeoOven",
-          "line": 1592,
+          "line": 1625,
           "doc": "A fresh, untrained ``hyperNix0x-v2`` model in a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "preheat",
           "signature": "def preheatrepo_id: str='ray0rf1re/hyper-nix.1', *, local_dir: Path | str | None=None, revision: str | None=None, token: str | None=None, device: str | None=None, dtype: str='float32', quiet: bool=False, allow_download: bool=True -> NeoOven",
-          "line": 1635,
+          "line": 1668,
           "doc": "Download (if necessary) + load a HyperNix snapshot into a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "new_oven",
           "signature": "def new_ovenout_dir: Path | str, *, arch: str='hypernix', vocab_size: int=32000, hidden_size: int=1024, intermediate_size: int=4096, num_hidden_layers: int=16, num_attention_heads: int=16, num_key_value_heads: int | None=None, max_position_embeddings: int=2048, tokenizer_source: Path | str | None=None, device: str | None=None, dtype: str='float32', seed: int | None=None -> NeoOven",
-          "line": 1706,
+          "line": 1739,
           "doc": "Create a fresh untrained :class:`NeoOven` from an architecture preset."
         },
         {
           "kind": "function",
           "name": "bake_code",
           "signature": "def bake_codesource: NeoOven | Path | str, prompt: str, **kwargs: Any -> str",
-          "line": 1750,
+          "line": 1783,
           "doc": "Convenience: accepts a preheated NeoOven or a snapshot path/URL."
         },
         {
           "kind": "function",
           "name": "fill_middle",
           "signature": "def fill_middlesource: NeoOven | Path | str, prefix: str, suffix: str, **kwargs: Any -> str",
-          "line": 1756,
+          "line": 1789,
           "doc": "Convenience FIM API \u2014 accepts a preheated NeoOven or a snapshot path."
         },
         {
           "kind": "function",
           "name": "load_pt",
           "signature": "def load_ptpt_path: Path | str, *, device: str | None=None -> NeoOven",
-          "line": 1762,
+          "line": 1795,
           "doc": "Rehydrate a NeoOven from a ``save_pt`` bundle."
         },
         {
           "kind": "function",
           "name": "plot_loss_curve",
           "signature": "def plot_loss_curvepairs: Sequence[tuple[int, float]], out_path: Path | str, *, title: str='Training loss' -> Path",
-          "line": 1792,
+          "line": 1825,
           "doc": "Alias for new_fridge.plot_loss_curve \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "plot_score_distribution",
           "signature": "def plot_score_distributionscores: Sequence[float], out_path: Path | str, *, title: str='Judge score distribution', bins: int=20 -> Path",
-          "line": 1797,
+          "line": 1830,
           "doc": "Alias for new_fridge.plot_score_distribution \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "plot_round_losses",
           "signature": "def plot_round_lossesrounds: Sequence[Sequence[tuple[int, float]]], out_path: Path | str, *, title: str='Multi-round training loss', round_labels: Sequence[str] | None=None -> Path",
-          "line": 1802,
+          "line": 1835,
           "doc": "Alias for new_fridge.plot_round_losses \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "synthesize_judge_corpus",
           "signature": "def synthesize_judge_corpusn: int, out_path: Path | str, *, seed: int | None=0, good_ratio: float=0.5 -> Path",
-          "line": 1808,
+          "line": 1841,
           "doc": "Alias for the old mediocre_fridge.synthesize_judge_corpus."
         }
       ],
@@ -30087,6 +30097,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "50d8ce45",
+          "date": "2026-12-14",
+          "author": "Claude",
+          "subject": "feat(archs): GLM 5.2/5.3, Qwen4, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash; architecture lineage page",
+          "api_changes": []
+        },
         {
           "sha": "38b32d0e",
           "date": "2026-12-08",
@@ -30165,57 +30182,50 @@
               "text": "def close(fig: Any) -> None:"
             }
           ]
-        },
-        {
-          "sha": "9d5186ed",
-          "date": "2026-10-01",
-          "author": "Claude",
-          "subject": "hyped, hyped-pro and Neo Oven run models outside the catalog, in any layout",
-          "api_changes": []
         }
       ]
     },
     {
       "module": "hypernix.models.old_oven",
       "source": "src/hypernix/models/old_oven.py",
-      "line_count": 963,
+      "line_count": 1012,
       "summary": "old_oven: code-generation wrapper around HyperNix.",
       "api": [
         {
           "kind": "class",
           "name": "CodeOven",
           "signature": "class CodeOven",
-          "line": 359,
+          "line": 408,
           "doc": "A loaded HyperNix-family model + tokenizer ready for generation.",
           "methods": [
             {
               "name": "complete",
               "signature": "def completeself, prompt: str, *, max_new_tokens: int=256, temperature: float=0.2, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None -> str",
-              "line": 460,
+              "line": 509,
               "doc": "Continue ``prompt`` as code."
             },
             {
               "name": "fill",
               "signature": "def fillself, prefix: str, suffix: str, *, max_new_tokens: int=128, temperature: float=0.2, top_k: int=40, top_p: float=0.95, seed: int | None=None -> str",
-              "line": 503,
+              "line": 552,
               "doc": "Fill-in-the-middle: generate text that fits between ``prefix`` and ``suffix``."
             },
             {
               "name": "chat",
               "signature": "def chatself, messages: list[dict[str, str]], *, max_new_tokens: int=256, temperature: float=0.7, top_k: int=40, top_p: float=0.95, seed: int | None=None -> str",
-              "line": 646,
+              "line": 695,
               "doc": "Run a chat turn. ``messages`` is a list of ``{\"role\", \"content\"}``."
             },
             {
               "name": "train",
               "signature": "def trainself, dataset_path: Path | str, out_dir: Path | str | None=None, *, steps: int=1000, batch_size: int=2, context_length: int=512, lr: float=0.0003, weight_decay: float=0.1, grad_clip: float=1.0, log_every: int=10, save_every: int=500, seed: int | None=None, quiet: bool=False, optimizer_class: type | None=None, use_abbicus: bool=False, use_turbo_abbicus: bool=False, use_stml: bool=False, untrained_max_context: int=8192, segment_length: int=512, compute_framework: Any | None=None -> Path",
-              "line": 693,
+              "line": 742,
               "doc": "Continue-pretrain this oven on a raw-text file."
             },
             {
               "name": "save_pt",
               "signature": "def save_ptself, out_path: Path | str -> Path",
-              "line": 880,
+              "line": 929,
               "doc": "Save a self-contained ``torch.load``-able bundle to ``out_path``."
             }
           ]
@@ -30224,35 +30234,35 @@
           "kind": "function",
           "name": "preheat",
           "signature": "def preheatrepo_id: str='ray0rf1re/hyper-nix.1', *, local_dir: Path | str | None=None, revision: str | None=None, token: str | None=None, device: str | None=None, dtype: str='float32', quiet: bool=False -> CodeOven",
-          "line": 904,
+          "line": 953,
           "doc": "Download (if necessary) + load a HyperNix snapshot into a ``CodeOven``."
         },
         {
           "kind": "function",
           "name": "new_oven",
           "signature": "def new_ovenout_dir: Path | str, *, arch: str='hypernix', vocab_size: int=32000, hidden_size: int=1024, intermediate_size: int=4096, num_hidden_layers: int=16, num_attention_heads: int=16, num_key_value_heads: int | None=None, max_position_embeddings: int=2048, tokenizer_source: Path | str | None=None, device: str | None=None, dtype: str='float32', seed: int | None=None -> CodeOven",
-          "line": 960,
+          "line": 1009,
           "doc": "Create a new untrained oven in HyperNix or Qwen2 (Qwen2.5) architecture."
         },
         {
           "kind": "function",
           "name": "bake_code",
           "signature": "def bake_codesource: CodeOven | Path | str, prompt: str, **kwargs: Any -> str",
-          "line": 1031,
+          "line": 1080,
           "doc": "Convenience: accepts a preheated oven or a snapshot path/URL."
         },
         {
           "kind": "function",
           "name": "fill_middle",
           "signature": "def fill_middlesource: CodeOven | Path | str, prefix: str, suffix: str, **kwargs: Any -> str",
-          "line": 1037,
+          "line": 1086,
           "doc": "Convenience FIM API \u2014 accepts a preheated oven or a snapshot path."
         },
         {
           "kind": "function",
           "name": "load_pt",
           "signature": "def load_ptpt_path: Path | str, *, device: str | None=None -> CodeOven",
-          "line": 1045,
+          "line": 1094,
           "doc": "Rehydrate a CodeOven from a ``save_pt`` bundle."
         }
       ],
@@ -30279,6 +30289,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "50d8ce45",
+          "date": "2026-12-14",
+          "author": "Claude",
+          "subject": "feat(archs): GLM 5.2/5.3, Qwen4, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash; architecture lineage page",
+          "api_changes": []
+        },
         {
           "sha": "b4381824",
           "date": "2026-09-27",
@@ -32780,7 +32797,7 @@
     {
       "module": "hypernix.monitoring.power",
       "source": "src/hypernix/monitoring/power.py",
-      "line_count": 204,
+      "line_count": 213,
       "summary": "How many watts the machine is drawing, by part, and how it is known.",
       "api": [
         {
@@ -32795,13 +32812,13 @@
           "kind": "class",
           "name": "PowerMeter",
           "signature": "class PowerMeter",
-          "line": 65,
+          "line": 69,
           "doc": "Call :meth:`read` once a frame; energy counters need two readings for a rate.",
           "methods": [
             {
               "name": "read",
               "signature": "def readself, *, cpu_percent: float | None=None, gpu_w: float | None=None, now: float | None=None -> PowerReading",
-              "line": 194,
+              "line": 205,
               "doc": "*gpu_w*: a reading already taken this frame, to use instead of asking the cards."
             }
           ]
@@ -32811,6 +32828,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "1b01aeb1",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "Fix the macOS hang and the three macOS-only test failures",
+          "api_changes": []
+        },
         {
           "sha": "e12b11e4",
           "date": "2026-12-10",
@@ -34330,44 +34354,50 @@
     {
       "module": "hypernix.monitoring.tvtop_max_bridge",
       "source": "src/hypernix/monitoring/tvtop_max_bridge.py",
-      "line_count": 368,
+      "line_count": 411,
       "summary": "The Python side of tvtop-max.",
       "api": [
         {
           "kind": "class",
           "name": "Monitor",
           "signature": "class Monitor",
-          "line": 99,
+          "line": 107,
           "doc": "The run being watched, and the answers to the bridge's commands.",
           "methods": [
             {
               "name": "rescan",
               "signature": "def rescanself -> dict[str, Any]",
-              "line": 144,
+              "line": 152,
               "doc": ""
             },
             {
               "name": "describe",
               "signature": "def describeself -> dict[str, Any]",
-              "line": 220,
+              "line": 228,
               "doc": ""
             },
             {
               "name": "info",
               "signature": "def infoself -> dict[str, Any]",
-              "line": 232,
+              "line": 240,
               "doc": ""
             },
             {
               "name": "frame",
               "signature": "def frameself -> dict[str, Any]",
-              "line": 273,
+              "line": 281,
               "doc": ""
+            },
+            {
+              "name": "kill",
+              "signature": "def killself, pid: Any -> dict[str, Any]",
+              "line": 356,
+              "doc": "End a process the processes panel shows. Raises ValueError for anything else, which the reply carries as its error."
             },
             {
               "name": "handle",
               "signature": "def handleself, message: dict[str, Any] -> dict[str, Any]",
-              "line": 350,
+              "line": 392,
               "doc": "One reply for one request. Never raises."
             }
           ]
@@ -34376,21 +34406,36 @@
           "kind": "function",
           "name": "serve",
           "signature": "def servemonitor: Monitor, stdin=None, stdout=None -> int",
-          "line": 372,
+          "line": 416,
           "doc": "Answer requests from *stdin* until it closes. Each on its own thread."
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 405,
+          "line": 449,
           "doc": ""
         }
       ],
-      "errors": [],
+      "errors": [
+        "PermissionError",
+        "ValueError"
+      ],
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "c4d6d5c4",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "tvtop-max: ttop, panels that scroll to every line, and the mouse",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def kill(self, pid: Any) -> dict[str, Any]:"
+            }
+          ]
+        },
         {
           "sha": "59b60201",
           "date": "2026-12-09",
@@ -54550,6 +54595,395 @@
             {
               "kind": "added",
               "text": "def cli_main(raw: list[str]) -> int:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.system.cuda_cc61",
+      "source": "src/hypernix/system/cuda_cc61.py",
+      "line_count": 797,
+      "summary": "hypernix.system.cuda_cc61 \u2014 give a CUDA 13.x install back its Pascal (sm_61).",
+      "api": [
+        {
+          "kind": "function",
+          "name": "parse_version",
+          "signature": "def parse_versiontext: str -> tuple[int, ...]",
+          "line": 110,
+          "doc": "``\"13.0.2\"`` -> ``(13, 0, 2)``. Returns ``()`` when there is no number."
+        },
+        {
+          "kind": "class",
+          "name": "ToolkitInfo",
+          "signature": "class ToolkitInfo",
+          "line": 119,
+          "doc": "One CUDA toolkit on disk.",
+          "methods": [
+            {
+              "name": "major",
+              "signature": "def majorself -> int",
+              "line": 126,
+              "doc": ""
+            },
+            {
+              "name": "version_str",
+              "signature": "def version_strself -> str",
+              "line": 130,
+              "doc": ""
+            },
+            {
+              "name": "nvcc",
+              "signature": "def nvccself -> Path",
+              "line": 134,
+              "doc": ""
+            },
+            {
+              "name": "can_target_sm61",
+              "signature": "def can_target_sm61self -> bool",
+              "line": 138,
+              "doc": ""
+            },
+            {
+              "name": "lib_dir",
+              "signature": "def lib_dirself -> Path",
+              "line": 143,
+              "doc": ""
+            },
+            {
+              "name": "is_hypernix_clone",
+              "signature": "def is_hypernix_cloneself -> bool",
+              "line": 150,
+              "doc": ""
+            },
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 153,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "read_toolkit",
+          "signature": "def read_toolkitroot: str | os.PathLike[str], run: Runner | None=None -> ToolkitInfo | None",
+          "line": 162,
+          "doc": "Describe the toolkit at *root*, or ``None`` when it is not one."
+        },
+        {
+          "kind": "function",
+          "name": "find_system_toolkit",
+          "signature": "def find_system_toolkitenv: Mapping[str, str] | None=None, which: Callable[[str], str | None]=shutil.which, candidates: Iterable[str | os.PathLike[str]] | None=None -> ToolkitInfo | None",
+          "line": 211,
+          "doc": "The toolkit the system uses by default (``CUDA_HOME``, ``nvcc`` on PATH, /opt/cuda)."
+        },
+        {
+          "kind": "function",
+          "name": "find_legacy_toolkits",
+          "signature": "def find_legacy_toolkitsglobs: Sequence[str]=_LEGACY_GLOBS, extra: Iterable[str | os.PathLike[str]]=() -> list[ToolkitInfo]",
+          "line": 239,
+          "doc": "Every toolkit that can still target sm_61, newest first."
+        },
+        {
+          "kind": "class",
+          "name": "PackageOwner",
+          "signature": "class PackageOwner",
+          "line": 262,
+          "doc": "Which package manager owns a toolkit, and what it says the package holds.",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 271,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "package_owner",
+          "signature": "def package_ownerpath: str | os.PathLike[str], run: Runner | None=None, which: Callable[[str], str | None]=shutil.which -> PackageOwner",
+          "line": 302,
+          "doc": "Ask the package manager who owns *path* (normally ``<root>/bin/nvcc``)."
+        },
+        {
+          "kind": "function",
+          "name": "detect_native_arch",
+          "signature": "def detect_native_arch -> int | None",
+          "line": 348,
+          "doc": "The first GPU's compute capability as a number (61 for a 1080)."
+        },
+        {
+          "kind": "function",
+          "name": "detect_driver",
+          "signature": "def detect_driver -> str",
+          "line": 361,
+          "doc": "The NVIDIA driver version, through :mod:`hypernix.system.gpus`."
+        },
+        {
+          "kind": "class",
+          "name": "Plan",
+          "signature": "class Plan",
+          "line": 380,
+          "doc": "What a build would do, and what stands in the way. A pure value.",
+          "methods": [
+            {
+              "name": "ok",
+              "signature": "def okself -> bool",
+              "line": 394,
+              "doc": ""
+            },
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 397,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "make_plan",
+          "signature": "def make_plansystem: ToolkitInfo | None, legacy: ToolkitInfo | None, owner: PackageOwner, native_arch: int | None, driver: str -> Plan",
+          "line": 411,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "route_args",
+          "signature": "def route_argsargv, env=None, native_arch=None",
+          "line": 500,
+          "doc": "Decide which compiler an nvcc command line needs: ``\"legacy\"`` or ``\"modern\"``."
+        },
+        {
+          "kind": "function",
+          "name": "remap_paths",
+          "signature": "def remap_pathsargv, modern_root, legacy_root",
+          "line": 580,
+          "doc": "Point toolkit paths in *argv* at the 12.x toolkit for a legacy compile."
+        },
+        {
+          "kind": "function",
+          "name": "render_wrapper",
+          "signature": "def render_wrappermodern_nvcc: str, legacy_nvcc: str, legacy_lib: str='', native_arch: int | None=None, modern_version: str='13', legacy_version: str='12', modern_root: str | None=None, legacy_root: str | None=None -> str",
+          "line": 660,
+          "doc": "The router script that replaces ``bin/nvcc`` in the clone."
+        },
+        {
+          "kind": "function",
+          "name": "default_stage_dir",
+          "signature": "def default_stage_dirsystem: ToolkitInfo -> Path",
+          "line": 693,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "render_pkgbuild",
+          "signature": "def render_pkgbuildowner: PackageOwner, system: ToolkitInfo, legacy: ToolkitInfo, legacy_owner: PackageOwner | None -> str",
+          "line": 705,
+          "doc": ""
+        },
+        {
+          "kind": "class",
+          "name": "BuildResult",
+          "signature": "class BuildResult",
+          "line": 737,
+          "doc": "",
+          "methods": [
+            {
+              "name": "to_dict",
+              "signature": "def to_dictself -> dict[str, Any]",
+              "line": 748,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "build_clone",
+          "signature": "def build_cloneplan: Plan, stage: str | os.PathLike[str] | None=None, *, embed_legacy: bool=False, legacy_owner: PackageOwner | None=None -> BuildResult",
+          "line": 774,
+          "doc": "Clone and modify the toolkit into *stage*. Touches nothing outside it."
+        },
+        {
+          "kind": "function",
+          "name": "gather",
+          "signature": "def gatherlegacy_root: str | os.PathLike[str] | None=None, system_root: str | os.PathLike[str] | None=None -> tuple[Plan, PackageOwner | None]",
+          "line": 906,
+          "doc": "Detect everything and make the plan. The one function that looks at the machine."
+        }
+      ],
+      "errors": [
+        "RuntimeError"
+      ],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "6ac452ce",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "hnx cuda-cc61: CUDA 13.x that builds for Pascal (sm_61) again",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def parse_version(text: str) -> tuple[int, ...]:"
+            },
+            {
+              "kind": "added",
+              "text": "class ToolkitInfo:"
+            },
+            {
+              "kind": "added",
+              "text": "def major(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def version_str(self) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def nvcc(self) -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def can_target_sm61(self) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def lib_dir(self) -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def is_hypernix_clone(self) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def read_toolkit(root: str | os.PathLike[str], run: Runner | None = None) -> ToolkitInfo | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _candidates_from_env(env: Mapping[str, str], which: Callable[[str], str | None]) -> list[Path]:"
+            },
+            {
+              "kind": "added",
+              "text": "def find_system_toolkit("
+            },
+            {
+              "kind": "added",
+              "text": "def find_legacy_toolkits("
+            },
+            {
+              "kind": "added",
+              "text": "class PackageOwner:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _run_text(run: Runner, argv: list[str]) -> str | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _pacman_field(info: str, name: str) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def package_owner("
+            },
+            {
+              "kind": "added",
+              "text": "def detect_native_arch() -> int | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def detect_driver() -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "class Plan:"
+            },
+            {
+              "kind": "added",
+              "text": "def ok(self) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def to_dict(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def make_plan("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.system.cuda_cc61_cli",
+      "source": "src/hypernix/system/cuda_cc61_cli.py",
+      "line_count": 139,
+      "summary": "``hnx cuda-cc61`` \u2014 build CUDA 13.x back up to compute capability 6.1.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "main",
+          "signature": "def mainargv: list[str] | None=None -> int",
+          "line": 75,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "cli_main",
+          "signature": "def cli_main -> None",
+          "line": 161,
+          "doc": ""
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "6ac452ce",
+          "date": "2026-12-13",
+          "author": "Claude",
+          "subject": "hnx cuda-cc61: CUDA 13.x that builds for Pascal (sm_61) again",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _print_plan(plan: cc.Plan) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _exit_for(plan: cc.Plan) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def _stage_for(args: argparse.Namespace, plan: cc.Plan) -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def _run_script(path: Path, yes: bool, as_json: bool) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def main(argv: list[str] | None = None) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def common(sp: argparse.ArgumentParser) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def cli_main() -> None:"
             }
           ]
         }
@@ -83830,7 +84264,7 @@
     {
       "module": "hypernix.training.train",
       "source": "src/hypernix/training/train.py",
-      "line_count": 1112,
+      "line_count": 1113,
       "summary": "Train or scale up HyperNix models.",
       "api": [
         {
@@ -83891,13 +84325,13 @@
           "kind": "class",
           "name": "Attention",
           "signature": "class Attention",
-          "line": 252,
+          "line": 253,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor, cu_seqlens: torch.Tensor | None=None, max_seqlen: int | None=None -> torch.Tensor",
-              "line": 271,
+              "line": 272,
               "doc": ""
             }
           ]
@@ -83906,13 +84340,13 @@
           "kind": "class",
           "name": "MLP",
           "signature": "class MLP",
-          "line": 304,
+          "line": 305,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
-              "line": 311,
+              "line": 312,
               "doc": ""
             }
           ]
@@ -83921,13 +84355,13 @@
           "kind": "class",
           "name": "Block",
           "signature": "class Block",
-          "line": 315,
+          "line": 316,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor, cu_seqlens: torch.Tensor | None=None, max_seqlen: int | None=None -> torch.Tensor",
-              "line": 323,
+              "line": 324,
               "doc": ""
             }
           ]
@@ -83936,13 +84370,13 @@
           "kind": "class",
           "name": "HyperNixModel",
           "signature": "class HyperNixModel",
-          "line": 330,
+          "line": 331,
           "doc": "Llama-shaped HyperNix causal LM. The tensor names match HF conventions so the existing architecture-agnostic converter in :mod:`hypernix.arch` picks them up without any special casing.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, labels: torch.Tensor | None=None, *, cu_seqlens: torch.Tensor | None=None, max_seqlen: int | None=None, position_ids: torch.Tensor | None=None, shift_labels: bool=True, loss_chunk_size: int | None=None, return_logits: bool=True -> dict[str, torch.Tensor]",
-              "line": 364,
+              "line": 365,
               "doc": "Logits, and the loss when *labels* are given."
             }
           ]
@@ -83951,35 +84385,35 @@
           "kind": "function",
           "name": "save_snapshot",
           "signature": "def save_snapshotmodel: HyperNixModel, out_dir: Path | str, tokenizer_source: Path | str | None=None -> Path",
-          "line": 465,
+          "line": 466,
           "doc": "Write ``out_dir`` in HuggingFace snapshot layout."
         },
         {
           "kind": "function",
           "name": "load_snapshot",
           "signature": "def load_snapshotmodel_dir: Path | str",
-          "line": 676,
+          "line": 677,
           "doc": "Load any supported snapshot from ``model_dir``."
         },
         {
           "kind": "function",
           "name": "expand_checkpoint",
           "signature": "def expand_checkpointsrc_dir: Path | str, dst_dir: Path | str, *, hidden_size: int | None=None, intermediate_size: int | None=None, num_hidden_layers: int | None=None, num_attention_heads: int | None=None, vocab_size: int | None=None, init_std: float=0.02, tokenizer_source: Path | str | None=None, seed: int | None=None -> Path",
-          "line": 763,
+          "line": 764,
           "doc": "Warm-start a bigger HyperNix model from a smaller snapshot."
         },
         {
           "kind": "function",
           "name": "train",
           "signature": "def trainmodel_dir: Path | str, dataset_path: Path | str, out_dir: Path | str, *, steps: int=1000, batch_size: int=2, context_length: int=512, lr: float=0.0003, weight_decay: float=0.1, grad_clip: float=1.0, device: str | None=None, dtype: str='float32', log_every: int=10, save_every: int=500, seed: int | None=None, use_abbicus: bool=False, use_turbo_abbicus: bool=False, use_stml: bool=False, untrained_max_context: int=8192, segment_length: int=512, gradient_checkpointing: bool=False, checkpoint_every: int=1, fuse_optimizer: bool=False, tune_allocator: bool=False, run_id: str | None=None, thermal_target_c: float | None=None, gpu_use: str | float | None=None, vram_limit: str | float | None=None -> Path",
-          "line": 881,
+          "line": 882,
           "doc": "Minimal causal-LM training loop."
         },
         {
           "kind": "function",
           "name": "init_from_scratch",
           "signature": "def init_from_scratchout_dir: Path | str, cfg: HyperNixConfig, tokenizer_source: Path | str | None=None, init_std: float=0.02, seed: int | None=None -> Path",
-          "line": 1251,
+          "line": 1252,
           "doc": "Create a new randomly-initialized HyperNix snapshot at ``out_dir``."
         }
       ],
@@ -84003,6 +84437,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "50d8ce45",
+          "date": "2026-12-14",
+          "author": "Claude",
+          "subject": "feat(archs): GLM 5.2/5.3, Qwen4, Nemotron 3.5 Lightning, DeepSeek V4.1 Flash; architecture lineage page",
+          "api_changes": []
+        },
         {
           "sha": "9e5a6b6c",
           "date": "2026-12-07",
@@ -84080,13 +84521,6 @@
           "date": "2026-10-06",
           "author": "Claude",
           "subject": "0.72.7 step 2: Windows CI -- real bugs fixed, tests made platform-honest",
-          "api_changes": []
-        },
-        {
-          "sha": "d595eb4a",
-          "date": "2026-10-06",
-          "author": "Claude",
-          "subject": "0.72.7 step 2: images on the HyperNix runner; macOS/Linux CI and first Windows fixes",
           "api_changes": []
         }
       ]
