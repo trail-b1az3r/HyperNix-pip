@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 295640,
-  "code_files": 1032,
+  "total_lines": 296329,
+  "code_files": 1036,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "src/hypernix/t1api/schemas.py",
-      "lines": 1942
+      "lines": 1953
     },
     {
       "path": "src/hypernix/hyped_pro.js",
@@ -136,12 +136,12 @@
     },
     {
       "author": "minerofthesoal",
-      "additions": 85768,
-      "deletions": 11881,
-      "net": 73887,
-      "changes": 97649,
-      "commits": 54,
-      "files": 492
+      "additions": 86630,
+      "deletions": 11898,
+      "net": 74732,
+      "changes": 98528,
+      "commits": 55,
+      "files": 498
     },
     {
       "author": "Ray0ffire",
@@ -181,12 +181,12 @@
     },
     {
       "author": "Rayla",
-      "additions": 6039,
-      "deletions": 1624,
-      "net": 4415,
-      "changes": 7663,
-      "commits": 163,
-      "files": 78
+      "additions": 6227,
+      "deletions": 1626,
+      "net": 4601,
+      "changes": 7853,
+      "commits": 167,
+      "files": 80
     },
     {
       "author": "qwen.ai[bot]",
@@ -208,6 +208,6 @@
     }
   ],
   "history_available": true,
-  "commit": "50d8ce4594f4767fb3d14ddeb3b983dea13e5270",
+  "commit": "e7f977aacd0caf55176a28a7232451b6af855767",
   "generated_at": null
 }

@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "50d8ce4594f4767fb3d14ddeb3b983dea13e5270",
+  "commit": "e7f977aacd0caf55176a28a7232451b6af855767",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -768,7 +768,7 @@
     {
       "module": "hypernix.t1api.app",
       "source": "src/hypernix/t1api/app.py",
-      "line_count": 776,
+      "line_count": 783,
       "summary": "t1api.app \u2014 ``create_app()``, the T1 API's FastAPI factory.",
       "api": [
         {
@@ -792,6 +792,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "1b1a8650",
+          "date": "2026-12-13",
+          "author": "minerofthesoal",
+          "subject": "t1 improvements",
+          "api_changes": []
+        },
         {
           "sha": "4fb4a223",
           "date": "2026-12-12",
@@ -848,13 +855,6 @@
           "date": "2026-10-08",
           "author": "Claude",
           "subject": "t1api: a caller leaving a stream stops the backend's reply",
-          "api_changes": []
-        },
-        {
-          "sha": "999d2e1b",
-          "date": "2026-09-28",
-          "author": "Claude",
-          "subject": "Model sync: mirror ~/.hypernix/models into ~/.hypernix/t1api/models",
           "api_changes": []
         }
       ]
@@ -2687,7 +2687,7 @@
     {
       "module": "hypernix.t1api.config",
       "source": "src/hypernix/t1api/config.py",
-      "line_count": 761,
+      "line_count": 772,
       "summary": "t1api.config \u2014 environment-variable configuration for the T1 API.",
       "api": [
         {
@@ -2700,61 +2700,61 @@
             {
               "name": "from_env",
               "signature": "def from_envcls, *, load_dotenv: bool=True, dotenv_path: str | Path='.env' -> T1APIConfig",
-              "line": 587,
+              "line": 596,
               "doc": ""
             },
             {
               "name": "is_production",
               "signature": "def is_productionself -> bool",
-              "line": 597,
+              "line": 606,
               "doc": ""
             },
             {
               "name": "storage_backend",
               "signature": "def storage_backendself -> str",
-              "line": 601,
+              "line": 610,
               "doc": ""
             },
             {
               "name": "tls_settings",
               "signature": "def tls_settingsself -> TLSSettings",
-              "line": 604,
+              "line": 613,
               "doc": ""
             },
             {
               "name": "rate_limit_rules",
               "signature": "def rate_limit_rulesself -> Any",
-              "line": 616,
+              "line": 625,
               "doc": "Parsed rate-limit rules, or None to use the defaults."
             },
             {
               "name": "feature_prices",
               "signature": "def feature_pricesself -> dict[str, float]",
-              "line": 634,
+              "line": 643,
               "doc": "``T1_FEATURE_PRICES``, parsed. Malformed JSON or a price that is not a number is dropped with a warning: an unpriced unit shows on the statement as unpriced, which is the honest failure."
             },
             {
               "name": "describe_secrets",
               "signature": "def describe_secretsself -> dict[str, bool]",
-              "line": 656,
+              "line": 665,
               "doc": "Which secrets are set. Values never included \u2014 this is what ``GET /status`` uses to tell an operator what's missing without telling anyone what it is."
             },
             {
               "name": "public_dict",
               "signature": "def public_dictself -> dict[str, object]",
-              "line": 670,
+              "line": 679,
               "doc": "Explicit allowlist of config surfaced by GET /config. Never includes ``token_secret``, ``deploy_secret``, ``database_url``, or any future secret field."
             },
             {
               "name": "production_problems",
               "signature": "def production_problemsself -> list[str]",
-              "line": 724,
+              "line": 735,
               "doc": "Every reason this config is unsafe for production, as text."
             },
             {
               "name": "validate_for_production",
               "signature": "def validate_for_productionself, *, strict: bool | None=None -> None",
-              "line": 816,
+              "line": 827,
               "doc": "Raise ``CONFIG_INVALID`` if this config is unsafe for production."
             }
           ]
@@ -2772,6 +2772,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "1b1a8650",
+          "date": "2026-12-13",
+          "author": "minerofthesoal",
+          "subject": "t1 improvements",
+          "api_changes": []
+        },
         {
           "sha": "d3d6a638",
           "date": "2026-11-10",
@@ -2825,13 +2832,6 @@
               "text": "def feature_prices(self) -> dict[str, float]:"
             }
           ]
-        },
-        {
-          "sha": "203b7112",
-          "date": "2026-10-06",
-          "author": "Claude",
-          "subject": "0.72.7 step 1: link config-less models, `runner auto`, images converted on upload",
-          "api_changes": []
         }
       ]
     },
@@ -4915,7 +4915,7 @@
     {
       "module": "hypernix.t1api.keys",
       "source": "src/hypernix/t1api/keys.py",
-      "line_count": 393,
+      "line_count": 421,
       "summary": "t1api.keys \u2014 the key directory: listing, import, and assignment.",
       "api": [
         {
@@ -5005,15 +5005,21 @@
               "doc": "The plan this key actually has."
             },
             {
+              "name": "resolve_key_id",
+              "signature": "def resolve_key_idself, ref: str, *, active_only: bool=True -> str",
+              "line": 403,
+              "doc": "Full key id for *ref*, which may be the masked form ``GET /keys`` returns (a prefix, optionally ending in ``\u2026``)."
+            },
+            {
               "name": "assert_model_allowed",
               "signature": "def assert_model_allowedself, key_id: str, model_id: str -> None",
-              "line": 403,
+              "line": 433,
               "doc": "Enforce a key's model narrowing, if it has one."
             },
             {
               "name": "usage_identity",
               "signature": "def usage_identityself, key_id: str -> tuple[str, str]",
-              "line": 416,
+              "line": 446,
               "doc": "``(user_id, account_id)`` for usage attribution, or empty strings. Lets usage be reported per-user and per-account without every call site knowing how assignment works."
             }
           ]
@@ -5031,6 +5037,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "1b1a8650",
+          "date": "2026-12-13",
+          "author": "minerofthesoal",
+          "subject": "t1 improvements",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def resolve_key_id(self, ref: str, *, active_only: bool = True) -> str:"
+            }
+          ]
+        },
         {
           "sha": "604a8342",
           "date": "2026-08-22",
@@ -12194,42 +12212,49 @@
     {
       "module": "hypernix.t1api.routers.models",
       "source": "src/hypernix/t1api/routers/models.py",
-      "line_count": 158,
+      "line_count": 220,
       "summary": "",
       "api": [
         {
           "kind": "function",
           "name": "list_models",
           "signature": "def list_modelsregistry: ModelRegistry=Depends(get_registry), request_id: str=Depends(get_request_id) -> ModelListResponse",
-          "line": 66,
+          "line": 74,
           "doc": "Public, unauthenticated model listing \u2014 matches the spec's endpoint contract (no auth requirement listed for GET /models)."
         },
         {
           "kind": "function",
           "name": "get_model",
           "signature": "def get_modelmodel_id: str, registry: ModelRegistry=Depends(get_registry), request_id: str=Depends(get_request_id) -> ModelDetailResponse",
-          "line": 79,
+          "line": 87,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "model_availability",
           "signature": "def model_availabilitymodel_id: str, registry: ModelRegistry=Depends(get_registry), request_id: str=Depends(get_request_id) -> ModelAvailabilityResponse",
-          "line": 89,
+          "line": 97,
           "doc": "Registry-level availability: is this model routable at all?"
         },
         {
           "kind": "function",
           "name": "model_usage",
           "signature": "def model_usagemodel_id: str, ctx: AuthContext=Depends(get_auth_context), meter: UsageMeter=Depends(get_usage_meter), request_id: str=Depends(get_request_id) -> ModelUsageResponse",
-          "line": 117,
+          "line": 125,
           "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "reset_model_usage",
+          "signature": "def reset_model_usagemodel_id: str, request: Request, body: ModelUsageResetRequest | None=None, ctx: AuthContext=Depends(get_auth_context), meter: UsageMeter=Depends(get_usage_meter), keys=Depends(get_key_directory), audit=Depends(get_audit_log), request_id: str=Depends(get_request_id) -> ModelUsageResetResponse",
+          "line": 136,
+          "doc": "Restart one key's quota window for one registered model."
         },
         {
           "kind": "function",
           "name": "route_model",
           "signature": "def route_modelbody: RouteRequest, ctx: AuthContext=Depends(get_auth_context), engine=Depends(get_routing_engine), keys=Depends(get_key_directory), request_id: str=Depends(get_request_id) -> RouteResponse",
-          "line": 128,
+          "line": 194,
           "doc": "Not in the original endpoint list \u2014 added to give the routing/ quota-cascade engine (``t1api.routing``) an HTTP surface, since the spec describes the engine's behavior in detail but doesn't enumerate an endpoint for it. See wiki/T1-API.md#routing."
         }
       ],
@@ -12243,6 +12268,22 @@
         }
       ],
       "changes": [
+        {
+          "sha": "1b1a8650",
+          "date": "2026-12-13",
+          "author": "minerofthesoal",
+          "subject": "t1 improvements",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "@router.post(\"/{model_id}/usage/reset\", response_model=ModelUsageResetResponse)"
+            },
+            {
+              "kind": "added",
+              "text": "def reset_model_usage("
+            }
+          ]
+        },
         {
           "sha": "3e60ff82",
           "date": "2026-08-22",
@@ -14503,7 +14544,7 @@
     {
       "module": "hypernix.t1api.schemas",
       "source": "src/hypernix/t1api/schemas.py",
-      "line_count": 1942,
+      "line_count": 1953,
       "summary": "t1api.schemas \u2014 Pydantic v2 request/response models for the T1 API.",
       "api": [
         {
@@ -14660,9 +14701,25 @@
         },
         {
           "kind": "class",
+          "name": "ModelUsageResetRequest",
+          "signature": "class ModelUsageResetRequest",
+          "line": 269,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "ModelUsageResetResponse",
+          "signature": "class ModelUsageResetResponse",
+          "line": 276,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "class",
           "name": "UsageCurrentResponse",
           "signature": "class UsageCurrentResponse",
-          "line": 274,
+          "line": 289,
           "doc": "",
           "methods": []
         },
@@ -14670,7 +14727,7 @@
           "kind": "class",
           "name": "UsageRemainingResponse",
           "signature": "class UsageRemainingResponse",
-          "line": 283,
+          "line": 298,
           "doc": "",
           "methods": []
         },
@@ -14678,7 +14735,7 @@
           "kind": "class",
           "name": "ConfigResponse",
           "signature": "class ConfigResponse",
-          "line": 296,
+          "line": 311,
           "doc": "",
           "methods": []
         },
@@ -14686,7 +14743,7 @@
           "kind": "class",
           "name": "RouteRequest",
           "signature": "class RouteRequest",
-          "line": 306,
+          "line": 321,
           "doc": "",
           "methods": []
         },
@@ -14694,7 +14751,7 @@
           "kind": "class",
           "name": "RouteResponse",
           "signature": "class RouteResponse",
-          "line": 329,
+          "line": 344,
           "doc": "",
           "methods": []
         },
@@ -14702,7 +14759,7 @@
           "kind": "class",
           "name": "ServerRegisterRequest",
           "signature": "class ServerRegisterRequest",
-          "line": 346,
+          "line": 361,
           "doc": "",
           "methods": []
         },
@@ -14710,7 +14767,7 @@
           "kind": "class",
           "name": "ServerUpdateRequest",
           "signature": "class ServerUpdateRequest",
-          "line": 356,
+          "line": 371,
           "doc": "",
           "methods": []
         },
@@ -14718,7 +14775,7 @@
           "kind": "class",
           "name": "ServerItem",
           "signature": "class ServerItem",
-          "line": 364,
+          "line": 379,
           "doc": "",
           "methods": []
         },
@@ -14726,7 +14783,7 @@
           "kind": "class",
           "name": "ServerListResponse",
           "signature": "class ServerListResponse",
-          "line": 378,
+          "line": 393,
           "doc": "",
           "methods": []
         },
@@ -14734,7 +14791,7 @@
           "kind": "class",
           "name": "ServerDetailResponse",
           "signature": "class ServerDetailResponse",
-          "line": 384,
+          "line": 399,
           "doc": "",
           "methods": []
         },
@@ -14742,7 +14799,7 @@
           "kind": "class",
           "name": "ModuleCreateRequest",
           "signature": "class ModuleCreateRequest",
-          "line": 394,
+          "line": 409,
           "doc": "",
           "methods": []
         },
@@ -14750,7 +14807,7 @@
           "kind": "class",
           "name": "ModuleUpdateRequest",
           "signature": "class ModuleUpdateRequest",
-          "line": 400,
+          "line": 415,
           "doc": "",
           "methods": []
         },
@@ -14758,7 +14815,7 @@
           "kind": "class",
           "name": "ModuleUploadRemoteRequest",
           "signature": "class ModuleUploadRemoteRequest",
-          "line": 405,
+          "line": 420,
           "doc": "",
           "methods": []
         },
@@ -14766,7 +14823,7 @@
           "kind": "class",
           "name": "ModuleSyncRequest",
           "signature": "class ModuleSyncRequest",
-          "line": 410,
+          "line": 425,
           "doc": "",
           "methods": []
         },
@@ -14774,7 +14831,7 @@
           "kind": "class",
           "name": "ModuleItem",
           "signature": "class ModuleItem",
-          "line": 414,
+          "line": 429,
           "doc": "",
           "methods": []
         },
@@ -14782,7 +14839,7 @@
           "kind": "class",
           "name": "ModuleListResponse",
           "signature": "class ModuleListResponse",
-          "line": 430,
+          "line": 445,
           "doc": "",
           "methods": []
         },
@@ -14790,7 +14847,7 @@
           "kind": "class",
           "name": "ModuleDetailResponse",
           "signature": "class ModuleDetailResponse",
-          "line": 436,
+          "line": 451,
           "doc": "",
           "methods": []
         },
@@ -14798,7 +14855,7 @@
           "kind": "class",
           "name": "ModuleSyncResponse",
           "signature": "class ModuleSyncResponse",
-          "line": 441,
+          "line": 456,
           "doc": "",
           "methods": []
         },
@@ -14806,7 +14863,7 @@
           "kind": "class",
           "name": "JobCreateRequest",
           "signature": "class JobCreateRequest",
-          "line": 452,
+          "line": 467,
           "doc": "",
           "methods": []
         },
@@ -14814,7 +14871,7 @@
           "kind": "class",
           "name": "JobItem",
           "signature": "class JobItem",
-          "line": 457,
+          "line": 472,
           "doc": "",
           "methods": []
         },
@@ -14822,7 +14879,7 @@
           "kind": "class",
           "name": "JobListResponse",
           "signature": "class JobListResponse",
-          "line": 470,
+          "line": 485,
           "doc": "",
           "methods": []
         },
@@ -14830,7 +14887,7 @@
           "kind": "class",
           "name": "JobDetailResponse",
           "signature": "class JobDetailResponse",
-          "line": 476,
+          "line": 491,
           "doc": "",
           "methods": []
         },
@@ -14838,7 +14895,7 @@
           "kind": "class",
           "name": "EventItem",
           "signature": "class EventItem",
-          "line": 486,
+          "line": 501,
           "doc": "",
           "methods": []
         },
@@ -14846,7 +14903,7 @@
           "kind": "class",
           "name": "EventListResponse",
           "signature": "class EventListResponse",
-          "line": 494,
+          "line": 509,
           "doc": "",
           "methods": []
         },
@@ -14854,7 +14911,7 @@
           "kind": "class",
           "name": "BillingBalanceResponse",
           "signature": "class BillingBalanceResponse",
-          "line": 505,
+          "line": 520,
           "doc": "",
           "methods": []
         },
@@ -14862,7 +14919,7 @@
           "kind": "class",
           "name": "TransactionItem",
           "signature": "class TransactionItem",
-          "line": 512,
+          "line": 527,
           "doc": "",
           "methods": []
         },
@@ -14870,7 +14927,7 @@
           "kind": "class",
           "name": "TransactionListResponse",
           "signature": "class TransactionListResponse",
-          "line": 524,
+          "line": 539,
           "doc": "",
           "methods": []
         },
@@ -14878,7 +14935,7 @@
           "kind": "class",
           "name": "PaymentTokenMintRequest",
           "signature": "class PaymentTokenMintRequest",
-          "line": 530,
+          "line": 545,
           "doc": "",
           "methods": []
         },
@@ -14886,7 +14943,7 @@
           "kind": "class",
           "name": "PaymentTokenMintResponse",
           "signature": "class PaymentTokenMintResponse",
-          "line": 536,
+          "line": 551,
           "doc": "",
           "methods": []
         },
@@ -14894,7 +14951,7 @@
           "kind": "class",
           "name": "RedeemRequest",
           "signature": "class RedeemRequest",
-          "line": 544,
+          "line": 559,
           "doc": "",
           "methods": []
         },
@@ -14902,7 +14959,7 @@
           "kind": "class",
           "name": "AddBalanceRequest",
           "signature": "class AddBalanceRequest",
-          "line": 552,
+          "line": 567,
           "doc": "",
           "methods": []
         },
@@ -14910,7 +14967,7 @@
           "kind": "class",
           "name": "UsageHistoryItem",
           "signature": "class UsageHistoryItem",
-          "line": 647,
+          "line": 662,
           "doc": "",
           "methods": []
         },
@@ -14918,7 +14975,7 @@
           "kind": "class",
           "name": "UsageHistoryResponse",
           "signature": "class UsageHistoryResponse",
-          "line": 667,
+          "line": 682,
           "doc": "",
           "methods": []
         },
@@ -14926,7 +14983,7 @@
           "kind": "class",
           "name": "UsageStatementResponse",
           "signature": "class UsageStatementResponse",
-          "line": 677,
+          "line": 692,
           "doc": "``GET /usage/statement``: the itemised bill, ``t1.statement/2``.",
           "methods": []
         },
@@ -14934,7 +14991,7 @@
           "kind": "class",
           "name": "UsageAggregateRow",
           "signature": "class UsageAggregateRow",
-          "line": 696,
+          "line": 711,
           "doc": "",
           "methods": []
         },
@@ -14942,7 +14999,7 @@
           "kind": "class",
           "name": "UsageAggregateResponse",
           "signature": "class UsageAggregateResponse",
-          "line": 705,
+          "line": 720,
           "doc": "",
           "methods": []
         },
@@ -14950,7 +15007,7 @@
           "kind": "class",
           "name": "CostLineItem",
           "signature": "class CostLineItem",
-          "line": 714,
+          "line": 729,
           "doc": "",
           "methods": []
         },
@@ -14958,7 +15015,7 @@
           "kind": "class",
           "name": "ForecastItem",
           "signature": "class ForecastItem",
-          "line": 727,
+          "line": 742,
           "doc": "",
           "methods": []
         },
@@ -14966,7 +15023,7 @@
           "kind": "class",
           "name": "UsageCostResponse",
           "signature": "class UsageCostResponse",
-          "line": 738,
+          "line": 753,
           "doc": "",
           "methods": []
         },
@@ -14974,7 +15031,7 @@
           "kind": "class",
           "name": "UsageEstimateRequest",
           "signature": "class UsageEstimateRequest",
-          "line": 760,
+          "line": 775,
           "doc": "",
           "methods": []
         },
@@ -14982,7 +15039,7 @@
           "kind": "class",
           "name": "UsageReportRequest",
           "signature": "class UsageReportRequest",
-          "line": 770,
+          "line": 785,
           "doc": "Tokens a client actually consumed running a model the server routed it to.",
           "methods": []
         },
@@ -14990,7 +15047,7 @@
           "kind": "class",
           "name": "UsageReportResponse",
           "signature": "class UsageReportResponse",
-          "line": 788,
+          "line": 803,
           "doc": "",
           "methods": []
         },
@@ -14998,7 +15055,7 @@
           "kind": "class",
           "name": "UsageEstimateResponse",
           "signature": "class UsageEstimateResponse",
-          "line": 802,
+          "line": 817,
           "doc": "",
           "methods": []
         },
@@ -15006,7 +15063,7 @@
           "kind": "class",
           "name": "KeyAssignmentItem",
           "signature": "class KeyAssignmentItem",
-          "line": 825,
+          "line": 840,
           "doc": "",
           "methods": []
         },
@@ -15014,7 +15071,7 @@
           "kind": "class",
           "name": "KeyItem",
           "signature": "class KeyItem",
-          "line": 836,
+          "line": 851,
           "doc": "Credential-free view of a key. No endpoint ever returns the raw key string for an existing key \u2014 only key rotation, which mints a new one, hands a secret back.",
           "methods": []
         },
@@ -15022,7 +15079,7 @@
           "kind": "class",
           "name": "KeyListResponse",
           "signature": "class KeyListResponse",
-          "line": 857,
+          "line": 872,
           "doc": "",
           "methods": []
         },
@@ -15030,7 +15087,7 @@
           "kind": "class",
           "name": "KeyImportRequest",
           "signature": "class KeyImportRequest",
-          "line": 867,
+          "line": 882,
           "doc": "",
           "methods": []
         },
@@ -15038,7 +15095,7 @@
           "kind": "class",
           "name": "KeyImportResponse",
           "signature": "class KeyImportResponse",
-          "line": 875,
+          "line": 890,
           "doc": "",
           "methods": []
         },
@@ -15046,7 +15103,7 @@
           "kind": "class",
           "name": "KeyAssignRequest",
           "signature": "class KeyAssignRequest",
-          "line": 883,
+          "line": 898,
           "doc": "",
           "methods": []
         },
@@ -15054,7 +15111,7 @@
           "kind": "class",
           "name": "KeyAssignResponse",
           "signature": "class KeyAssignResponse",
-          "line": 897,
+          "line": 912,
           "doc": "",
           "methods": []
         },
@@ -15062,7 +15119,7 @@
           "kind": "class",
           "name": "AuditItem",
           "signature": "class AuditItem",
-          "line": 907,
+          "line": 922,
           "doc": "",
           "methods": []
         },
@@ -15070,7 +15127,7 @@
           "kind": "class",
           "name": "AuditListResponse",
           "signature": "class AuditListResponse",
-          "line": 922,
+          "line": 937,
           "doc": "",
           "methods": []
         },
@@ -15078,7 +15135,7 @@
           "kind": "class",
           "name": "NetworkPolicyEntryItem",
           "signature": "class NetworkPolicyEntryItem",
-          "line": 936,
+          "line": 951,
           "doc": "",
           "methods": []
         },
@@ -15086,7 +15143,7 @@
           "kind": "class",
           "name": "NetworkPolicyResponse",
           "signature": "class NetworkPolicyResponse",
-          "line": 947,
+          "line": 962,
           "doc": "",
           "methods": []
         },
@@ -15094,7 +15151,7 @@
           "kind": "class",
           "name": "NetworkPolicyEntryRequest",
           "signature": "class NetworkPolicyEntryRequest",
-          "line": 955,
+          "line": 970,
           "doc": "",
           "methods": []
         },
@@ -15102,7 +15159,7 @@
           "kind": "class",
           "name": "ForcedLimitItem",
           "signature": "class ForcedLimitItem",
-          "line": 963,
+          "line": 978,
           "doc": "",
           "methods": []
         },
@@ -15110,7 +15167,7 @@
           "kind": "class",
           "name": "ForcedLimitRequest",
           "signature": "class ForcedLimitRequest",
-          "line": 973,
+          "line": 988,
           "doc": "",
           "methods": []
         },
@@ -15118,7 +15175,7 @@
           "kind": "class",
           "name": "ForcedLimitListResponse",
           "signature": "class ForcedLimitListResponse",
-          "line": 982,
+          "line": 997,
           "doc": "",
           "methods": []
         },
@@ -15126,7 +15183,7 @@
           "kind": "class",
           "name": "ForcedLimitResponse",
           "signature": "class ForcedLimitResponse",
-          "line": 988,
+          "line": 1003,
           "doc": "",
           "methods": []
         },
@@ -15134,7 +15191,7 @@
           "kind": "class",
           "name": "RateLimitStatusResponse",
           "signature": "class RateLimitStatusResponse",
-          "line": 993,
+          "line": 1008,
           "doc": "",
           "methods": []
         },
@@ -15142,7 +15199,7 @@
           "kind": "class",
           "name": "ModuleDeployRequest",
           "signature": "class ModuleDeployRequest",
-          "line": 1004,
+          "line": 1019,
           "doc": "",
           "methods": []
         },
@@ -15150,7 +15207,7 @@
           "kind": "class",
           "name": "ModuleDeployResponse",
           "signature": "class ModuleDeployResponse",
-          "line": 1010,
+          "line": 1025,
           "doc": "",
           "methods": []
         },
@@ -15158,7 +15215,7 @@
           "kind": "class",
           "name": "ModuleFetchResponse",
           "signature": "class ModuleFetchResponse",
-          "line": 1017,
+          "line": 1032,
           "doc": "",
           "methods": []
         },
@@ -15166,7 +15223,7 @@
           "kind": "class",
           "name": "ModuleReceiveResponse",
           "signature": "class ModuleReceiveResponse",
-          "line": 1023,
+          "line": 1038,
           "doc": "Response to an inbound server-to-server push. The pusher compares ``checksum`` against what it sent \u2014 a mismatch means the bytes changed in flight, and it fails the deployment rather than trusting the 200.",
           "methods": []
         },
@@ -15174,7 +15231,7 @@
           "kind": "class",
           "name": "GenericOkResponse",
           "signature": "class GenericOkResponse",
-          "line": 1035,
+          "line": 1050,
           "doc": "",
           "methods": []
         },
@@ -15182,7 +15239,7 @@
           "kind": "class",
           "name": "BridgeModel",
           "signature": "class BridgeModel",
-          "line": 1046,
+          "line": 1061,
           "doc": "",
           "methods": []
         },
@@ -15190,7 +15247,7 @@
           "kind": "class",
           "name": "BridgeProbe",
           "signature": "class BridgeProbe",
-          "line": 1059,
+          "line": 1074,
           "doc": "",
           "methods": []
         },
@@ -15198,7 +15255,7 @@
           "kind": "class",
           "name": "BridgeStatusResponse",
           "signature": "class BridgeStatusResponse",
-          "line": 1073,
+          "line": 1088,
           "doc": "",
           "methods": []
         },
@@ -15206,7 +15263,7 @@
           "kind": "class",
           "name": "BridgeModelsResponse",
           "signature": "class BridgeModelsResponse",
-          "line": 1081,
+          "line": 1096,
           "doc": "",
           "methods": []
         },
@@ -15214,7 +15271,7 @@
           "kind": "class",
           "name": "BridgeChatMessage",
           "signature": "class BridgeChatMessage",
-          "line": 1089,
+          "line": 1104,
           "doc": "",
           "methods": []
         },
@@ -15222,7 +15279,7 @@
           "kind": "class",
           "name": "BridgeChatRequest",
           "signature": "class BridgeChatRequest",
-          "line": 1098,
+          "line": 1113,
           "doc": "",
           "methods": []
         },
@@ -15230,7 +15287,7 @@
           "kind": "class",
           "name": "BridgeChatResponse",
           "signature": "class BridgeChatResponse",
-          "line": 1109,
+          "line": 1124,
           "doc": "",
           "methods": []
         },
@@ -15238,7 +15295,7 @@
           "kind": "class",
           "name": "HyperLinkEndpoint",
           "signature": "class HyperLinkEndpoint",
-          "line": 1125,
+          "line": 1140,
           "doc": "",
           "methods": []
         },
@@ -15246,7 +15303,7 @@
           "kind": "class",
           "name": "HyperLinkEndpointsResponse",
           "signature": "class HyperLinkEndpointsResponse",
-          "line": 1132,
+          "line": 1147,
           "doc": "",
           "methods": []
         },
@@ -15254,7 +15311,7 @@
           "kind": "class",
           "name": "HyperLinkPeer",
           "signature": "class HyperLinkPeer",
-          "line": 1154,
+          "line": 1169,
           "doc": "One machine on the tailnet. A candidate, never a trusted server.",
           "methods": []
         },
@@ -15262,7 +15319,7 @@
           "kind": "class",
           "name": "HyperLinkPeersResponse",
           "signature": "class HyperLinkPeersResponse",
-          "line": 1175,
+          "line": 1190,
           "doc": "",
           "methods": []
         },
@@ -15270,7 +15327,7 @@
           "kind": "class",
           "name": "PairingCreateRequest",
           "signature": "class PairingCreateRequest",
-          "line": 1184,
+          "line": 1199,
           "doc": "",
           "methods": []
         },
@@ -15278,7 +15335,7 @@
           "kind": "class",
           "name": "PairingCodeResponse",
           "signature": "class PairingCodeResponse",
-          "line": 1190,
+          "line": 1205,
           "doc": "",
           "methods": []
         },
@@ -15286,7 +15343,7 @@
           "kind": "class",
           "name": "PairingRedeemRequest",
           "signature": "class PairingRedeemRequest",
-          "line": 1201,
+          "line": 1216,
           "doc": "",
           "methods": []
         },
@@ -15294,7 +15351,7 @@
           "kind": "class",
           "name": "PairingRedeemResponse",
           "signature": "class PairingRedeemResponse",
-          "line": 1208,
+          "line": 1223,
           "doc": "The one and only time the device token is transmitted.",
           "methods": []
         },
@@ -15302,7 +15359,7 @@
           "kind": "class",
           "name": "DeviceSummary",
           "signature": "class DeviceSummary",
-          "line": 1220,
+          "line": 1235,
           "doc": "",
           "methods": []
         },
@@ -15310,7 +15367,7 @@
           "kind": "class",
           "name": "DeviceListResponse",
           "signature": "class DeviceListResponse",
-          "line": 1234,
+          "line": 1249,
           "doc": "",
           "methods": []
         },
@@ -15318,7 +15375,7 @@
           "kind": "class",
           "name": "DeviceResponse",
           "signature": "class DeviceResponse",
-          "line": 1240,
+          "line": 1255,
           "doc": "",
           "methods": []
         },
@@ -15326,7 +15383,7 @@
           "kind": "class",
           "name": "SessionCreateRequest",
           "signature": "class SessionCreateRequest",
-          "line": 1245,
+          "line": 1260,
           "doc": "",
           "methods": []
         },
@@ -15334,7 +15391,7 @@
           "kind": "class",
           "name": "SessionUpdateRequest",
           "signature": "class SessionUpdateRequest",
-          "line": 1252,
+          "line": 1267,
           "doc": "",
           "methods": []
         },
@@ -15342,7 +15399,7 @@
           "kind": "class",
           "name": "SessionSummary",
           "signature": "class SessionSummary",
-          "line": 1260,
+          "line": 1275,
           "doc": "",
           "methods": []
         },
@@ -15350,7 +15407,7 @@
           "kind": "class",
           "name": "SessionListResponse",
           "signature": "class SessionListResponse",
-          "line": 1280,
+          "line": 1295,
           "doc": "",
           "methods": []
         },
@@ -15358,7 +15415,7 @@
           "kind": "class",
           "name": "SessionResponse",
           "signature": "class SessionResponse",
-          "line": 1286,
+          "line": 1301,
           "doc": "",
           "methods": []
         },
@@ -15366,7 +15423,7 @@
           "kind": "class",
           "name": "MessageSummary",
           "signature": "class MessageSummary",
-          "line": 1291,
+          "line": 1306,
           "doc": "",
           "methods": []
         },
@@ -15374,7 +15431,7 @@
           "kind": "class",
           "name": "MessageListResponse",
           "signature": "class MessageListResponse",
-          "line": 1305,
+          "line": 1320,
           "doc": "",
           "methods": []
         },
@@ -15382,7 +15439,7 @@
           "kind": "class",
           "name": "MessageEditRequest",
           "signature": "class MessageEditRequest",
-          "line": 1312,
+          "line": 1327,
           "doc": "",
           "methods": []
         },
@@ -15390,7 +15447,7 @@
           "kind": "class",
           "name": "MessageEditResponse",
           "signature": "class MessageEditResponse",
-          "line": 1324,
+          "line": 1339,
           "doc": "",
           "methods": []
         },
@@ -15398,7 +15455,7 @@
           "kind": "class",
           "name": "DatasetPick",
           "signature": "class DatasetPick",
-          "line": 1333,
+          "line": 1348,
           "doc": "Part of an attached dataset to give the model (0.72.8a3).",
           "methods": []
         },
@@ -15406,7 +15463,7 @@
           "kind": "class",
           "name": "HyperLinkChatRequest",
           "signature": "class HyperLinkChatRequest",
-          "line": 1356,
+          "line": 1371,
           "doc": "",
           "methods": []
         },
@@ -15414,7 +15471,7 @@
           "kind": "class",
           "name": "HyperLinkPingRequest",
           "signature": "class HyperLinkPingRequest",
-          "line": 1381,
+          "line": 1396,
           "doc": "``POST /hyperlink/ping``: sent when Send is pressed, answered without a model. An empty body is not a ping.",
           "methods": []
         },
@@ -15422,7 +15479,7 @@
           "kind": "class",
           "name": "HyperLinkPingResponse",
           "signature": "class HyperLinkPingResponse",
-          "line": 1394,
+          "line": 1409,
           "doc": "",
           "methods": []
         },
@@ -15430,7 +15487,7 @@
           "kind": "class",
           "name": "HyperLinkChatResponse",
           "signature": "class HyperLinkChatResponse",
-          "line": 1410,
+          "line": 1425,
           "doc": "",
           "methods": []
         },
@@ -15438,7 +15495,7 @@
           "kind": "class",
           "name": "AttachmentSummary",
           "signature": "class AttachmentSummary",
-          "line": 1419,
+          "line": 1434,
           "doc": "",
           "methods": []
         },
@@ -15446,7 +15503,7 @@
           "kind": "class",
           "name": "AttachmentResponse",
           "signature": "class AttachmentResponse",
-          "line": 1434,
+          "line": 1449,
           "doc": "",
           "methods": []
         },
@@ -15454,7 +15511,7 @@
           "kind": "class",
           "name": "AttachmentListResponse",
           "signature": "class AttachmentListResponse",
-          "line": 1439,
+          "line": 1454,
           "doc": "",
           "methods": []
         },
@@ -15462,7 +15519,7 @@
           "kind": "class",
           "name": "HFResolveRequest",
           "signature": "class HFResolveRequest",
-          "line": 1446,
+          "line": 1461,
           "doc": "Either link, or both. That is the whole point of the endpoint.",
           "methods": []
         },
@@ -15470,7 +15527,7 @@
           "kind": "class",
           "name": "HFFile",
           "signature": "class HFFile",
-          "line": 1456,
+          "line": 1471,
           "doc": "",
           "methods": []
         },
@@ -15478,7 +15535,7 @@
           "kind": "class",
           "name": "HFResolveResponse",
           "signature": "class HFResolveResponse",
-          "line": 1466,
+          "line": 1481,
           "doc": "",
           "methods": []
         },
@@ -15486,7 +15543,7 @@
           "kind": "class",
           "name": "AuthUndoResponse",
           "signature": "class AuthUndoResponse",
-          "line": 1492,
+          "line": 1507,
           "doc": "",
           "methods": []
         },
@@ -15494,7 +15551,7 @@
           "kind": "class",
           "name": "AuthHistoryResponse",
           "signature": "class AuthHistoryResponse",
-          "line": 1500,
+          "line": 1515,
           "doc": "",
           "methods": []
         },
@@ -15502,7 +15559,7 @@
           "kind": "class",
           "name": "BackupSummary",
           "signature": "class BackupSummary",
-          "line": 1510,
+          "line": 1525,
           "doc": "",
           "methods": []
         },
@@ -15510,7 +15567,7 @@
           "kind": "class",
           "name": "BackupListResponse",
           "signature": "class BackupListResponse",
-          "line": 1526,
+          "line": 1541,
           "doc": "",
           "methods": []
         },
@@ -15518,7 +15575,7 @@
           "kind": "class",
           "name": "BackupCreateRequest",
           "signature": "class BackupCreateRequest",
-          "line": 1533,
+          "line": 1548,
           "doc": "",
           "methods": []
         },
@@ -15526,7 +15583,7 @@
           "kind": "class",
           "name": "BackupRestoreRequest",
           "signature": "class BackupRestoreRequest",
-          "line": 1537,
+          "line": 1552,
           "doc": "",
           "methods": []
         },
@@ -15534,7 +15591,7 @@
           "kind": "class",
           "name": "BackupRestoreResponse",
           "signature": "class BackupRestoreResponse",
-          "line": 1545,
+          "line": 1560,
           "doc": "",
           "methods": []
         },
@@ -15542,7 +15599,7 @@
           "kind": "class",
           "name": "HFDownloadRequest",
           "signature": "class HFDownloadRequest",
-          "line": 1561,
+          "line": 1576,
           "doc": "Either a ``repo_id``, or links to resolve into one.",
           "methods": []
         },
@@ -15550,7 +15607,7 @@
           "kind": "class",
           "name": "HFDownloadResponse",
           "signature": "class HFDownloadResponse",
-          "line": 1573,
+          "line": 1588,
           "doc": "",
           "methods": []
         },
@@ -15558,7 +15615,7 @@
           "kind": "class",
           "name": "DownloadedModelsResponse",
           "signature": "class DownloadedModelsResponse",
-          "line": 1582,
+          "line": 1597,
           "doc": "",
           "methods": []
         },
@@ -15566,7 +15623,7 @@
           "kind": "class",
           "name": "ModelLinkRequest",
           "signature": "class ModelLinkRequest",
-          "line": 1589,
+          "line": 1604,
           "doc": "A model already on the server, to list in HyperLink by symlink.",
           "methods": []
         },
@@ -15574,7 +15631,7 @@
           "kind": "class",
           "name": "ModelLinkResponse",
           "signature": "class ModelLinkResponse",
-          "line": 1599,
+          "line": 1614,
           "doc": "",
           "methods": []
         },
@@ -15582,7 +15639,7 @@
           "kind": "class",
           "name": "RunnerLoadRequest",
           "signature": "class RunnerLoadRequest",
-          "line": 1610,
+          "line": 1625,
           "doc": "",
           "methods": []
         },
@@ -15590,7 +15647,7 @@
           "kind": "class",
           "name": "RunnerAutoRequest",
           "signature": "class RunnerAutoRequest",
-          "line": 1635,
+          "line": 1650,
           "doc": "",
           "methods": []
         },
@@ -15598,7 +15655,7 @@
           "kind": "class",
           "name": "RunnerStatusResponse",
           "signature": "class RunnerStatusResponse",
-          "line": 1643,
+          "line": 1658,
           "doc": "",
           "methods": []
         },
@@ -15606,7 +15663,7 @@
           "kind": "class",
           "name": "RunnerPlanResponse",
           "signature": "class RunnerPlanResponse",
-          "line": 1657,
+          "line": 1672,
           "doc": "",
           "methods": []
         },
@@ -15614,7 +15671,7 @@
           "kind": "class",
           "name": "NoodleRunRequest",
           "signature": "class NoodleRunRequest",
-          "line": 1665,
+          "line": 1680,
           "doc": "",
           "methods": []
         },
@@ -15622,7 +15679,7 @@
           "kind": "class",
           "name": "NoodleToolsResponse",
           "signature": "class NoodleToolsResponse",
-          "line": 1670,
+          "line": 1685,
           "doc": "",
           "methods": []
         },
@@ -15630,7 +15687,7 @@
           "kind": "class",
           "name": "NoodleWorkspaceResponse",
           "signature": "class NoodleWorkspaceResponse",
-          "line": 1683,
+          "line": 1698,
           "doc": "",
           "methods": []
         },
@@ -15638,7 +15695,7 @@
           "kind": "class",
           "name": "CompactRequest",
           "signature": "class CompactRequest",
-          "line": 1691,
+          "line": 1706,
           "doc": "",
           "methods": []
         },
@@ -15646,7 +15703,7 @@
           "kind": "class",
           "name": "CompactResponse",
           "signature": "class CompactResponse",
-          "line": 1702,
+          "line": 1717,
           "doc": "",
           "methods": []
         },
@@ -15654,7 +15711,7 @@
           "kind": "class",
           "name": "MemoryCreateRequest",
           "signature": "class MemoryCreateRequest",
-          "line": 1719,
+          "line": 1734,
           "doc": "",
           "methods": []
         },
@@ -15662,7 +15719,7 @@
           "kind": "class",
           "name": "MemoryUpdateRequest",
           "signature": "class MemoryUpdateRequest",
-          "line": 1732,
+          "line": 1747,
           "doc": "",
           "methods": []
         },
@@ -15670,7 +15727,7 @@
           "kind": "class",
           "name": "MemoryResponse",
           "signature": "class MemoryResponse",
-          "line": 1740,
+          "line": 1755,
           "doc": "",
           "methods": []
         },
@@ -15678,7 +15735,7 @@
           "kind": "class",
           "name": "MemoryListResponse",
           "signature": "class MemoryListResponse",
-          "line": 1745,
+          "line": 1760,
           "doc": "",
           "methods": []
         },
@@ -15686,7 +15743,7 @@
           "kind": "class",
           "name": "HardwareResponse",
           "signature": "class HardwareResponse",
-          "line": 1755,
+          "line": 1770,
           "doc": "One sample of what the machine is doing.",
           "methods": []
         },
@@ -15694,7 +15751,7 @@
           "kind": "class",
           "name": "UptimeResponse",
           "signature": "class UptimeResponse",
-          "line": 1777,
+          "line": 1792,
           "doc": "How long the server and the machine have been up.",
           "methods": []
         },
@@ -15702,7 +15759,7 @@
           "kind": "class",
           "name": "GenerationStopResponse",
           "signature": "class GenerationStopResponse",
-          "line": 1793,
+          "line": 1808,
           "doc": "What Stop actually stopped. An empty list is a success.",
           "methods": []
         },
@@ -15710,7 +15767,7 @@
           "kind": "class",
           "name": "GenerationListResponse",
           "signature": "class GenerationListResponse",
-          "line": 1801,
+          "line": 1816,
           "doc": "",
           "methods": []
         },
@@ -15718,7 +15775,7 @@
           "kind": "class",
           "name": "LoadedModelsResponse",
           "signature": "class LoadedModelsResponse",
-          "line": 1807,
+          "line": 1822,
           "doc": "``GET /hyperlink/models/loaded``: every model loaded now, on any backend, and which one answers when nobody picks (0.72.8).",
           "methods": []
         },
@@ -15726,7 +15783,7 @@
           "kind": "class",
           "name": "BackendsResponse",
           "signature": "class BackendsResponse",
-          "line": 1816,
+          "line": 1831,
           "doc": "Every thing that could answer a message, and whether it can now.",
           "methods": []
         },
@@ -15734,7 +15791,7 @@
           "kind": "class",
           "name": "PreferencesRequest",
           "signature": "class PreferencesRequest",
-          "line": 1830,
+          "line": 1845,
           "doc": "A partial update. Every field optional, and that is the point.",
           "methods": []
         },
@@ -15742,7 +15799,7 @@
           "kind": "class",
           "name": "PreferencesResponse",
           "signature": "class PreferencesResponse",
-          "line": 1853,
+          "line": 1868,
           "doc": "",
           "methods": []
         },
@@ -15750,7 +15807,7 @@
           "kind": "class",
           "name": "UpgradeResponse",
           "signature": "class UpgradeResponse",
-          "line": 1868,
+          "line": 1883,
           "doc": "What this server is running, and the commands to change it.",
           "methods": []
         },
@@ -15758,7 +15815,7 @@
           "kind": "class",
           "name": "ModelCatalogueResponse",
           "signature": "class ModelCatalogueResponse",
-          "line": 1883,
+          "line": 1898,
           "doc": "Every model this server can offer, from every source it has.",
           "methods": []
         },
@@ -15766,7 +15823,7 @@
           "kind": "class",
           "name": "InferenceMessage",
           "signature": "class InferenceMessage",
-          "line": 1911,
+          "line": 1926,
           "doc": "",
           "methods": []
         },
@@ -15774,7 +15831,7 @@
           "kind": "class",
           "name": "InferenceChatRequest",
           "signature": "class InferenceChatRequest",
-          "line": 1918,
+          "line": 1933,
           "doc": "",
           "methods": []
         },
@@ -15782,7 +15839,7 @@
           "kind": "class",
           "name": "InferenceCompletionRequest",
           "signature": "class InferenceCompletionRequest",
-          "line": 1931,
+          "line": 1946,
           "doc": "",
           "methods": []
         },
@@ -15790,7 +15847,7 @@
           "kind": "class",
           "name": "InferenceResponse",
           "signature": "class InferenceResponse",
-          "line": 1941,
+          "line": 1956,
           "doc": "",
           "methods": []
         },
@@ -15798,7 +15855,7 @@
           "kind": "class",
           "name": "InferenceRelayRequest",
           "signature": "class InferenceRelayRequest",
-          "line": 1964,
+          "line": 1979,
           "doc": "``POST /inference/relay``: a document longer than the model's context, read in hops by small-context instances (0.72.8).",
           "methods": []
         },
@@ -15806,7 +15863,7 @@
           "kind": "class",
           "name": "InferenceRelayResponse",
           "signature": "class InferenceRelayResponse",
-          "line": 1991,
+          "line": 2006,
           "doc": "",
           "methods": []
         },
@@ -15814,7 +15871,7 @@
           "kind": "class",
           "name": "InferenceEmbeddingsRequest",
           "signature": "class InferenceEmbeddingsRequest",
-          "line": 2019,
+          "line": 2034,
           "doc": "",
           "methods": []
         },
@@ -15822,7 +15879,7 @@
           "kind": "class",
           "name": "InferenceEmbeddingsResponse",
           "signature": "class InferenceEmbeddingsResponse",
-          "line": 2024,
+          "line": 2039,
           "doc": "",
           "methods": []
         },
@@ -15830,7 +15887,7 @@
           "kind": "class",
           "name": "InferenceTokenCountRequest",
           "signature": "class InferenceTokenCountRequest",
-          "line": 2034,
+          "line": 2049,
           "doc": "",
           "methods": []
         },
@@ -15838,7 +15895,7 @@
           "kind": "class",
           "name": "InferenceTokenCountResponse",
           "signature": "class InferenceTokenCountResponse",
-          "line": 2042,
+          "line": 2057,
           "doc": "",
           "methods": []
         },
@@ -15846,7 +15903,7 @@
           "kind": "class",
           "name": "InferenceBackend",
           "signature": "class InferenceBackend",
-          "line": 2055,
+          "line": 2070,
           "doc": "",
           "methods": []
         },
@@ -15854,7 +15911,7 @@
           "kind": "class",
           "name": "InferenceBackendsResponse",
           "signature": "class InferenceBackendsResponse",
-          "line": 2066,
+          "line": 2081,
           "doc": "",
           "methods": []
         },
@@ -15862,7 +15919,7 @@
           "kind": "class",
           "name": "TrainingRunItem",
           "signature": "class TrainingRunItem",
-          "line": 2077,
+          "line": 2092,
           "doc": "One run, as ``training.monitor`` reconciled it.",
           "methods": []
         },
@@ -15870,7 +15927,7 @@
           "kind": "class",
           "name": "TrainingRunListResponse",
           "signature": "class TrainingRunListResponse",
-          "line": 2108,
+          "line": 2123,
           "doc": "",
           "methods": []
         },
@@ -15878,7 +15935,7 @@
           "kind": "class",
           "name": "TrainingRunResponse",
           "signature": "class TrainingRunResponse",
-          "line": 2116,
+          "line": 2131,
           "doc": "",
           "methods": []
         },
@@ -15886,7 +15943,7 @@
           "kind": "class",
           "name": "TrainingLogResponse",
           "signature": "class TrainingLogResponse",
-          "line": 2121,
+          "line": 2136,
           "doc": "",
           "methods": []
         },
@@ -15894,7 +15951,7 @@
           "kind": "class",
           "name": "TrainingCheckpointItem",
           "signature": "class TrainingCheckpointItem",
-          "line": 2133,
+          "line": 2148,
           "doc": "",
           "methods": []
         },
@@ -15902,7 +15959,7 @@
           "kind": "class",
           "name": "TrainingCheckpointListResponse",
           "signature": "class TrainingCheckpointListResponse",
-          "line": 2140,
+          "line": 2155,
           "doc": "",
           "methods": []
         },
@@ -15910,7 +15967,7 @@
           "kind": "class",
           "name": "TrainingResourcesResponse",
           "signature": "class TrainingResourcesResponse",
-          "line": 2147,
+          "line": 2162,
           "doc": "",
           "methods": []
         },
@@ -15918,7 +15975,7 @@
           "kind": "class",
           "name": "TrainingControlResponse",
           "signature": "class TrainingControlResponse",
-          "line": 2156,
+          "line": 2171,
           "doc": "",
           "methods": []
         },
@@ -15926,7 +15983,7 @@
           "kind": "class",
           "name": "SyncChange",
           "signature": "class SyncChange",
-          "line": 2168,
+          "line": 2183,
           "doc": "",
           "methods": []
         },
@@ -15934,7 +15991,7 @@
           "kind": "class",
           "name": "SyncPageResponse",
           "signature": "class SyncPageResponse",
-          "line": 2179,
+          "line": 2194,
           "doc": "",
           "methods": []
         },
@@ -15942,7 +15999,7 @@
           "kind": "class",
           "name": "SyncClaimRequest",
           "signature": "class SyncClaimRequest",
-          "line": 2191,
+          "line": 2206,
           "doc": "",
           "methods": []
         },
@@ -15950,7 +16007,7 @@
           "kind": "class",
           "name": "SyncClaimResponse",
           "signature": "class SyncClaimResponse",
-          "line": 2195,
+          "line": 2210,
           "doc": "",
           "methods": []
         },
@@ -15958,7 +16015,7 @@
           "kind": "class",
           "name": "PushRegisterRequest",
           "signature": "class PushRegisterRequest",
-          "line": 2205,
+          "line": 2220,
           "doc": "",
           "methods": []
         },
@@ -15966,7 +16023,7 @@
           "kind": "class",
           "name": "PushRegistrationSummary",
           "signature": "class PushRegistrationSummary",
-          "line": 2215,
+          "line": 2230,
           "doc": "",
           "methods": []
         },
@@ -15974,7 +16031,7 @@
           "kind": "class",
           "name": "PushRegistrationResponse",
           "signature": "class PushRegistrationResponse",
-          "line": 2230,
+          "line": 2245,
           "doc": "",
           "methods": []
         },
@@ -15982,7 +16039,7 @@
           "kind": "class",
           "name": "PushRegistrationListResponse",
           "signature": "class PushRegistrationListResponse",
-          "line": 2235,
+          "line": 2250,
           "doc": "",
           "methods": []
         },
@@ -15990,7 +16047,7 @@
           "kind": "class",
           "name": "PushEventsRequest",
           "signature": "class PushEventsRequest",
-          "line": 2242,
+          "line": 2257,
           "doc": "",
           "methods": []
         },
@@ -15998,7 +16055,7 @@
           "kind": "class",
           "name": "SearchSnippet",
           "signature": "class SearchSnippet",
-          "line": 2246,
+          "line": 2261,
           "doc": "",
           "methods": []
         },
@@ -16006,7 +16063,7 @@
           "kind": "class",
           "name": "SearchHit",
           "signature": "class SearchHit",
-          "line": 2254,
+          "line": 2269,
           "doc": "",
           "methods": []
         },
@@ -16014,7 +16071,7 @@
           "kind": "class",
           "name": "SearchResponse",
           "signature": "class SearchResponse",
-          "line": 2266,
+          "line": 2281,
           "doc": "",
           "methods": []
         },
@@ -16022,7 +16079,7 @@
           "kind": "class",
           "name": "HypercompressSizeResponse",
           "signature": "class HypercompressSizeResponse",
-          "line": 2276,
+          "line": 2291,
           "doc": "``/chat/hypercompress/size``: how far a too-big system prompt is squeezed for this owner. 1 is a third of the context, 2 a fifth.",
           "methods": []
         },
@@ -16030,7 +16087,7 @@
           "kind": "class",
           "name": "HypercompressRequest",
           "signature": "class HypercompressRequest",
-          "line": 2286,
+          "line": 2301,
           "doc": "Compress a system prompt by hand, to see what a turn would send.",
           "methods": []
         },
@@ -16038,7 +16095,7 @@
           "kind": "class",
           "name": "HypercompressResponse",
           "signature": "class HypercompressResponse",
-          "line": 2300,
+          "line": 2315,
           "doc": "",
           "methods": []
         },
@@ -16046,7 +16103,7 @@
           "kind": "class",
           "name": "DocumentCreateRequest",
           "signature": "class DocumentCreateRequest",
-          "line": 2311,
+          "line": 2326,
           "doc": "``POST /hyperlink/files/document``: a document a model wrote, kept as a file the person can download from the app (0.72.8).",
           "methods": []
         },
@@ -16054,7 +16111,7 @@
           "kind": "class",
           "name": "DocumentResponse",
           "signature": "class DocumentResponse",
-          "line": 2323,
+          "line": 2338,
           "doc": "",
           "methods": []
         },
@@ -16062,7 +16119,7 @@
           "kind": "class",
           "name": "ChatRingResponse",
           "signature": "class ChatRingResponse",
-          "line": 2330,
+          "line": 2345,
           "doc": "``GET /hyperlink/sessions/{id}/ring``: the two rings beside the chat box (0.72.8). ``inner`` is the context; ``outer`` the person's usage allowance, or GPU or CPU load when there is no allowance.",
           "methods": []
         },
@@ -16070,7 +16127,7 @@
           "kind": "class",
           "name": "MaintenanceTimer",
           "signature": "class MaintenanceTimer",
-          "line": 2346,
+          "line": 2361,
           "doc": "A pending reboot or update. ``seconds_left`` is from when the response was built; ``due_at`` is the Unix time it fires.",
           "methods": []
         },
@@ -16078,7 +16135,7 @@
           "kind": "class",
           "name": "MaintenancePingResponse",
           "signature": "class MaintenancePingResponse",
-          "line": 2358,
+          "line": 2373,
           "doc": "``GET /maintenance/ping``: the server is up and this credential works. ``server_time`` lets the app show clock drift; the round trip is measured by the app, not reported.",
           "methods": []
         },
@@ -16086,7 +16143,7 @@
           "kind": "class",
           "name": "MaintenanceTimerRequest",
           "signature": "class MaintenanceTimerRequest",
-          "line": 2372,
+          "line": 2387,
           "doc": "``POST /maintenance/reboot-timer`` and ``/maintenance/update-timer``. Scheduling again replaces the pending timer of that kind.",
           "methods": []
         },
@@ -16094,7 +16151,7 @@
           "kind": "class",
           "name": "MaintenanceTimerResponse",
           "signature": "class MaintenanceTimerResponse",
-          "line": 2380,
+          "line": 2395,
           "doc": "The timer of one kind, or ``timer: null`` when none is pending.",
           "methods": []
         },
@@ -16102,7 +16159,7 @@
           "kind": "class",
           "name": "ConnectionEntry",
           "signature": "class ConnectionEntry",
-          "line": 2399,
+          "line": 2414,
           "doc": "",
           "methods": []
         },
@@ -16110,7 +16167,7 @@
           "kind": "class",
           "name": "PairedDeviceActivity",
           "signature": "class PairedDeviceActivity",
-          "line": 2410,
+          "line": 2425,
           "doc": "",
           "methods": []
         },
@@ -16118,7 +16175,7 @@
           "kind": "class",
           "name": "ConnectionsResponse",
           "signature": "class ConnectionsResponse",
-          "line": 2419,
+          "line": 2434,
           "doc": "``GET /util/get-connections``: who is talking to this server.",
           "methods": []
         },
@@ -16126,7 +16183,7 @@
           "kind": "class",
           "name": "DebugLogEntry",
           "signature": "class DebugLogEntry",
-          "line": 2436,
+          "line": 2451,
           "doc": "",
           "methods": []
         },
@@ -16134,7 +16191,7 @@
           "kind": "class",
           "name": "DebugLogResponse",
           "signature": "class DebugLogResponse",
-          "line": 2444,
+          "line": 2459,
           "doc": "``GET /util/debug/log``: the newest log records this process kept.",
           "methods": []
         }
@@ -16149,6 +16206,22 @@
         }
       ],
       "changes": [
+        {
+          "sha": "1b1a8650",
+          "date": "2026-12-13",
+          "author": "minerofthesoal",
+          "subject": "t1 improvements",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class ModelUsageResetRequest(BaseModel):"
+            },
+            {
+              "kind": "added",
+              "text": "class ModelUsageResetResponse(BaseModel):"
+            }
+          ]
+        },
         {
           "sha": "4fb4a223",
           "date": "2026-12-12",
@@ -16251,34 +16324,6 @@
             {
               "kind": "added",
               "text": "class ChatRingResponse(BaseModel):"
-            }
-          ]
-        },
-        {
-          "sha": "674031bd",
-          "date": "2026-10-14",
-          "author": "t",
-          "subject": "HyperLink: hypercompress, tool choice, memories only when told, documents",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "class HypercompressSizeResponse(BaseModel):"
-            },
-            {
-              "kind": "added",
-              "text": "class HypercompressRequest(BaseModel):"
-            },
-            {
-              "kind": "added",
-              "text": "class HypercompressResponse(BaseModel):"
-            },
-            {
-              "kind": "added",
-              "text": "class DocumentCreateRequest(BaseModel):"
-            },
-            {
-              "kind": "added",
-              "text": "class DocumentResponse(BaseModel):"
             }
           ]
         }
@@ -16853,68 +16898,80 @@
     {
       "module": "hypernix.t1api.storage",
       "source": "src/hypernix/t1api/storage.py",
-      "line_count": 339,
+      "line_count": 370,
       "summary": "t1api.storage \u2014 usage-event persistence.",
       "api": [
         {
           "kind": "class",
           "name": "UsageStore",
           "signature": "class UsageStore",
-          "line": 90,
+          "line": 99,
           "doc": "Thread-safe store for per-request usage events.",
           "methods": [
             {
               "name": "record",
               "signature": "def recordself, *, key_id: str, model_id: str, input_tokens: int=0, output_tokens: int=0, requests: int=1, endpoint: str='', server_id: str='', module_id: str='', user_id: str='', account_id: str='', feature: str='', units: float=0.0, unit: str='', ts: float | None=None -> None",
-              "line": 146,
+              "line": 155,
+              "doc": ""
+            },
+            {
+              "name": "record_quota_reset",
+              "signature": "def record_quota_resetself, *, key_id: str, model_id: str, reset_by: str='', ts: float | None=None -> float",
+              "line": 198,
+              "doc": "Start a fresh quota window for ``(key_id, model_id)``."
+            },
+            {
+              "name": "last_quota_reset",
+              "signature": "def last_quota_resetself, key_id: str, model_id: str -> float | None",
+              "line": 215,
               "doc": ""
             },
             {
               "name": "totals_for_key",
               "signature": "def totals_for_keyself, key_id: str, *, since: float | None=None, model_id: str | None=None -> dict[str, Any]",
-              "line": 226,
+              "line": 261,
               "doc": "Aggregate (requests, input_tokens, output_tokens) for a key, optionally filtered by a start timestamp and/or model_id."
             },
             {
               "name": "totals",
               "signature": "def totalsself, *, since: float | None=None, until: float | None=None, **filters: str | None -> dict[str, Any]",
-              "line": 233,
+              "line": 268,
               "doc": ""
             },
             {
               "name": "aggregate",
               "signature": "def aggregateself, group_by: str, *, since: float | None=None, until: float | None=None, limit: int=500, **filters: str | None -> list[dict[str, Any]]",
-              "line": 251,
+              "line": 286,
               "doc": "Grouped totals along one dimension \u2014 the single query behind every \"usage by model/key/server/module/user/account\" report."
             },
             {
               "name": "breakdown_by_model",
               "signature": "def breakdown_by_modelself, key_id: str, *, since: float | None=None -> list[dict[str, Any]]",
-              "line": 278,
+              "line": 313,
               "doc": ""
             },
             {
               "name": "history",
               "signature": "def historyself, *, since: float | None=None, until: float | None=None, limit: int=100, offset: int=0, **filters: str | None -> list[dict[str, Any]]",
-              "line": 281,
+              "line": 316,
               "doc": "Raw usage events, newest first \u2014 backs GET /usage/history."
             },
             {
               "name": "line_items",
               "signature": "def line_itemsself, *, since: float | None=None, until: float | None=None, **filters: str | None -> list[dict[str, Any]]",
-              "line": 320,
+              "line": 355,
               "doc": "Totals per (feature, endpoint, model, unit) -- the rows an itemised statement is priced from. The endpoint is kept so rows recorded before ``feature`` existed can still be told apart."
             },
             {
               "name": "first_event_ts",
               "signature": "def first_event_tsself, **filters: str | None -> float | None",
-              "line": 347,
+              "line": 382,
               "doc": "Timestamp of the earliest matching event, or None. Used by the cost forecaster to know how long a spend rate has been observed for \u2014 forecasting from a 10-minute-old account is not the same as forecasting from a 30-day-old one."
             },
             {
               "name": "event_count",
               "signature": "def event_countself -> int",
-              "line": 357,
+              "line": 392,
               "doc": ""
             }
           ]
@@ -16933,6 +16990,22 @@
         }
       ],
       "changes": [
+        {
+          "sha": "1b1a8650",
+          "date": "2026-12-13",
+          "author": "minerofthesoal",
+          "subject": "t1 improvements",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def record_quota_reset("
+            },
+            {
+              "kind": "added",
+              "text": "def last_quota_reset(self, key_id: str, model_id: str) -> float | None:"
+            }
+          ]
+        },
         {
           "sha": "d69ad9de",
           "date": "2026-10-13",
@@ -17394,38 +17467,38 @@
     {
       "module": "hypernix.t1api.usage",
       "source": "src/hypernix/t1api/usage.py",
-      "line_count": 188,
+      "line_count": 238,
       "summary": "t1api.usage \u2014 Beta 1 \"basic usage tracking\".",
       "api": [
         {
           "kind": "class",
           "name": "ModelUsageSnapshot",
           "signature": "class ModelUsageSnapshot",
-          "line": 35,
+          "line": 41,
           "doc": "",
           "methods": [
             {
               "name": "input_remaining",
               "signature": "def input_remainingself -> int",
-              "line": 44,
+              "line": 50,
               "doc": ""
             },
             {
               "name": "output_remaining",
               "signature": "def output_remainingself -> int",
-              "line": 48,
+              "line": 54,
               "doc": ""
             },
             {
               "name": "is_exhausted",
               "signature": "def is_exhaustedself -> bool",
-              "line": 52,
+              "line": 58,
               "doc": "A model's allowance is FULLY EXHAUSTED if EITHER the input or output cap has been reached \u2014 the spec's \"either/or, absolute\" rule, not an average or a combined budget."
             },
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, Any]",
-              "line": 58,
+              "line": 64,
               "doc": ""
             }
           ]
@@ -17434,55 +17507,61 @@
           "kind": "class",
           "name": "UsageMeter",
           "signature": "class UsageMeter",
-          "line": 72,
+          "line": 78,
           "doc": "Records usage events and answers \"how much does this key have left for this model\" questions against the model registry's absolute caps.",
           "methods": [
             {
+              "name": "reset_quota",
+              "signature": "def reset_quotaself, key_id: str, model_id: str, *, reset_by: str='' -> ModelUsageSnapshot",
+              "line": 139,
+              "doc": "Start a fresh window for one key on one registered model."
+            },
+            {
               "name": "record",
               "signature": "def recordself, *, key_id: str, model_id: str, input_tokens: int=0, output_tokens: int=0, requests: int=1, endpoint: str='', server_id: str='', module_id: str='', feature: str='', units: float=0.0, unit: str='' -> None",
-              "line": 97,
+              "line": 148,
               "doc": ""
             },
             {
               "name": "record_feature",
               "signature": "def record_featureself, *, key_id: str, feature: str, endpoint: str='', model_id: str='', input_tokens: int=0, output_tokens: int=0, unit: str='', units: float=0.0, requests: int=1 -> None",
-              "line": 129,
+              "line": 180,
               "doc": "Record use of a feature that may have no registered model: a sandbox run (``unit=\"code_second\"``), a web search (``unit=\"web_search\"``), a compaction by whatever model the server had loaded."
             },
             {
               "name": "record_quietly",
               "signature": "def record_quietlyself, **kwargs: Any -> None",
-              "line": 160,
+              "line": 211,
               "doc": ":meth:`record_feature`, logging rather than raising: a feature that already ran must not fail because its accounting did."
             },
             {
               "name": "snapshot_for_model",
               "signature": "def snapshot_for_modelself, key_id: str, model_id: str -> ModelUsageSnapshot",
-              "line": 168,
+              "line": 219,
               "doc": ""
             },
             {
               "name": "assert_not_exhausted",
               "signature": "def assert_not_exhaustedself, key_id: str, model_id: str -> ModelUsageSnapshot",
-              "line": 180,
+              "line": 234,
               "doc": "Raise ``MODEL_QUOTA_EXHAUSTED`` if this key has hit *model_id*'s absolute cap for the current reset window."
             },
             {
               "name": "current",
               "signature": "def currentself, key_id: str -> dict[str, Any]",
-              "line": 193,
+              "line": 247,
               "doc": "All-time + current-window totals across every model, for GET /usage/current."
             },
             {
               "name": "remaining",
               "signature": "def remainingself, key_id: str, model_id: str -> dict[str, Any]",
-              "line": 207,
+              "line": 261,
               "doc": ""
             },
             {
               "name": "assert_not_exhausted_safe",
               "signature": "def assert_not_exhausted_safeself, key_id: str, model_id: str -> ModelUsageSnapshot",
-              "line": 210,
+              "line": 264,
               "doc": "Like :meth:`snapshot_for_model` but does not raise \u2014 used by read-only endpoints (GET /usage/remaining) that should report exhaustion rather than error on it."
             }
           ]
@@ -17500,6 +17579,26 @@
         }
       ],
       "changes": [
+        {
+          "sha": "1b1a8650",
+          "date": "2026-12-13",
+          "author": "minerofthesoal",
+          "subject": "t1 improvements",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _limits_for(self, key_id: str, entry: ModelEntry) -> tuple[int, int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _window_start(self, key_id: str, model_id: str) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def reset_quota(self, key_id: str, model_id: str, *, reset_by: str = \"\") -> ModelUsageSnapshot:"
+            }
+          ]
+        },
         {
           "sha": "d69ad9de",
           "date": "2026-10-13",
@@ -18449,7 +18548,7 @@
     {
       "module": "hypernix.t1sdk.client",
       "source": "src/hypernix/t1sdk/client.py",
-      "line_count": 846,
+      "line_count": 856,
       "summary": "t1sdk.client \u2014 :class:`T1Client`, the complete T1 API SDK.",
       "api": [
         {
@@ -18616,375 +18715,381 @@
               "doc": ""
             },
             {
+              "name": "reset_model_usage",
+              "signature": "def reset_model_usageself, model_id: str, key_id: str | None=None -> dict[str, Any]",
+              "line": 312,
+              "doc": "Restart a key's quota window for one model. Admin-only."
+            },
+            {
               "name": "route",
               "signature": "def routeself, *, model_id: str | None=None, input_tokens: int=0, automatic_fallback: bool=False, plan: str | None=None -> RoutingDecision",
-              "line": 312,
+              "line": 325,
               "doc": "Ask the server which model to use."
             },
             {
               "name": "usage_current",
               "signature": "def usage_currentself -> dict[str, Any]",
-              "line": 350,
+              "line": 363,
               "doc": ""
             },
             {
               "name": "usage_remaining",
               "signature": "def usage_remainingself, model_id: str -> ModelUsage",
-              "line": 353,
+              "line": 366,
               "doc": ""
             },
             {
               "name": "usage_history",
               "signature": "def usage_historyself, *, range: str | None=None, since: float | None=None, until: float | None=None, limit: int=100, offset: int=0, **filters: Any -> dict[str, Any]",
-              "line": 358,
+              "line": 371,
               "doc": ""
             },
             {
               "name": "iter_usage_history",
               "signature": "def iter_usage_historyself, *, page_size: int=200, max_events: int | None=None, **kwargs: Any -> Iterator[dict[str, Any]]",
-              "line": 372,
+              "line": 385,
               "doc": "Walk usage history transparently across pages."
             },
             {
               "name": "usage_by",
               "signature": "def usage_byself, group_by: str, **kwargs: Any -> dict[str, Any]",
-              "line": 395,
+              "line": 408,
               "doc": "Usage grouped along one dimension: ``model_id``, ``key_id``, ``server_id``, ``module_id``, ``user_id``, ``account_id``, ``endpoint``."
             },
             {
               "name": "usage_cost",
               "signature": "def usage_costself, *, group_by: str='model_id', forecast: bool=False, **kwargs: Any -> CostReport",
-              "line": 401,
+              "line": 414,
               "doc": ""
             },
             {
               "name": "estimate_cost",
               "signature": "def estimate_costself, *, model_id: str, input_tokens: int, output_tokens: int | None=None, requests: int=1 -> dict[str, Any]",
-              "line": 408,
+              "line": 421,
               "doc": "What an operation would cost. Records nothing, reserves nothing. Omitting *output_tokens* gives an upper bound based on the model's output limit."
             },
             {
               "name": "report_usage",
               "signature": "def report_usageself, *, model_id: str, input_tokens: int=0, output_tokens: int=0, requests: int=1, endpoint: str='', server_id: str='', module_id: str='' -> dict[str, Any]",
-              "line": 428,
+              "line": 441,
               "doc": "Report tokens actually consumed, so the server's quota advances."
             },
             {
               "name": "list_keys",
               "signature": "def list_keysself, *, key_type: str | None=None, include_inactive: bool=False -> list[KeyInfo]",
-              "line": 469,
+              "line": 482,
               "doc": "List keys. A non-admin caller sees only their own."
             },
             {
               "name": "import_keys",
               "signature": "def import_keysself, payload: dict[str, Any] -> dict[str, Any]",
-              "line": 476,
+              "line": 489,
               "doc": "Import a Keymaster export. Admin-only. The response carries counts and masked ids \u2014 never key material."
             },
             {
               "name": "assign_key",
               "signature": "def assign_keyself, key_id: str, **fields: Any -> dict[str, Any]",
-              "line": 481,
+              "line": 494,
               "doc": "Bind a key to a plan / account / user / servers / model subset."
             },
             {
               "name": "list_servers",
               "signature": "def list_serversself -> list[Server]",
-              "line": 493,
+              "line": 506,
               "doc": ""
             },
             {
               "name": "register_server",
               "signature": "def register_serverself, *, name: str, address: str, capabilities: list[str] | None=None, tags: dict[str, str] | None=None, allow_private_address: bool=False -> Server",
-              "line": 496,
+              "line": 509,
               "doc": "Register a server. It starts *untrusted*; only an admin can promote it, and only a trusted server can receive a module."
             },
             {
               "name": "update_server",
               "signature": "def update_serverself, server_id: str, **fields: Any -> Server",
-              "line": 522,
+              "line": 535,
               "doc": ""
             },
             {
               "name": "trust_server",
               "signature": "def trust_serverself, server_id: str -> Server",
-              "line": 528,
+              "line": 541,
               "doc": "Promote a server to ``trusted``. Admin-only, audited, and the gate every module push checks."
             },
             {
               "name": "delete_server",
               "signature": "def delete_serverself, server_id: str, *, confirm: bool=False -> dict[str, Any]",
-              "line": 533,
+              "line": 546,
               "doc": "Deregister a server. Destructive, so *confirm* must be True \u2014 the SDK surfaces the requirement as an argument rather than letting the server reject the call."
             },
             {
               "name": "list_modules",
               "signature": "def list_modulesself -> list[Module]",
-              "line": 550,
+              "line": 563,
               "doc": ""
             },
             {
               "name": "create_module",
               "signature": "def create_moduleself, *, name: str, version: str, metadata: dict[str, Any] | None=None -> Module",
-              "line": 553,
+              "line": 566,
               "doc": ""
             },
             {
               "name": "get_module",
               "signature": "def get_moduleself, module_id: str -> Module",
-              "line": 559,
+              "line": 572,
               "doc": ""
             },
             {
               "name": "upload_module",
               "signature": "def upload_moduleself, module_id: str, file_path: str | Path -> Module",
-              "line": 562,
+              "line": 575,
               "doc": "Upload local content. The server checksums it and stores it as an opaque blob \u2014 it is never executed, imported, or interpreted."
             },
             {
               "name": "register_remote_source",
               "signature": "def register_remote_sourceself, module_id: str, source_url: str, *, allow_private: bool=False -> Module",
-              "line": 570,
+              "line": 583,
               "doc": "Register (not fetch) a remote source URL. Validated against the SSRF guard now; call :meth:`fetch_module` to actually stage it."
             },
             {
               "name": "update_module",
               "signature": "def update_moduleself, module_id: str, **fields: Any -> Module",
-              "line": 584,
+              "line": 597,
               "doc": ""
             },
             {
               "name": "delete_module",
               "signature": "def delete_moduleself, module_id: str, *, confirm: bool=False -> dict[str, Any]",
-              "line": 590,
+              "line": 603,
               "doc": ""
             },
             {
               "name": "sync_module",
               "signature": "def sync_moduleself, module_id: str, server_id: str -> dict[str, Any]",
-              "line": 600,
+              "line": 613,
               "doc": "Queue a push of this module to one trusted server."
             },
             {
               "name": "deploy_module",
               "signature": "def deploy_moduleself, module_id: str, server_ids: list[str] -> dict[str, Any]",
-              "line": 606,
+              "line": 619,
               "doc": "Queue a push to several trusted servers as one job."
             },
             {
               "name": "fetch_module",
               "signature": "def fetch_moduleself, module_id: str -> dict[str, Any]",
-              "line": 615,
+              "line": 628,
               "doc": "Queue a fetch of this module's registered remote source."
             },
             {
               "name": "deploy_and_wait",
               "signature": "def deploy_and_waitself, module_id: str, server_ids: list[str], *, timeout: float=300.0 -> Job",
-              "line": 619,
+              "line": 632,
               "doc": "Deploy to several servers and block until the job settles."
             },
             {
               "name": "submit_job",
               "signature": "def submit_jobself, kind: str, payload: dict[str, Any] | None=None -> Job",
-              "line": 643,
+              "line": 656,
               "doc": ""
             },
             {
               "name": "get_job",
               "signature": "def get_jobself, job_id: str -> Job",
-              "line": 648,
+              "line": 661,
               "doc": ""
             },
             {
               "name": "cancel_job",
               "signature": "def cancel_jobself, job_id: str -> Job",
-              "line": 651,
+              "line": 664,
               "doc": ""
             },
             {
               "name": "wait_for_job",
               "signature": "def wait_for_jobself, job_id: str, *, timeout: float=300.0, poll_interval: float=0.5 -> Job",
-              "line": 656,
+              "line": 669,
               "doc": "Poll a job until it reaches a terminal state."
             },
             {
               "name": "list_events",
               "signature": "def list_eventsself, *, limit: int=50, since_id: str | None=None, event_type: str | None=None -> list[Event]",
-              "line": 682,
+              "line": 695,
               "doc": ""
             },
             {
               "name": "stream_events",
               "signature": "def stream_eventsself, *, event_type: str | None=None, timeout: float=300.0 -> Iterator[Event]",
-              "line": 690,
+              "line": 703,
               "doc": "Live tail over Server-Sent Events."
             },
             {
               "name": "balance",
               "signature": "def balanceself -> dict[str, Any]",
-              "line": 723,
+              "line": 736,
               "doc": ""
             },
             {
               "name": "transactions",
               "signature": "def transactionsself -> list[dict[str, Any]]",
-              "line": 726,
+              "line": 739,
               "doc": ""
             },
             {
               "name": "mint_payment_token",
               "signature": "def mint_payment_tokenself, amount: float, *, currency: str='USD', ttl_seconds: int | None=None -> dict[str, Any]",
-              "line": 729,
+              "line": 742,
               "doc": "Admin-only. The raw token is returned **once** and never retrievable again \u2014 the server stores only its hash. Capture it from the response or it is gone."
             },
             {
               "name": "redeem_payment_token",
               "signature": "def redeem_payment_tokenself, token: str, *, account_type: str='user', account_id: str | None=None -> dict[str, Any]",
-              "line": 740,
+              "line": 753,
               "doc": "Redeem a payment token. Single-use, and never retried by the transport \u2014 a replay after a timeout could look like a double redemption from the caller's side."
             },
             {
               "name": "add_balance",
               "signature": "def add_balanceself, *, account_type: str, account_id: str, amount: float, note: str='' -> dict[str, Any]",
-              "line": 751,
+              "line": 764,
               "doc": "Admin-only direct credit, with no payment-token trail."
             },
             {
               "name": "audit_events",
               "signature": "def audit_eventsself, **filters: Any -> dict[str, Any]",
-              "line": 771,
+              "line": 784,
               "doc": ""
             },
             {
               "name": "network_policy",
               "signature": "def network_policyself, *, kind: str | None=None -> dict[str, Any]",
-              "line": 774,
+              "line": 787,
               "doc": ""
             },
             {
               "name": "blacklist_ip",
               "signature": "def blacklist_ipself, cidr: str, *, reason: str='', ttl_seconds: float | None=None -> dict[str, Any]",
-              "line": 777,
+              "line": 790,
               "doc": ""
             },
             {
               "name": "whitelist_ip",
               "signature": "def whitelist_ipself, cidr: str, *, reason: str='', ttl_seconds: float | None=None -> dict[str, Any]",
-              "line": 785,
+              "line": 798,
               "doc": ""
             },
             {
               "name": "appeal_ip",
               "signature": "def appeal_ipself, cidr: str -> dict[str, Any]",
-              "line": 793,
+              "line": 806,
               "doc": "Remove an allow or block entry \u2014 the appeal path."
             },
             {
               "name": "set_allow_unlisted",
               "signature": "def set_allow_unlistedself, enabled: bool -> dict[str, Any]",
-              "line": 797,
+              "line": 810,
               "doc": ""
             },
             {
               "name": "list_forced_limits",
               "signature": "def list_forced_limitsself -> list[dict[str, Any]]",
-              "line": 802,
+              "line": 815,
               "doc": ""
             },
             {
               "name": "set_forced_limit",
               "signature": "def set_forced_limitself, *, subject_type: str, subject_id: str, requests_per_window: int | None=None, tokens_per_window: int | None=None, window_seconds: float=60.0, reason: str='' -> dict[str, Any]",
-              "line": 805,
+              "line": 818,
               "doc": "Force a ceiling on one key or server. Only ever tightens."
             },
             {
               "name": "clear_forced_limit",
               "signature": "def clear_forced_limitself, subject_type: str, subject_id: str -> dict[str, Any]",
-              "line": 830,
+              "line": 843,
               "doc": ""
             },
             {
               "name": "rate_limit_status",
               "signature": "def rate_limit_statusself -> dict[str, Any]",
-              "line": 835,
+              "line": 848,
               "doc": "The caller's own remaining budget per rule \u2014 enough to back off before hitting a 429 rather than after."
             },
             {
               "name": "lmstudio_status",
               "signature": "def lmstudio_statusself, *, discover: bool=False -> dict[str, Any]",
-              "line": 845,
+              "line": 858,
               "doc": "Is the server's LM Studio reachable, and is anything loaded?"
             },
             {
               "name": "lmstudio_models",
               "signature": "def lmstudio_modelsself, *, base_url: str | None=None -> dict[str, Any]",
-              "line": 851,
+              "line": 864,
               "doc": "Every model LM Studio has, with the loaded ones marked."
             },
             {
               "name": "lmstudio_chat",
               "signature": "def lmstudio_chatself, messages: list[dict[str, Any]], *, model: str | None=None, temperature: float | None=None, max_tokens: int | None=None, base_url: str | None=None -> dict[str, Any]",
-              "line": 859,
+              "line": 872,
               "doc": "One completion through the bridge, with the reply lifted out."
             },
             {
               "name": "hyperlink_endpoints",
               "signature": "def hyperlink_endpointsself -> dict[str, Any]",
-              "line": 885,
+              "line": 898,
               "doc": "Addresses this server answers on, ranked best-first."
             },
             {
               "name": "hyperlink_pair",
               "signature": "def hyperlink_pairself, *, label: str='', scopes: list[str] | None=None, ttl_seconds: float | None=None -> dict[str, Any]",
-              "line": 889,
+              "line": 902,
               "doc": "Mint a pairing code for a phone. Admin only."
             },
             {
               "name": "hyperlink_redeem",
               "signature": "def hyperlink_redeemself, code: str, *, device_name: str, platform: str='ios', app_version: str='' -> dict[str, Any]",
-              "line": 899,
+              "line": 912,
               "doc": "Redeem a pairing code. Unauthenticated \u2014 the code is the credential."
             },
             {
               "name": "hyperlink_devices",
               "signature": "def hyperlink_devicesself, *, include_revoked: bool=False -> dict[str, Any]",
-              "line": 913,
+              "line": 926,
               "doc": ""
             },
             {
               "name": "hyperlink_revoke_device",
               "signature": "def hyperlink_revoke_deviceself, device_id: str -> dict[str, Any]",
-              "line": 918,
+              "line": 931,
               "doc": ""
             },
             {
               "name": "hyperlink_sessions",
               "signature": "def hyperlink_sessionsself, *, include_archived: bool=False, limit: int=50 -> dict[str, Any]",
-              "line": 923,
+              "line": 936,
               "doc": ""
             },
             {
               "name": "hyperlink_create_session",
               "signature": "def hyperlink_create_sessionself, *, title: str='', model_id: str='', system_prompt: str='' -> dict[str, Any]",
-              "line": 930,
+              "line": 943,
               "doc": ""
             },
             {
               "name": "hyperlink_messages",
               "signature": "def hyperlink_messagesself, session_id: str, *, after_seq: int=0 -> dict[str, Any]",
-              "line": 939,
+              "line": 952,
               "doc": ""
             },
             {
               "name": "hyperlink_chat",
               "signature": "def hyperlink_chatself, session_id: str, content: str, *, attachment_ids: list[str] | None=None, model_id: str | None=None, max_tokens: int | None=None -> dict[str, Any]",
-              "line": 946,
+              "line": 959,
               "doc": "One chat turn. Both messages are persisted server-side."
             },
             {
               "name": "hyperlink_resolve_model",
               "signature": "def hyperlink_resolve_modelself, *, page_url: str='', file_url: str='', prefer: str='strict', include_vision: bool=True, offline: bool=False -> dict[str, Any]",
-              "line": 967,
+              "line": 980,
               "doc": "Merge a Hugging Face page link and/or file link into a plan."
             }
           ]
@@ -19005,6 +19110,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "1b1a8650",
+          "date": "2026-12-13",
+          "author": "minerofthesoal",
+          "subject": "t1 improvements",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def reset_model_usage(self, model_id: str, key_id: str | None = None) -> dict[str, Any]:"
+            }
+          ]
+        },
         {
           "sha": "69b14ca9",
           "date": "2026-11-04",
@@ -21593,7 +21710,7 @@
       "handler": "list_models",
       "response_model": "ModelListResponse",
       "source": "src/hypernix/t1api/routers/models.py",
-      "line": 65,
+      "line": 73,
       "tag": "models"
     },
     {
@@ -21603,7 +21720,7 @@
       "handler": "route_model",
       "response_model": "RouteResponse",
       "source": "src/hypernix/t1api/routers/models.py",
-      "line": 127,
+      "line": 193,
       "tag": "models"
     },
     {
@@ -21613,7 +21730,7 @@
       "handler": "get_model",
       "response_model": "ModelDetailResponse",
       "source": "src/hypernix/t1api/routers/models.py",
-      "line": 78,
+      "line": 86,
       "tag": "models"
     },
     {
@@ -21623,7 +21740,7 @@
       "handler": "model_availability",
       "response_model": "ModelAvailabilityResponse",
       "source": "src/hypernix/t1api/routers/models.py",
-      "line": 88,
+      "line": 96,
       "tag": "models"
     },
     {
@@ -21633,7 +21750,17 @@
       "handler": "model_usage",
       "response_model": "ModelUsageResponse",
       "source": "src/hypernix/t1api/routers/models.py",
-      "line": 116,
+      "line": 124,
+      "tag": "models"
+    },
+    {
+      "method": "POST",
+      "router": "router",
+      "path": "/models/{model_id}/usage/reset",
+      "handler": "reset_model_usage",
+      "response_model": "ModelUsageResetResponse",
+      "source": "src/hypernix/t1api/routers/models.py",
+      "line": 135,
       "tag": "models"
     },
     {
