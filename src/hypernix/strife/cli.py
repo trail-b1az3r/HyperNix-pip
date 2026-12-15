@@ -262,6 +262,12 @@ def _layout(arch: str, d: dict) -> str:
                      f" + {d.get('attention_layers', 0)} sliding-window attention (window {d.get('sliding_window', '?')})")
         if d.get("ngram_layers"):
             parts.append("n-gram memory at layer " + ", ".join(str(i + 1) for i in d["ngram_layers"]))
+    if d.get("runtime") == "torch":
+        kinds = d.get("layer_kinds")
+        parts.append(f"{d.get('brewer_arch') or arch}, run through PyTorch"
+                     + (f" ({' + '.join(kinds)})" if kinds else "")
+                     + (f"; {d['n_loops']} loops" if d.get("n_loops") else "")
+                     + (f"; KV cache at {d['kv_bits']} bits" if d.get("kv_bits") else ""))
     if d.get("experts"):
         parts.append(f"experts: {d['experts']} per token")
     return "; ".join(parts)

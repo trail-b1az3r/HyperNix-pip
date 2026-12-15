@@ -87,7 +87,7 @@ footer a { color: var(--dim); }
 </head>
 <body>
 <main>
-<nav><a href="HyperNix0xV3-3.html" class="">HyperNix0xV3-3</a><a href="HyperNix0xV4.html" class="">HyperNix0xV4</a><a href="HyperNix0xV4-MoE.html" class="on">HyperNix0xV4-MoE</a></nav>
+<nav><a href="HyperNix0xV3-3.html" class="">HyperNix0xV3-3</a><a href="HyperNix0xV4.html" class="">HyperNix0xV4</a><a href="HyperNix0xV4-MoE.html" class="on">HyperNix0xV4-MoE</a><a href="HyperNix0xV4.1.html" class="">HyperNix0xV4.1</a><a href="HyperNix0xV4.1-MoE.html" class="">HyperNix0xV4.1-MoE</a></nav>
 <h1>HyperNix0xV4-MoE</h1>
 <p class="lede">V4 with every feed-forward a mixture of experts: always-on shared experts plus routed ones. A quarter of the sparse budget goes to the n-gram memory.</p>
 <div class="presets" id="presets"></div>
@@ -107,7 +107,7 @@ const NAMES = {embed: "embedding / head", tidepool: "Tidepool attention", keel: 
   engram: "n-gram memory", norm: "norm", prelude: "prelude", core: "looped core", coda: "coda", inject: "re-injection",
   head: "output"};
 const ROLE = {embed: "embed", head: "head", prelude: "prelude", core: "core", coda: "coda", inject: "inject",
-  tool: "tool", gdn: "gdn", attn: "swa"};
+  tool: "tool", gdn: "gdn", attn: "swa", swa: "swa", tidepool: "tidepool"};
 const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " B" : n >= 1e6 ? (n / 1e6).toFixed(2) + " M"
   : n >= 1e3 ? (n / 1e3).toFixed(1) + " K" : String(n);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));

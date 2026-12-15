@@ -28,6 +28,7 @@ reachable if you already knew the filename. Fixed.)
 | [HyperNix0xV3-2](HyperNix0xV3-2.md) | V3's layers looped with shared weights, three ways to skip layers, and one gated tool-calling layer; a `gtx1080` preset. `brew new -E v3-2`. 0.73.1. |
 | [HyperNix0xV3-3](HyperNix0xV3-3.md) | V3-2 with a compact KV cache: TurboQuant keys and values (3 bits by default), an exact recent window, permanent salience eviction of chunk summaries, cache-aware training; decodes a token at a time. `brew new -E v3-3`. 0.73.2.dev1. |
 | [HyperNix0xV4](HyperNix0xV4.md) | Gated DeltaNet-2 (separate erase and write gates) with sliding-window attention, Engram n-gram memory that grows with the model, a V4-MoE variant, and the 47,847-token hnx47847 tokenizer. `brew new -E v4` / `-E v4-moe`. 0.73.2.dev1. |
+| [HyperNix0xV4.1](HyperNix0xV4.1.md) | V4 with both attention types (sliding-window and Tidepool), Keel memory slots, a looped core and the TurboQuant KV cache; runs on Strife. `brew new -E v4.1` / `-E v4.1-moe`. 0.73.3.dev1. |
 | [llama-easy](Llama-Easy.md) | Make any Llama model faster in one line: the Hugging Face Hub kernel (Triton RMSNorm, RoPE, SwiGLU), its three ways in, and how it auto-publishes. |
 | [Context relay](Context-Relay.md) | Prompts longer than a model's context, read in hops by several small-context instances — in Python and as `POST /inference/relay`, with its cost. |
 | [Browser Agent](Browser-Agent.md) | The Firefox extension: a model on T1, your machine, OpenAI or Anthropic searches, reads, clicks and types in your browser, asking first. |

@@ -14,6 +14,8 @@ keeps while decoding: [HyperNix0xV4 layers](architecture/HyperNix0xV4.html) and
 [HyperNix0xV4-MoE layers](architecture/HyperNix0xV4-MoE.html).
 How V4 grew out of Qwen2, 0xV2 and 0xV3, step by step at any preset:
 [the architecture lineage](architecture/HyperNix-Lineage.html).
+[HyperNix0xV4.1](HyperNix0xV4.1.md) adds Tidepool attention, Keel memory,
+looping and a TurboQuant cache to V4.
 
 V4 has three new parts:
 

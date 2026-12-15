@@ -75,8 +75,9 @@ def _brewed(folder: Path) -> Path:
         return brewed_gguf_for_strife(folder)
     except ManagedError as exc:
         raise StrifeError("strife.model.brewed", str(exc),
-                          remedy="Strife runs HyperNix0xV4, V4-MoE and V2 folders; "
-                                 "V3-family models run on the llama.cpp fork or the PyTorch server.") from exc
+                          remedy="Strife runs HyperNix V2, V3, V3-2, V3-3, V4, V4.1 and the MoE "
+                                 "folders (V3 and V4.1 through PyTorch); check that the folder has "
+                                 "its config.json, weights and tokenizer.") from exc
 
 
 def resolve_model(spec: str) -> Path:

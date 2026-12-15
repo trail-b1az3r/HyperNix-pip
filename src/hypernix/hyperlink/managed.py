@@ -591,7 +591,8 @@ class ManagedRunner:
         from .brewed import is_brewed_dir
 
         if is_brewed_dir(model_path) and backend == "strife":
-            # Strife runs the GGUF form: hnx0xv4 for V4, llama for V2.
+            # Strife runs the GGUF form: hnx0xv4 for V4, hnx0xv4-1 / hnx0xv3* (through
+            # PyTorch) for V4.1 and the V3 family, llama for V2.
             import json as _json
 
             config = _json.loads((model_path / "config.json").read_text(encoding="utf-8"))
@@ -1165,8 +1166,9 @@ def brewed_cache_dir() -> Path:
 def brewed_gguf_for_strife(folder: Path) -> Path:
     """The brewed model in *folder* as a GGUF Strife runs, converted once and cached.
 
-    HyperNix0xV4 / V4-MoE become ``hnx0xv4``, a V2 model ``llama``. Strife
-    has no V3-family graph (Tidepool, Keel), so those are refused.
+    HyperNix0xV4 / V4-MoE become ``hnx0xv4``, V4.1 ``hnx0xv4-1``, the V3
+    family ``hnx0xv3`` / ``-2`` / ``-3`` (those two run in Strife through
+    PyTorch), a V2 model ``llama``.
     """
     import hashlib
     import json as _json
@@ -1175,9 +1177,6 @@ def brewed_gguf_for_strife(folder: Path) -> Path:
         arch = str(_json.loads((folder / "config.json").read_text(encoding="utf-8")).get("arch") or "").lower()
     except (OSError, ValueError, AttributeError) as exc:
         raise ManagedError(f"{folder} has no readable config.json: {exc}") from exc
-    if arch.startswith("hypernix0x-v3"):
-        raise ManagedError(f"Strife does not run {arch} (Tidepool and Keel); serve it with the "
-                           "llama.cpp fork (backend hnx-cpu / hnx-cuda) or the PyTorch server.")
     weights = next((folder / n for n in ("model.safetensors", "model.pt", "pytorch_model.bin", "weights.pt")
                     if (folder / n).is_file()), None)
     if weights is None:
@@ -1194,6 +1193,14 @@ def brewed_gguf_for_strife(folder: Path) -> Path:
             from ..models.hnx0xv4_gguf import export_v4_folder
 
             report = export_v4_folder(folder, partial, outtype="f16")
+        elif arch in ("hypernix0x-v4.1", "hypernix0x-v4.1-moe"):
+            from ..models.hnx0xv4_1_gguf import export_v41_folder
+
+            report = export_v41_folder(folder, partial, outtype="f16")
+        elif arch.startswith("hypernix0x-v3"):
+            from ..models.hnx0xv3_gguf import export_v3_folder
+
+            report = export_v3_folder(folder, partial, outtype="f16")
         else:
             from ..models.brewer_gguf import export_gguf
 
@@ -1233,7 +1240,8 @@ def brewed_gguf_for(folder: Path) -> Path | None:
     # the V3-2 weights plus serving settings, and has its own GGUF arch.
     gguf_arch_for = {"hypernix0x-v3": "hnx0xv3", "hypernix0x-v3-2": "hnx0xv3-2",
                      "hypernix0x-v3-3": "hnx0xv3-3", "hypernix0x-v4": "hnx0xv4",
-                     "hypernix0x-v4-moe": "hnx0xv4"}
+                     "hypernix0x-v4-moe": "hnx0xv4", "hypernix0x-v4.1": "hnx0xv4-1",
+                     "hypernix0x-v4.1-moe": "hnx0xv4-1"}
     v3 = arch.lower() in gguf_arch_for
     try:
         from ..quant.runtime_bridge import BridgeError, find_build

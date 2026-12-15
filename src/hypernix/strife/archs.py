@@ -29,6 +29,11 @@ model runs from the same plan, so the two cannot disagree.
                every few layers (rope on adjacent pairs), Engram hashed n-gram
                memory added before the mixer at a few layers, dense SwiGLU or
                softmax top-k experts plus shared ones
+``hnx0xv3``,   HyperNix0xV3, V3-2, V3-3 and V4.1 (Tidepool attention, Keel
+``hnx0xv3-2``, memory, looped blocks, the TurboQuant KV cache): run through
+``hnx0xv3-3``, PyTorch from the config the file carries
+``hnx0xv4-1``  (:mod:`hypernix.strife.hnx_torch`); the plan only checks
+               the file and sizes the model
 =============  ===============================================================
 
 The GGUF conventions followed are llama.cpp's (``convert_hf_to_gguf.py``
@@ -47,7 +52,8 @@ from typing import Any
 __all__ = ["ARCHITECTURES", "AttnSpec", "ConvSpec", "EngramSpec", "GDN2Spec", "GDNSpec", "LayerSpec",
            "MoESpec", "Plan", "PlanError", "build_plan"]
 
-ARCHITECTURES = ("llama", "mistral", "qwen2", "qwen3", "lfm3", "qwen35", "qwen35moe", "glm4moe", "hnx0xv4")
+ARCHITECTURES = ("llama", "mistral", "qwen2", "qwen3", "lfm3", "qwen35", "qwen35moe", "glm4moe", "hnx0xv4",
+                 "hnx0xv3", "hnx0xv3-2", "hnx0xv3-3", "hnx0xv4-1")
 
 
 class PlanError(ValueError):
@@ -703,9 +709,50 @@ def _hnx0xv4(b: _Builder) -> Plan:
     return b.finish(plan)
 
 
+def _hnx_torch(b: _Builder) -> Plan:
+    """V3, V3-2, V3-3 and V4.1: the model is rebuilt in PyTorch from the file's config."""
+    import json
+
+    raw = b.md.get("hypernix.brewer.config")
+    try:
+        cfg = json.loads(raw) if isinstance(raw, str) else None
+    except ValueError:
+        cfg = None
+    if not isinstance(cfg, dict):
+        raise PlanError("strife.model.no_config",
+                        f"this {b.arch} GGUF has no hypernix.brewer.config, which Strife needs to run it",
+                        "Export it again with a current hnx brew export --format gguf.")
+    emb = b.shapes.get("token_embd.weight")
+    if emb is None or len(emb) != 2:
+        raise PlanError("strife.model.missing_tensor", "token_embd.weight is missing or the wrong shape",
+                        tensor="token_embd.weight")
+    n_embd, n_vocab = int(emb[0]), int(emb[1])
+    if int(cfg.get("d_model", n_embd)) != n_embd:
+        raise PlanError("strife.model.bad_shape", "token_embd.weight does not match the config's d_model",
+                        tensor="token_embd.weight")
+    n_layers = int(cfg.get("n_layers") or _int(b.md, b.k("block_count"), 0))
+    _bound("block_count", n_layers, 1, 1024)
+    for name, shape in b.shapes.items():
+        b.need(name, shape)
+    kinds = b.md.get(b.k("layer_kinds"))
+    layers = [LayerSpec(index=i, mixer="torch") for i in range(n_layers)]
+    summary: dict[str, Any] = {"runtime": "torch", "brewer_arch": str(cfg.get("arch") or ""),
+                               "layers": n_layers}
+    if isinstance(kinds, list):
+        summary["layer_kinds"] = [str(k) for k in kinds]
+    for key in ("n_loops", "kv_bits", "window", "n_experts"):
+        if key in cfg:
+            summary[key] = cfg[key]
+    return Plan(arch=b.arch, n_embd=n_embd, n_vocab=n_vocab, eps=float(cfg.get("norm_eps", 1e-6)),
+                norm_style="pre", layers=layers, tied="output.weight" not in b.shapes,
+                context_length=int(cfg.get("max_seq_len") or 0), tensors=dict(b.tensors),
+                summary=summary)
+
+
 _BUILDERS = {"llama": _llama_family, "mistral": _llama_family, "qwen2": _llama_family,
              "qwen3": _llama_family, "lfm3": _lfm3, "qwen35": _qwen35, "qwen35moe": _qwen35,
-             "glm4moe": _glm4moe, "hnx0xv4": _hnx0xv4}
+             "glm4moe": _glm4moe, "hnx0xv4": _hnx0xv4, "hnx0xv3": _hnx_torch,
+             "hnx0xv3-2": _hnx_torch, "hnx0xv3-3": _hnx_torch, "hnx0xv4-1": _hnx_torch}
 
 
 def build_plan(metadata: dict[str, Any], shapes: dict[str, tuple[int, ...]]) -> Plan:

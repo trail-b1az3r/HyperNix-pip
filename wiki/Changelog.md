@@ -46,6 +46,17 @@ Breaking changes: none.
 
 ### Features
 
+- Added **HyperNix0xV4.1** and **V4.1-MoE** (experimental,
+  `hnx brew new -E v4.1` / `-E v4.1-moe`, module
+  `hypernix.models.hnx0xv4_1`). V4.1 is V4 with sliding-window and
+  Tidepool attention layers in turn, Keel memory slots on the Tidepool
+  layers, a looped core (prelude, core run `n_loops` times, coda) and the
+  TurboQuant KV cache from V3-3. It exports to GGUF as `hnx0xv4-1`.
+  See [HyperNix0xV4.1](HyperNix0xV4.1.md).
+- Strife runs the HyperNix0xV3 family (`hnx0xv3`, `hnx0xv3-2`,
+  `hnx0xv3-3`) and `hnx0xv4-1`, from GGUF files or brewed folders, by
+  rebuilding the model in PyTorch from the file (`hypernix.strife.hnx_torch`).
+  Brewed V3-family folders are no longer refused (`strife.model.brewed`).
 - Added `hypernix.full.train`, a dedicated SLM training API separate
   from the compatibility `hypernix.train` loop. It streams text, JSONL and
   CSV corpora; supports gradient accumulation, AdamW, warmup and configurable
@@ -184,6 +195,10 @@ Breaking changes: none.
 
 ### Documentation
 
+- New page [HyperNix0xV4.1](HyperNix0xV4.1.md) and layer pages
+  `architecture/HyperNix0xV4.1.html` and `HyperNix0xV4.1-MoE.html`;
+  Strife, Architectures, Home and HyperNix0xV4 link to it, and Strife's
+  architecture table lists the V3 family and V4.1.
 - `wiki/Architectures.md` lists the new presets and model names, adds
   tables for HyperNix 0xV3, 0xV3-2, 0xV3-3, 0xV4 and 0xV4-MoE generated from
   the code, and corrects 0xV2's parameter counts: small, medium and large
@@ -211,6 +226,10 @@ Breaking changes: none.
 
 ### Tests
 
+- HyperNix0xV4.1: layer kinds, the loop layout, Keel placement, a
+  lossless cache that matches the full pass at 1, 2 and 3 loops, the 3-bit
+  cache, QAT and MoE training, and the config round trip. Strife: V3, V3-2,
+  V3-3 and V4.1 GGUF files give PyTorch's logits and rewind to a snapshot.
 - tvtop-max: every line of a cut panel is reachable by scrolling, rows map
   to the right process when scrolled, the buttons stay put when the panel
   scrolls sideways, and on a real (test) screen: ⊟ hides and the dock

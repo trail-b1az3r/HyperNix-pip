@@ -157,13 +157,16 @@ def _iter_named_tensors(state_dict: dict[str, torch.Tensor]) -> Iterable[tuple[s
 
 
 def _native_arch(model_dir: Path) -> str:
-    """``"v3"`` for a brewed HyperNix0xV3-family folder, ``"v4"`` for V4 / V4-MoE, else ``""``."""
+    """``"v3"`` for a brewed HyperNix0xV3-family folder, ``"v4"`` for V4 / V4-MoE, ``"v4.1"``
+    for V4.1 / V4.1-MoE, else ``""``."""
     try:
         data = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
         from ..models.hnx0xv3_2 import is_v3_family
 
         if str(data.get("arch") or "").lower() in ("hypernix0x-v4", "hypernix0x-v4-moe"):
             return "v4"
+        if str(data.get("arch") or "").lower() in ("hypernix0x-v4.1", "hypernix0x-v4.1-moe"):
+            return "v4.1"
         return "v3" if is_v3_family(data) else ""
     except (OSError, ValueError, TypeError, ImportError, AttributeError):
         return ""
@@ -210,6 +213,13 @@ def convert_to_gguf(
     output.parent.mkdir(parents=True, exist_ok=True)
 
     from .hyprslug import is_brewer_source
+
+    if is_brewer_source(model_dir) and _native_arch(model_dir) == "v4.1":
+        # HyperNix0xV4.1 / V4.1-MoE: the hnx0xv4-1 architecture (Strife, through PyTorch).
+        from ..models.hnx0xv4_1_gguf import export_v41_folder
+
+        export_v41_folder(model_dir, output, outtype="f16" if dtype in {"fp16", "f16"} else "f32")
+        return output
 
     if is_brewer_source(model_dir) and _native_arch(model_dir) == "v4":
         # HyperNix0xV4 / V4-MoE: the hnx0xv4 architecture (Strife, the llama.cpp fork).
