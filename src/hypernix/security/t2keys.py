@@ -36,7 +36,7 @@ this module only recognises the prefix.
 
 Release gating
 --------------
-The **T2 API** does not ship until HyperNix 1.x. What ships now is the T2
+The **T2 API** does not ship until HyperNix 0.106.x. What ships now is the T2
 *key system* and T1's ability to recognise, validate, and convert T2 keys
 (``T1 v1.0.26.8.1.0``). :data:`T2_API_RELEASE_VERSION` records where the
 API itself lands, and :func:`t2_api_available` is the single check —
@@ -112,10 +112,10 @@ __all__ = [
 # Release gating
 # ---------------------------------------------------------------------------
 
-#: The T2 *API* ships in the 1.x line. T1 v1.0.26.8.1.0 recognises T2
+#: The T2 *API* ships in the 0.106.x line. T1 v1.0.26.8.1.0 recognises T2
 #: keys; it does not serve a T2 API. One constant, one check — see
 #: :func:`t2_api_available`.
-T2_API_RELEASE_VERSION = "1.0.0"
+T2_API_RELEASE_VERSION = "0.106.0"
 
 #: What generate() and parse() say to a T2C request: the family exists
 #: (0.72.6) but is sealed, not spelled, so this module is the wrong door.
