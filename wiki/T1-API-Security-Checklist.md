@@ -108,6 +108,11 @@ Everything below that those two cover is marked ✅ **automated**.
       entries are placeholders the spec describes as not real.
 - [ ] **`T1_MODEL_REGISTRY_PATH` points at your data**, and that file is
       read-only to the service user.
+      The server re-reads the file when it changes, so an edited limit
+      applies to the next request. Read-only means `PATCH
+      /models/{id}/limits` (and the waiter TUI's `L`) change limits
+      until a restart and say they were not saved, and models the runner
+      loads are not added to the file.
 - [ ] ✅ **Model ids are slugs, not parameter counts** —
       `nanonix-mini-lite`, never `85b-25.25b`. `waiter smoke` checks this.
 - [ ] **Pricing is correct in the registry**, because it is the only
@@ -167,6 +172,11 @@ Everything below that those two cover is marked ✅ **automated**.
 - [ ] ✅ **`T1_DATABASE_URL` is set** (PostgreSQL) rather than running
       production on SQLite.
 - [ ] **The database is backed up, and a restore has been tested.**
+- [ ] **The key archive's retention suits you.** Revoked and rotated key
+      records are deleted from `~/.hypernix/keymaster/archive/` 14 days
+      after they were archived (at startup, hourly, and on each revoke).
+      A deleted record cannot be un-revoked. `HNX_KEY_ARCHIVE_DAYS`
+      changes the period; `0` keeps the archive forever.
 - [ ] **The database user has only the privileges it needs** — the API
       creates its own tables at startup, so it needs DDL on its own
       schema and nothing beyond it.

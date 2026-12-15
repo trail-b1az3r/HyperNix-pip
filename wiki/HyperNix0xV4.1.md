@@ -101,15 +101,25 @@ the number of layers run per token at the default 2 loops.
   PyTorch server). `generate` decodes one token at a time through
   `V41Cache`.
 * **GGUF:** `brew export --format gguf` (or `hnx quant convert`) writes
-  the `hnx0xv4-1` architecture (`hypernix.models.hnx0xv4_1_gguf`): every
-  parameter, the whole config, the n-gram hashing tables, and the
-  hnx47847 tokenizer with its chat template.
+  the `hnx0xv4-1` architecture (`hypernix.models.hnx0xv4_1_gguf`, format
+  2): V4's tensor layout for what V4.1 shares with V4, V3's names for
+  Tidepool, Keel and the loop, the whole config, the n-gram hashing
+  tables, and the hnx47847 tokenizer with its chat template. Files from
+  before format 2 still run in Strife; the llama.cpp fork asks for them
+  to be exported again.
 * **Strife:** runs `hnx0xv4-1` files, and brewed V4.1 folders, through
   PyTorch, with the model's own cache. See [Strife](Strife.md).
-* **llama.cpp:** neither stock llama.cpp nor the fork
-  (`native/ggml-hnx`) knows `hnx0xv4-1` yet.
+* **llama.cpp:** the fork (`native/ggml-hnx/build.sh`) runs `hnx0xv4-1`
+  (`arch/hnx0xv4_1.cpp`): dense and MoE, both attention types, Keel, the
+  loops and the n-gram memory. Like the V3 graph, it keeps a sequence's
+  token history and recomputes the model over it for each batch, so its
+  logits are PyTorch's full forward pass (checked to 1e-6 in
+  `tests/quant/test_llama_hnx0xv4_1.py`) and a token's cost grows with
+  the context; it does not use the TurboQuant cache. Stock llama.cpp and
+  Ollama do not know the architecture.
 
 **What is left before V4.1 leaves experimental:** the same as V4 (a
 stable checkpoint format, trained reference checkpoints evaluated against
-V4, V3 and V2, and measured cost on the supported GPUs), plus a native
-Strife and llama.cpp graph.
+V4, V3 and V2, and measured cost on the supported GPUs), a native Strife
+graph, and a llama.cpp graph that keeps its state instead of recomputing
+the history.

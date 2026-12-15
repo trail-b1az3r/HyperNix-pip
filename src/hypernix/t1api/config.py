@@ -450,6 +450,12 @@ class T1APIConfig:
     #: T1_WEB_ENABLED=0; T1_WEB_PORT=0 turns it off too.
     web_enabled: bool = field(default_factory=lambda: _bool_env("T1_WEB_ENABLED", True))
     web_port: int = field(default_factory=lambda: _int_env("T1_WEB_PORT", 37965))
+    #: Post "HyperNix X is out" to HyperLink's notifications when PyPI has
+    #: a newer release (checked every 6 hours, cached). Off with
+    #: T1_UPDATE_NOTIFICATIONS=0, or HYPERNIX_NO_VERSION_CHECK / HYPERNIX_OFFLINE.
+    update_notifications: bool = field(
+        default_factory=lambda: _bool_env("T1_UPDATE_NOTIFICATIONS", True)
+    )
     hyperlink_advertised_port: int = field(
         default_factory=lambda: _int_env("T1_HYPERLINK_PORT", 8000)
     )

@@ -279,7 +279,7 @@ def _selftest() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--model", help="a .gguf file, a catalogue id, or a brewed V4/V4-MoE folder")
+    parser.add_argument("--model", help="a .gguf file, a catalogue id, or a brewed HyperNix folder (V2, V3, V3-2, V3-3, V4, V4.1, MoE)")
     parser.add_argument("--selftest", action="store_true",
                         help="check this Strife on a generated model, print one JSON line, exit")
     parser.add_argument("--host", default="127.0.0.1")

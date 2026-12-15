@@ -51,7 +51,12 @@ FL_DEV float fl_h2f(unsigned short h) { float f; asm("cvt.f32.f16 %0, %1;" : "=f
 FL_DEV unsigned short fl_f2h(float f) { unsigned short h; asm("cvt.rn.f16.f32 %0, %1;" : "=h"(h) : "f"(f)); return h; }
 FL_DEV int fl_dp4a(int a, int b, int c) {
 #if __CUDA_ARCH__ >= 610
-  return __dp4a(a, b, c);
+  // The instruction itself, not the __dp4a intrinsic: some NVRTC installs declare
+  // __dp4a without the definition its header should carry, and ptxas then fails
+  // with "Unresolved extern function '_Z6__dp4aiii'" (seen on a GTX 1080).
+  int d;
+  asm("dp4a.s32.s32 %0, %1, %2, %3;" : "=r"(d) : "r"(a), "r"(b), "r"(c));
+  return d;
 #else  // sm_60 (P100) has no dp4a: the same sum, a byte at a time
   for (int i = 0; i < 4; ++i) c += (int)(signed char)(a >> (8 * i)) * (int)(signed char)(b >> (8 * i));
   return c;

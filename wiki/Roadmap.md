@@ -439,9 +439,9 @@ V4 is a separate architecture, not a V3 variant: **Gated DeltaNet-2** layers int
 
 ## HyperNix0xV4.1 and V4.1-MoE (Experimental, 0.73.3.dev1)
 
-V4.1 is V4 with both attention types (sliding-window and **Tidepool**, in turn), **Keel** memory slots on the Tidepool layers, a looped core (prelude, core run `n_loops` times with shared weights, coda) and V3-3's **TurboQuant** KV cache. It is built with `-E v4.1` / `-E v4.1-moe`, exports to GGUF as `hnx0xv4-1`, and runs on Strife through PyTorch, as the V3 family now does too. See [HyperNix0xV4.1](HyperNix0xV4.1.md).
+V4.1 is V4 with both attention types (sliding-window and **Tidepool**, in turn), **Keel** memory slots on the Tidepool layers, a looped core (prelude, core run `n_loops` times with shared weights, coda) and V3-3's **TurboQuant** KV cache. It is built with `-E v4.1` / `-E v4.1-moe`, exports to GGUF as `hnx0xv4-1`, runs on Strife through PyTorch, as the V3 family now does too, and runs in the llama.cpp fork (exact, recomputing the history like the V3 graph). See [HyperNix0xV4.1](HyperNix0xV4.1.md).
 
-**What is left before V4.1 leaves experimental:** the same as V4, plus a native Strife graph and llama.cpp fork support for `hnx0xv4-1`.
+**What is left before V4.1 leaves experimental:** the same as V4, plus a native Strife graph and a fork graph that keeps its state rather than recomputing the history.
 
 ## 0.74.0 — HyperNix splits into seven repositories (Planned)
 

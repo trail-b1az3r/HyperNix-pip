@@ -144,6 +144,8 @@ in one file under `arch/` that is copied into `src/models/`:
 | `hnx0xv3` | HyperNix0xV3 (Tidepool + Keel) | the token history in the recurrent state, the context recomputed per ubatch: exact, but a token costs more as the context grows. `brew export --format gguf` |
 | `hnx0xv3-2` | HyperNix0xV3-2 (looped core, gates, tool layer) | as `hnx0xv3` |
 | `hnx0xv3-3` | HyperNix0xV3-3 (V3-2 weights + TurboQuant cache settings) | loads through the exact V3-2 graph; this llama.cpp integration recomputes history and does not yet apply the TurboQuant KV cache. |
+| `hnx0xv4` | HyperNix0xV4 and V4-MoE (Gated DeltaNet-2, sliding-window attention, n-gram memory) | a sliding-window KV cache plus recurrent rows: constant work per token. `brew export --format gguf` |
+| `hnx0xv4-1` | HyperNix0xV4.1 and V4.1-MoE (V4 + Tidepool, Keel, looped core) | as `hnx0xv3`: the history recomputed per ubatch, exact. Needs a format-2 file (hypernix 0.73.3.dev1 or later). `brew export --format gguf` |
 
 `hnx0xv3-3` is weight-compatible with V3-2: its cache is a serving optimization, not a new tensor layout. The Transformers backend implements its TurboQuant cache; llama.cpp currently uses the exact full-history fallback, so it loads and computes correctly but does not get V3-3 cache compression or its decode-speed benefit.
 

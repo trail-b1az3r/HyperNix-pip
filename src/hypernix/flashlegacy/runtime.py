@@ -108,6 +108,15 @@ def _supported_archs(lib: ctypes.CDLL) -> list[int]:
         return []
 
 
+def _version_of(lib) -> str:
+    try:
+        major, minor = ctypes.c_int(), ctypes.c_int()
+        lib.nvrtcVersion(ctypes.byref(major), ctypes.byref(minor))
+        return f"{major.value}.{minor.value}"
+    except Exception:  # noqa: BLE001
+        return "?"
+
+
 def compile_source(source: str, arch: int, *, name: str = "flashlegacy.cu"
                    ) -> tuple[bytes, str, str]:
     """``(image, kind, log)``: a CUBIN for ``sm_<arch>`` when NVRTC knows that
@@ -116,7 +125,14 @@ def compile_source(source: str, arch: int, *, name: str = "flashlegacy.cu"
     lib = find_nvrtc()
     supported = _supported_archs(lib)
     real = not supported or arch in supported
-    target = arch if real else max((a for a in supported if a <= arch), default=min(supported))
+    older = [a for a in supported if a <= arch]
+    if not real and not older:
+        # CUDA 13's NVRTC starts at sm_75: PTX for a newer GPU will not load on this one.
+        raise RuntimeUnavailable(
+            f"NVRTC {_version_of(lib)} cannot compile for sm_{arch} (it knows sm_{min(supported)} and "
+            f"up; CUDA 13 dropped Pascal). Install CUDA 12's: pip install nvidia-cuda-nvrtc-cu12, "
+            f"and point HNX_NVRTC_LIB at its libnvrtc.so.12 if PyTorch's is the CUDA 13 one.")
+    target = arch if real else max(older)
     prog = ctypes.c_void_p()
     rc = lib.nvrtcCreateProgram(ctypes.byref(prog), source.encode(), name.encode(), 0, None, None)
     if rc != 0:
@@ -132,7 +148,8 @@ def compile_source(source: str, arch: int, *, name: str = "flashlegacy.cu"
         lib.nvrtcGetProgramLog(prog, buf)
         log = buf.value.decode(errors="replace")
         if rc != 0:
-            raise RuntimeUnavailable(f"NVRTC could not compile the kernels for sm_{arch}:\n{log}")
+            raise RuntimeUnavailable(f"NVRTC {_version_of(lib)} ({getattr(lib, '_name', '?')}) could not "
+                                     f"compile the kernels for sm_{arch}:\n{log}")
         if real:
             lib.nvrtcGetCUBINSize(prog, ctypes.byref(size))
             image = ctypes.create_string_buffer(size.value)

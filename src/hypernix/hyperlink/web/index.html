@@ -12,6 +12,7 @@
   <script src="/web/app.js" defer></script>
 </head>
 <body>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
   <div id="app" class="app" hidden>
     <aside class="sidebar" id="sidebar">
       <header class="sidebar-head">
@@ -20,8 +21,19 @@
           <strong>HyperLink</strong>
           <span id="server-name" class="muted">this server</span>
         </div>
+        <button class="icon-button bell" id="bell" title="Notifications" aria-label="Notifications"
+                aria-haspopup="true" aria-expanded="false">🔔<span class="badge" id="bell-count" hidden></span></button>
         <button class="icon-button" id="new-chat" title="New chat" aria-label="New chat">＋</button>
       </header>
+      <section class="card notes" id="notes" hidden aria-label="Notifications">
+        <header class="notes-head">
+          <h2>Notifications</h2>
+          <button type="button" class="secondary small" id="notes-allow" hidden>Show on this computer</button>
+          <button type="button" class="secondary small" id="notes-read">Mark all read</button>
+        </header>
+        <ul class="notes-list" id="notes-list"></ul>
+        <p class="muted" id="notes-empty">Nothing yet. A finished reply or a new HyperNix release shows up here.</p>
+      </section>
       <nav class="tabs" role="tablist">
         <button role="tab" data-view="chats" class="tab active">Chats</button>
         <button role="tab" data-view="code" class="tab">Code</button>

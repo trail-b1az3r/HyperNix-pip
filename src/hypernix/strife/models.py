@@ -5,9 +5,9 @@ HyperLink catalogue lists under that id, so this resolves exactly as the
 catalogue does:
 
 1. an existing file path, or a folder holding exactly one ``.gguf``; a
-   brewed folder (``config.json`` and weights, no GGUF) of HyperNix0xV4,
-   V4-MoE or V2 is converted once, into the runner's cache, and that file
-   is used;
+   brewed folder (``config.json`` and weights, no GGUF) of HyperNix0xV2,
+   V3, V3-2, V3-3, V4, V4.1 or a MoE is converted once, into the runner's
+   cache, and that file is used (V3.x and V4.1 then run through PyTorch);
 2. a catalogue id (:func:`hypernix.t1api.modelindex.model_id_for` of the
    file name) or a file name, in the models folder (``T1_HF_DOWNLOAD_DIR``
    when set, and ``~/.hypernix/models``);

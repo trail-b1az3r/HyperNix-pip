@@ -1273,6 +1273,115 @@ function switchView(view) {
   if (view === "settings") loadSettings().catch((e) => { $("settings-note").textContent = e.message; });
 }
 
+// ---------------------------------------------------------------------------
+// Notifications (0.73.3): a finished reply, a new release
+// ---------------------------------------------------------------------------
+//
+// The server keeps a feed (GET /hyperlink/notifications); this polls it.
+// A new item shows as a toast -- and, when this tab is in the background
+// and the person allowed it, as a system notification -- unless it is a
+// reply in the chat already open in front of them.
+
+const notes = { latest: 0, unread: 0, items: [], primed: false };
+const NOTE_POLL_MS = 20000;
+
+function noteAllowed() {
+  return typeof Notification !== "undefined" && Notification.permission === "granted";
+}
+
+function openNote(item) {
+  if (item.data && item.data.session_id) {
+    switchView("chats");
+    openSession(item.data.session_id);
+  } else if (item.event === "update.available") {
+    switchView("settings");
+  }
+  $("notes").hidden = true;
+  $("bell").setAttribute("aria-expanded", "false");
+}
+
+function lookingAt(item) {
+  return !document.hidden && state.view === "chats" && item.data && item.data.session_id === state.sessionId;
+}
+
+function toast(item) {
+  const box = document.createElement("div");
+  box.className = "toast";
+  const title = document.createElement("strong");
+  title.textContent = item.title;
+  const body = document.createElement("p");
+  body.textContent = item.body;
+  box.append(title, body);
+  box.addEventListener("click", () => { box.remove(); openNote(item); });
+  $("toasts").append(box);
+  setTimeout(() => box.remove(), 8000);
+}
+
+function systemNote(item) {
+  if (!noteAllowed() || !document.hidden) return;
+  try {
+    const n = new Notification(item.title, { body: item.body, tag: `hyperlink-${item.seq}`, icon: "/web/icon.svg" });
+    n.onclick = () => { window.focus(); openNote(item); n.close(); };
+  } catch { /* some browsers only allow it from a service worker */ }
+}
+
+function drawNotes() {
+  const count = $("bell-count");
+  count.textContent = notes.unread > 99 ? "99+" : String(notes.unread);
+  count.hidden = notes.unread === 0;
+  // On a phone the bell is in the hidden sidebar; the menu button carries a dot.
+  $("show-sidebar").classList.toggle("has-notes", notes.unread > 0);
+  const list = $("notes-list");
+  list.replaceChildren();
+  for (const item of notes.items) {
+    const li = document.createElement("li");
+    if (!item.read) li.className = "unread";
+    const title = document.createElement("strong");
+    title.textContent = item.title;
+    const body = document.createElement("p");
+    body.textContent = `${item.body} · ${new Date(item.created_at * 1000).toLocaleString()}`;
+    li.append(title, body);
+    li.addEventListener("click", () => openNote(item));
+    list.append(li);
+  }
+  $("notes-empty").hidden = notes.items.length > 0;
+  $("notes-allow").hidden = typeof Notification === "undefined" || Notification.permission !== "default";
+}
+
+async function pollNotes() {
+  let data;
+  try {
+    data = await api(`/hyperlink/notifications?after=${notes.latest}&limit=50`);
+  } catch { return; }
+  const fresh = data.notifications || [];
+  if (notes.primed) {
+    for (const item of fresh.slice().reverse()) {
+      if (item.read || lookingAt(item)) continue;
+      toast(item);
+      systemNote(item);
+    }
+  }
+  const seen = new Set(notes.items.map((i) => i.seq));
+  notes.items = [...fresh.filter((i) => !seen.has(i.seq)), ...notes.items].slice(0, 50);
+  notes.latest = Math.max(notes.latest, data.latest || 0);
+  notes.unread = data.unread || 0;
+  notes.primed = true;
+  drawNotes();
+}
+
+async function readAllNotes() {
+  try { await api("/hyperlink/notifications/read", { method: "POST", body: {} }); } catch { return; }
+  notes.items = notes.items.map((i) => ({ ...i, read: true }));
+  notes.unread = 0;
+  drawNotes();
+}
+
+function startNotes() {
+  pollNotes();
+  setInterval(pollNotes, NOTE_POLL_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollNotes(); });
+}
+
 async function start() {
   const server = await fetch("/server/info").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   if (server && server.name) $("server-name").textContent = server.name;
@@ -1281,9 +1390,21 @@ async function start() {
   await loadSessions();
   if (state.sessions.length) await openSession(state.sessions[0].session_id);
   else newChat();
+  startNotes();
 }
 
 function wire() {
+  $("bell").addEventListener("click", () => {
+    const panel = $("notes");
+    panel.hidden = !panel.hidden;
+    $("bell").setAttribute("aria-expanded", String(!panel.hidden));
+    if (!panel.hidden) drawNotes();
+  });
+  $("notes-read").addEventListener("click", readAllNotes);
+  $("notes-allow").addEventListener("click", async () => {
+    try { await Notification.requestPermission(); } catch { /* old Safari takes a callback */ }
+    drawNotes();
+  });
   $("sign-in-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     $("sign-in-error").hidden = true;

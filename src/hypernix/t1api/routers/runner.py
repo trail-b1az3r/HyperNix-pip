@@ -321,6 +321,12 @@ def runner_load(
     )
 
 
+#: The daily token allowance a model the runner registers starts with. The
+#: entry is written to the registry file, where an operator can change it.
+RUNNER_DAILY_INPUT_TOKENS = 1_000_000
+RUNNER_DAILY_OUTPUT_TOKENS = 250_000
+
+
 def _ensure_registered(registry, model_id: str, current, facts: dict) -> None:
     """Register what the runner now serves, when the registry has no entry.
 
@@ -337,7 +343,7 @@ def _ensure_registered(registry, model_id: str, current, facts: dict) -> None:
 
     context = int(getattr(current, "context_length", 0) or facts.get("context_limit") or 4096)
     try:
-        registry.register(ModelEntry(
+        entry = ModelEntry(
             model_id=model_id,
             display_name=str(facts.get("name") or model_id),
             version="1.0",
@@ -352,8 +358,10 @@ def _ensure_registered(registry, model_id: str, current, facts: dict) -> None:
             local_available=True,
             remote_available=False,
             context_limit=context,
-            input_token_limit=context,
-            output_token_limit=max(256, context // 2),
+            # A daily allowance, not a per-request size: one context's
+            # worth exhausted a local model after a chat or two.
+            input_token_limit=max(RUNNER_DAILY_INPUT_TOKENS, context * 64),
+            output_token_limit=max(RUNNER_DAILY_OUTPUT_TOKENS, context * 16),
             tool_call_limit=8,
             pricing=ModelPricing(),
             routing_priority=10,
@@ -361,9 +369,32 @@ def _ensure_registered(registry, model_id: str, current, facts: dict) -> None:
             license="unspecified",
             status=ModelStatus.AVAILABLE,
             notes="registered by the runner when it loaded this model",
-        ))
+        )
+        registry.register(entry)
     except (ValueError, TypeError) as exc:
         logger.warning("runner: could not register %s: %s", model_id, exc)
+        return
+    _write_to_registry_file(registry, entry)
+
+
+def _write_to_registry_file(registry, entry) -> None:
+    """Put the runner's entry in the registry file the server follows.
+
+    An entry that lived only in memory could not be edited: an operator
+    looking for the model's quota in their registry file did not find
+    it, and adding it by hand was the only way to change a limit. Written
+    to the file, it is theirs to tune, and the registry re-reads the
+    edit. An existing entry in the file is never touched.
+    """
+    source = getattr(registry, "source", None)
+    if source is None or not Path(source).exists():
+        return
+    from ..modelindex import IndexError_, write_registry
+
+    try:
+        write_registry([entry], source)
+    except (IndexError_, OSError) as exc:
+        logger.warning("runner: could not add %s to %s: %s", entry.model_id, source, exc)
 
 
 def _remember(model_id: str, backend: str, current, **settings) -> None:

@@ -109,11 +109,12 @@ class EventKind:
     SERVER_OFFLINE = "server.offline"
     DEVICE_PAIRED = "device.paired"
     JOB_DONE = "job.done"
+    UPDATE_AVAILABLE = "update.available"
 
     ALL = frozenset({
         CHAT_REPLY, TRAINING_DONE, TRAINING_FAILED, DOWNLOAD_DONE,
         DOWNLOAD_FAILED, QUANTIZE_DONE, THERMAL_ALERT, SERVER_OFFLINE,
-        DEVICE_PAIRED, JOB_DONE,
+        DEVICE_PAIRED, JOB_DONE, UPDATE_AVAILABLE,
     })
 
 
@@ -130,6 +131,7 @@ DEFAULT_EVENTS = frozenset({
     EventKind.DOWNLOAD_FAILED,
     EventKind.QUANTIZE_DONE,
     EventKind.THERMAL_ALERT,
+    EventKind.UPDATE_AVAILABLE,
 })
 
 # APNs tokens are hex. Rejecting anything else at the boundary keeps a

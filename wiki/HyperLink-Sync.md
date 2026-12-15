@@ -310,6 +310,8 @@ SwiftUI view should highlight a match, which it cannot use.
 | `POST` | `/hyperlink/push` | register an APNs token |
 | `GET` | `/hyperlink/push` | this owner's registrations (never tokens) |
 | `GET` | `/hyperlink/push/events` | what may be subscribed to |
+| `GET` | `/hyperlink/notifications?after=&limit=` | the notification feed: newest first, `unread`, `latest` |
+| `POST` | `/hyperlink/notifications/read` | mark read up to `upto` (default: everything) |
 | `PATCH` | `/hyperlink/push/{id}` | narrow the event set |
 | `DELETE` | `/hyperlink/push/{id}` | unregister, and drop its queue |
 | `GET` | `/hyperlink/search` | search sessions and messages |
@@ -321,3 +323,20 @@ mutation checks the registration belongs to the caller, and answers
 an unauthorised caller something they should not learn.
 
 See also: [CLI](CLI.md) · [T1 API](T1-API.md) · [Home](Home.md)
+
+
+## Notifications without APNs (0.73.3)
+
+Every notification also goes into a feed on the server, so a client
+needs no Apple key to receive it. Two events write to it today:
+`chat.reply` (a finished reply, or one the app disconnected from; its
+title is the chat's, its body the start of the reply, and `data` carries
+`session_id`, `message_id` and `model_id`) and `update.available` (a newer
+HyperNix release on PyPI, once per version, to every owner). A client
+polls `GET /hyperlink/notifications?after=<latest>`, which returns only
+what is new. The HyperLink web app does: a bell with the unread count, a
+toast, and a browser notification while its tab is in the background.
+
+The release check runs every 6 hours through the cached PyPI lookup in
+`hypernix.system.release`. `T1_UPDATE_NOTIFICATIONS=0`,
+`HYPERNIX_NO_VERSION_CHECK` or `HYPERNIX_OFFLINE` turns it off.

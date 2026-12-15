@@ -307,6 +307,11 @@ def create_app(
             a bad production config should fail the deploy, not surface
             later as a puzzling 500.
     """
+    from .serverlog import configure as _configure_server_log
+
+    # Before anything below logs: the registry load is the first line an
+    # operator looks for, and it used to go nowhere.
+    _configure_server_log()
     cfg = config or T1APIConfig.from_env()
     cfg.validate_for_production(strict=validate_production)
     prefix = mount_prefix if mount_prefix is not None else cfg.mount_prefix
@@ -499,6 +504,12 @@ def create_app(
     # 0.72.4.post9
     app.state.t1_sync_store = sync
     app.state.t1_notification_store = notifications
+    # 0.73.3: the feed HyperLink clients read (hyperlink.inbox), and the
+    # release watch that posts to it -- started with the server, below.
+    from ..hyperlink.inbox import Inbox, UpdateWatcher
+
+    app.state.t1_inbox = Inbox(db)
+    update_watch = UpdateWatcher(app.state.t1_inbox) if cfg.update_notifications else None
     app.state.t1_search_index = searching
     # Streamed generations currently running in this worker. Stop is
     # cooperative -- see hyperlink.generation -- so there has to be
@@ -534,6 +545,8 @@ def create_app(
     @contextlib.asynccontextmanager
     async def _lifespan(lifespan_app):
         retention.start()
+        if update_watch is not None:
+            update_watch.start()
         pinger = None
         try:
             from .counter import CounterPinger
@@ -555,6 +568,8 @@ def create_app(
                 web.stop()
             if pinger is not None:
                 pinger.stop()
+            if update_watch is not None:
+                update_watch.stop()
             retention.stop()
             # A timer must not fire into a server that is shutting down.
             app.state.t1_maintenance.cancel_all()

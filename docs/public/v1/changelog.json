@@ -90,6 +90,48 @@
         },
         {
           "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "HyperLink has notifications. A finished chat reply (also one the app disconnected from) and a new HyperNix release on PyPI go into a feed on the server, GET /hyperlink/notifications, read with POST /hyperlink/notifications/read. The web app shows a bell with an unread count, a\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "A model's limits can be changed without a restart: PATCH /models/{id}/limits (admin) or L in the waiter TUI. The change is written to the registry file the server loaded.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "The Gatekeeper's key archive (/.hypernix/keymaster/archive/) deletes revoked and rotated key records 14 days after they were archived: at startup, hourly, and on each revoke. HNX_KEY_ARCHIVE_DAYS changes the period; 0 keeps them forever.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "Strife opens brewed HyperNix0xV3, V3-2 and V3-3 folders as it does V4's (converted once into the runner's cache), tested end to end against the PyTorch model's greedy tokens.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "The llama.cpp fork runs HyperNix0xV4.1 and V4.1-MoE (hnx0xv4-1, native/ggml-hnx/arch/hnx0xv4_1.cpp): Gated DeltaNet-2, sliding-window and Tidepool attention, Keel, the looped core, the n-gram memory and experts. It keeps the token history and recomputes over it, so its logits\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "HyperNix0xV4.1's sliding-window layers train on FlashLegacy with attn_implementation=\"flash_legacy\", as V4's do.",
+          "details": []
+        },
+        {
+          "symbol": "",
           "label": "API",
           "category": "API",
           "text": "T1 is now v1.2.26.12.0.1. Five routes: GET /maintenance/ping, /maintenance/reboot-timer and /maintenance/update-timer (GET to read, admin POST/DELETE with ?confirm=true to schedule or cancel a process restart or a pip upgrade), GET /util/get-connections and GET /util/debug/log\u2026",
@@ -177,6 +219,41 @@
           "label": "fix",
           "category": "Fixes",
           "text": "glm-5.2 in KNOWN_MODELS pointed at THUDM/glm-5.2, which does not exist. It is now zai-org/GLM-5.2.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "Changing a model's quota in the model registry did nothing: the T1 server read the file once, at startup. A model the TUI showed as no longer exhausted was still refused, because the TUI read a reset quota and the server still had the old limit. The registry now follows its\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "Models the runner registers when it loads them started with a daily allowance of one context window (4,096 input tokens for a 4k model), so a local model ran out after a chat or two, and the entry existed only in memory where no one could edit it. They now start at 1M input and\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "The T1 server's own log lines were often missing: uvicorn configures only its own loggers, so every hypernix. INFO line was dropped, and the log showed something only when a warning fired. The server now logs at T1_LOG_LEVEL (default INFO), hypernix-t1 start runs it unbuffered\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "hnx flash build failed on a GTX 1080 with NVRTC errors about Z6__dp4aiii: that NVRTC had no definition for dp4a. The int8 kernels now use the dp4a PTX instruction directly, and an NVRTC that cannot target Pascal at all (CUDA 13) is refused with the command to install CUDA 12's.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "hypernix.weights_hash failed the lint and module-layout checks; it is now hypernix.security.weights_hash (the old name, python -m and the hypernix-weights-hash command still work).",
           "details": []
         },
         {
@@ -275,6 +352,20 @@
           "label": "known issue",
           "category": "Known Issues",
           "text": "DeepSeek V4.1 Flash's config names deepseek_v41, which transformers 5.27.1 does not register, and the repository ships no model code. Loading the checkpoint needs a transformers that adds it; until then new_oven(\"deepseek4.1-flash\") builds DeepSeek V4's shape.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "HyperNix0xV4.1 has no native Strife graph yet (Strife runs it through PyTorch), and the fork's graph recomputes the history for every batch.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "HyperLink for iOS does not read the new notification feed yet; it still depends on APNs, which needs an operator-supplied Apple key.",
           "details": []
         },
         {
