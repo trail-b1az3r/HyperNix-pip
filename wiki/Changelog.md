@@ -57,6 +57,12 @@ Breaking changes: none.
   `hnx0xv3-3`) and `hnx0xv4-1`, from GGUF files or brewed folders, by
   rebuilding the model in PyTorch from the file (`hypernix.strife.hnx_torch`).
   Brewed V3-family folders are no longer refused (`strife.model.brewed`).
+- HyperLink for iOS has ExecuTorch built in (iPhone and iPad; the Swift
+  package, `swiftpm-1.6.0`). *On this iPhone* › *ExecuTorch* runs `.pte`
+  language models with their tokenizer, and fine-tunes a trainable `.pte`
+  on a `.tokens` file with plain SGD, saving the weights to share back.
+  `python -m hypernix.hyperlink.executorch_export` makes both files from a
+  brewed model folder. See [HyperLink on-device](HyperLink-OnDevice.md).
 - Added `hypernix.full.train`, a dedicated SLM training API separate
   from the compatibility `hypernix.train` loop. It streams text, JSONL and
   CSV corpora; supports gradient accumulation, AdamW, warmup and configurable

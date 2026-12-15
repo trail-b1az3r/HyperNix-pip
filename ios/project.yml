@@ -25,6 +25,16 @@ configs:
   Debug: debug
   Release: release
 
+# ExecuTorch, built in (0.73.3.dev1): runs .pte models and basic
+# fine-tuning on the phone (Sources/OnDevice/ExecuTorchEngine.swift).
+# The prebuilt binary Swift package; the branch is the release, and a
+# .pte should be exported with the same ExecuTorch version. It needs
+# iOS 17, below this app's floor of 18.
+packages:
+  ExecuTorch:
+    url: https://github.com/pytorch/executorch.git
+    branch: swiftpm-1.6.0
+
 settings:
   base:
     SWIFT_VERSION: "5.10"
@@ -195,6 +205,26 @@ targets:
       - target: HyperLinkWidgets
         embed: true
         platformFilter: iOS
+      # ExecuTorch for iPhone and iPad only. The Mac (Catalyst) build
+      # leaves it out, and the code that uses it checks `canImport`.
+      - package: ExecuTorch
+        product: executorch
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: executorch_llm
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: backend_xnnpack
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: kernels_optimized
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: kernels_llm
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: kernels_quantized
+        platformFilter: iOS
     # @prepare_project: dependencies
     settings:
       base:
@@ -225,6 +255,11 @@ targets:
         # llama.cpp is C++; the Swift target needs the C++ runtime and
         # the frameworks the module map declares.
         OTHER_LDFLAGS: "$(inherited) -lc++"
+        # ExecuTorch's backends and kernels register themselves from
+        # static initialisers, which the linker drops unless every object
+        # is loaded. iPhone and iPad only, like the package.
+        "OTHER_LDFLAGS[sdk=iphoneos*]": "$(inherited) -lc++ -all_load"
+        "OTHER_LDFLAGS[sdk=iphonesimulator*]": "$(inherited) -lc++ -all_load"
         # The fallback for a local Xcode build; CI passes the computed
         # one on the command line. Kept equal to ios/scripts/app_version.py
         # by a test, because a stale default here is exactly what shipped

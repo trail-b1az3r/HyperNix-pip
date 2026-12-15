@@ -26,6 +26,7 @@ happens on the machine with the GPU, which is the whole point.
 | **Hugging Face** | Paste a model page, a direct download link, or both. Split GGUFs are expanded to the full set of parts; vision projectors are included; a mismatch between the two links is reported rather than guessed at. |
 | **Away from home** | The app tries every address the server advertises, Tailscale first, and keeps the one that answers. Nothing to switch when you leave the house. |
 | **On the iPhone** | Search Hugging Face, check a model fits this phone, download it and chat with it with no PC at all (the *On iPhone* tab). |
+| **ExecuTorch** | Built in (iPhone and iPad). Run a `.pte` language model with its tokenizer, or fine-tune a trainable `.pte` on your own text, on the phone. See [On-device ExecuTorch](../wiki/HyperLink-OnDevice.md#executorch-built-in). |
 | **Siri and CarPlay** | Ask a question, load a model, read a chat or send a message without opening the app — see [Siri](#siri). CarPlay shows your chats and takes dictation. |
 
 ---
