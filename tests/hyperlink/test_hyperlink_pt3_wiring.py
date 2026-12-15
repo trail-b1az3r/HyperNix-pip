@@ -317,7 +317,7 @@ class TestTheVersionTheRequestAskedFor:
             [sys.executable, str(IOS / "scripts" / "app_version.py")],
             capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
         ).stdout.strip()
-        assert printed == "1.2.26.11.0.0"
+        assert printed == "1.2.26.12.0.1"
 
 
 class TestTheRunnerReachesTheApp:
@@ -552,7 +552,7 @@ class TestTheSettingsScreen:
         """A bio and a system prompt under a screen titled "Server" is
         how nobody finds them."""
         body = code("Views", "RootView.swift")
-        assert 'Label("You"' in body
+        assert 'Label("You"' in body or 'Tab("You"' in body
 
     def test_the_effort_levels_come_from_the_server(self):
         """An effort level the phone offers and the server rejects is a

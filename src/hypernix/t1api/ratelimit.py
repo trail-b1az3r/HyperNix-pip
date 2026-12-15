@@ -277,6 +277,7 @@ class RateLimiter:
         method: str = "GET",
         is_admin: bool = False,
         cost: float | None = None,
+        exempt: bool = False,
     ) -> None:
         """Consume budget for one request, or raise ``RATE_LIMITED``.
 
@@ -287,7 +288,10 @@ class RateLimiter:
         charging a rejected caller slightly more is the safe direction
         for a limiter.
         """
-        if not self.enabled:
+        # ``exempt``: the caller has no limits at all (an admin key under
+        # T1_ADMIN_UNLIMITED). Unlike ``rule.admin_exempt`` this also skips
+        # the operator-forced per-subject limits, and it consumes no budget.
+        if not self.enabled or exempt:
             return
         request_cost = endpoint_cost(path, self.endpoint_costs) if cost is None else cost
         now = self._clock()

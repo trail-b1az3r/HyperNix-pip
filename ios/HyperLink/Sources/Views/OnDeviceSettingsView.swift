@@ -9,6 +9,7 @@
 //  a gated model fine and then failed it with a 401.
 
 import SwiftUI
+import UIKit
 
 struct OnDeviceSettingsView: View {
     @EnvironmentObject private var hub: OnDeviceHub
@@ -52,6 +53,8 @@ struct OnDeviceSettingsView: View {
                        isOn: Binding(get: { hub.settings.pauseInBackground },
                                      set: { hub.settings.pauseInBackground = $0 }))
             }
+
+            serveSection
         }
         .navigationTitle("On-device settings")
         .onAppear {
@@ -59,5 +62,49 @@ struct OnDeviceSettingsView: View {
             saved = !token.isEmpty
         }
         .onChange(of: token) { _, _ in saved = false }
+    }
+
+    /// Host a server on the phone: the loaded model, answered over the
+    /// network to anything that speaks the OpenAI API.
+    @ViewBuilder private var serveSection: some View {
+        let server = hub.server
+        Section {
+            Toggle("Serve this iPhone's model", isOn: Binding(
+                get: { server.isServing || server.state == .starting },
+                set: { $0 ? server.start() : server.stop() }
+            ))
+            switch server.state {
+            case .serving(let port):
+                if server.addresses.isEmpty {
+                    LabeledContent("Address", value: "No Wi-Fi or Tailscale address")
+                }
+                ForEach(server.addresses, id: \.self) { address in
+                    LabeledContent(address.hasPrefix("100.") ? "Tailscale" : "Wi-Fi") {
+                        Text(verbatim: "http://\(address):\(port)/v1")
+                            .textSelection(.enabled)
+                            .monospaced()
+                    }
+                }
+                LabeledContent("Token") {
+                    Text(verbatim: server.token).textSelection(.enabled).monospaced()
+                }
+                Button("Copy token") { UIPasteboard.general.string = server.token }
+                if hub.inference.loaded == nil {
+                    Text("No model is loaded yet, so requests get a 503 until you load one.")
+                        .foregroundStyle(.secondary)
+                }
+                LabeledContent("Requests", value: "\(server.requestsServed)")
+            case .failed(let reason):
+                Text("Could not start: \(reason)").foregroundStyle(.red)
+            default:
+                EmptyView()
+            }
+        } header: {
+            Text("Serve from this iPhone")
+        } footer: {
+            Text("OpenAI-compatible: POST /v1/chat/completions with the token as a bearer token. "
+                 + "The screen stays on while serving, and iOS pauses the server when HyperLink "
+                 + "leaves the screen. A new token is made each time you turn it on.")
+        }
     }
 }

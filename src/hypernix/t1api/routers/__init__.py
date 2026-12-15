@@ -5,6 +5,9 @@ Beta 1 wired: health, auth, models, usage, config.
 Beta 2 added: servers, modules, jobs, events, billing.
 Beta 3 adds: keys (the spec's 28–30, previously unimplemented), audit,
 and security (network policy + forced limits).
+T1 v1.2.26.12.0.1 adds: maintenance -- ``/maintenance/ping``, the
+``/maintenance/reboot-timer`` and ``/maintenance/update-timer`` timers,
+``/util/get-connections`` and ``/util/debug/log``.
 T1 v1.0.26.8.0.1 adds: bridge (the LM Studio bridge) and hyperlink (the
 phone-facing surface — pairing, sessions, files, Hugging Face
 resolution). Both are documented in ``wiki/T1-API.md``; neither is in
@@ -69,6 +72,7 @@ from . import (
     inference,
     jobs,
     keys,
+    maintenance,
     mcp,
     memory,
     models,
@@ -143,6 +147,9 @@ ALL_ROUTERS = (
     counter.router,
     # 0.73.0 -- ATC: the e2e handshake, the jail and traffic statistics.
     atc.router,
+    # T1 v1.2.26.12.0.1 -- /maintenance (ping, reboot and update timers)
+    # and /util (connections, debug log), for HyperLink.
+    maintenance.router,
 )
 
 __all__ = [
@@ -164,6 +171,7 @@ __all__ = [
     "inference",
     "jobs",
     "keys",
+    "maintenance",
     "mcp",
     "memory",
     "models",

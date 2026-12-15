@@ -61,7 +61,8 @@ class FakeLMStudio(BaseHTTPRequestHandler):
             try:
                 self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
                 self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError):
+            # Windows reports the same departure as ConnectionAbortedError.
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                 type(self).gone_after.append(sent)
                 return
         self.wfile.write(b"data: [DONE]\n\n")

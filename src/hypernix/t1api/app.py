@@ -63,7 +63,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from hypernix.security.gatekeeper import Gatekeeper
-from hypernix.security.keymaster import Keymaster
+from hypernix.security.keymaster import Keymaster, KeyScope, KeyType
 
 from ..hyperlink.files import AttachmentStore
 from ..hyperlink.generation import GenerationRegistry
@@ -322,7 +322,13 @@ def create_app(
     db = backend or make_backend(database_url=cfg.database_url, db_path=cfg.db_path)
 
     store = usage_store or UsageStore(backend=db)
-    meter = UsageMeter(store, reg, reset_period_seconds=cfg.usage_reset_period_seconds)
+    meter = UsageMeter(
+        store,
+        reg,
+        reset_period_seconds=cfg.usage_reset_period_seconds,
+        free_plan_input_token_limit=cfg.free_plan_input_token_limit,
+        free_plan_output_token_limit=cfg.free_plan_output_token_limit,
+    )
     auth_service = T1AuthService(
         km,
         gk,
@@ -349,6 +355,17 @@ def create_app(
         enabled=cfg.rate_limit_enabled,
     )
     directory = key_directory or KeyDirectory(km, reg, db, default_plan=cfg.default_plan)
+    gk.admin_unlimited = cfg.admin_unlimited
+    if cfg.admin_unlimited:
+        # A log line, not a production_problems() entry: that list refuses to
+        # start a production server, and this setting is a choice, not a fault.
+        logger.warning(
+            "t1api: T1_ADMIN_UNLIMITED=1 — admin keys have no quota, usage cap, rate limit or "
+            "token limit. A leaked admin key can run unbounded inference."
+        )
+    if cfg.admin_unlimited:
+        meter.unlimited_resolver = lambda key_id: _is_admin_key(km, key_id)
+    meter.plan_resolver = directory.resolve_plan
     cost_calculator = CostCalculator(store, reg, feature_prices=cfg.feature_prices())
     module_transport = transport or ModuleTransport(
         deploy_secret=cfg.deploy_secret,
@@ -487,6 +504,12 @@ def create_app(
     # cooperative -- see hyperlink.generation -- so there has to be
     # somewhere to look the running one up.
     app.state.t1_generations = GenerationRegistry()
+    # T1 v1.2.26.12.0.1: /maintenance timers, /util connections and log.
+    from .maintenance import ConnectionTracker, MaintenanceScheduler, log_ring
+
+    app.state.t1_maintenance = MaintenanceScheduler()
+    app.state.t1_connections = ConnectionTracker()
+    log_ring()
     app.state.t1_memory_store = MemoryStore(db)
     # 0.72.6 -- conceal mode and 36-hour retention (t1api.privacy). The
     # sweeper thread starts with the server, not with create_app, so an
@@ -533,6 +556,8 @@ def create_app(
             if pinger is not None:
                 pinger.stop()
             retention.stop()
+            # A timer must not fire into a server that is shutting down.
+            app.state.t1_maintenance.cancel_all()
             hyperchat = getattr(lifespan_app.state, "t1_hyperchat", None)
             if hyperchat is not None:
                 hyperchat.close()
@@ -597,6 +622,7 @@ def create_app(
                     subjects,
                     path=_unprefixed(request.url.path, prefix),
                     method=request.method,
+                    exempt=cfg.admin_unlimited and _credential_is_admin(auth_service, request),
                 )
             except T1APIError as exc:
                 return _error_response(request, exc)
@@ -652,6 +678,11 @@ def create_app(
     # Outside every @app.middleware("http") layer above, which hide a
     # client's disconnect from streaming endpoints (see t1api.disconnect).
     app.add_middleware(ClientGoneWatch)
+    # Pure ASGI as well, so a streamed reply counts as in flight until it
+    # really ends. Inside ATC, so a jailed or refused probe is not listed.
+    from .maintenance import ConnectionTrackerMiddleware
+
+    app.add_middleware(ConnectionTrackerMiddleware, tracker=app.state.t1_connections)
 
     # 0.73.0: ATC (API traffic control) outside everything else -- the
     # jail, probe refusals, body limits, in-flight limits, compression
@@ -820,6 +851,45 @@ def _unprefixed(path: str, prefix: str) -> str:
     if prefix and path.startswith(prefix):
         return path[len(prefix) :] or "/"
     return path
+
+
+def _is_admin_key(km: Keymaster, key_id: str) -> bool:
+    """True if *key_id* is, right now, an admin key.
+
+    Looked up on every call rather than cached or listed, so a key minted
+    after startup is covered immediately and one that has been revoked or
+    demoted is not. The same test as ``AuthContext.is_admin``.
+    """
+    meta = km.get(key_id)
+    return bool(
+        meta is not None
+        and meta.active
+        and meta.key_type == KeyType.ADMIN
+        and KeyScope.ADMIN in meta.scopes
+    )
+
+
+def _credential_is_admin(auth_service: T1AuthService, request: Request) -> bool:
+    """Whether the request's credential authenticates as an admin.
+
+    The rate limiter runs before the route's own authentication, so under
+    T1_ADMIN_UNLIMITED it has to ask. The credential goes through the same
+    validation the route will apply (a key that fails it is simply not an
+    admin here and stays rate limited), and nothing is trusted from the
+    request beyond the credential itself.
+    """
+    header = request.headers.get("authorization", "")
+    token = header.split(None, 1)[1].strip() if header.lower().startswith("bearer ") else header.strip()
+    if not token:
+        return False
+    try:
+        if token.startswith("T1S."):
+            ctx = auth_service.verify_scoped_token(token)
+        else:
+            ctx = auth_service.validate_key(token)
+    except Exception:  # noqa: BLE001 - any failure means "not a proven admin"
+        return False
+    return bool(ctx.is_admin)
 
 
 def _credential_fingerprint(request: Request) -> str:

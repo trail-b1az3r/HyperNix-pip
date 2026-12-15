@@ -19,6 +19,8 @@ to do next (fall back, stop) is the router's job.
 from __future__ import annotations
 
 import logging
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -30,6 +32,15 @@ logger = logging.getLogger(__name__)
 
 _DAY_SECONDS = 86400.0
 
+#: The plan name the free-plan token limits (``T1_FREE_PLAN_INPUT_TOKEN_LIMIT``
+#: / ``T1_FREE_PLAN_OUTPUT_TOKEN_LIMIT``) apply to.
+FREE_PLAN = "free"
+
+#: Reported as the limit (and, less usage, the remainder) for a key that has
+#: no token limit. The largest integer every JSON client reads exactly, so
+#: arithmetic on it stays correct everywhere; ``unlimited`` is the flag.
+UNLIMITED_TOKENS = 2**53 - 1
+
 
 @dataclass
 class ModelUsageSnapshot:
@@ -39,6 +50,7 @@ class ModelUsageSnapshot:
     requests: int
     input_token_limit: int
     output_token_limit: int
+    unlimited: bool = False
 
     @property
     def input_remaining(self) -> int:
@@ -52,7 +64,10 @@ class ModelUsageSnapshot:
     def is_exhausted(self) -> bool:
         """A model's allowance is FULLY EXHAUSTED if EITHER the input or
         output cap has been reached — the spec's "either/or, absolute"
-        rule, not an average or a combined budget."""
+        rule, not an average or a combined budget. Never true for an
+        unlimited key, which has no cap to reach."""
+        if self.unlimited:
+            return False
         return self.input_remaining == 0 or self.output_remaining == 0
 
     def to_dict(self) -> dict[str, Any]:
@@ -66,6 +81,7 @@ class ModelUsageSnapshot:
             "input_remaining": self.input_remaining,
             "output_remaining": self.output_remaining,
             "is_exhausted": self.is_exhausted,
+            "unlimited": self.unlimited,
         }
 
 
@@ -84,15 +100,75 @@ class UsageMeter:
         registry: ModelRegistry,
         *,
         reset_period_seconds: float = _DAY_SECONDS,
+        free_plan_input_token_limit: int = 0,
+        free_plan_output_token_limit: int = 0,
+        plan_resolver: Callable[[str], str] | None = None,
+        unlimited_resolver: Callable[[str], bool] | None = None,
     ) -> None:
         self.store = store
         self.registry = registry
         self.reset_period_seconds = reset_period_seconds
+        # 0 = no override: the registry entry's own limit applies. A value
+        # is a cap, never a grant — it can lower a limit, not raise it
+        # past what the model's registry entry allows.
+        self.free_plan_input_token_limit = max(0, int(free_plan_input_token_limit))
+        self.free_plan_output_token_limit = max(0, int(free_plan_output_token_limit))
+        # key_id -> plan name. Wired by create_app once the key directory
+        # exists; without it no key is treated as free-plan.
+        self.plan_resolver = plan_resolver
+        # key_id -> True when that key has no token limits (T1_ADMIN_UNLIMITED
+        # and an admin key). Wired by create_app; without it every key is
+        # metered as before. Usage is still recorded for an unlimited key —
+        # only the cap goes away, so statements and history stay complete.
+        self.unlimited_resolver = unlimited_resolver
+
+    def is_unlimited(self, key_id: str) -> bool:
+        if self.unlimited_resolver is None:
+            return False
+        try:
+            return bool(self.unlimited_resolver(key_id))
+        except Exception:  # noqa: BLE001 - failing to look up must mean "metered", never "free"
+            logger.exception("t1api.usage: could not resolve unlimited status for a key")
+            return False
 
     def _since(self) -> float:
-        import time
-
         return time.time() - self.reset_period_seconds
+
+    def _limits_for(self, key_id: str, entry: ModelEntry) -> tuple[int, int]:
+        """``(input_limit, output_limit)`` for this key on this model."""
+        input_limit, output_limit = entry.input_token_limit, entry.output_token_limit
+        if not (self.free_plan_input_token_limit or self.free_plan_output_token_limit):
+            return input_limit, output_limit
+        if self.plan_resolver is None:
+            return input_limit, output_limit
+        try:
+            plan = self.plan_resolver(key_id)
+        except Exception:  # noqa: BLE001 - an unresolvable plan must not break metering
+            logger.exception("t1api.usage: could not resolve plan for a key")
+            return input_limit, output_limit
+        if plan != FREE_PLAN:
+            return input_limit, output_limit
+        if self.free_plan_input_token_limit:
+            input_limit = min(input_limit, self.free_plan_input_token_limit)
+        if self.free_plan_output_token_limit:
+            output_limit = min(output_limit, self.free_plan_output_token_limit)
+        return input_limit, output_limit
+
+    def _window_start(self, key_id: str, model_id: str) -> float:
+        """Start of the current quota window: the rolling-period start,
+        or the latest admin reset for this key and model if that is later."""
+        start = self._since()
+        reset = self.store.last_quota_reset(key_id, model_id)
+        return max(start, reset) if reset is not None else start
+
+    def reset_quota(self, key_id: str, model_id: str, *, reset_by: str = "") -> ModelUsageSnapshot:
+        """Start a fresh window for one key on one registered model.
+
+        Usage history is untouched; only the quota window restarts.
+        """
+        self.registry.require(model_id)
+        self.store.record_quota_reset(key_id=key_id, model_id=model_id, reset_by=reset_by)
+        return self.snapshot_for_model(key_id, model_id)
 
     def record(
         self,
@@ -167,14 +243,22 @@ class UsageMeter:
 
     def snapshot_for_model(self, key_id: str, model_id: str) -> ModelUsageSnapshot:
         entry: ModelEntry = self.registry.require(model_id)
-        totals = self.store.totals_for_key(key_id, since=self._since(), model_id=model_id)
+        totals = self.store.totals_for_key(
+            key_id, since=self._window_start(key_id, model_id), model_id=model_id
+        )
+        unlimited = self.is_unlimited(key_id)
+        if unlimited:
+            input_limit = output_limit = UNLIMITED_TOKENS
+        else:
+            input_limit, output_limit = self._limits_for(key_id, entry)
         return ModelUsageSnapshot(
             model_id=model_id,
             input_tokens_used=totals["input_tokens"],
             output_tokens_used=totals["output_tokens"],
             requests=totals["requests"],
-            input_token_limit=entry.input_token_limit,
-            output_token_limit=entry.output_token_limit,
+            input_token_limit=input_limit,
+            output_token_limit=output_limit,
+            unlimited=unlimited,
         )
 
     def assert_not_exhausted(self, key_id: str, model_id: str) -> ModelUsageSnapshot:
@@ -214,4 +298,4 @@ class UsageMeter:
         return self.snapshot_for_model(key_id, model_id)
 
 
-__all__ = ["ModelUsageSnapshot", "UsageMeter"]
+__all__ = ["UNLIMITED_TOKENS", "ModelUsageSnapshot", "UsageMeter"]

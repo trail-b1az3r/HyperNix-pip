@@ -1064,7 +1064,7 @@ def _export_hnxg(model: BrewerModel, config: BrewerConfig, out_path: Path) -> No
 # ---------------------------------------------------------------------------
 
 def _is_v3(config: object) -> bool:
-    """V3, V3-2, V3-3, V4 or V4-MoE: the experimental models built with ``-E``."""
+    """V3, V3-2, V3-3, V4, V4.1 and the MoEs: the experimental models built with ``-E``."""
     from ..models.hnx0xv3_2 import is_native_family
 
     return is_native_family(config)
@@ -1072,6 +1072,10 @@ def _is_v3(config: object) -> bool:
 
 def _is_v4(config: object) -> bool:
     return str(getattr(config, "arch", "")) in ("hypernix0x-v4", "hypernix0x-v4-moe")
+
+
+def _is_v41(config: object) -> bool:
+    return str(getattr(config, "arch", "")) in ("hypernix0x-v4.1", "hypernix0x-v4.1-moe")
 
 
 def _model_for(config: object) -> nn.Module:
@@ -1255,6 +1259,18 @@ class Brewer:
             out_path = self.save_dir / f"{self.name}.{ext}"
         out = Path(out_path)
 
+        if fmt_lower == "hnxg" and _is_v41(self.config):
+            raise ValueError("HyperNix0xV4.1 has no HNXG form; export --format gguf (hnx0xv4-1, which "
+                             "Strife runs) or pt.")
+        if fmt_lower == "gguf" and _is_v41(self.config):
+            from ..models.hnx0xv4_1_gguf import export_v41_gguf
+
+            report = export_v41_gguf(self.model.state_dict(), self.config, out, tokenizer=tokenizer,
+                                     folder=self.save_dir if tokenizer is None else None,
+                                     outtype=outtype, name=self.name)
+            print(f"[brewer] {report.path}: hnx0xv4-1 for Strife (hnx strife serve, through PyTorch); "
+                  "llama.cpp cannot load it")
+            return out
         if fmt_lower == "hnxg" and _is_v4(self.config):
             raise ValueError("HyperNix0xV4 has no HNXG form; export --format gguf (hnx0xv4, which "
                              "Strife and the llama.cpp fork run) or pt.")
@@ -1446,16 +1462,17 @@ def _open(args: argparse.Namespace) -> Brewer:
     return Brewer.from_dir(folder, name=getattr(args, "name", None))
 
 
-def _new_v4(args: argparse.Namespace, *, moe: bool) -> None:
-    """brew new -E v4 / v4-moe: the model, with the hnx47847 tokenizer beside it."""
-    from ..models import hnx0xv4
+def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False) -> None:
+    """brew new -E v4 / v4-moe / v4.1 / v4.1-moe: the model, with the hnx47847 tokenizer beside it."""
+    from ..models import hnx0xv4, hnx0xv4_1
 
-    presets = hnx0xv4.MOE_PRESETS if moe else hnx0xv4.PRESETS
-    label = "HyperNix0xV4-MoE" if moe else "HyperNix0xV4"
+    module: Any = hnx0xv4_1 if v41 else hnx0xv4
+    presets = module.MOE_PRESETS if moe else module.PRESETS
+    label = ("HyperNix0xV4.1" if v41 else "HyperNix0xV4") + ("-MoE" if moe else "")
     if args.preset.lower() not in presets:
         print(f"[brewer] Unknown {label} preset {args.preset!r}. Available: {', '.join(presets)}", file=sys.stderr)
         sys.exit(1)
-    cfg = (hnx0xv4.preset_moe if moe else hnx0xv4.preset)(args.preset)
+    cfg = (module.preset_moe if moe else module.preset)(args.preset)
     if args.name:
         cfg.name = args.name
     save_dir = Path(args.save_dir) / cfg.name if args.save_dir else None
@@ -1482,6 +1499,8 @@ def _new_v4(args: argparse.Namespace, *, moe: bool) -> None:
 def _cmd_new(args: argparse.Namespace) -> None:
     experimental = getattr(args, "experimental", None)
     if experimental:
+        if experimental in ("v4.1", "v41", "4.1", "v4.1-moe", "v41-moe", "4.1-moe"):
+            return _new_v4(args, moe="moe" in experimental, v41=True)
         if experimental in ("v4", "4", "v4-moe", "v4moe", "4-moe"):
             return _new_v4(args, moe="moe" in experimental)
         if experimental in ("v3-3", "v33", "3-3", "3"):
@@ -1657,7 +1676,7 @@ def cli_main(argv: list[str] | None = None) -> None:
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
-                       choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe"],
+                       choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe", "v4.1", "v4.1-moe"],
                        help="Build HyperNix0xV3 (Tidepool + Keel layers, experimental) instead "
                             "of HyperNix0xV2; `-E v3-2` builds HyperNix0xV3-2 (looped blocks, "
                             "layer skipping, a tool-calling layer); `-E v3-3` is V3-2 with a "

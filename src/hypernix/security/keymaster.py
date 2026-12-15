@@ -70,6 +70,7 @@ import threading
 import time
 import uuid
 import warnings
+import weakref
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -429,6 +430,17 @@ def _safe_key_id(key_id: str) -> str:
         raise ValueError(f"not a key id: {key_id!r}")
     return key_id
 
+def _auto_rotate_loop(ref: weakref.ref[Keymaster], stop: threading.Event,
+                      poll_interval: float) -> None:
+    """Rotate keys every *poll_interval* seconds while the keymaster lives."""
+    while not stop.wait(poll_interval):
+        keymaster = ref()
+        if keymaster is None:
+            return
+        keymaster._check_auto_rotate()
+        del keymaster
+
+
 class Keymaster:
     """Full-lifecycle API key manager.
 
@@ -489,12 +501,17 @@ class Keymaster:
         self._stop_event = threading.Event()
         self._bg_thread: threading.Thread | None = None
         if auto_rotate:
+            # The thread holds the keymaster weakly, and dropping the last
+            # reference stops it. A bound method would keep every keymaster
+            # ever made alive, polling, for the life of the process: a
+            # server makes one, but `gkey` and the tests make hundreds.
             self._bg_thread = threading.Thread(
-                target=self._auto_rotate_loop,
-                args=(poll_interval,),
+                target=_auto_rotate_loop,
+                args=(weakref.ref(self), self._stop_event, poll_interval),
                 daemon=True,
                 name="keymaster-autorotate",
             )
+            weakref.finalize(self, self._stop_event.set)
             self._bg_thread.start()
 
     # ------------------------------------------------------------------
@@ -1115,10 +1132,6 @@ class Keymaster:
     # ------------------------------------------------------------------
     # Auto-rotation background thread
     # ------------------------------------------------------------------
-
-    def _auto_rotate_loop(self, poll_interval: float) -> None:
-        while not self._stop_event.wait(poll_interval):
-            self._check_auto_rotate()
 
     def _check_auto_rotate(self) -> None:
         """Rotate any key that is expired or within its rotation_window."""

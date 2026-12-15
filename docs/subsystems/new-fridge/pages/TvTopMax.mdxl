@@ -127,13 +127,28 @@ will show. j/k, the arrows, Page Up/Down and Space scroll it.
 | ← | Select the next panel (Shift+← the previous); it is outlined and marked ▸ |
 | `d` | Deselect |
 | `o` | Change the selected panel's sort: cpu by core, busiest or hottest; memory users by most used, least used or fastest growing; processes by cpu, memory, age or pid; temperatures; disks; network |
+| ↑ ↓ / `j` `k`, Page Up/Down, Home/End | Scroll the selected panel up and down, to every line it cut ("… N more ↓"); the title shows ↕ and how far |
 | → / Shift+→ | Scroll the selected panel sideways when its lines are wider than it (logs, processes, modules, model, memory, disks); the title shows ⇆ and how far |
 | `s` | Switch between the wide and phone layouts |
 | `p` | Pause sampling |
 | `r` | Look for the run, script and log again |
-| ↑ ↓ / `j` `k` | Scroll the log (wide) or the column (phone) |
+| ↑ ↓ / `j` `k` | With nothing selected: scroll the log (wide) or the column (phone) |
 | End / `f` | Follow the log again |
 | `q` / Esc / Ctrl-C | Quit |
+
+`ttop` is a shorter name for `tvtop-max` (and `hnx ttop` for `hnx tvtopmax`).
+
+## Mouse
+
+| Where | Does |
+|---|---|
+| A panel | Click selects it; the wheel scrolls it (Shift+wheel sideways). On a phone the column scrolls once the panel can go no further |
+| ⊟ at a panel's bottom right | Hides the panel into the dock above the footer |
+| The dock | Click a panel to show it again (its number key does too) |
+| ⎘ on a process | Copies its pid: wl-copy, xclip or pbcopy, and the terminal's OSC 52, which also works over SSH |
+| ✖ on a process | First click asks; a second within 5 seconds ends it (SIGTERM, then SIGKILL after 3 s). Only processes the panel lists, never tvtop-max itself |
+
+`--no-mouse` leaves the mouse to the terminal, for selecting text.
 
 ## How it is built
 
@@ -142,8 +157,8 @@ will show. j/k, the arrows, Page Up/Down and Space scroll it.
   `~/.hypernix/tvtop-max/<version>` when the install is read-only), and
   starts the app.
 - `hypernix.monitoring.tvtop_max_bridge` is the Python side. It speaks
-  hyped-pro's JSON-lines protocol and answers `info`, `frame` and
-  `rescan`. Its numbers come from the same source as tvtop-pro
+  hyped-pro's JSON-lines protocol and answers `info`, `frame`,
+  `rescan` and `kill`. Its numbers come from the same source as tvtop-pro
   (`TVTopPlusPlus`), so the two dashboards agree.
 - `hypernix.monitoring.run_inspect` reads the script and the log.
 - `src/hypernix/monitoring/tvtop_max_app/` holds the TypeScript. Panels

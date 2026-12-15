@@ -106,6 +106,8 @@ _SUBCOMMANDS = {
     "gather",
     "fusebox",
     "fuse-box",
+    # 0.73.3.dev1: CUDA 13.x with sm_61 builds routed to a 12.x toolkit
+    "cuda-cc61",
     # 0.72.8: explode, measure, reap and sow a model
     "c4",
     "runtime",
@@ -174,6 +176,7 @@ _COMMAND_ALIASES: dict[str, str] = {
     "dashboard": "cctvtop",
     "monitor": "cctvtop",
     "tvtop-max": "tvtopmax",
+    "ttop": "tvtopmax",
     "hyped-pro": "hypedpro",
     "fetch-llama-quantise": "fetch-llama-quantize",
     "fetch-llama-quantisize": "fetch-llama-quantize",
@@ -258,6 +261,7 @@ _MAIN_MENU: tuple[tuple[str, str], ...] = (
     ("elements", "Addons: hydrogen, carbon, magnesium, and your own"),
     ("gather", "Crawl a site into a corpus (robots-aware)"),
     ("fusebox", "GPU thermal governor: pace a run, trip on heat, underclock"),
+    ("cuda-cc61", "Rebuild the system CUDA 13.x so it can build for Pascal (sm_61) again"),
     ("c4", "Explode a model; measure, reap and sow its layers and weights"),
     ("runtime", "Use the HyperNix llama.cpp from LM Studio and other apps"),
     ("config", "Configuration management"),
@@ -1626,6 +1630,10 @@ def _dispatch(cmd: str, rest: list[str]) -> int:
         from hypernix.system.fusebox_cli import main as _fusebox_main
 
         return _fusebox_main(rest)
+    if cmd == "cuda-cc61":
+        from hypernix.system.cuda_cc61_cli import main as _cuda_cc61_main
+
+        return _cuda_cc61_main(rest)
     if cmd == "runtime":
         from hypernix.quant.runtime_bridge_cli import main as _runtime_main
 

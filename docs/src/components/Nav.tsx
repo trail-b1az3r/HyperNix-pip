@@ -50,11 +50,9 @@ export function Nav({ page, setPage, scrolled, topOffset = 0, pages }) {
   return (
     <nav aria-label="Primary" style={{
       position: 'fixed', top: topOffset, left: 0, right: 0, zIndex: 100,
-      background: scrolled ? 'rgba(13,13,13,0.96)' : 'transparent',
-      backdropFilter: scrolled ? 'blur(12px)' : 'none',
-      borderBottom: scrolled ? '1px solid var(--border)' : '1px solid transparent',
-      transition: 'background-color 0.2s ease, border-color 0.2s ease',
-    }}>
+      background: 'var(--bg)',
+            borderBottom: '1px solid var(--border)',
+          }}>
       <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 var(--space-gutter)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 58 }}>
         <button onClick={() => setPage('home')} className="press-btn"

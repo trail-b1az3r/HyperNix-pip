@@ -111,8 +111,10 @@ def download(models_dir: str | Path | None = None, *, timeout: float = 120.0) ->
             f"`hnx download {DEFAULT_GGUF_REPO} -f {DEFAULT_GGUF_FILE} -o {folder}` fetches it by hand."
         ) from exc
     with partial.open("rb") as check:
-        if check.read(4) != b"GGUF":
-            partial.unlink(missing_ok=True)
-            raise DefaultModelError(f"{DEFAULT_GGUF_FILE} did not download as a GGUF")
+        magic = check.read(4)
+    # Closed before the unlink: Windows will not delete a file that is open.
+    if magic != b"GGUF":
+        partial.unlink(missing_ok=True)
+        raise DefaultModelError(f"{DEFAULT_GGUF_FILE} did not download as a GGUF")
     partial.replace(target)
     return target

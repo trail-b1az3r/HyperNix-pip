@@ -51,11 +51,19 @@ class TestThePlan:
         assert code == 1
         assert "nightly" in err
 
-    def test_the_schedule_is_off_until_the_setting_is_on(self, pyproject):
+    def test_the_schedule_is_on_when_the_setting_is_unset(self, pyproject):
+        """0.73.3: unset means on. Off-until-set left nightlies off from
+        2026-09-30 on, because nobody set it."""
         code, out, _ = run("--event", "schedule", pyproject=pyproject)
         assert code == 0
+        assert out["run"] == "true" and out["nightly"] == "true"
+
+    @pytest.mark.parametrize("value", ["false", "FALSE", "0", "off", "no"])
+    def test_the_schedule_is_off_when_the_setting_says_so(self, pyproject, value):
+        code, out, _ = run("--event", "schedule", "--enabled", value, pyproject=pyproject)
+        assert code == 0
         assert out["run"] == "false"
-        assert "PUBLIC_RELEASE_NIGHTLY=true" in out["reason"]
+        assert "PUBLIC_RELEASE_NIGHTLY is false" in out["reason"]
 
     def test_the_schedule_with_the_setting_on_is_a_nightly(self, pyproject):
         code, out, _ = run("--event", "schedule", "--enabled", "true", pyproject=pyproject)
@@ -71,7 +79,7 @@ class TestThePlan:
         assert "nothing new" in out["reason"]
 
     def test_a_nightly_by_hand_runs_even_with_nothing_new_and_the_setting_off(self, pyproject):
-        _, out, _ = run("--event", "workflow_dispatch", "--nightly", "true",
+        _, out, _ = run("--event", "workflow_dispatch", "--nightly", "true", "--enabled", "false",
                         "--last-nightly", HEAD, pyproject=pyproject)
         assert out["run"] == "true" and out["nightly"] == "true"
 
@@ -266,3 +274,10 @@ class TestAgainstARealRepository:
         git("checkout", "-q", "main")
         head = commit("chore: update JSON stats (scheduled)", "docs/public/v1/json", "1")
         assert self._run(root, side, head)["run"] == "true"
+
+
+def test_a_dev_version_is_never_classed_as_stable():
+    """0.73.3.dev1, dispatched by hand, was announced as "a stable release
+    (-> PyPI)": the prerelease pattern had no ``dev``."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "(rc|pre|alpha|beta|a|b|postr|dev)[0-9]*$" in text

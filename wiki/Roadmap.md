@@ -1,6 +1,6 @@
 # Roadmap
 
-> Planned release scopes summarize [`.prompts/.v1/main.md`](../.prompts/.v1/main.md), the detailed implementation specification. A roadmap item is not complete until its implementation, tests, documentation, and supporting evidence satisfy its acceptance criteria.
+> Planned release scopes summarize [`.prompts/.v1/main.md`](../.prompts/.v1/main.md), the detailed implementation specification. A roadmap item is not complete until its implementation, tests, documentation, and supporting evidence satisfy its acceptance criteria. The 0.74.0 (HyperNix0xV3) and 0.75.0 (HyperNix0xV4) sections of that specification are superseded: both architectures shipped as experimental in 0.73.x, and 0.74.0 is now the seven-repository split.
 
 ## 0.71.4b2 (Shipped)
 
@@ -375,19 +375,36 @@ A real migration, not a `python_requires` edit. Final target:
 
 **Completion gate:** measure the net-new counts against a saved baseline; test alias and unknown-device handling, CPU-only and mixed-device systems, supported architecture operations, installation/package artifacts, offline catalogue loading, API/session security, and the production Pages build. Do not mark a hardware or architecture combination supported without evidence for the specific operation.
 
-## 0.73.0 — Strife runtime and Optimizer Framework V2 (Planned)
+## 0.73.0 — Strife runtime and Optimizer Framework V2 (Shipped 2026-11-20)
 
-### Alpha 1 — Strife custom GGUF inference runtime
+Released after 0.73.0.dev1, dev2, a1, a1.post1 and a2. Full notes: [Changelog](Changelog.md).
 
-Build Strife as a genuine local inference backend, not merely a launcher around the existing modified llama.cpp binary. Own model lifecycle, scheduling, inference execution, token streaming, cache management, cancellation, and hardware-aware placement through a stable Python API and CLI. Reuse compatible and license-appropriate HyperNix readers and fixtures where sound. Local inference must work without a T1 key, cloud access, or a running T1 server. Publish an honest architecture/quantization/platform/backend support matrix; file recognition or successful loading alone is not proof of working inference.
+- **Strife**, HyperNix's own GGUF inference runtime: inspect, run, chat, diagnose and benchmark a GGUF, with native quantized kernels and GPU offload through PyTorch. It is a runner backend on T1 and in HyperLink, and runs without a T1 key. See [Strife](Strife.md).
+- **Optimizer Framework V2 and the Pressure Cooker V7 family** (Balanced, V7V, Mini, Q, S, M): one interface that creates any HyperNix optimizer and explains which it would choose, and `hnx optimizer benchmark`. V1 to V6V are unchanged.
+- **ATC**, the outermost layer of the T1 API, with end-to-end encryption; T1 moved to the v1.2.26.11.0.0 generation because `/web/v1` is gone.
+- **`hnx sandbox`** and **HyperNix0xV3** (experimental, `brew new -E`).
 
-### Alpha 2 — Optimizer Framework V2 and Pressure Cooker V7
+Still open from this scope: nothing in the optimizer work was run on a GPU, so V7V's compiled and CUDA-graph paths and V6V are implemented but unmeasured.
 
-Unify the Pressure Cooker V4, V5, V5+, V5S, V6, and V6V implementations behind a shared framework without erasing their distinct update rules or breaking existing APIs/checkpoints. Deliver the V7 optimizer family (including Mini, Q, S, and M variants), measured auto-selection, optimizer-specific controls and diagnostics, and repeatable benchmarks for throughput, memory, stability, and quality. Include safe precision/state-mode selection, hardware compatibility and fallback behavior, checkpoint compatibility, failure handling, and a test gate. Studio should consume this shared optimizer API rather than reimplementing the optimizer core.
+## 0.73.1 — FlashLegacy, Benchie and V3-2 (Shipped 2026-12-02)
 
-## 0.73.1–0.73.5 — stability and compatibility series (Planned)
+- **FlashLegacy** (`hnx flash`): attention and Canon+RoPE kernels for the GTX 1080 and every CUDA GPU from sm_60, used only once verified on your GPU.
+- **Benchie**: benchmark a model from an OpenTUI screen or the command line.
+- **The llama.cpp fork** runs `hnx0xv2`, `hnx0xv3` and `hnx0xv3-2` with logits equal to PyTorch's.
+- **HyperNix0xV3-2** (experimental, `-E v3-2`) and **Simmer** (`--gpu-use`, `--vram-limit`).
 
-Five release steps focused on bug fixes, code review, security, performance, documentation cleanup, cross-platform build failures, and expanded tests rather than a broad feature expansion. The explicitly scoped additions are working T1 API calls from models running in HyperLink, improved AMD compatibility, and a GitHub Actions workflow that uses an available model to refresh the README “What’s new” section after a major release. Keep generated content reviewable and never publish invented release notes or unverified claims.
+## 0.73.2 — HyperNix0xV4, V3-3 and HyperNix Lab (Shipped 2026-12-10)
+
+- **HyperNix0xV4 and V4-MoE** (experimental, `-E v4` / `-E v4-moe`), described below.
+- **HyperNix0xV3-3** (experimental, `-E v3-3`) and `hnx-v3convert`.
+- **HyperNix Lab** (`lab/`): desktop and terminal apps for running models on llama.cpp or Strife, with a local OpenAI- and Anthropic-compatible API.
+- **`hypernix.wrap`** (`hnx-wrap`) for Transformers and lm-eval; tvtop-max's power and cost readings; `brew train` on a model's own tokenizer.
+
+Breaking changes from 0.73.2 on are listed in [BROKEN.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/BROKEN.md).
+
+## 0.73.3–0.73.5 — stability and compatibility series (In development: 0.73.3.dev1)
+
+Three release steps focused on bug fixes, code review, security, performance, documentation cleanup, cross-platform build failures, and expanded tests rather than a broad feature expansion. 0.73.3.dev1 adds sliding windows to FlashLegacy (so V4's attention layers train on it), `hnx cuda-cc61` (CUDA 13.x for Pascal), `hypernix.full.train`, and tvtop-max's mouse support. The remaining scoped additions are working T1 API calls from models running in HyperLink, improved AMD compatibility, and a GitHub Actions workflow that uses an available model to refresh the README "What's new" section after a major release. Keep generated content reviewable and never publish invented release notes or unverified claims.
 
 ## 0.73.6 — HGPS and Strife early beta (Planned)
 
@@ -400,9 +417,53 @@ This release is the early-beta integration milestone described by the 0.73.6 pro
 - **Thermal/resource safety:** extend `prot` for multi-monitor power/backlight control with a guaranteed restore path on normal exit, error, and interruption. Do not leave secondary displays disabled.
 - **Release gate:** publish the architecture/quant/backend/platform support matrix; test malformed/truncated GGUFs, unsupported types, memory pressure, OOM/fallback, cancellation, CPU fallback, hardware-specific dispatch, and cache invalidation. Performance goals must be reported as measured, skipped with reasons, or unmet—not presented as results without evidence.
 
-## 0.74.0 — HyperNix0xV3 architecture (Planned)
+## HyperNix0xV3 family (Shipped as experimental, 0.73.0 to 0.73.2)
 
-Build V3 around two original trainable layers: efficient long-context retention and adaptive persistent state. Add a unified scalable block/configuration system, hardware-aware resource selection, training integrity, numerical tests, ablations, and repeatable benchmarks. The 0.74.0 scope no longer includes a separate synchronous module or synchronous controller; use the repository's shared runtime/resource abstractions instead. Do not claim architectural or performance gains without measured evidence.
+V3 is built from two trainable layers: **Tidepool** attention (a causal local window plus one learned summary for every earlier chunk) and **Keel** state (a small set of memory slots that every token reads, updated by a gated write at the end of each chunk), with SwiGLU feed-forward blocks, or a mixture of experts for the `xl` preset. It shipped in three steps:
+
+| Version | Shipped in | Built with | What it adds |
+| --- | --- | --- | --- |
+| [HyperNix0xV3](HyperNix0xV3.md) | 0.73.0 | `brew new -E` | Tidepool attention and Keel state |
+| [HyperNix0xV3-2](HyperNix0xV3-2.md) | 0.73.1 | `-E v3-2` | Looped blocks, layer skipping and a tool-calling layer |
+| [HyperNix0xV3-3](HyperNix0xV3-3.md) | 0.73.2 (first in 0.73.2.dev1) | `-E v3-3` | V3-2 decoding through a compact TurboQuant KV cache, and `hnx-v3convert` |
+
+All three run on the llama.cpp fork with logits equal to PyTorch's, load in Transformers and lm-eval through `hypernix.wrap`, and stay selectable alongside V4. `brew new` without `-E` still builds hyperNix0x-v2.
+
+**What is left before V3 leaves experimental:** a stable checkpoint format (it may still change), ablations and repeatable benchmarks against V2 at the same size, and measured memory and speed on real GPUs. No architectural or performance claim is made without that evidence.
+
+## HyperNix0xV4 and V4-MoE (Shipped as experimental, 0.73.2)
+
+V4 is a separate architecture, not a V3 variant: **Gated DeltaNet-2** layers interleaved with **sliding-window attention**, an **Engram n-gram memory** that grows with the model, and its own 47,847-token tokenizer (hnx47847). V4-MoE replaces the feed-forward blocks with a mixture of experts. Both export to GGUF (`hnx0xv4`), run on Strife (a brewed folder as it is) and on the llama.cpp fork. 0.73.3.dev1 lets V4's sliding-window layers train on FlashLegacy. See [HyperNix0xV4](HyperNix0xV4.md).
+
+**What is left before V4 leaves experimental:** a stable checkpoint format, trained reference checkpoints with evaluation against V3 and V2, and measured training and decoding cost on the supported GPUs, Pascal included.
+
+## HyperNix0xV4.1 and V4.1-MoE (Experimental, 0.73.3.dev1)
+
+V4.1 is V4 with both attention types (sliding-window and **Tidepool**, in turn), **Keel** memory slots on the Tidepool layers, a looped core (prelude, core run `n_loops` times with shared weights, coda) and V3-3's **TurboQuant** KV cache. It is built with `-E v4.1` / `-E v4.1-moe`, exports to GGUF as `hnx0xv4-1`, and runs on Strife through PyTorch, as the V3 family now does too. See [HyperNix0xV4.1](HyperNix0xV4.1.md).
+
+**What is left before V4.1 leaves experimental:** the same as V4, plus a native Strife graph and llama.cpp fork support for `hnx0xv4-1`.
+
+## 0.74.0 — HyperNix splits into seven repositories (Planned)
+
+HyperNix-pip has grown to hold the Python package, the terminal interfaces, the iOS and macOS apps, the Lab, the llama.cpp fork and the T1 API. 0.74.0 splits it into seven repositories, each with its own CI and releases:
+
+| Repository | What it holds |
+| --- | --- |
+| `hypernix-core` | The shared core the other repositories build on. |
+| `hypernix-pip` | The Python package only. |
+| `hypernix-interfaces` | The terminal interfaces: the TUIs, tvtop, tvtop-pro, tvtop-max and the rest. |
+| `hypernix-apps` | The apps: HyperLink for iOS and macOS, HyperNix Lab, and the others. |
+| `hypernix-extras` | The llama.cpp fork, kernels for modding, and miscellaneous features. |
+| `hypernix-t1api` | The T1 API server and its SDK. |
+| `hypernix-full` | Embeds the other six, so a normal HyperNix install also installs the sub-repositories. |
+
+Requirements for the split:
+
+- **One install still gets everything.** Installing HyperNix the usual way installs `hypernix-full`, which brings in the other six. Existing commands, imports and the T1 contract keep working; anything that does not goes in [BROKEN.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/BROKEN.md) with its migration.
+- **History is kept.** Each repository keeps the Git history of the files it takes, and the old paths in HyperNix-pip point to their new homes.
+- **Each repository builds and tests on its own.** Split the CI and the test suite along the same lines, with a cross-repository job in `hypernix-full` that installs all seven together.
+- **Versions stay in step.** The seven release together under one version number until a later release says otherwise, and `hypernix-full` pins the versions it embeds.
+- **Docs follow the code.** The wiki, the Pages site and the changelog say which repository each feature lives in, and links from older releases keep resolving.
 
 ## 0.74.1 — HyperLink telemetry, theme restoration, and remaining UX gaps (Planned)
 
@@ -415,10 +476,6 @@ Make training, evaluation, inference benchmarking, and quantization runs reprodu
 ## 0.74.3 — HyperNix Studio, local runtime, and agent tools (Planned)
 
 Deliver a cohesive Studio that discovers and runs local models without a T1 key, integrates Strife and Optimizer Framework V2 rather than duplicating them, and supports hosted providers through a shared runtime interface. Add observable tool calling, safe parallel execution, model capability detection, agent profiles/tool packs, environment snapshots, project diagnostics, reviewable patch/apply, test-and-fix loops, and Bash/Fish/PowerShell shell support. Enforce user approval, workspace isolation, filesystem/process/network limits, streaming, cancellation, bounded context/cache management, and recoverable errors. Integrate training dashboards and optimizer controls; provide configuration, CLI, accessible UI, backward compatibility, tests, performance evidence, and complete documentation. Do not ship mocks or claim unsupported capabilities.
-
-## 0.75.0 — HyperNix0xV4 cognitive architecture with V3 fallback (Planned)
-
-Build V4 as a distinct cognitive architecture exploring perception, curiosity, parallel latent processing, hypothesis formation, synchronization, memory, learning, and perspective formation. Keep internal computation separate from user-facing explanations; do not expose or require a traditional chain-of-thought transcript. Retain V3 as a supported, selectable fallback when V4 cannot safely load or execute. Explain fallback reasons, never silently convert checkpoints or claim equivalence, and preserve independently tested V3 configs/checkpoints. Validate V4 through reproducible training/evaluation, ablations, memory/compute measurements, and documented baselines.
 
 ## 0.80.0 — T1 API v1.2 security and protocol hardening (Planned)
 

@@ -400,6 +400,36 @@ class KeyDirectory:
             )
         return actual
 
+    def resolve_key_id(self, ref: str, *, active_only: bool = True) -> str:
+        """Full key id for *ref*, which may be the masked form ``GET /keys``
+        returns (a prefix, optionally ending in ``…``).
+
+        Listing masks ids, so a client that picked a key from the list can
+        only name it by prefix. An exact id wins; otherwise the prefix
+        must match exactly one key — an ambiguous prefix is refused, never
+        guessed, because the caller is about to change that key's quota.
+        """
+        needle = (ref or "").strip().rstrip("…").strip()
+        if not needle:
+            raise T1APIError(T1ErrorCode.VALIDATION_ERROR, "A key id is required.", http_status=422)
+        exact = self.keymaster.get(needle)
+        if exact is not None and (exact.active or not active_only):
+            return exact.key_id
+        matches = [
+            m.key_id
+            for m in self.keymaster.list(active_only=active_only)
+            if m.key_id.startswith(needle)
+        ]
+        if not matches:
+            raise T1APIError(T1ErrorCode.NOT_FOUND, f"No such key: {mask_key_id(needle)}", http_status=404)
+        if len(matches) > 1:
+            raise T1APIError(
+                T1ErrorCode.CONFLICT,
+                f"Key id '{needle}' matches {len(matches)} keys; use a longer prefix.",
+                http_status=409,
+            )
+        return matches[0]
+
     def assert_model_allowed(self, key_id: str, model_id: str) -> None:
         """Enforce a key's model narrowing, if it has one."""
         assignment = self.get_assignment(key_id)

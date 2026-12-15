@@ -121,3 +121,60 @@ class TestThePublishedData:
         stats = (ROOT / "docs" / "src" / "pages" / "Stats.tsx").read_text(encoding="utf-8")
         assert "changelogEntries[0].patch" in home and "c.label" in home
         assert "r.patch" in stats and "Patch releases (.postN)" in stats
+
+
+PLAIN_ENTRY = """\
+One sentence on the release.
+
+Breaking changes: none.
+
+
+
+### Features
+
+- **Sliding windows.** The kernels mask to the last W keys
+  and skip tiles outside them.
+  - `hnx flash build` verifies them.
+- `ttop` starts tvtop-max.
+
+
+
+### Fixes
+
+- tvtop-max's panels scroll.
+
+
+
+<details>
+<summary>0.74.0 — In-development bug-fix log</summary>
+
+- No in-development bug fixes are tracked.
+
+</details>
+"""
+
+
+class TestThePlainFormat:
+    """Guide v3: entries for 0.73.2 and later have no symbols."""
+
+    def test_which_entries_use_it(self):
+        assert gen.uses_plain_format("0.73.2")
+        assert gen.uses_plain_format("0.74.0")
+        assert gen.uses_plain_format("0.73.3.dev1")
+        assert not gen.uses_plain_format("0.73.2.dev1")
+        assert not gen.uses_plain_format("0.72.8")
+
+    def test_bullets_are_changes_labelled_by_their_section(self):
+        changes = gen._changelog_changes(PLAIN_ENTRY, plain=True)
+        assert [(c["label"], c["category"]) for c in changes] == [
+            ("feature", "Features"), ("feature", "Features"), ("fix", "Fixes"),
+        ]
+        assert changes[0]["text"].startswith("Sliding windows.")
+        assert changes[0]["details"] == ["hnx flash build verifies them."]
+
+    def test_the_dropdown_is_not_a_change(self):
+        texts = [c["text"] for c in gen._changelog_changes(PLAIN_ENTRY, plain=True)]
+        assert not any("In-development" in t or "tracked" in t for t in texts)
+
+    def test_the_opening_sentence_is_the_summary(self):
+        assert gen._plain_entry_lede(PLAIN_ENTRY) == "One sentence on the release."

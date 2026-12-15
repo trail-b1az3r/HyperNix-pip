@@ -164,6 +164,13 @@ ARCH_PRESETS: dict[str, dict[str, Any]] = {
     "deepseek-r1": {"attention_bias": False, "model_type": "llama", "rope_theta": 500000.0, "rms_norm_eps": 1e-5, "tie_word_embeddings": False},
     # DeepSeek proper is MLA + MoE and has its own type.
     "deepseek": {"attention_bias": False, "model_type": "deepseek_v3", "rope_theta": 10000.0, "rms_norm_eps": 1e-6, "tie_word_embeddings": False},
+    # DeepSeek V4.1 Flash (0.73.3): deepseek-ai/DeepSeek-V4.1-Flash. Its
+    # config.json declares `deepseek_v41`, which no released transformers
+    # registers yet (5.27.1 does not, and the repo ships no remote code),
+    # so the preset writes `deepseek_v4`, the registered architecture it
+    # extends. The numbers are V4.1's own; eps really is 1e-20. See
+    # PROXY_MODEL_TYPES.
+    "deepseek4.1-flash": {"attention_bias": False, "model_type": "deepseek_v4", "rope_theta": 10000.0, "rms_norm_eps": 1e-20, "tie_word_embeddings": False},
 
     # -- Gemma ---------------------------------------------------------
     # GeGLU, head_dim 256, tied embeddings. Not a Llama.
@@ -183,13 +190,31 @@ ARCH_PRESETS: dict[str, dict[str, Any]] = {
     "glm4": {"attention_bias": True, "model_type": "glm4", "rope_theta": 10000.0, "rms_norm_eps": 1.5625e-07, "tie_word_embeddings": False},
     "glm5": {"attention_bias": True, "model_type": "glm4", "rope_theta": 1000000.0, "rms_norm_eps": 1.5625e-07, "tie_word_embeddings": False},
     "glm5.1": {"attention_bias": True, "model_type": "glm4", "rope_theta": 1000000.0, "rms_norm_eps": 1.5625e-07, "tie_word_embeddings": False},
-    # 0.72.6 pt2. Family conventions — see FAMILY_ASSUMED.
-    "glm5.3": {"attention_bias": True, "model_type": "glm4", "rope_theta": 1000000.0, "rms_norm_eps": 1.5625e-07, "tie_word_embeddings": False},
+    # GLM 5.2 / 5.3 (0.73.3): read off zai-org/GLM-5.2 and GLM-5.3's
+    # config.json. Both are the MoE + dynamic-sparse-attention
+    # architecture transformers registers as `glm_moe_dsa`, with no qkv
+    # bias, eps 1e-5 and rope_theta 8e6. 5.3 was added in 0.72.6 pt2 as a
+    # glm4-shaped guess before its config was out; this is the real one.
+    "glm5.2": {"attention_bias": False, "model_type": "glm_moe_dsa", "rope_theta": 8000000.0, "rms_norm_eps": 1e-5, "tie_word_embeddings": False},
+    "glm5.3": {"attention_bias": False, "model_type": "glm_moe_dsa", "rope_theta": 8000000.0, "rms_norm_eps": 1e-5, "tie_word_embeddings": False},
+
+    # -- Qwen4 (0.73.3) ------------------------------------------------
+    # Qwen/Qwen4-35B-A3B. The checkpoint is the multimodal `qwen4_moe`;
+    # the text model inside it is `qwen4_moe_text` (3 linear-attention
+    # layers to 1 full, 256 experts, 8 routed), which is the type to write
+    # for the same reason as Qwen3.5's `_text` type above.
+    "qwen4": {"attention_bias": False, "model_type": "qwen4_moe_text", "rope_theta": 10000000.0, "rms_norm_eps": 1e-6, "tie_word_embeddings": False},
+    "qwen4-35b": {"attention_bias": False, "model_type": "qwen4_moe_text", "rope_theta": 10000000.0, "rms_norm_eps": 1e-6, "tie_word_embeddings": False},
 
     # -- NVIDIA / OpenAI open weights ----------------------------------
     # Nemotron is squared-ReLU with no gate; gpt-oss is MoE with
     # attention sinks and bias on qkv.
     "nemotron": {"attention_bias": False, "model_type": "nemotron", "rope_theta": 500000.0, "rms_norm_eps": 1e-5, "tie_word_embeddings": False},
+    # Nemotron 3.5 Lightning (0.73.3): nvidia/NVIDIA-Nemotron-3.5-Lightning-
+    # 30B-A3B. A hybrid of Mamba-2, MoE and a few attention layers, which
+    # transformers registers as `nemotron_h`.
+    "nemotron3.5-lightning": {"attention_bias": False, "model_type": "nemotron_h", "rope_theta": 10000.0, "rms_norm_eps": 1e-5, "tie_word_embeddings": False},
+    "nemotron-3.5-lightning": {"attention_bias": False, "model_type": "nemotron_h", "rope_theta": 10000.0, "rms_norm_eps": 1e-5, "tie_word_embeddings": False},
     "gpt-oss": {"attention_bias": True, "model_type": "gpt_oss", "rope_theta": 150000.0, "rms_norm_eps": 1e-5, "tie_word_embeddings": False},
     "gptoss": {"attention_bias": True, "model_type": "gpt_oss", "rope_theta": 150000.0, "rms_norm_eps": 1e-5, "tie_word_embeddings": False},
 
@@ -215,11 +240,19 @@ ARCH_PRESETS: dict[str, dict[str, Any]] = {
 #: CONFIG_MAPPING and these are the ones a test cannot catch being
 #: wrong. Correct them against the real config.json when there is one.
 FAMILY_ASSUMED: frozenset[str] = frozenset({
-    "qwen3.8", "qwen3.8-flash", "glm5.3",
+    "qwen3.8", "qwen3.8-flash",
     "muse-spark", "spark-x2.5-1.7b", "spark-x2.5-4b",
     "gemma4",
 })
 
+
+#: Presets whose numbers are the release's own but whose ``model_type``
+#: stands in for one transformers does not register yet. Maps each to the
+#: type its checkpoint actually declares. Swap it in once transformers
+#: ships that type; until then the written config loads as the stand-in.
+PROXY_MODEL_TYPES: dict[str, str] = {
+    "deepseek4.1-flash": "deepseek_v41_text",
+}
 
 # ---------------------------------------------------------------------------
 # Memory / weight management (from old_fridge)

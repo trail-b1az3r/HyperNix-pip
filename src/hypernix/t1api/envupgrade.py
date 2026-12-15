@@ -202,7 +202,9 @@ def upgrade_env(path: Path, *, version: str = "", dry_run: bool = False) -> tupl
         new_text = text.rstrip("\n") + "\n" + "\n".join(header + additions) + "\n"
 
     mode = stat.S_IMODE(path.stat().st_mode)
-    report.mode_fixed = bool(mode & 0o077)
+    # Windows guards the file by ACL and chmod there only sets read-only,
+    # so the group and other bits read as open forever: never "fixed".
+    report.mode_fixed = os.name != "nt" and bool(mode & 0o077)
     if dry_run or not report.changed:
         return report, new_text
 

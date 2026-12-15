@@ -24,7 +24,11 @@ pytest.importorskip("gguf")
 pytest.importorskip("tokenizers")
 
 from hypernix.models import hnx0xv4 as v4  # noqa: E402
-from hypernix.models.hnx0xv4_gguf import export_v4_folder, export_v4_gguf, gguf_tensors  # noqa: E402
+from hypernix.models.hnx0xv4_gguf import (  # noqa: E402
+    export_v4_folder,
+    export_v4_gguf,
+    gguf_tensors,
+)
 
 SMALL = dict(d_model=32, n_layers=4, n_heads=2, attn_heads=4, n_kv_heads=2, max_seq_len=256, window=6,
              chunk_size=8, ngram_heads=2, ngram_table=53, name="t")

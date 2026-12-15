@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import statistics
 import threading
 import time
@@ -80,7 +81,11 @@ def run(bench: Benchmark, model: Model, *, limit: int | None = None, judge: Mode
     if bench.kind != "runnable":
         raise ValueError(f"{bench.name} is a {bench.kind} benchmark: {bench.note or 'Benchie cannot run it'}")
     root = root or runs_dir()
-    run_id = resume or f"{time.strftime('%Y%m%d-%H%M%S')}-{bench.id.replace(':', '_').replace('/', '_')}-{uuid.uuid4().hex[:6]}"
+    # Anything but a plain name character becomes "_": a custom benchmark's
+    # id carries its file path, and on Windows the backslashes in it made
+    # the run folder a stack of folders that list_runs could not find.
+    slug = re.sub(r"[^A-Za-z0-9._-]", "_", bench.id)[:80]
+    run_id = resume or f"{time.strftime('%Y%m%d-%H%M%S')}-{slug}-{uuid.uuid4().hex[:6]}"
     folder = root / run_id
     folder.mkdir(parents=True, exist_ok=True)
     items_path = folder / "items.jsonl"

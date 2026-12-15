@@ -21,8 +21,8 @@ name: public-release
 # Nightly builds
 # --------------
 # The same pipeline also makes a nightly build, from the default branch,
-# at 03:23 UTC. It is off until the repository variable
-# PUBLIC_RELEASE_NIGHTLY is set to true (Settings -> Secrets and
+# at 03:23 UTC. It is on unless the repository variable
+# PUBLIC_RELEASE_NIGHTLY is set to false (Settings -> Secrets and
 # variables -> Actions -> Variables), and a night with no new commits is
 # skipped -- counting only people's commits: the stat bots' (JSON stats,
 # generated docs data, the README header, the architecture chart) do not
@@ -52,7 +52,7 @@ name: public-release
 
 on:
   schedule:
-    # Nightly, when PUBLIC_RELEASE_NIGHTLY=true. Off the hour, because
+    # Nightly, unless PUBLIC_RELEASE_NIGHTLY=false. Off the hour, because
     # scheduled runs at :00 are the ones GitHub delays most.
     - cron: "23 3 * * *"
   workflow_dispatch:
@@ -183,7 +183,8 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
             echo "::notice::$tag is a rebuild of an existing version (-> PyPI, as a post-release)"
           # Treat postr as a post-release (prerelease for PyPI purposes)
-          elif [[ "$v" =~ (rc|pre|alpha|beta|a|b|postr)[0-9]*$ ]]; then
+          # .devN is a development snapshot: never stable, never PyPI.
+          elif [[ "$v" =~ (rc|pre|alpha|beta|a|b|postr|dev)[0-9]*$ ]]; then
             echo "prerelease=true"  >> "$GITHUB_OUTPUT"
             echo "::notice::$tag is a prerelease (-> TestPyPI)"
           else
@@ -415,7 +416,7 @@ jobs:
             # older commit later can't put it ahead of a newer version.
             baseline=""
             for t in $(git tag --list 'v*' --sort=-v:refname); do
-              if ! [[ "$t" =~ (rc|pre|alpha|beta|a|b|postr)[0-9]*$ ]]; then
+              if ! [[ "$t" =~ (rc|pre|alpha|beta|a|b|postr|dev)[0-9]*$ ]]; then
                 baseline="$t"
                 break
               fi
@@ -471,8 +472,12 @@ jobs:
             echo "No IPA attached means the app build did not run this time; the"
             echo "Python package is unaffected."
             echo ""
-            # The Mac DMGs are paused until 0.73.2 (see hyperlink-dmg);
-            # their paragraph comes back with them.
+            echo "The \`HyperLink-*-macos-apple-silicon.dmg\` and"
+            echo "\`HyperLink-*-macos-intel.dmg\` are the same app for the Mac"
+            echo "(Mac Catalyst). They are ad hoc signed, not notarised: open the"
+            echo "app the first time with Control-click > Open. Verify them against"
+            echo "\`SHA256SUMS.macos\`."
+            echo ""
           } > CHANGELOG_FRAGMENT.md
           echo "--- fragment ---"
           cat CHANGELOG_FRAGMENT.md
@@ -895,14 +900,11 @@ jobs:
   # built with Mac Catalyst. Like the IPA, a bonus attachment: a missing
   # DMG never holds the release.
   #
-  # PAUSED until 0.73.2: the leading `false` keeps the job (and the
-  # attach steps below, which only run when it succeeded) wired but off.
-  # Delete `false &&` to turn it back on.
+  # Paused from 0.73.0 to 0.73.2; on again in 0.73.3.dev1.
   hyperlink-dmg:
     name: HyperLink DMG
     needs: [cut]
     if: >-
-      false &&
       always() &&
       needs.cut.result == 'success' &&
       !inputs.dry_run &&
@@ -978,7 +980,7 @@ jobs:
         run: gh release delete nightly --repo "$GITHUB_REPOSITORY" --yes || true
 
       - name: Create Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.cut.outputs.tag }}
           name: >-

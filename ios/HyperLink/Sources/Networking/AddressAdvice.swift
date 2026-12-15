@@ -2,28 +2,22 @@ import Foundation
 
 /// Why a server address cannot work, decided before a request is sent.
 ///
-/// Three of the addresses a person will naturally try are unreachable by
-/// construction, and iOS reports all three in words that describe
-/// Apple's policy rather than the situation:
+/// Two of the addresses a person will naturally try are unreachable by
+/// construction, and iOS reports both in words that describe Apple's
+/// policy rather than the situation:
 ///
 /// - `127.0.0.1:8000` — on a phone that is *the phone*. The request goes
 ///   out, finds nothing, and comes back "Could not connect to the
 ///   server", which reads like the PC is down.
-/// - `100.109.195.71:8000` — a Tailscale address, and a bare IP literal.
-///   App Transport Security exceptions are matched against **domains**;
-///   they do not apply to IP addresses at all. So no entry in
-///   Info.plist can permit this, and the only thing that would is
-///   `NSAllowsArbitraryLoads`, which would permit plain HTTP to
-///   everywhere on the internet as well.
-/// - any other public host over `http://` — refused by ATS for the same
-///   policy reason, correctly.
+/// - any public host over `http://` — refused by App Transport Security,
+///   correctly.
 ///
-/// The failure text for the last two is *"The resource could not be
-/// loaded because the App Transport Security policy requires the use of
-/// a secure connection."* It is accurate, it is about the phone rather
-/// than the server, and it does not mention the one thing that fixes it:
-/// the MagicDNS name the server prints right next to the address that
-/// does not work.
+/// A Tailscale address (`100.109.195.71:8000`, or one in
+/// `fd7a:115c:a1e0::/48`) used to be a third. iOS 17 and later match ATS
+/// exception keys against IP literals and CIDR ranges, not only names,
+/// so Info.plist now excepts Tailscale's ranges directly and a bare
+/// tailnet IP works. Before 1.2.26.12.0.1 this check refused it, and a
+/// phone whose MagicDNS was not resolving had no working address at all.
 enum AddressAdvice: Equatable {
     /// Send it. Nothing here will stop the request.
     case ok
@@ -75,24 +69,12 @@ enum AddressCheck {
 
         if isIPv4Literal(bare) || bare.contains(":") {
             if isPrivateIPv4(bare) { return .ok }  // NSAllowsLocalNetworking
-            if isTailscaleIPv4(bare) {
-                return .refuse(
-                    reason: "\(host) is a Tailscale address, and iOS will not make a "
-                        + "plain-HTTP request to a bare IP address. App Transport "
-                        + "Security exceptions are matched against domain names, so "
-                        + "no setting in this app can allow an IP — only allowing "
-                        + "insecure HTTP to the entire internet would, which it does "
-                        + "not do.",
-                    fix: "Use the MagicDNS name for the same machine instead — it ends "
-                        + "in .ts.net and reaches exactly this address. "
-                        + "`waiter hyperlink pair` prints it above the numeric one, "
-                        + "and `tailscale status` on the PC shows it too."
-                )
-            }
+            // Info.plist excepts 100.64.0.0/10 and fd7a:115c:a1e0::/48.
+            if isTailscaleIPv4(bare) || isTailscaleIPv6(bare) { return .ok }
             return .refuse(
                 reason: "iOS will not make a plain-HTTP request to the public address "
                     + "\(host). App Transport Security allows insecure HTTP only on "
-                    + "your local network and to .ts.net names.",
+                    + "your local network and over Tailscale.",
                 fix: "Use https://, or reach the machine over Tailscale by its "
                     + ".ts.net name."
             )
@@ -131,11 +113,16 @@ enum AddressCheck {
 
     /// 100.64.0.0/10 — the shared address space Tailscale assigns.
     /// Deliberately *not* folded into `isPrivateIPv4`: it is not RFC 1918
-    /// and `NSAllowsLocalNetworking` does not cover it, which is the
-    /// whole reason a tailnet address behaves differently from a LAN one.
+    /// and `NSAllowsLocalNetworking` does not cover it. It works because
+    /// Info.plist names the range in `NSExceptionDomains`.
     static func isTailscaleIPv4(_ host: String) -> Bool {
         guard let o = ipv4Octets(host) else { return false }
         return o[0] == 100 && (64...127).contains(o[1])
+    }
+
+    /// fd7a:115c:a1e0::/48 — Tailscale's IPv6 range, also excepted.
+    static func isTailscaleIPv6(_ host: String) -> Bool {
+        host.lowercased().hasPrefix("fd7a:115c:a1e0:")
     }
 
     static func isIPv4Literal(_ host: String) -> Bool { ipv4Octets(host) != nil }
@@ -169,9 +156,10 @@ enum FailureAdvice {
             // Reached here rather than pre-flight, so the address looked
             // permissible and was not. Say what ATS actually allows.
             return "iOS blocked this request before it left the phone: plain HTTP is "
-                + "allowed only on your local network, to .local names, and to "
-                + ".ts.net names.\n\nUse the machine's .ts.net name, or put the "
-                + "server behind https://.\n\n(\(text))"
+                + "allowed only on your local network, to .local names, and over "
+                + "Tailscale (.ts.net names and 100.x addresses).\n\nUse the "
+                + "machine's .ts.net name or Tailscale IP, or put the server "
+                + "behind https://.\n\n(\(text))"
         }
 
         let nsError = error as NSError
@@ -185,9 +173,10 @@ enum FailureAdvice {
         }
 
         if nsError.code == NSURLErrorTimedOut {
-            return "\(host) did not answer in time.\n\nIf that is a Tailscale name, "
-                + "check both machines are on the tailnet (`tailscale status`). On a "
-                + "home network, check the phone and the PC are on the same Wi-Fi."
+            return "\(host) did not answer in time.\n\nIf that is a Tailscale address, "
+                + "check Tailscale is connected on this iPhone and both machines are "
+                + "on the tailnet (`tailscale status`). On a home network, check the "
+                + "phone and the PC are on the same Wi-Fi."
         }
 
         if nsError.code == NSURLErrorCannotFindHost {

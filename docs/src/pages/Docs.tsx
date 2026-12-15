@@ -378,6 +378,12 @@ function Article({ doc, anchor, index, navigate }: { doc: string, anchor?: strin
   const prev = at > 0 ? flat[at - 1] : undefined
   const next = at >= 0 && at < flat.length - 1 ? flat[at + 1] : undefined
   const group = index.groups.find((g) => g.id === info?.group)
+  const architectureDiagrams = useMemo(() => {
+    if (!md) return []
+    const found = new Set<string>()
+    for (const match of md.matchAll(/\]\((?:\.\/)?architecture\/([A-Za-z0-9._-]+\.html)(?:#[^)]*)?\)/g)) found.add(match[1])
+    return [...found]
+  }, [md])
 
   return (
     <div className="docs-page">
@@ -393,6 +399,11 @@ function Article({ doc, anchor, index, navigate }: { doc: string, anchor?: strin
             {info?.words ? <span>{Math.max(1, Math.round(info.words / 220))} min read</span> : null}
             <a href={`${REPO}/blob/main/${info?.sourcePath || info?.path || `wiki/${doc}.md`}`} target="_blank" rel="noreferrer">View source</a>
             <a href={`${REPO}/edit/main/${info?.sourcePath || `wiki/${doc}.md`}`} target="_blank" rel="noreferrer">Edit on GitHub</a>
+            {architectureDiagrams.map((file) => <a key={file} className="docs-architecture-open"
+              href={`./wiki/architecture/${file}`} target="_blank" rel="noreferrer"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 7,
+                border: '1px solid var(--border-hover)', background: 'var(--surface-2)', color: 'var(--accent-text)',
+                fontWeight: 650, textDecoration: 'none' }}>Open architecture diagram: {file.replace(/\.html$/, '').replace(/-/g, ' ')}</a>)}
           </div>
         </header>
         {failed && (

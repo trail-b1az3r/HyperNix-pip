@@ -606,7 +606,7 @@ Never give the full solution — guide them toward it with hints.`
                     {feedback.text}
                   </p>
                   {feedback.ok && lessonIdx < LEARN_LESSONS.length - 1 && (
-                    <button onClick={() => goLesson(lessonIdx + 1)} className="press-btn glow-pulse" style={{
+                    <button onClick={() => goLesson(lessonIdx + 1)} className="press-btn" style={{
                       marginTop:10, background:'#34c759', border:'none', borderRadius:7,
                       color:'#050f07', padding:'7px 16px', fontSize:13,
                       fontWeight:700, cursor:'pointer',

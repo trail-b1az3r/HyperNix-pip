@@ -8,6 +8,7 @@ first frame (or says it is measuring), and stays there.
 """
 from __future__ import annotations
 
+import sys
 import time
 from datetime import datetime, timedelta
 
@@ -29,7 +30,7 @@ def test_a_log_opened_mid_run_gives_the_real_time_left_at_once(tmp_path):
     """2 s a step, at step 5,000 of 10,000: 10,000 s left, from the log's own timestamps."""
     start = datetime.now() - timedelta(seconds=10_000)
     log = tmp_path / "train.log"
-    with log.open("w") as fh:
+    with log.open("w", encoding="utf-8") as fh:
         for step in range(1, 5001, 10):
             at = start + timedelta(seconds=2 * step)
             fh.write(f"{at:%Y-%m-%d %H:%M:%S} [neo_oven.train] step {step}/10000  loss=2.5  ppl=12.1\n")
@@ -45,7 +46,7 @@ def test_a_log_opened_mid_run_gives_the_real_time_left_at_once(tmp_path):
 def test_without_timestamps_it_measures_then_holds_steady(tmp_path):
     """The old bug: at step 5,000 the first frames read ~0 s, later ~50 min. Now: measuring, then right."""
     log = tmp_path / "train.log"
-    log.write_text("".join(f"step {s}/10000 loss=2.0\n" for s in range(1, 5001)))
+    log.write_text("".join(f"step {s}/10000 loss=2.0\n" for s in range(1, 5001)), encoding="utf-8")
     tail = LogTail(log)
     tail.poll()
     now = time.time()
@@ -69,7 +70,7 @@ def test_without_timestamps_it_measures_then_holds_steady(tmp_path):
 def test_a_bare_throughput_is_not_taken_as_steps_a_second(tmp_path):
     """``throughput=8000`` (tokens) once made the ETA read under a second."""
     log = tmp_path / "train.log"
-    log.write_text("step 100/1000 loss=2.0 lr=1e-4 throughput=8000\n")
+    log.write_text("step 100/1000 loss=2.0 lr=1e-4 throughput=8000\n", encoding="utf-8")
     tail = LogTail(log)
     tail.poll()
     f = _frame_from(tail, now=time.time())
@@ -79,7 +80,7 @@ def test_a_bare_throughput_is_not_taken_as_steps_a_second(tmp_path):
 
 def test_tqdm_iterations_a_second_are_used_until_steps_are_timed(tmp_path):
     log = tmp_path / "train.log"
-    log.write_text(" 40%|████      | 400/1000 [01:40<02:30,  4.00it/s]\n")
+    log.write_text(" 40%|████      | 400/1000 [01:40<02:30,  4.00it/s]\n", encoding="utf-8")
     tail = LogTail(log)
     tail.poll()
     f = _frame_from(tail, now=time.time())
@@ -88,7 +89,7 @@ def test_tqdm_iterations_a_second_are_used_until_steps_are_timed(tmp_path):
 
 def test_a_percentage_that_is_not_progress_does_not_move_the_step(tmp_path):
     log = tmp_path / "train.log"
-    log.write_text("step 700/1000 loss=2.0\nGPU util 99% mem 40%\nwarmup 10% done\n")
+    log.write_text("step 700/1000 loss=2.0\nGPU util 99% mem 40%\nwarmup 10% done\n", encoding="utf-8")
     tail = LogTail(log)
     tail.poll()
     assert tail.step == 700
@@ -130,11 +131,14 @@ def test_the_price_comes_from_the_time_zone_or_what_you_set(monkeypatch, tmp_pat
     assert energy_price.current_price().per_kwh is None
 
 
+# Linux powercap names its zones "intel-rapl:0", and Windows cannot make a
+# folder with a colon in its name.
+@pytest.mark.skipif(sys.platform == "win32", reason="powercap is Linux sysfs; its names have colons")
 def test_cpu_power_from_energy_counters(monkeypatch, tmp_path):
     zone = tmp_path / "intel-rapl:0"
     zone.mkdir()
-    (zone / "energy_uj").write_text("1000000")
-    (zone / "max_energy_range_uj").write_text("262143328850")
+    (zone / "energy_uj").write_text("1000000", encoding="utf-8")
+    (zone / "max_energy_range_uj").write_text("262143328850", encoding="utf-8")
     (tmp_path / "intel-rapl:0:0").mkdir()          # a sub-zone: not counted twice
     monkeypatch.setattr(power, "POWERCAP", tmp_path)
     monkeypatch.setattr(power, "DRM", tmp_path / "none")
@@ -177,7 +181,33 @@ def test_the_dashboard_costs_the_run(monkeypatch, tmp_path):
 
 def test_neo_ovens_lines_give_their_learning_rate(tmp_path):
     log = tmp_path / "train.log"
-    log.write_text("[neo_oven.train] arch=hnx step 5/10  loss=2.5000  ppl=12.18  lr=3.00e-04  ctx=512\n")
+    log.write_text("[neo_oven.train] arch=hnx step 5/10  loss=2.5000  ppl=12.18  lr=3.00e-04  ctx=512\n", encoding="utf-8")
     tail = LogTail(log)
     tail.poll()
     assert tail.lr == pytest.approx(3e-4) and tail.step == 5 and tail.loss == 2.5
+
+
+def test_powermetrics_is_sampled_once_per_couple_of_seconds(monkeypatch):
+    """Each sample blocks for about 0.4 s, and the dashboard reads every
+    frame: on a Mac with passwordless sudo, ten frames took four seconds."""
+    import subprocess as _subprocess
+    import sys as _sys
+    from types import SimpleNamespace
+
+    from hypernix.monitoring import power
+
+    calls = []
+
+    def fake_run(argv, **_k):
+        calls.append(argv)
+        return SimpleNamespace(returncode=0, stdout="CPU Power: 4200 mW\nGPU Power: 900 mW\n")
+
+    monkeypatch.setattr(_sys, "platform", "darwin")
+    monkeypatch.setattr(power.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(power.subprocess, "run", fake_run)
+    assert power.subprocess is _subprocess
+
+    meter = power.PowerMeter()
+    for _ in range(10):
+        assert meter._apple() == (4.2, 0.9)
+    assert len(calls) == 1

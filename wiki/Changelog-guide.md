@@ -1,11 +1,104 @@
 # hyperNix Changelog Guide
 
-### Guide version: v2.3.0
+### Guide version: v3.0.0
 > Whenever this guide changes, update the guide version.
 
 This document defines the format and editorial rules for the canonical hyperNix release history. It records published releases, meaningful beta/dev work, features, fixes, API changes, site changes, removals, known issues, and temporary workarounds.
 
 The changelog is a release history, not a Git log. It should help a future maintainer answer: **what changed, when, why, whether it shipped, what it affects, how to migrate, and what remains unresolved**.
+
+---
+
+## Format for 0.73.2 and later (guide v3)
+
+Every entry for **0.73.2 and every release after it** (0.73.3, 0.73.4, 0.74.0, their dev, alpha, beta, rc and `.postN` releases) uses this format. Entries for 0.73.2's own pre-releases and everything older keep the symbol format described in the rest of this guide; do not rewrite them.
+
+### What changes
+
+1. **No emoji.** The legend symbols are not used. Every change is a plain `- ` bullet, and the section it sits in says what kind of change it is.
+2. **Breaking changes go in [BROKEN.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/BROKEN.md)**, at the root of the repository, not in the changelog. The entry says how many there are and links to them.
+3. **Three blank lines before every section heading** (`### Features`, `### API`, and the rest), so features, API and everything else read as separate blocks.
+
+### Sections, in this order
+
+Use only the sections that have something in them.
+
+| Section | What goes in it |
+| --- | --- |
+| `Beta / Dev → Release Summary` | A stable release that follows pre-releases: two or three sentences, then the counts (bugs fixed, security issues fixed). |
+| `Features` | New features and enhancements. Put the biggest first. |
+| `API` | Public API, CLI, file-format and T1 contract changes that do not break anything. |
+| `Changes` | Behaviour changes that are neither features nor fixes. |
+| `Performance` | Speed and resource-use changes, with the measurement. |
+| `Compatibility` | Platforms, Python, PyTorch, CUDA and driver support. |
+| `Security` | Security fixes and hardening. |
+| `Fixes` | Verified fixes to bugs that existed before this release. |
+| `Packaging` | Dependencies, wheels, installers and release artifacts. |
+| `Data and Migrations` | Checkpoints, caches and data formats, and how to move them. |
+| `Deprecated` | What still works but will be removed, and its replacement. |
+| `Removed` | What is gone. A removal that breaks code also goes in BROKEN.md. |
+| `Documentation` | Wiki and guide changes. |
+| `Site` | The GitHub Pages site. |
+| `Tests` | Test and CI changes. |
+| `Known Issues` | Unresolved bugs and limitations. |
+| `Workarounds` | Temporary workarounds for known issues. |
+| `Caveats` | What was not tested, and other notices that are not bugs. |
+| `Notes` | Anything else. |
+
+### Entry layout
+
+```markdown
+## 0.73.4 — 2026-12-20
+
+One or two sentences on what the release is for.
+
+Breaking changes: 1, listed in [BROKEN.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/BROKEN.md#0734).
+
+
+
+### Features
+
+- **Sliding windows in FlashLegacy.** The kernels mask to the last W keys
+  and skip tiles outside them.
+  - `hnx flash build` verifies the windowed path too.
+- `ttop` starts tvtop-max.
+
+
+
+### API
+
+- T1 is v1.2.26.12.0.1, with five new routes. No client is refused.
+
+
+
+### Fixes
+
+- tvtop-max's panels scroll to every line they cut.
+
+
+
+<details>
+<summary>0.73.4 — In-development bug-fix log</summary>
+
+- No in-development bug fixes or update-created regressions are currently tracked for this release.
+
+</details>
+```
+
+- The line after the intro is always there: `Breaking changes: none.` when nothing breaks, otherwise the count and the link to the release's heading in BROKEN.md.
+- A change is one top-level `- ` bullet. Wrap it with two-space continuation lines; put its details in two-space nested `- ` bullets under it.
+- Bold the name of a major feature at the start of its bullet. A major feature still gets its `<details>` dropdown, and the release still gets its in-development bug-fix dropdown, both at the end of the entry after three blank lines.
+- A summary may use `####` subheadings. No other section does.
+
+### BROKEN.md
+
+BROKEN.md lists every breaking change from 0.73.2 on, newest release first, under a heading that is the bare version (`## 0.73.4`), so the changelog can link to `#0734`. For each change, say:
+
+- what changed,
+- who it affects, and
+- what to do about it (the migration, with code where it helps).
+
+A breaking change is anything that can stop existing code, configs, checkpoints, saved models, scripts or T1 clients from working after an upgrade: a removed or renamed name, a changed default that changes results, a new required argument, a file format that old files no longer load in, a raised minimum Python, PyTorch or OS version, or a T1 generation that refuses older clients. A release with no breaking changes needs no heading in BROKEN.md.
 
 ---
 

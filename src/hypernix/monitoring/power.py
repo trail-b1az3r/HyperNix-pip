@@ -62,6 +62,10 @@ class PowerReading:
     notes: list[str] = field(default_factory=list)
 
 
+#: How long one powermetrics sample stands for.
+APPLE_SAMPLE_SECONDS = 2.0
+
+
 class PowerMeter:
     """Call :meth:`read` once a frame; energy counters need two readings for a rate."""
 
@@ -70,6 +74,7 @@ class PowerMeter:
         self._last: tuple[float, dict[str, int]] | None = None
         self._amd = self._find_amdgpu()
         self._powermetrics_ok: bool | None = None
+        self._apple_last: tuple[float, tuple[float | None, float | None]] | None = None
 
     # -- CPU ---------------------------------------------------------------------
 
@@ -171,6 +176,10 @@ class PowerMeter:
         """CPU and GPU watts from powermetrics, when it runs without a password."""
         if sys.platform != "darwin" or self._powermetrics_ok is False:
             return None, None
+        # A sample blocks for its 200 ms interval plus sudo's start-up, and
+        # the dashboard asks every frame: reuse one for a couple of seconds.
+        if self._apple_last is not None and time.monotonic() - self._apple_last[0] < APPLE_SAMPLE_SECONDS:
+            return self._apple_last[1]
         exe = shutil.which("powermetrics")
         if not exe:
             self._powermetrics_ok = False
@@ -187,7 +196,9 @@ class PowerMeter:
         self._powermetrics_ok = True
         cpu = re.search(r"CPU Power:\s*([\d.]+)\s*mW", out.stdout)
         gpu = re.search(r"GPU Power:\s*([\d.]+)\s*mW", out.stdout)
-        return (float(cpu.group(1)) / 1000 if cpu else None, float(gpu.group(1)) / 1000 if gpu else None)
+        watts = (float(cpu.group(1)) / 1000 if cpu else None, float(gpu.group(1)) / 1000 if gpu else None)
+        self._apple_last = (time.monotonic(), watts)
+        return watts
 
     # -- together ------------------------------------------------------------------
 

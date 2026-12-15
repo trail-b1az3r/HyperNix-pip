@@ -267,7 +267,55 @@ difference between pages the kernel can reclaim under pressure and pages
 that count fully against the jetsam limit. Emphatically **not**
 `MLOCK`: pinning gigabytes on a phone is the fastest way to be killed.
 
+## ExecuTorch, built in
+
+New in 0.73.3.dev1. The iPhone and iPad app links ExecuTorch, the
+prebuilt Swift package (`pytorch/executorch`, branch `swiftpm-1.6.0`),
+for two things the GGUF engine above does not do. *On this iPhone* ›
+*ExecuTorch* imports the files (Files, AirDrop, iCloud) into
+Documents/ExecuTorch. The Mac (Catalyst) build leaves the package out and
+says so on that screen.
+
+**Running models.** A `.pte` exported with ExecuTorch's own LLM export,
+with its tokenizer beside it (`name.model`, `name.bin`, or a shared
+`tokenizer.model`, `tokenizer.json` or `tokenizer.bin`), runs through
+ExecuTorch's `TextRunner`: a prompt in, tokens out as they come. Export
+with ExecuTorch 1.6, the version the app links.
+
+**Basic fine-tuning.** Plain SGD on next-token loss, on the phone. Make the
+model and the data on the PC (`pip install executorch` first):
+
+```bash
+python -m hypernix.hyperlink.executorch_export trainable ~/.hypernix/brewer/my-model my-model.pte --seq-len 64
+python -m hypernix.hyperlink.executorch_export tokens notes.txt ~/.hypernix/brewer/my-model/tokenizer.json notes.tokens
+```
+
+Import `my-model.pte`, `my-model.json` and `notes.tokens`, open the model,
+pick the data, the number of steps and the learning rate, and train. The
+loss shows after every step. The weights are saved as `my-model.weights`
+when training stops, and *Start from saved weights* carries on from them
+next time. Share the file back to the PC and load it with
+`hypernix.hyperlink.executorch_export.read_weights("my-model.json",
+"my-model.weights")`, which returns a `state_dict`.
+
+The trainable `.pte` has three methods and keeps no weights between calls,
+so it needs no training extension in the app: `init_params()`,
+`forward(ids, *params)` and `train_step(ids, targets, lr, *params)`, which
+returns the loss and the updated weights. Tied weights (an output head
+sharing the embedding) are trained as two copies; `read_weights` keeps the
+embedding's.
+
+**What exports.** A model `torch.export` can trace. HyperNix0xV2 brewed
+models export and train (checked on ExecuTorch 1.6's Python runtime: the
+`.pte` gives PyTorch's logits, and the loss falls). HyperNix0xV4.1 does not
+trace yet, because its control flow depends on the data; other
+architectures are untested. Running HyperNix models through ExecuTorch is
+planned.
+
 ## What is still not verified
+
+- The ExecuTorch screen has not yet run on a device. The ios workflow
+  builds it; nothing here has been compiled in Xcode by hand.
 
 **None of the Swift has been compiled, and the engine has not been
 built.** There is no Xcode, no Swift toolchain and no macOS in the

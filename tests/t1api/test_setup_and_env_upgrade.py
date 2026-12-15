@@ -30,6 +30,11 @@ def _setup(tmp_path, *argv, read=None):
     return setup_cli.cli_main(args, read=read), config
 
 
+#: Windows keeps a file private by ACL; chmod there only sets read-only,
+#: so the mode bits say nothing about who can read it.
+POSIX_MODES = os.name != "nt"
+
+
 class TestSetup:
     def test_every_setting_it_writes_is_one_hypernix_reads(self, tmp_path):
         answers = setup_cli.Answers(public_url="https://t1.example.org", public=True, models="lmstudio",
@@ -43,12 +48,13 @@ class TestSetup:
     def test_yes_writes_the_defaults_privately(self, tmp_path):
         code, config = _setup(tmp_path)
         env = config / ".env"
-        assert code == 0 and stat.S_IMODE(env.stat().st_mode) == 0o600
+        assert code == 0
+        assert not POSIX_MODES or stat.S_IMODE(env.stat().st_mode) == 0o600
         values = _keys(env.read_text())
         assert values["T1_HOST"] == "127.0.0.1" and values["T1_TRUSTED_NETWORK"] == "0"
         assert values["T1_CODE_SANDBOX"] == "0" and len(values["T1_TOKEN_SECRET"]) == 64
         assert "T1_DEFAULT_MODEL" not in values          # unset: HyperNix's default model
-        assert stat.S_IMODE((config / "keymaster").stat().st_mode) == 0o700
+        assert not POSIX_MODES or stat.S_IMODE((config / "keymaster").stat().st_mode) == 0o700
 
     def test_dry_run_writes_nothing_and_stdout_is_the_file(self, tmp_path, capsys):
         code, config = _setup(tmp_path, "--dry-run")
@@ -133,8 +139,8 @@ class TestEnvUpgrade:
     def test_a_missing_secret_is_added_and_a_readable_file_is_closed(self, tmp_path):
         env = self._env(tmp_path, "T1_HOST=127.0.0.1\n", mode=0o644)
         report, _ = envupgrade.upgrade_env(env, version="x")
-        assert report.secret_added and report.mode_fixed
-        assert stat.S_IMODE(env.stat().st_mode) == 0o600
+        assert report.secret_added and report.mode_fixed == POSIX_MODES
+        assert not POSIX_MODES or stat.S_IMODE(env.stat().st_mode) == 0o600
         assert len(_keys(env.read_text())["T1_TOKEN_SECRET"]) == 64
 
     def test_a_typo_is_reported_with_what_it_meant_and_left_in(self, tmp_path):
@@ -167,7 +173,7 @@ class TestTheManager:
         env = {**os.environ, "HOME": str(tmp_path / "home"), "T1_CONFIG_DIR": str(tmp_path / "t1"),
                "NO_COLOR": "1", "PYTHONPATH": str(ROOT / "src"),
                "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"}
-        done = subprocess.run(["bash", str(SCRIPT), *argv], capture_output=True, text=True, env=env, timeout=120)
+        done = subprocess.run(["bash", str(SCRIPT), *argv], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=120)
         return done.returncode, done.stdout + done.stderr
 
     def test_setup_runs_the_installer(self, tmp_path):

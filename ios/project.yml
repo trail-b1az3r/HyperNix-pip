@@ -25,6 +25,16 @@ configs:
   Debug: debug
   Release: release
 
+# ExecuTorch, built in (0.73.3.dev1): runs .pte models and basic
+# fine-tuning on the phone (Sources/OnDevice/ExecuTorchEngine.swift).
+# The prebuilt binary Swift package; the branch is the release, and a
+# .pte should be exported with the same ExecuTorch version. It needs
+# iOS 17, below this app's floor of 18.
+packages:
+  ExecuTorch:
+    url: https://github.com/pytorch/executorch.git
+    branch: swiftpm-1.6.0
+
 settings:
   base:
     SWIFT_VERSION: "5.10"
@@ -100,10 +110,16 @@ targets:
         # and timed out over Tailscale, with nothing in the server log
         # because nothing ever reached the server.
         #
-        # The exception is scoped to ts.net, which is where MagicDNS
-        # names live and which the server already advertises ahead of the
-        # raw 100.x address. Arbitrary loads stay off, so a public
-        # http:// endpoint is still refused.
+        # The exception covers ts.net, which is where MagicDNS names live,
+        # and -- since 1.2.26.12.0.1 -- Tailscale's own address ranges.
+        # iOS 17 and later match NSExceptionDomains keys against IP
+        # literals and CIDR ranges as well as names (this target is iOS
+        # 18), so 100.64.0.0/10 and Tailscale's IPv6 ULA prefix are
+        # excepted directly. Before that, a phone whose MagicDNS was not
+        # resolving fell through to the raw 100.x address, ATS refused it
+        # without a packet leaving the phone, and HyperLink sat on the
+        # LAN address until the request timed out. Arbitrary loads stay
+        # off, so a public http:// endpoint is still refused.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
           NSAllowsLocalNetworking: true
@@ -111,9 +127,14 @@ targets:
             ts.net:
               NSIncludesSubdomains: true
               NSExceptionAllowsInsecureHTTPLoads: true
+            100.64.0.0/10:
+              NSExceptionAllowsInsecureHTTPLoads: true
+            fd7a:115c:a1e0::/48:
+              NSExceptionAllowsInsecureHTTPLoads: true
         NSLocalNetworkUsageDescription: >-
           HyperLink connects to the HyperNix server running on your own computer
-          over your local network.
+          over your local network, and can serve this iPhone's model to your
+          other devices when you turn that on.
         NSPhotoLibraryUsageDescription: >-
           Attach photos from your library to a conversation so the model can look at them.
         NSCameraUsageDescription: >-
@@ -122,6 +143,15 @@ targets:
           Face ID opens the chats you have hidden as private on this iPhone.
         NSBonjourServices:
           - _hypernix._tcp
+        # Live Activities: "your reply is ready" on the Lock Screen and in
+        # the Dynamic Island. Updated from the app while it streams; there
+        # is no APNs key in an open-source build, so no push updates.
+        NSSupportsLiveActivities: true
+        # hyperlink://chat/<id>, which the Live Activity opens.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.hypernix.hyperlink
+            CFBundleURLSchemes:
+              - hyperlink
         # Siri dictation, in CarPlay and in the app's hands-free mode.
         # Two separate grants: recognition and the microphone itself.
         # Missing either is a crash on first use rather than a refusal,
@@ -169,6 +199,32 @@ targets:
     # absent", so the framework still has to exist at build time and a
     # checkout without it failed with "There is no XCFramework found
     # at ...". Deciding in Python is what makes it testable.
+    dependencies:
+      # The Live Activity widget. iPhone and iPad only: Mac Catalyst has
+      # no ActivityKit, so the Mac build leaves the extension out.
+      - target: HyperLinkWidgets
+        embed: true
+        platformFilter: iOS
+      # ExecuTorch for iPhone and iPad only. The Mac (Catalyst) build
+      # leaves it out, and the code that uses it checks `canImport`.
+      - package: ExecuTorch
+        product: executorch
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: executorch_llm
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: backend_xnnpack
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: kernels_optimized
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: kernels_llm
+        platformFilter: iOS
+      - package: ExecuTorch
+        product: kernels_quantized
+        platformFilter: iOS
     # @prepare_project: dependencies
     settings:
       base:
@@ -199,12 +255,17 @@ targets:
         # llama.cpp is C++; the Swift target needs the C++ runtime and
         # the frameworks the module map declares.
         OTHER_LDFLAGS: "$(inherited) -lc++"
+        # ExecuTorch's backends and kernels register themselves from
+        # static initialisers, which the linker drops unless every object
+        # is loaded. iPhone and iPad only, like the package.
+        "OTHER_LDFLAGS[sdk=iphoneos*]": "$(inherited) -lc++ -all_load"
+        "OTHER_LDFLAGS[sdk=iphonesimulator*]": "$(inherited) -lc++ -all_load"
         # The fallback for a local Xcode build; CI passes the computed
         # one on the command line. Kept equal to ios/scripts/app_version.py
         # by a test, because a stale default here is exactly what shipped
         # the wrong version before -- and a default nobody checks goes
         # stale the first time the T1 version moves.
-        MARKETING_VERSION: "1.2.26.11.0.0"
+        MARKETING_VERSION: "1.2.26.12.0.1"
         TARGETED_DEVICE_FAMILY: "1,2"
         # HyperLink for the Mac (0.73.0): the same app built with Mac
         # Catalyst -- ios/scripts/make_macos_dmg.sh, .github/workflows/
@@ -217,6 +278,36 @@ targets:
         MACOSX_DEPLOYMENT_TARGET: "15.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  # Live Activities ("your reply is ready"). Shares one source file,
+  # ResponseActivityAttributes.swift, with the app: ActivityKit matches
+  # the attributes type by name and shape on both sides.
+  #
+  # A signed build needs a second provisioning profile for this bundle
+  # id (IOS_WIDGET_PROVISIONING_PROFILE in the ios workflow). Unsigned
+  # IPAs are re-signed by the sideloader, which handles the extension.
+  HyperLinkWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: HyperLinkWidgets
+      - path: HyperLink/Sources/LiveActivity/ResponseActivityAttributes.swift
+    info:
+      path: HyperLinkWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: HyperLink
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hypernix.hyperlink.widgets
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.2.26.12.0.1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
 
   HyperLinkTests:
     type: bundle.unit-test

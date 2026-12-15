@@ -46,7 +46,7 @@ set -euo pipefail
 # tests/repo/test_install_script.py fails if the fallback drifts from the
 # package again.
 VERSION="0.73.3.dev1"
-T1_API_VERSION="1.2.26.11.0.0"
+T1_API_VERSION="1.2.26.12.0.1"
 
 # Replace the baked versions with the real ones, when they can be read.
 #

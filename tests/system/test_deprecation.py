@@ -33,8 +33,9 @@ SRC = REPO_ROOT / "src"
 DEPRECATED = {
     "hypernix.models.old_oven": "hypernix.models.neo_oven",
     "hypernix.system.old_fridge": "hypernix.models.neo_oven",
-    "hypernix.data.mediocre_fridge": "hypernix.models.neo_oven",
-    "hypernix.evaluation.new_fridge": "hypernix.models.neo_oven",
+    # 0.73.3.dev1: data.mediocre_fridge and evaluation.new_fridge are
+    # active modules again. Their notices pointed at NeoOven, which does
+    # not replace them, and were removed.
     "hypernix.monitoring.tvtop": "hypernix.monitoring.tv",
     # 0.72.8a3: `hnx net` is the T1 API's /net now.
     "hypernix.system.net": "hypernix.t1api.routers.net",

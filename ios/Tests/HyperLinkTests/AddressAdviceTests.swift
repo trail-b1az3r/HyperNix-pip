@@ -1,25 +1,20 @@
 //  AddressAdviceTests.swift
 //  The addresses that cannot work, and whether the app says so.
 //
-//  Three of the addresses a person naturally types are unreachable by
-//  construction, and iOS describes all three in terms of its own policy
+//  Two of the addresses a person naturally types are unreachable by
+//  construction, and iOS describes both in terms of its own policy
 //  rather than the situation:
 //
 //    127.0.0.1:8000        -> "Could not connect to the server."
-//    100.109.195.71:8000   -> "...App Transport Security policy requires
-//    http://host:8000          the use of a secure connection."
+//    http://host:8000      -> "...App Transport Security policy requires
+//                              the use of a secure connection."
 //
-//  The first reads as though the PC is down. The other two are about
-//  the phone, name no address that would work, and are identical to
-//  each other despite having different fixes. All three were reported
-//  from a real device in that form.
-//
-//  The 100.x case is the one worth being precise about: ATS exception
-//  domains are matched against domain names and do not apply to IP
-//  literals at all, so no Info.plist entry can permit it. Only
-//  NSAllowsArbitraryLoads would, and that would permit insecure HTTP to
-//  the whole internet. The fix is the MagicDNS name, which the server
-//  already prints above the numeric address.
+//  A bare Tailscale IP (100.109.195.71:8000) used to be refused here too,
+//  on the belief that ATS exceptions cannot name an IP. Since iOS 17 they
+//  can, IP literals and CIDR ranges alike, and Info.plist now excepts
+//  100.64.0.0/10 and fd7a:115c:a1e0::/48. Refusing it left a phone whose
+//  MagicDNS was not resolving with no address that worked, which is how
+//  HyperLink timed out over Tailscale.
 
 import XCTest
 @testable import HyperLink
@@ -78,18 +73,22 @@ final class TailscaleAddressTests: XCTestCase {
         )
     }
 
-    func testTheBareTailscaleIPIsRefused() {
-        XCTAssertTrue(AddressCheck.advice(for: "100.109.195.71:8000").isRefusal)
+    func testTheBareTailscaleIPIsPermitted() {
+        XCTAssertEqual(AddressCheck.advice(for: "100.109.195.71:8000"), .ok)
     }
 
-    func testItExplainsThatAnIPCannotBeExcepted() {
-        let message = AddressCheck.advice(for: "100.109.195.71:8000").message ?? ""
-        XCTAssertTrue(message.contains("bare IP"), message)
+    func testTheTailscaleIPv6AddressIsPermitted() {
+        XCTAssertEqual(
+            AddressCheck.advice(for: "http://[fd7a:115c:a1e0::1234:5678]:8000"),
+            .ok
+        )
+        XCTAssertTrue(AddressCheck.isTailscaleIPv6("fd7a:115c:a1e0:ab12::1"))
+        XCTAssertFalse(AddressCheck.isTailscaleIPv6("fd00::1"))
     }
 
-    func testItOffersTheMagicDNSNameAsTheFix() {
-        let message = AddressCheck.advice(for: "100.109.195.71:8000").message ?? ""
-        XCTAssertTrue(message.contains(".ts.net"), message)
+    func testAnotherCGNATNeighbourIsStillRefused() {
+        // 100.128/9 is ordinary public space and is not excepted.
+        XCTAssertTrue(AddressCheck.advice(for: "100.128.0.1:8000").isRefusal)
     }
 
     func testTheCGNATRangeBoundaries() {
@@ -101,8 +100,8 @@ final class TailscaleAddressTests: XCTestCase {
 
     func testTailscaleSpaceIsNotTreatedAsPrivate() {
         // The distinction the whole thing turns on: NSAllowsLocalNetworking
-        // covers RFC 1918 and not 100.64/10, which is why a LAN address
-        // works and a tailnet address does not.
+        // covers RFC 1918 and not 100.64/10, which is why the tailnet
+        // range needs an exception of its own in Info.plist.
         XCTAssertFalse(AddressCheck.isPrivateIPv4("100.109.195.71"))
     }
 }

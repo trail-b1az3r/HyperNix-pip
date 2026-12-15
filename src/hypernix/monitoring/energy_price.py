@@ -168,7 +168,40 @@ def _zone_countries() -> dict[str, str]:
                     out.setdefault(parts[2], parts[0].split(",")[0])
             if out:
                 return out
-    return {}
+    # Windows has no zone.tab. The tzdata package carries one when it is
+    # installed; otherwise the main zone of each priced country, so a
+    # Windows machine in Berlin still gets Germany's price.
+    try:
+        from importlib import resources
+
+        text = resources.files("tzdata").joinpath("zoneinfo/zone1970.tab").read_text(encoding="utf-8")
+    except (ImportError, OSError, ValueError):
+        text = ""
+    out = {}
+    for line in text.splitlines():
+        parts = line.split("\t")
+        if not line.startswith("#") and len(parts) >= 3:
+            out.setdefault(parts[2], parts[0].split(",")[0])
+    return out or dict(_MAIN_ZONES)
+
+
+#: Each priced or EU country's main zone, for systems without zone.tab.
+_MAIN_ZONES = {
+    "Europe/Vienna": "AT", "Europe/Brussels": "BE", "America/Sao_Paulo": "BR",
+    "Europe/Zurich": "CH", "Asia/Shanghai": "CN", "Europe/Prague": "CZ",
+    "Europe/Berlin": "DE", "Europe/Copenhagen": "DK", "Europe/Madrid": "ES",
+    "Europe/Helsinki": "FI", "Europe/Paris": "FR", "Europe/London": "GB",
+    "Europe/Athens": "GR", "Asia/Hong_Kong": "HK", "Europe/Budapest": "HU",
+    "Europe/Dublin": "IE", "Asia/Kolkata": "IN", "Europe/Rome": "IT",
+    "Asia/Tokyo": "JP", "Asia/Seoul": "KR", "America/Mexico_City": "MX",
+    "Europe/Amsterdam": "NL", "Europe/Oslo": "NO", "Pacific/Auckland": "NZ",
+    "Europe/Warsaw": "PL", "Europe/Lisbon": "PT", "Europe/Stockholm": "SE",
+    "Asia/Singapore": "SG", "Africa/Johannesburg": "ZA", "Europe/Sofia": "BG",
+    "Asia/Nicosia": "CY", "Europe/Tallinn": "EE", "Europe/Zagreb": "HR",
+    "Europe/Vilnius": "LT", "Europe/Luxembourg": "LU", "Europe/Riga": "LV",
+    "Europe/Malta": "MT", "Europe/Bucharest": "RO", "Europe/Ljubljana": "SI",
+    "Europe/Bratislava": "SK",
+}
 
 
 _EU = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT",

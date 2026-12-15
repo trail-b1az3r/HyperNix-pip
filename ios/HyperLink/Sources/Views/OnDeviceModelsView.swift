@@ -39,6 +39,15 @@ struct OnDeviceModelsView: View {
             }
 
             installedSection
+            Section {
+                NavigationLink {
+                    ExecuTorchView()
+                } label: {
+                    Label("ExecuTorch: run and fine-tune .pte models", systemImage: "cpu")
+                }
+            } footer: {
+                Text("Built in. Separate from the GGUF models above.")
+            }
             searchSection
         }
         .navigationTitle("On this iPhone")

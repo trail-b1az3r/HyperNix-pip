@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState } from 'react'
 
 export function CopyButton({ text }) {
   const [copied, setCopied] = useState(false)
@@ -10,37 +10,16 @@ export function CopyButton({ text }) {
       style={{ position:'absolute', top:8, right:8, background:'var(--surface-2)', border:'1px solid var(--border)',
         borderRadius:4, color: copied ? 'var(--ok)' : 'var(--text-dim)', padding:'3px 8px', fontSize:11,
         cursor:'pointer', fontFamily:'var(--font-mono)',
-        transform: copied ? 'scale(1.08)' : 'scale(1)',
         borderColor: copied ? 'var(--ok-border)' : 'var(--border)' }}>
       {copied ? '✓' : 'copy'}
     </button>
   )
 }
 
-export function CountUp({ value, duration = 900 }) {
-  const [display, setDisplay] = useState(0)
-  const prevValue = useRef(0)
-
-  useEffect(() => {
-    const from = prevValue.current
-    const to = value
-    if (from === to) return
-    const start = performance.now()
-    let raf
-    const tick = (now) => {
-      const elapsed = now - start
-      const t = Math.min(1, elapsed / duration)
-      // ease-out cubic
-      const eased = 1 - Math.pow(1 - t, 3)
-      setDisplay(Math.round(from + (to - from) * eased))
-      if (t < 1) raf = requestAnimationFrame(tick)
-      else prevValue.current = to
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [value, duration])
-
-  return <>{display.toLocaleString()}</>
+// Numbers are shown as they are: a figure that counts up from zero on
+// every visit reads as decoration, and is wrong while it moves.
+export function CountUp({ value }) {
+  return <>{(value ?? 0).toLocaleString()}</>
 }
 
 export function CodeBlock({ code }) {
@@ -57,22 +36,21 @@ export function CodeBlock({ code }) {
 }
 
 // Page-level header for the non-home routes.
-export function PageHeading({ kicker, title, lede, delay = 0.04 }) {
+export function PageHeading({ kicker, title, lede }) {
   return (
     <div style={{ marginBottom:30 }}>
-      <div className="eyebrow anim-fade-up" style={{ color:'var(--accent)', marginBottom:12 }}>{kicker}</div>
-      <h1 className="anim-fade-up" style={{ fontSize:'clamp(28px,4vw,38px)', fontWeight:800,
-        color:'var(--text)', margin:'0 0 10px', letterSpacing:'-0.035em',
-        animationDelay:`${delay}s` }}>{title}</h1>
+      {kicker && <div className="eyebrow" style={{ color:'var(--text-muted)', marginBottom:8 }}>{kicker}</div>}
+      <h1 style={{ fontSize:'clamp(28px,4vw,38px)', fontWeight:800,
+        color:'var(--text)', margin:'0 0 10px', letterSpacing:'-0.02em' }}>{title}</h1>
       {lede && (
-        <p className="anim-fade-up" style={{ color:'var(--text-dim)', margin:0, fontSize:15, lineHeight:1.65,
-          maxWidth:'58ch', animationDelay:`${delay + 0.04}s` }}>{lede}</p>
+        <p style={{ color:'var(--text-dim)', margin:0, fontSize:15, lineHeight:1.65,
+          maxWidth:'62ch' }}>{lede}</p>
       )}
     </div>
   )
 }
 
-// Shared section header: monospace kicker, title, optional lede.
+// Shared section header: a small label, the title, an optional lede.
 export function SectionHeading({ kicker, title, lede, align = 'center', children }) {
   const centered = align === 'center'
   return (
@@ -80,10 +58,10 @@ export function SectionHeading({ kicker, title, lede, align = 'center', children
       maxWidth: centered ? 620 : undefined, marginLeft: centered ? 'auto' : undefined,
       marginRight: centered ? 'auto' : undefined }}>
       {kicker && (
-        <div className="eyebrow" style={{ color:'var(--accent)', marginBottom:12 }}>{kicker}</div>
+        <div className="eyebrow" style={{ color:'var(--text-muted)', marginBottom:8 }}>{kicker}</div>
       )}
-      <h2 style={{ fontSize:'clamp(24px,3.4vw,34px)', fontWeight:800, color:'var(--text)',
-        margin:0, letterSpacing:'-0.03em' }}>{title}</h2>
+      <h2 style={{ fontSize:'clamp(22px,3vw,28px)', fontWeight:700, color:'var(--text)',
+        margin:0, letterSpacing:'-0.02em' }}>{title}</h2>
       {lede && (
         <p style={{ color:'var(--text-dim)', margin:'12px 0 0', fontSize:15, lineHeight:1.65 }}>{lede}</p>
       )}

@@ -5,9 +5,11 @@ public-release.yml runs three ways:
 
 * **dispatched with a version** -- a normal release, exactly as before;
 * **dispatched with ``nightly``** -- a nightly build, by hand;
-* **on its nightly schedule** -- a nightly build, but only when the
-  repository variable ``PUBLIC_RELEASE_NIGHTLY`` is ``true`` (the
-  setting), and only when something landed since the last one.
+* **on its nightly schedule** -- a nightly build, when something landed
+  since the last one. Nightlies are on unless the repository variable
+  ``PUBLIC_RELEASE_NIGHTLY`` is ``false`` (0.73.3: they used to be off
+  unless it was ``true``, the variable was never set, and the last
+  nightly was 0.72.6.post3 on 2026-09-30).
 
 "Something" means a change a person made. The stat bots commit to the
 default branch around the clock -- the JSON stats, the generated docs
@@ -25,7 +27,7 @@ pip installs from a URL and which no package index accepts -- so it
 cannot be mistaken for, or collide with, a real release. It goes to one
 rolling GitHub prerelease tagged ``nightly``, replaced each night.
 
-    release_plan.py --event schedule --enabled true --head SHA \\
+    release_plan.py --event schedule [--enabled false] --head SHA \\
         --last-nightly SHA --date 20260930 [--version V] [--nightly true]
 
 Prints ``key=value`` lines for ``$GITHUB_OUTPUT``: run, nightly,
@@ -109,6 +111,14 @@ def nightly_version(base: str, date: str, head: str) -> str:
     return f"{base}+nightly.{date}.{head[:7]}"
 
 
+def nightly_enabled(setting: str) -> bool:
+    """The repository variable's value: on unless it says off.
+
+    An unset variable arrives as an empty string, which is on.
+    """
+    return setting.strip().lower() not in {"false", "0", "off", "no"}
+
+
 def plan(
     *,
     event: str,
@@ -124,7 +134,7 @@ def plan(
     scheduled = event == "schedule"
     if scheduled and not enabled:
         return {"run": "false", "nightly": "true", "version": "", "tag": "",
-                "reason": f"nightly builds are off: set the repository variable {SETTING}=true"}
+                "reason": f"nightly builds are off: the repository variable {SETTING} is false"}
     if scheduled or nightly:
         if scheduled and last_nightly and last_nightly == head:
             return {"run": "false", "nightly": "true", "version": "", "tag": "",
@@ -166,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
             event=args.event,
             version=args.version.strip(),
             nightly=args.nightly.strip().lower() == "true",
-            enabled=args.enabled.strip().lower() == "true",
+            enabled=nightly_enabled(args.enabled),
             head=args.head.strip(),
             last_nightly=args.last_nightly.strip(),
             date=args.date.strip(),

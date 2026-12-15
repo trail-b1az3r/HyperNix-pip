@@ -1,15 +1,21 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import time
 
+from fastapi import APIRouter, Depends, Request
+
+from ..audit import AuditCategory, AuditOutcome
 from ..auth import AuthContext
 from ..deps import (
+    get_audit_log,
     get_auth_context,
+    get_client_ip,
     get_key_directory,
     get_registry,
     get_request_id,
     get_routing_engine,
     get_usage_meter,
+    require_admin,
 )
 from ..registry import ModelRegistry
 from ..schemas import (
@@ -18,6 +24,8 @@ from ..schemas import (
     ModelDetailResponse,
     ModelListResponse,
     ModelSummary,
+    ModelUsageResetRequest,
+    ModelUsageResetResponse,
     ModelUsageResponse,
     RouteRequest,
     RouteResponse,
@@ -122,6 +130,64 @@ def model_usage(
 ) -> ModelUsageResponse:
     snap = meter.snapshot_for_model(ctx.key_id, model_id)
     return ModelUsageResponse(**snap.to_dict(), request_id=request_id)
+
+
+@router.post("/{model_id}/usage/reset", response_model=ModelUsageResetResponse)
+def reset_model_usage(
+    model_id: str,
+    request: Request,
+    body: ModelUsageResetRequest | None = None,
+    ctx: AuthContext = Depends(get_auth_context),
+    meter: UsageMeter = Depends(get_usage_meter),
+    keys=Depends(get_key_directory),
+    audit=Depends(get_audit_log),
+    request_id: str = Depends(get_request_id),
+) -> ModelUsageResetResponse:
+    """Restart one key's quota window for one registered model.
+
+    **Admin-only, including for the caller's own key.** A quota a key
+    could reset for itself would not be a quota. With no ``key_id`` the
+    calling admin key is reset; otherwise ``key_id`` may be the masked
+    form ``GET /keys`` returns. Usage history is kept — only the window
+    restarts — and the action is audited either way.
+    """
+    ref = body.key_id if body else None
+    try:
+        require_admin(ctx)
+    except Exception:
+        audit.record(
+            "models.usage_reset",
+            category=AuditCategory.ADMIN,
+            outcome=AuditOutcome.DENIED,
+            actor_key_id=ctx.key_id,
+            actor_is_admin=ctx.is_admin,
+            resource_type="model",
+            resource_id=model_id,
+            client_ip=get_client_ip(request),
+            request_id=request_id,
+        )
+        raise
+    target = keys.resolve_key_id(ref) if ref else ctx.key_id
+    snap = meter.reset_quota(target, model_id, reset_by=ctx.key_id)
+    audit.record(
+        "models.usage_reset",
+        category=AuditCategory.ADMIN,
+        outcome=AuditOutcome.SUCCESS,
+        actor_key_id=ctx.key_id,
+        actor_is_admin=True,
+        resource_type="model",
+        resource_id=model_id,
+        client_ip=get_client_ip(request),
+        request_id=request_id,
+        details={"target_key_id": target[:12], "self": target == ctx.key_id},
+    )
+    return ModelUsageResetResponse(
+        model_id=model_id,
+        key_id=target[:12] + ("…" if len(target) > 12 else ""),
+        reset_at=time.time(),
+        usage=ModelUsageResponse(**snap.to_dict(), request_id=request_id),
+        request_id=request_id,
+    )
 
 
 @router.post("/route", response_model=RouteResponse)

@@ -160,9 +160,11 @@ def describe(path: str | Path) -> dict[str, Any]:
     name = str(config.get("name") or folder.name)
     # Read the arch tag without importing the V3 module (it needs torch).
     arch_tag = str(config.get("arch") or "").lower()
-    v3 = arch_tag in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3", "hypernix0x-v4", "hypernix0x-v4-moe")
+    v3 = arch_tag in ("hypernix0x-v3", "hypernix0x-v3-2", "hypernix0x-v3-3", "hypernix0x-v4", "hypernix0x-v4-moe",
+                      "hypernix0x-v4.1", "hypernix0x-v4.1-moe")
     arch = {"hypernix0x-v3-2": "hyperNix0x-v3-2", "hypernix0x-v3-3": "hyperNix0x-v3-3",
-            "hypernix0x-v4": "hyperNix0x-v4", "hypernix0x-v4-moe": "hyperNix0x-v4-moe"}.get(
+            "hypernix0x-v4": "hyperNix0x-v4", "hypernix0x-v4-moe": "hyperNix0x-v4-moe",
+            "hypernix0x-v4.1": "hyperNix0x-v4.1", "hypernix0x-v4.1-moe": "hyperNix0x-v4.1-moe"}.get(
         arch_tag, "hyperNix0x-v3") if v3 else "hyperNix0x-v2"
     try:
         if v3:
@@ -180,8 +182,7 @@ def describe(path: str | Path) -> dict[str, Any]:
     if v3:
         detail = (f"experimental HyperNix model ({arch}, brewed with -E); the runner serves it "
                   "in PyTorch, or through the llama.cpp fork (native/ggml-hnx) as a GGUF")
-        if arch_tag.startswith("hypernix0x-v4"):
-            detail += "; Strife (backend strife) runs it too"
+        detail += "; Strife (backend strife) runs it too"
     if matches_default(name) or folder.name == DEFAULT_MODEL_DIR:
         detail = ("the default model: a small base model that completes text. "
                   "It does not follow instructions or call tools")

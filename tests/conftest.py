@@ -188,7 +188,7 @@ def _isolate_the_environment() -> None:
         _redirect_environment()
 
 
-# ---------------------------------------------------------------------------
+# A Python with no torch installed (CPython 3.15 had no wheel until torch 2.15)
 # A Python that torch has no wheel for (CPython 3.15, as of torch 2.14.1)
 # ---------------------------------------------------------------------------
 
@@ -236,3 +236,125 @@ def pytest_runtest_makereport(item, call):
         report.outcome = "skipped"
         report.longrepr = (str(item.path), item.location[1] or 0,
                            "Skipped: needs torch, which has no wheel for this Python")
+
+
+# A trail for CI. When HNX_TEST_TRACE names a file, every test's start and
+# every failure is appended to it, so a run that hangs (and never reaches its
+# summary) still says which test it was in and what had already failed.
+_TRACE = os.environ.get("HNX_TEST_TRACE")
+
+
+if _TRACE:
+    # `kill -USR1 <pytest pid>` writes every thread's Python stack beside
+    # the trail, which is what a hang that never times out needs.
+    import faulthandler as _faulthandler
+    import signal as _signal
+
+    if hasattr(_signal, "SIGUSR1"):
+        _STACKS = open(_TRACE + ".stacks", "a", encoding="utf-8")  # noqa: SIM115 - lives for the run
+        _faulthandler.register(_signal.SIGUSR1, file=_STACKS, all_threads=True)
+
+
+def _trace(line: str) -> None:
+    if not _TRACE:
+        return
+    try:
+        with open(_TRACE, "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError:
+        pass
+
+
+def pytest_runtest_logstart(nodeid, location):
+    _trace(f"START {nodeid}")
+
+
+def pytest_runtest_logreport(report):
+    if report.failed:
+        _trace(f"FAILED {report.nodeid} ({report.when})")
+        for line in str(report.longreprtext).splitlines()[-40:]:
+            _trace(f"    {line}")
+
+
+# A maintenance timer that fires for real would execv the test run into a
+# fresh copy of itself (or run an update). Every test that wants one passes
+# its own restart and update; anything that reaches the real ones is a bug,
+# and should fail loudly rather than replace pytest.
+def _refuse(*_a, **_k):
+    raise RuntimeError("a test reached the real maintenance restart or update")
+
+
+try:
+    from hypernix.t1api import maintenance as _maintenance
+except Exception:  # noqa: BLE001 - the T1 extras may not be installed
+    _maintenance = None
+if _maintenance is not None:
+    _maintenance.restart_process = _refuse
+    for _name in ("update_and_restart",):
+        if hasattr(_maintenance, _name):
+            setattr(_maintenance, _name, _refuse)
+
+
+# ---------------------------------------------------------------------------
+# One release series at a time: ``pytest --series 0.72``
+# ---------------------------------------------------------------------------
+#
+# CI runs one pytest job per release series instead of one job for the whole
+# suite. tests/release_series.json says which series added each test file; a
+# file it does not list belongs to the newest series, so a new test is never
+# left out of every job.
+
+import json  # noqa: E402
+
+_SERIES_FILE = _TESTS / "release_series.json"
+
+
+def load_release_series() -> dict[str, list[str]]:
+    """``{series: [test file, ...]}`` in release order, oldest first."""
+    data = json.loads(_SERIES_FILE.read_text(encoding="utf-8"))
+    return data["series"]
+
+
+def series_of(path: Path, series: dict[str, list[str]]) -> str:
+    """The series a test file belongs to: its listed one, else the newest."""
+    try:
+        rel = path.resolve().relative_to(_TESTS.parent).as_posix()
+    except ValueError:
+        rel = path.as_posix()
+    for name, files in series.items():
+        if rel in files:
+            return name
+    return list(series)[-1]
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--series",
+        action="store",
+        default=None,
+        help="run only the test files the given release series added "
+             "(older, 0.5x, 0.6x, 0.70, 0.71, 0.72, 0.73); "
+             "see tests/release_series.json",
+    )
+
+
+def pytest_configure(config):
+    wanted = config.getoption("--series")
+    if wanted is None:
+        return
+    series = load_release_series()
+    if wanted not in series:
+        raise pytest.UsageError(
+            f"--series {wanted!r}: choose one of {', '.join(series)}")
+    config._hnx_series = (wanted, series)
+
+
+def pytest_ignore_collect(collection_path, config):
+    chosen = getattr(config, "_hnx_series", None)
+    if chosen is None or collection_path.is_dir():
+        return None
+    name = collection_path.name
+    if not (name.startswith("test_") and name.endswith(".py")):
+        return None
+    wanted, series = chosen
+    return True if series_of(collection_path, series) != wanted else None

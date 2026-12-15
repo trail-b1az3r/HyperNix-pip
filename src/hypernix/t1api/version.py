@@ -72,6 +72,7 @@ __all__ = [
     "T2_AWARE_VERSION",
     "INFERENCE_VERSION",
     "SIGNED_PROMPTS_VERSION",
+    "MAINTENANCE_VERSION",
     "parse_version",
 ]
 
@@ -308,9 +309,15 @@ def parse_version(text: str) -> T1Version:
 # longer works. Within a generation the API only adds. It also adds ATC
 # (/atc/*: the hypernix-atc/1 end-to-end tunnel, the jail, traffic
 # statistics). MIN_CLIENT_VERSION moves with it, as it did for 1.1.
-T1_VERSION = T1Version(api=1, major=2, year=2026, month=11, feature=0, fix=0)
-T1_VERSION_SHORT = T1_VERSION.short   # "1.2.26.11.0.0"
-T1_VERSION_LONG = T1_VERSION.long     # "1.2.2026.11.0.0"
+#
+# 1.2.26.12.0.1 (0.73.3.dev1) stays in generation 1.2 -- it only adds.
+# /maintenance/ping, /maintenance/reboot-timer, /maintenance/update-timer,
+# /util/get-connections and /util/debug/log (MAINTENANCE_VERSION below),
+# plus the HyperLink fixes that ship with them. Every 1.2 client is still
+# accepted, so MIN_CLIENT_VERSION does not move.
+T1_VERSION = T1Version(api=1, major=2, year=2026, month=12, feature=0, fix=1)
+T1_VERSION_SHORT = T1_VERSION.short   # "1.2.26.12.0.1"
+T1_VERSION_LONG = T1_VERSION.long     # "1.2.2026.12.0.1"
 
 #: Oldest client this server still answers without a compatibility
 #: warning. Same generation, first release of it — everything from the
@@ -338,3 +345,8 @@ INFERENCE_VERSION = T1Version(api=1, major=0, year=2026, month=9, feature=2, fix
 #: ``/hyperlink/ping``, ``/hyperlink/whoami``, ``/hyperlink/login`` and
 #: signed prompts. A client checks for it before signing or pinging.
 SIGNED_PROMPTS_VERSION = T1Version(api=1, major=1, year=2026, month=10, feature=1, fix=0)
+
+#: The release that added ``/maintenance/*`` and ``/util/*``: the ping,
+#: the reboot and update timers, the connection list and the debug log.
+#: HyperLink checks for it before offering its Maintenance screen.
+MAINTENANCE_VERSION = T1Version(api=1, major=2, year=2026, month=12, feature=0, fix=1)

@@ -190,10 +190,37 @@ CHANGELOG_SYMBOL_LABELS = {
 }
 
 
-def _changelog_changes(body: str) -> list[dict[str, Any]]:
+#: Guide v3 (0.73.2 and later): an entry has no symbols, and the section a
+#: change sits in says what kind it is.
+CHANGELOG_SECTION_LABELS = {
+    "Beta / Dev → Release Summary": "summary", "Features": "feature", "API": "API",
+    "Changes": "change", "Performance": "performance", "Compatibility": "compatibility",
+    "Security": "security", "Fixes": "fix", "Packaging": "packaging",
+    "Data and Migrations": "migration", "Deprecated": "deprecated", "Removed": "removed",
+    "Documentation": "docs", "Site": "site", "Tests": "tests", "Known Issues": "known issue",
+    "Workarounds": "workaround", "Caveats": "caveat", "Notes": "note",
+}
+
+
+def uses_plain_format(label: str) -> bool:
+    """Whether an entry is in guide v3's format: 0.73.2 and every release
+    after it, but not 0.73.2's own pre-releases."""
+    match = re.match(r"^v?(\d+)\.(\d+)\.(\d+)(.*)$", label.strip())
+    if not match:
+        return False
+    base = tuple(int(x) for x in match.groups()[:3])
+    tail = re.sub(r"\.post\d+$", "", match.group(4))
+    if base == (0, 73, 2):
+        return not tail
+    return base > (0, 73, 2)
+
+
+def _changelog_changes(body: str, plain: bool = False) -> list[dict[str, Any]]:
     """Every change bullet in an entry, as the guide lays them out.
 
-    A change is a line that starts with a legend symbol. Its wrapped
+    In the symbol format a change is a line that starts with a legend
+    symbol; in guide v3's plain format (``plain``) it is a top-level ``- ``
+    bullet. Its wrapped
     continuation lines are part of its sentence; its nested ``- `` bullets
     are its details, which the guide keeps apart from the change itself,
     so they are kept apart here rather than run into the site's summary.
@@ -217,8 +244,17 @@ def _changelog_changes(body: str) -> list[dict[str, Any]]:
                 changes.append(current)
         current, text, details = None, [], []
 
+    in_dropdown = False
     for line in body.splitlines():
         stripped = line.strip()
+        # A <details> dropdown is the major feature's expanded list or the
+        # in-development bug-fix log, not a change line.
+        if stripped.startswith("<details"):
+            flush()
+            in_dropdown = True
+        if in_dropdown:
+            in_dropdown = not stripped.startswith("</details>")
+            continue
         if stripped.startswith("### "):
             flush()
             category = stripped[4:].strip()
@@ -228,7 +264,16 @@ def _changelog_changes(body: str) -> list[dict[str, Any]]:
             continue
         if not category:
             continue
-        symbol = next((s for s in CHANGELOG_SYMBOLS if stripped.startswith(s + " ")), None)
+        if plain:
+            if line.startswith("- "):
+                flush()
+                current = {"symbol": "", "label": CHANGELOG_SECTION_LABELS.get(category, "change"),
+                           "category": category}
+                text = [stripped[2:].strip()]
+                continue
+            symbol = None
+        else:
+            symbol = next((s for s in CHANGELOG_SYMBOLS if stripped.startswith(s + " ")), None)
         if symbol:
             flush()
             current = {"symbol": symbol, "label": CHANGELOG_SYMBOL_LABELS[symbol], "category": category}
@@ -245,6 +290,25 @@ def _changelog_changes(body: str) -> list[dict[str, Any]]:
 
     flush()
     return changes
+
+
+def _plain_entry_lede(body: str) -> str:
+    """Guide v3: the sentences an entry opens with, or else the prose of its
+    release summary, without the ``Breaking changes:`` line."""
+    def paragraph(lines: list[str]) -> str:
+        kept = [x.strip() for x in lines if x.strip() and not x.startswith("Breaking changes:")]
+        return clean_changelog_text(" ".join(kept))
+
+    before = body.split("\n### ", 1)[0]
+    if not before.startswith("### "):
+        intro = paragraph(before.splitlines())
+        if intro:
+            return intro
+    marker = "### Beta / Dev → Release Summary"
+    if marker in body:
+        section = body.split(marker, 1)[1].split("\n### ", 1)[0]
+        return paragraph(section.split("\n#### ", 1)[0].splitlines())
+    return ""
 
 
 def _changelog_bullet_highlights(body: str, limit: int = 6) -> list[str]:
@@ -320,7 +384,8 @@ def parse_changelog() -> dict[str, Any]:
         if not re.match(r"^v?\d+\.\d+\.\d+", label, re.I):
             continue
 
-        changes = _changelog_changes(body)
+        plain = uses_plain_format(label)
+        changes = _changelog_changes(body, plain)
         highlights = [change["text"] for change in changes][:6]
         patch = _PATCH_TITLE.match(heading_title)
         headline = clean_changelog_text(patch.group(2)) if patch else ""
@@ -338,6 +403,12 @@ def parse_changelog() -> dict[str, Any]:
                 break
             if in_summary and stripped.startswith("#### "):
                 continue
+            if in_summary and plain:
+                if line.startswith("- "):
+                    summary_highlights.append(
+                        _clamp_changelog_text(clean_changelog_text(stripped[2:].strip()), 280)
+                    )
+                continue
             if in_summary:
                 matched_symbol = next(
                     (symbol for symbol in CHANGELOG_SYMBOLS if stripped.startswith(symbol + " ")), None
@@ -347,11 +418,14 @@ def parse_changelog() -> dict[str, Any]:
                         _clamp_changelog_text(clean_changelog_text(stripped[len(matched_symbol):].strip()), 280)
                     )
         summary_parts = [x for x in summary_highlights if x]
+        lede = _plain_entry_lede(body) if plain else ""
         if headline:
             # A patch release's headline is its one-line summary.
             summary = headline
         elif summary_parts:
             summary = summary_parts[0]
+        elif lede:
+            summary = lede
         elif highlights:
             summary = highlights[0]
         elif heading_title:

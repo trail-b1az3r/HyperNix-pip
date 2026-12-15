@@ -305,6 +305,59 @@ class TestBridge:
         assert reply["ok"] is False and "ZeroDivisionError" in reply["error"]
 
 
+class TestKill:
+    """0.73.3: the processes panel's ✖ (two clicks) asks the bridge to end
+    a process. Only one the panel lists, never tvtop-max's own."""
+
+    def _monitor(self, monkeypatch, rows):
+        monitor = tvtop_max_bridge.Monitor(discover=False)
+        monkeypatch.setattr(monitor, "_process_table", lambda: rows)
+        return monitor
+
+    def test_ends_a_listed_process(self, monkeypatch):
+        import subprocess
+
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        try:
+            monitor = self._monitor(monkeypatch, [{"pid": child.pid, "name": "python"}])
+            reply = monitor.handle({"id": 4, "cmd": "kill", "pid": child.pid})
+            assert reply == {"id": 4, "ok": True, "data": {"pid": child.pid, "name": "python"}}
+            assert child.wait(timeout=10) is not None
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+
+    def test_a_pid_the_panel_does_not_list_is_refused(self, monkeypatch):
+        monitor = self._monitor(monkeypatch, [{"pid": 999999, "name": "python"}])
+        reply = monitor.handle({"id": 5, "cmd": "kill", "pid": 424242})
+        assert reply["ok"] is False and "not in the processes panel" in reply["error"]
+
+    def test_tvtop_max_itself_is_refused(self, monkeypatch):
+        import os
+
+        monitor = self._monitor(monkeypatch, [{"pid": os.getpid(), "name": "python"}])
+        reply = monitor.handle({"id": 6, "cmd": "kill", "pid": os.getpid()})
+        assert reply["ok"] is False and "tvtop-max itself" in reply["error"]
+
+    @pytest.mark.parametrize("pid", [None, "12", 0, -1, True, 1.5])
+    def test_needs_a_process_id(self, monkeypatch, pid):
+        monitor = self._monitor(monkeypatch, [])
+        reply = monitor.handle({"id": 7, "cmd": "kill", "pid": pid})
+        assert reply["ok"] is False and "needs a process id" in reply["error"]
+
+
+class TestTtop:
+    def test_ttop_is_tvtop_max(self):
+        scripts = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["scripts"]
+        assert scripts["ttop"] == scripts["tvtopmax"] == "hypernix.monitoring.tvtop_max:cli_main"
+
+    def test_hnx_ttop_runs_it(self):
+        from hypernix.interfaces import cli
+
+        assert cli._COMMAND_ALIASES["ttop"] == "tvtopmax"
+
+
 class _Candidate:
     def __init__(self, pid, command):
         self.pid, self.command = pid, command

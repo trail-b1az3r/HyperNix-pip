@@ -229,6 +229,7 @@ def _default_rope_style(model_type: str) -> str:
 ROPE_PARAMETERS_MODEL_TYPES: frozenset[str] = frozenset({
     "qwen3_5", "qwen3_5_text", "qwen3_5_moe", "qwen3_5_moe_text",
     "qwen3_next", "qwen4_exp", "qwen4_exp_text",
+    "qwen4_moe", "qwen4_moe_text", "glm_moe_dsa",
 })
 
 

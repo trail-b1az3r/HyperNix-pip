@@ -18,3 +18,15 @@ path, so a test can import a helper from a test in another folder.
 
 Run everything with `pytest`, one area with `pytest tests/t1api`, or one
 file with `pytest tests/t1api/test_mcp.py`.
+
+## By release series
+
+CI runs the suite as seven jobs per platform and Python, one for each
+release series that added the tests: `older` (before 0.50), `0.5x`,
+`0.6x`, `0.70`, `0.71`, `0.72` and `0.73`. Run one locally with
+`pytest --series 0.72`. `release_series.json` says which series each file
+belongs to; a new test file that it does not list runs with the newest
+series, so add it there when the next series starts.
+
+A quick run of only lint and the Python tests on Windows and macOS (3.12
+and 3.15) is `ci.yml`'s *Run workflow* with **quick** ticked.

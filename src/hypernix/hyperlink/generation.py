@@ -129,6 +129,11 @@ class GenerationRegistry:
             return None
         return record
 
+    def all_active(self) -> list[ActiveGeneration]:
+        """Every caller's, for the operator's connection list."""
+        with self._lock:
+            return list(self._active.values())
+
     def active(self, *, owner: str, session_id: str | None = None) -> list[ActiveGeneration]:
         with self._lock:
             records = list(self._active.values())

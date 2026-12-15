@@ -13,6 +13,9 @@ brew new --preset xl -E                      # xl exists only for V3
 window and chunk, the state slots, and how much smaller its cache is than
 full attention at the model's context length.
 
+Where V3 sits between 0xV2 and 0xV4, drawn layer by layer at any preset:
+[the architecture lineage](architecture/HyperNix-Lineage.html).
+
 ## The layer
 
 Every block has two token mixers and a feed-forward, each behind a learned

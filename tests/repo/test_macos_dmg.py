@@ -1,4 +1,4 @@
-"""0.73.0 pre-alpha 1: HyperLink for the Mac (paused until 0.73.2).
+"""0.73.0 pre-alpha 1: HyperLink for the Mac (paused from 0.73.0 to 0.73.2).
 
 An Apple-silicon and an Intel .dmg, built with Mac Catalyst by
 ios/scripts/make_macos_dmg.sh in .github/workflows/macos.yml and attached
@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from shell_support import BASH, NO_BASH_REASON
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "ios" / "scripts" / "make_macos_dmg.sh"
@@ -39,15 +40,14 @@ def test_both_architectures_are_built():
     assert "workflow_call" in _load(WORKFLOW)[True]  # yaml reads `on:` as True
 
 
-def test_paused_until_0_73_2():
-    """The Mac app is paused until 0.73.2: wired, but neither the release
-    nor pull requests build it. Turning it back on means deleting the
-    `false &&` and restoring the pull_request trigger -- and this test."""
+def test_on_again_since_0_73_3_dev1():
+    """Paused from 0.73.0 to 0.73.2; the release and pull requests that
+    touch ios/ build it again."""
     condition = _load(RELEASE)["jobs"]["hyperlink-dmg"]["if"]
-    assert condition.strip().startswith("false &&")
-    assert "pull_request" not in _load(WORKFLOW)[True]
-    assert "workflow_dispatch" in _load(WORKFLOW)[True]
-    assert "macos-apple-silicon.dmg" not in RELEASE.read_text(encoding="utf-8")
+    assert "false" not in condition.split()
+    triggers = _load(WORKFLOW)[True]
+    assert "ios/**" in triggers["pull_request"]["paths"]
+    assert "workflow_dispatch" in triggers
 
 
 def test_the_release_is_still_wired_to_attach_them():
@@ -65,8 +65,11 @@ def test_a_missing_dmg_never_holds_the_release():
     assert "hyperlink-dmg" not in condition
 
 
+# The repo's bash (Git's on Windows), not whatever "bash" PATH finds first:
+# on the Windows runner that is WSL's launcher, which has no distribution.
+@pytest.mark.skipif(BASH is None, reason=NO_BASH_REASON)
 def test_the_script_is_valid_bash():
-    subprocess.run(["bash", "-n", str(SCRIPT)], check=True)
+    subprocess.run([BASH, "-n", str(SCRIPT)], check=True)
 
 
 @pytest.mark.parametrize("argv,needle", [
@@ -74,8 +77,9 @@ def test_the_script_is_valid_bash():
     (["arm64", "1.0;rm -rf ~"], "does not look like a version"),
     (["arm64", "1.0", "1a"], "BUILD must be a whole number"),
 ])
+@pytest.mark.skipif(BASH is None, reason=NO_BASH_REASON)
 def test_bad_arguments_are_refused_before_anything_runs(argv, needle):
-    done = subprocess.run(["bash", str(SCRIPT), *argv], capture_output=True, text=True)
+    done = subprocess.run([BASH, str(SCRIPT), *argv], capture_output=True, text=True)
     assert done.returncode == 2
     assert needle in done.stderr
 

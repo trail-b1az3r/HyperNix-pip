@@ -61,7 +61,7 @@ class GenerationResult:
 
 @dataclass
 class _Session:
-    cache: SeqState
+    cache: Any
     lock: threading.Lock = field(default_factory=threading.Lock)
     last_used: float = field(default_factory=time.monotonic)
 
@@ -83,8 +83,14 @@ class Engine:
         native, native_matmul, self.kernels_note = self._pick_kernels(gguf, kernels)
         self.weights = WeightStore(gguf, cache_bytes=cache_bytes, kernels=native,
                                    native_matmul=native_matmul, threads=self.threads)
-        gpu = self._offload(gguf, int(gpu_layers or 0), gpu_device)
-        self.model = Transformer(self.weights, report)
+        from .hnx_torch import TORCH_ARCHS, TorchModel
+
+        torch_runtime = report.architecture in TORCH_ARCHS
+        gpu = self._offload(gguf, 0 if torch_runtime else int(gpu_layers or 0), gpu_device)
+        if torch_runtime and gpu_layers:
+            gpu = {"reasons": [f"{report.architecture} runs through PyTorch on the CPU; "
+                               "--gpu-layers does not apply to it yet"]}
+        self.model: Any = TorchModel(self.weights, report) if torch_runtime else Transformer(self.weights, report)
         self.tokenizer = Tokenizer(gguf.metadata)
         trained = report.context_length or 4096
         self.n_ctx = int(n_ctx) if n_ctx else min(trained, 4096)

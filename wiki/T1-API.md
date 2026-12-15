@@ -5,7 +5,7 @@ mountable into any Python server. The client requests an operation; the
 server decides what exists, what's available, and how much is left — see
 [Design principle](#design-principle).
 
-**Status: T1 v1.2.26.11.0.0** (long form `1.2.2026.11.0.0`) in
+**Status: T1 v1.2.26.12.0.1** (long form `1.2.2026.12.0.1`) in
 `0.73.3.dev1` (pre-alpha 1): the 1.2 generation. It is new because
 `/web/v1` was removed (it answers `410` with its `/web/v2` successor),
 and it adds [ATC](#atc-api-traffic-control), with end-to-end encryption.
@@ -794,6 +794,23 @@ routing/cascade engine (Beta 2). What's enforced today:
   independent accounting."
 - The reset window is a fixed rolling period (`T1_USAGE_RESET_PERIOD_SECONDS`,
   default 24h) — a config value, not hard-coded logic.
+- An admin can restart one key's window for one model early
+  (`POST /models/{model_id}/usage/reset`, or `R` in the `waiter` TUI).
+  This records a reset marker; usage history and cost statements are
+  untouched.
+- `T1_ADMIN_UNLIMITED=1` takes every limit off admin keys: the per-model
+  token quota (reported as `unlimited: true`), the Gatekeeper's lifetime
+  request/token caps and rate windows, and the HTTP rate limiter —
+  including operator-forced per-key limits. It is decided per request from
+  the key's own type and scopes (admin type **and** the `admin` scope), so
+  keys minted later are covered at once and a demoted or revoked key is not.
+  Usage is still recorded, so statements and history stay complete. Other
+  keys, and a key that fails authentication, are limited as before. Key
+  expiry is not a limit and still applies. Off by default.
+- `T1_FREE_PLAN_INPUT_TOKEN_LIMIT` / `T1_FREE_PLAN_OUTPUT_TOKEN_LIMIT`
+  set default per-model token caps for keys on the `free` plan (0 =
+  unset, use the registry's limits). They only lower a limit; they
+  cannot exceed the model's registry cap.
 
 **Not yet implemented** (Beta 2): automatic fallback when a model is
 exhausted, plan-aware cascade hierarchies (free vs. paired-plan fallback
@@ -1845,7 +1862,7 @@ and runs T1 v1.1.26.10.1.0 or newer sends one heartbeat an hour, unless
 `T1_PUBLIC_COUNTER=0`:
 
 ```json
-{"id": "<32 hex>", "t1_version": "1.2.26.11.0.0", "version": "0.73.3.dev1"}
+{"id": "<32 hex>", "t1_version": "1.2.26.12.0.1", "version": "0.73.3.dev1"}
 ```
 
 `id` is a SHA-256 of a random value the server made once and keeps in
@@ -2850,6 +2867,26 @@ with `lms ls --json` when LM Studio's `lms` command is installed, and
 otherwise by matching the model id against LM Studio's models folder. A
 match that is not unique is refused, with the candidates listed.
 
+
+#### Maintenance and diagnostics (T1 1.2.26.12.0.1)
+
+Every route needs a HyperLink key (any paired device) and `hyperlink_enabled`.
+
+| Route | Who | What it does |
+| --- | --- | --- |
+| `GET /maintenance/ping` | any device | `{pong, server_time, t1_version, version, uptime_seconds, pending[], request_id}`. A cheap authenticated liveness check; `pending` lists scheduled timers |
+| `GET /maintenance/reboot-timer` | any device | `{kind, timer, action, available, unavailable_reason, last_result, request_id}`. `timer` is `null` or `{kind, due_at, seconds_remaining, reason, scheduled_by, scheduled_at}` |
+| `POST /maintenance/reboot-timer?confirm=true` | admin | `{"delay_seconds": 10–86400, "reason"?}`. Restarts the T1 server process when the timer fires. Scheduling again replaces the pending timer |
+| `DELETE /maintenance/reboot-timer?confirm=true` | admin | Cancels it; 404 when nothing is scheduled |
+| `GET/POST/DELETE /maintenance/update-timer` | as above | Same shapes. When it fires, runs `pip install --upgrade hypernix` with the server's own interpreter and restarts only if pip succeeded. Refused (409 `CONFLICT`) on an editable install |
+| `GET /util/get-connections` | operator | `{clients[], devices[], generations[], in_flight, window_seconds}`. Clients seen in the last 15 minutes (address, key label, request count, last path), paired devices' last activity, and replies being written now |
+| `GET /util/debug/log?limit=&level=&after=` | admin | `{entries[], capacity, last_seq}`. The last 500 log records from the `hypernix` and `uvicorn` loggers, kept in memory. Poll with `after=last_seq` to tail |
+
+"Reboot" restarts the server process (`os.execv` of the same command
+line), not the computer. Timers live in memory, so restarting the
+server cancels them. POST and DELETE need `?confirm=true` like the other
+destructive routes, and answer 409 `CONFIRMATION_REQUIRED` without it.
+
 ## Trusted network mode
 
 Off by default, and that default is the whole feature. A private address
@@ -3159,6 +3196,17 @@ it is listed as such in the [Roadmap](#roadmap).
 
 Before exposing a deployment:
 [`wiki/T1-API-Security-Checklist.md`](T1-API-Security-Checklist.md).
+
+## SafeTensors weight integrity module
+
+HyperNix also provides `hypernix.weights_hash` for finished model snapshots. It reads the raw bytes of `.safetensors` files in bounded chunks and does not deserialize or execute model content. The default algorithm is SHA-256; SHA3-256 is also supported. A directory is treated as a complete snapshot, including every sharded `.safetensors` file found recursively in deterministic relative-path order.
+
+```bash
+hypernix-weights-hash /path/to/finished-model
+hypernix-weights-hash /path/to/finished-model -a sha3-256 -o weights.sha3.json
+```
+
+The JSON report records each shard's relative path, size and digest, plus an aggregate digest over the ordered path/digest pairs. Python callers can use `hash_safetensors(path, algorithm="sha256")` or `write_manifest(path, output, algorithm="sha256")`. Generate the manifest after the final save/export has completed; regenerate it after any weight-file change. Verify a received snapshot by computing its report again and comparing the manifest. Keep the expected manifest in a trusted, separately distributed location: an unsigned hash manifest is an integrity check, not publisher authentication, provenance, malware detection, or a substitute for safe loading.
 
 ## Roadmap
 

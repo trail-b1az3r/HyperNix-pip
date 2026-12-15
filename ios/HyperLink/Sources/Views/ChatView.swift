@@ -55,16 +55,40 @@ struct ChatView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            messageList
-            if let error = state.lastError {
-                errorBanner(error)
+        // The composer floats over the thread (1.2.26.12), so messages
+        // scroll under it and the glass has something to refract.
+        messageList
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    if let error = state.lastError {
+                        errorBanner(error)
+                    }
+                    composer
+                }
             }
-            composer
-        }
+        .background { AmbientBackdrop() }
         .navigationTitle(session?.title ?? "Chat")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Title and model together, so which model is answering is
+            // never more than a glance away.
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 8) {
+                    ModelAvatar(modelID: activeLoadedModel, size: 26)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(session?.title ?? "Chat")
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        if !activeLoadedModel.isEmpty {
+                            Text(shortModelName(activeLoadedModel))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -219,6 +243,9 @@ struct ChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
+                    if shown.isEmpty && !state.isSending && state.streamingText.isEmpty {
+                        emptyState
+                    }
                     // The system prompt is part of the conversation on
                     // the server but is not something to read as a
                     // message, so it is filtered out here rather than
@@ -278,12 +305,12 @@ struct ChatView: View {
                         .id("streaming")
                         .messageArrival()
                     } else if state.isSending {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text("Thinking…").font(.caption).foregroundStyle(.secondary)
+                        HStack {
+                            TypingDots()
+                            Spacer()
                         }
-                        .padding(.horizontal)
                         .id("streaming")
+                        .messageArrival()
                     }
                 }
                 .padding()
@@ -297,6 +324,54 @@ struct ChatView: View {
             .onChange(of: state.streamingText) { _, _ in scrollToEnd(proxy) }
         }
     }
+
+    /// A new conversation: who is answering, and a few ways to start.
+    private var emptyState: some View {
+        VStack(spacing: 16) {
+            ModelAvatar(modelID: activeLoadedModel, size: 64)
+            VStack(spacing: 4) {
+                Text("Ask anything")
+                    .font(.title2.weight(.bold))
+                Text(activeLoadedModel.isEmpty
+                     ? "Pick a model from the menu, then start typing."
+                     : "\(shortModelName(activeLoadedModel)) on \(state.connection.serverName)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            VStack(spacing: 8) {
+                ForEach(Self.starters, id: \.self) { starter in
+                    Button {
+                        draft = starter
+                    } label: {
+                        HStack {
+                            Text(starter)
+                                .font(.callout)
+                                .multilineTextAlignment(.leading)
+                            Spacer()
+                            Image(systemName: "arrow.up.left")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .contentCard(cornerRadius: 14)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 48)
+        .transition(.opacity)
+    }
+
+    private static let starters = [
+        "Explain this like I'm new to it",
+        "Help me write a short message",
+        "Summarise what I paste next",
+    ]
 
     private func scrollToEnd(_ proxy: ScrollViewProxy) {
         // Anchor on the streaming bubble while one exists, otherwise the
@@ -393,17 +468,23 @@ struct ChatView: View {
 
                 TextField("Message", text: $draft, axis: .vertical)
                     .lineLimit(1...6)
-                    .textFieldStyle(.roundedBorder)
+                    .padding(.vertical, 6)
 
                 Button {
                     send()
                 } label: {
                     Image(systemName: state.isSending ? "stop.circle.fill" : "arrow.up.circle.fill")
                         .font(.title)
+                        .contentTransition(.symbolEffect(.replace))
                 }
+                .buttonStyle(PressableStyle())
+                .sensoryFeedback(.impact(weight: .light), trigger: state.isSending)
                 .disabled(!state.isSending && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && pendingAttachments.isEmpty)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .floatingSurface()
+            .padding(.horizontal, 10)
             .padding(.bottom, 8)
 
             if isUploading {
@@ -418,7 +499,6 @@ struct ChatView: View {
                 .padding(.bottom, 4)
             }
         }
-        .background(.bar)
     }
 
     /// Every five seconds while the chat is on screen; SwiftUI cancels

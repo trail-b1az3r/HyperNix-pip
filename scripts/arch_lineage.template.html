@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HyperNix architectures, from Qwen2 to 0xV4</title>
+<meta name="description" content="How HyperNix's architecture grew from a Qwen2 decoder to 0xV4, layer by layer and preset by preset. Generated from the model code by scripts/render_arch_lineage.py.">
+<style>
+:root {
+  --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', Consolas, monospace;
+  --bg: #0d0d0d; --surface-1: #111111; --surface-2: #161616; --surface-3: #1a1a1a;
+  --border: #1f1f1f; --border-strong: #252525; --border-hover: #2a2a2a;
+  --text: #f5f5f4; --text-dim: #a3a3a3; --text-muted: #8f8f8f; --text-faint: #7a7a7a;
+  --accent: #c8192e; --accent-text: #ff5b6c;
+  /* One colour per kind of part, readable on the dark surfaces. */
+  --embed: #94a3b8; --attn: #f87171; --swa: #38bdf8; --ffn: #fbbf24; --moe: #fb923c; --tidepool: #60a5fa;
+  --keel: #a78bfa; --gate: #2dd4bf; --tool: #f472b6; --gdn: #34d399; --engram: #e879f9; --norm: #71717a;
+  --cache: #2dd4bf; --prelude: #22d3ee; --core: #818cf8; --coda: #2dd4bf; --head: #94a3b8;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font: 15px/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--text-dim); }
+a:hover { color: var(--text); }
+code { font-family: var(--font-mono); font-size: 0.92em; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+header.bar { position: sticky; top: 0; z-index: 10; background: rgba(13, 13, 13, 0.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border); }
+header.bar .in { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+header.bar .home { color: var(--text); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+header.bar .home span { color: var(--text-faint); font-weight: 400; }
+.presets { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-left: auto; }
+.presets > span { color: var(--text-faint); font-size: 12px; margin-right: 4px; }
+.presets button { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--border-strong); background: var(--surface-1); color: var(--text-muted); }
+.presets button:hover { border-color: var(--border-hover); color: var(--text); }
+.presets button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.presets button:focus-visible, .rail button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+.hero { max-width: 1240px; margin: 0 auto; padding: 56px 20px 24px; }
+.eyebrow { color: var(--text-faint); font-size: 13px; margin-bottom: 10px; }
+.hero h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; letter-spacing: -0.02em; max-width: 20ch; }
+.hero p { color: var(--text-dim); max-width: 64ch; margin-top: 16px; }
+.hero .hint { color: var(--text-faint); font-size: 13px; margin-top: 20px; }
+
+.scrolly { max-width: 1240px; margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; }
+.stage { position: sticky; top: 64px; height: calc(100vh - 80px); display: flex; flex-direction: column; padding: 18px 0 18px; }
+.stage-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.stage-head h2 { font-size: 20px; letter-spacing: -0.01em; }
+.stage-head h2 small { color: var(--text-faint); font-weight: 400; font-size: 13px; margin-left: 8px; }
+.stage-nums { display: flex; gap: 18px; color: var(--text-dim); font-size: 13px; }
+.stage-nums b { color: var(--text); font-size: 15px; font-weight: 600; }
+.rail { display: flex; gap: 4px; margin: 12px 0 10px; }
+.rail button { flex: 1; height: 26px; border: 1px solid var(--border-strong); background: var(--surface-1); color: var(--text-faint);
+  border-radius: 6px; font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+.rail button.on { color: var(--text); border-color: var(--text-muted); background: var(--surface-3); }
+.rail button.none { opacity: 0.45; }
+.tower { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.end { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-faint); padding: 4px 0; }
+.end .slab { flex: 1; height: 10px; border-radius: 3px; background: var(--embed); opacity: 0.55; align-self: center;
+  transition: opacity .5s var(--ease); }
+.stack { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0; }
+.layer { position: relative; display: flex; border-radius: 3px; overflow: hidden; background: var(--surface-3);
+  border-left: 3px solid var(--k, var(--norm)); width: 0; height: 0; opacity: 0; margin: 0;
+  transition: width .7s var(--ease), height .5s var(--ease), margin .5s var(--ease), opacity .5s var(--ease), transform .5s var(--ease), border-color .5s var(--ease); }
+.layer.shared { border-left-style: dashed; }
+.layer.shared span { opacity: 0.4; }
+.layer span { display: block; height: 100%; transition: flex-grow .7s var(--ease), background-color .5s var(--ease); }
+.layer.mem::after { content: ""; position: absolute; right: 3px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+  border-radius: 50%; background: var(--engram); box-shadow: 0 0 0 2px var(--surface-1); }
+.layer.pulse { transform: translateX(6px); }
+.layer.leave { opacity: 0; height: 0 !important; margin: 0 !important; }
+.empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
+  color: var(--text-faint); font-size: 14px; padding: 24px; }
+.tower.blank .empty { display: flex; }
+.tower.blank .end .slab { opacity: 0.12; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-muted); margin-top: 10px; min-height: 18px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+.meter { margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+.meter .track { position: relative; height: 8px; border-radius: 4px; background: var(--surface-3); margin-top: 5px; overflow: hidden; }
+.meter .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cache); border-radius: 4px; width: 0;
+  transition: width .7s var(--ease); }
+.meter b { color: var(--text); font-weight: 600; }
+
+.steps section { min-height: 105vh; padding: 18vh 0 10vh; }
+.steps section:first-child { padding-top: 8vh; }
+.steps section:last-child { min-height: 90vh; }
+.step-no { color: var(--accent-text); font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+.steps h3 { font-size: clamp(24px, 2.8vw, 32px); letter-spacing: -0.02em; line-height: 1.1; }
+.steps h3 small { display: block; color: var(--text-faint); font-weight: 400; font-size: 14px; letter-spacing: 0; margin-top: 6px; }
+.steps .lede { color: var(--text-dim); margin-top: 14px; max-width: 58ch; }
+.changes { list-style: none; margin-top: 16px; }
+.changes li { position: relative; padding-left: 18px; color: var(--text); margin: 4px 0; }
+.changes li::before { content: ""; position: absolute; left: 0; top: 0.68em; width: 8px; height: 2px; background: var(--accent); }
+.delta { color: var(--text-muted); font-size: 13px; margin-top: 18px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; margin-top: 10px; }
+.stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.stat b { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--text-faint); font-size: 11.5px; }
+details.specs { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); }
+details.specs summary { cursor: pointer; padding: 9px 12px; color: var(--text-dim); font-size: 13.5px; }
+details.specs summary:hover { color: var(--text); }
+.specs table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.specs td { padding: 7px 12px; border-top: 1px solid var(--border); vertical-align: top; color: var(--text-dim); }
+.specs td:first-child { color: var(--text); white-space: nowrap; }
+.specs td:nth-child(2) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.specs .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; }
+.missing { margin-top: 14px; color: var(--text-muted); font-size: 13.5px; border-left: 2px solid var(--border-strong); padding-left: 10px; }
+.doclink { display: inline-block; margin-top: 14px; font-size: 13px; }
+footer { max-width: 1240px; margin: 0 auto; padding: 40px 20px 64px; color: var(--text-faint); font-size: 12.5px; border-top: 1px solid var(--border); }
+footer p + p { margin-top: 6px; }
+
+@media (max-width: 860px) {
+  .scrolly { grid-template-columns: 1fr; gap: 0; }
+  .stage { order: -1; top: 52px; height: 46vh; z-index: 5; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .stage-nums { gap: 12px; font-size: 12px; }
+  .rail, .legend, .meter { display: none; }
+  .steps section { min-height: 90vh; padding-top: 8vh; }
+  .presets { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .layer, .layer span, .meter .fill, .end .slab { transition: none; }
+  .layer.pulse { transform: none; }
+}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in">
+  <a class="home" href="../Architectures.md">HyperNix <span>architectures</span></a>
+  <div class="presets" id="presets" role="group" aria-label="Preset"><span>Preset</span></div>
+</div></header>
+
+<div class="hero">
+  <div class="eyebrow">Architecture lineage</div>
+  <h1>From Qwen2 to HyperNix 0xV4</h1>
+  <p>Seven steps, one change at a time. Each bar on the right is one layer as it runs, its length is its parameter
+  count, and its colours are what it is made of. Pick a preset above and every architecture is drawn at that size.</p>
+  <p class="hint">Scroll to move through the steps. Every number is read from the model code.</p>
+</div>
+
+<div class="scrolly">
+  <div class="steps" id="steps"></div>
+  <aside class="stage" aria-label="The layers of the architecture in view">
+    <div class="stage-head">
+      <h2 id="stage-name">Qwen2</h2>
+      <div class="stage-nums">
+        <span><b class="tabular" id="n-params">0</b> parameters</span>
+        <span id="n-active-wrap"><b class="tabular" id="n-active">0</b> per token</span>
+        <span><b class="tabular" id="n-depth">0</b> layers run</span>
+      </div>
+    </div>
+    <div class="rail" id="rail"></div>
+    <div class="tower" id="tower">
+      <div class="end"><span>tokens in</span><div class="slab"></div><span id="embed-cap"></span></div>
+      <div class="stack" id="stack"></div>
+      <div class="end"><span>logits out</span><div class="slab"></div><span id="head-cap"></span></div>
+      <div class="empty" id="empty"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="meter" id="meter"></div>
+  </aside>
+</div>
+
+<footer>
+  <p>Generated from the model code by <code>scripts/render_arch_lineage.py</code>: each architecture is built at each
+  preset on PyTorch's <code>meta</code> device and read layer by layer. The Qwen2 step is built at 0xV2's sizes in
+  Qwen2's shape. Decode caches are per sequence at <span id="ctx"></span> tokens in bf16 (Keel slots and DeltaNet
+  states in fp32), counted the way each model's own estimates count them.</p>
+  <p>Layer by layer, per preset: <a href="HyperNix0xV3-3.html">HyperNix0xV3-3</a>, <a href="HyperNix0xV4.html">HyperNix0xV4</a>,
+  <a href="HyperNix0xV4-MoE.html">HyperNix0xV4-MoE</a>. All supported architectures: <a href="../Architectures.md">Architectures</a>.</p>
+</footer>
+
+<script>
+const DATA = __DATA__;
+const NAMES = {embed: "embedding", attn: "full attention", swa: "sliding-window attention", ffn: "feed-forward",
+  moe: "routed experts", tidepool: "Tidepool attention", keel: "Keel state", gate: "gates", tool: "tool layer",
+  gdn: "Gated DeltaNet-2", engram: "n-gram memory", norm: "norm", cache: "compact cache", prelude: "prelude",
+  core: "looped core", coda: "coda", head: "output"};
+const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 1 : 2) + " B" : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : 1) + " M"
+  : n >= 1e3 ? (n / 1e3).toFixed(1) + " K" : String(n);
+const bytes = n => n >= 2 ** 30 ? (n / 2 ** 30).toFixed(2) + " GiB" : n >= 2 ** 20 ? (n / 2 ** 20).toFixed(1) + " MiB"
+  : (n / 1024).toFixed(0) + " KiB";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+
+let preset = new URLSearchParams(location.search).get("preset");
+try { preset = preset || localStorage.getItem("hnx-lineage-preset"); } catch (e) {}
+if (!DATA.order.includes(preset)) preset = DATA.default;
+let active = 0, progress = 0;
+
+// The widest layer of any architecture at this preset sets the scale, so a
+// layer that grows from one step to the next visibly grows.
+function scale() {
+  let max = 1;
+  for (const a of DATA.archs) { const p = a.presets[preset]; if (p) for (const l of p.stack) max = Math.max(max, l.n); }
+  return max;
+}
+function prev(i) {
+  for (let j = i - 1; j >= 0; j--) if (DATA.archs[j].presets[preset]) return DATA.archs[j];
+  return null;
+}
+
+function presets() {
+  $("presets").innerHTML = "<span>Preset</span>" + DATA.order.map(p => {
+    const n = DATA.archs.filter(a => a.presets[p]).length;
+    return `<button type="button" data-p="${p}" aria-pressed="${p === preset}" title="${n} of ${DATA.archs.length} architectures have this preset">${p}</button>`;
+  }).join("");
+}
+
+function sections() {
+  $("steps").innerHTML = DATA.archs.map((a, i) => {
+    const p = a.presets[preset], b = prev(i), bp = b && b.presets[preset];
+    let body;
+    if (!p) {
+      body = `<p class="missing">${esc(a.name)} has no <b>${esc(preset)}</b> preset. It is built at
+        ${Object.keys(a.presets).map(esc).join(", ")}.</p>`;
+    } else {
+      const stats = [["parameters", fmt(p.params)]];
+      if (p.active !== p.params) stats.push(["used per token", fmt(p.active)]);
+      stats.push(["layers run", p.stack.length]);
+      if (p.unique !== p.stack.length) stats.push(["blocks with weights", p.unique]);
+      stats.push([`cache at ${DATA.context.toLocaleString()} tokens`, bytes(p.cache)]);
+      for (const [k, v] of p.facts) stats.push([k, v]);
+      const delta = bp ? (() => {
+        const r = p.params / bp.params, c = p.cache / bp.cache;
+        const pr = r >= 1 ? `${((r - 1) * 100).toFixed(0)}% more parameters` : `${((1 - r) * 100).toFixed(0)}% fewer parameters`;
+        const cr = c >= 1 ? `a ${c.toFixed(1)}× larger cache` : `a cache ${(1 / c).toFixed(1)}× smaller`;
+        return `<p class="delta">Against ${esc(b.name)} at ${esc(preset)}: ${pr}, ${cr}.</p>`;
+      })() : "";
+      const rows = p.anatomy.map(x => `<tr><td><span class="dot" style="background:var(--${x.kind})"></span>${esc(x.name)}</td>
+        <td>${x.params ? fmt(x.params) : "—"}</td><td>${esc(x.desc)}</td></tr>`).join("");
+      body = `${delta}<div class="stats">${stats.map(([k, v]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>
+        <details class="specs"><summary>Detailed specs: one block, part by part</summary><table>${rows}</table></details>`;
+    }
+    const doc = a.doc ? `<a class="doclink" href="../${a.doc}.md">The ${esc(a.doc)} page</a>` : "";
+    return `<section id="${a.id}" data-i="${i}" aria-labelledby="h-${a.id}">
+      <div class="step-no">Step ${i + 1} of ${DATA.archs.length}</div>
+      <h3 id="h-${a.id}">${esc(a.name)}<small>${esc(a.tag)}</small></h3>
+      <p class="lede">${esc(a.lede)}</p>
+      <ul class="changes">${a.changes.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+      ${body}${doc}</section>`;
+  }).join("");
+  $("rail").innerHTML = DATA.archs.map((a, i) =>
+    `<button type="button" data-i="${i}" class="${a.presets[preset] ? "" : "none"}" title="${esc(a.name)}">${esc(a.name.replace("HyperNix ", ""))}</button>`).join("");
+}
+
+// Numbers count to their new value instead of jumping.
+const shown = {};
+function tween(id, to, f) {
+  const el = $(id), from = shown[id] ?? 0;
+  shown[id] = to;
+  if (reduced || from === to) { el.textContent = f(to); return; }
+  const t0 = performance.now();
+  const step = t => {
+    const k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = f(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+let bars = [];
+function draw() {
+  const a = DATA.archs[active], p = a.presets[preset];
+  document.querySelectorAll("#rail button").forEach((b, i) => b.classList.toggle("on", i === active));
+  $("stage-name").innerHTML = `${esc(a.name)}<small>${esc(preset)}</small>`;
+  $("tower").classList.toggle("blank", !p);
+  const stack = $("stack");
+  if (!p) {
+    $("empty").textContent = `${a.name} has no ${preset} preset.`;
+    bars.forEach(el => el.classList.add("leave"));
+    tween("n-params", 0, fmt); tween("n-active", 0, fmt); tween("n-depth", 0, v => Math.round(v));
+    $("legend").innerHTML = ""; $("meter").innerHTML = "";
+    return;
+  }
+  tween("n-params", p.params, fmt);
+  tween("n-active", p.active, fmt);
+  $("n-active-wrap").style.visibility = p.active !== p.params ? "visible" : "hidden";
+  tween("n-depth", p.stack.length, v => Math.round(v));
+  const e = p.ends;
+  $("embed-cap").textContent = `${e.vocab.toLocaleString()} × ${e.width.toLocaleString()}`;
+  $("head-cap").textContent = e.tied ? "tied to the embedding" : fmt(e.head);
+
+  const max = scale(), n = p.stack.length;
+  const room = stack.clientHeight || 400;
+  const gap = n > 40 ? 1 : 2, h = Math.max(2, Math.min(22, (room - gap * n) / n));
+  // Reuse the bars already drawn so each one moves to its new shape.
+  bars = bars.filter(el => !el.classList.contains("leave") || (el.remove(), false));
+  const fresh = new Set();
+  while (bars.length < n) {
+    const el = document.createElement("div");
+    el.className = "layer";
+    stack.appendChild(el);
+    bars.push(el);
+    fresh.add(el);
+  }
+  if (fresh.size) void stack.offsetHeight;  // lay the new bars out at zero so they grow in
+  bars.forEach((el, i) => {
+    if (i >= n) { el.classList.add("leave"); setTimeout(() => el.classList.contains("leave") && el.remove(), 600); return; }
+    const l = p.stack[i];
+    el.classList.remove("leave");
+    el.className = "layer" + (l.s ? " shared" : "") + (l.m ? " mem" : "");
+    el.title = `${l.l}: ${fmt(l.n)}${l.s ? " (shared weights, counted once)" : ""}`;
+    el.style.setProperty("--k", `var(--${l.k})`);
+    const want = l.p.length;
+    while (el.children.length < want) el.appendChild(document.createElement("span"));
+    while (el.children.length > want) el.lastChild.remove();
+    l.p.forEach(([kind, params], j) => {
+      const s = el.children[j];
+      s.style.flexGrow = params;
+      s.style.backgroundColor = `var(--${kind})`;
+    });
+    el.style.width = `${Math.max(3, 100 * l.n / max).toFixed(2)}%`;
+    el.style.height = `${h}px`;
+    el.style.margin = `${gap / 2}px 0`;
+    el.style.opacity = "1";
+  });
+  const kinds = new Set();
+  p.stack.forEach(l => l.p.forEach(([k]) => kinds.add(k)));
+  if (p.stack.some(l => l.s)) kinds.add("core");
+  $("legend").innerHTML = [...kinds].map(k => `<span><i style="background:var(--${k})"></i>${NAMES[k] || k}${k === "core" ? " (dashed: a repeat pass)" : ""}</span>`).join("");
+  const pct = Math.min(100, 100 * p.cache / Math.max(p.full, p.cache));
+  $("meter").innerHTML = `Decode cache at ${DATA.context.toLocaleString()} tokens: <b>${bytes(p.cache)}</b>, against
+    ${bytes(p.full)} if every layer run kept every token.<div class="track"><div class="fill"></div></div>`;
+  requestAnimationFrame(() => { const f = $("meter").querySelector(".fill"); if (f) f.style.width = pct.toFixed(1) + "%"; });
+  sweep();
+}
+
+// Inside a step, the layer level with your scroll position steps out, so
+// scrolling reads like a token moving down the stack.
+function sweep() {
+  if (reduced) return;
+  const p = DATA.archs[active].presets[preset];
+  if (!p) return;
+  const at = Math.min(p.stack.length - 1, Math.floor(progress * p.stack.length));
+  bars.forEach((el, i) => el.classList.toggle("pulse", i === at));
+}
+
+function onScroll() {
+  const mid = innerHeight * 0.5;
+  let best = 0, bestD = Infinity, prog = 0;
+  document.querySelectorAll("#steps section").forEach((s, i) => {
+    const r = s.getBoundingClientRect();
+    const d = r.top > mid ? r.top - mid : r.bottom < mid ? mid - r.bottom : 0;
+    if (d < bestD) { bestD = d; best = i; prog = Math.min(1, Math.max(0, (mid - r.top) / r.height)); }
+  });
+  progress = prog;
+  if (best !== active) { active = best; draw(); } else sweep();
+}
+
+function setPreset(p) {
+  preset = p;
+  try { localStorage.setItem("hnx-lineage-preset", p); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set("preset", p); history.replaceState(null, "", u);
+  presets(); sections(); draw();
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-p]");
+  if (b) { setPreset(b.dataset.p); return; }
+  const r = e.target.closest("#rail button[data-i]");
+  if (r) document.getElementById(DATA.archs[+r.dataset.i].id).scrollIntoView({behavior: reduced ? "auto" : "smooth", block: "start"});
+});
+let ticking = false;
+addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; onScroll(); }); } }, {passive: true});
+addEventListener("resize", () => draw());
+$("ctx").textContent = DATA.context.toLocaleString();
+presets(); sections(); draw(); onScroll();
+</script>
+</body>
+</html>

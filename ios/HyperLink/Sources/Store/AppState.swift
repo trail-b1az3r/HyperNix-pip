@@ -137,6 +137,11 @@ final class AppState {
     // MARK: - Transient UI state
 
     private(set) var isSending = false
+    /// Which tab is showing. Here rather than in the view so a deep link
+    /// (the Live Activity) can switch to Chats.
+    var selectedTab: MainTab = .chats
+    /// A chat a deep link asked to open, taken by ChatListView.
+    var pendingDeepLinkSessionID: String?
     private(set) var isLoadingSessions = false
     /// The assistant text accumulated so far in the current stream. The
     /// chat view renders this as a live bubble; it is cleared when the
@@ -728,6 +733,61 @@ final class AppState {
         try await client.hardware()
     }
 
+    // MARK: - Deep links
+
+    /// `hyperlink://chat/<session id>`, which the Live Activity opens.
+    /// Anything else is ignored. A private chat still goes through the
+    /// Face ID gate in the chat list rather than opening directly.
+    func openDeepLink(_ url: URL) {
+        guard url.scheme == "hyperlink", url.host == "chat" else { return }
+        let id = url.pathComponents.dropFirst().first ?? ""
+        guard !id.isEmpty, id.count <= 128,
+              id.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" })
+        else { return }
+        selectedTab = .chats
+        if privateChats.isHidden(id, server: currentServerID) { return }
+        pendingDeepLinkSessionID = id
+    }
+
+    // MARK: - T1 version and maintenance (1.2.26.12.0.1)
+
+    /// The T1 version the server reports now, from the last uptime
+    /// refresh, falling back to what it said when this phone paired.
+    /// The pairing value alone goes stale the first time the server is
+    /// updated, which is when it matters.
+    var serverT1Version: T1Version? {
+        T1Version(uptime?.t1Version ?? "") ?? T1Version(connection.t1Version)
+    }
+
+    var serverCompatibility: T1Version.Compatibility {
+        serverT1Version?.compatibility ?? .supported
+    }
+
+    /// The server answers `/maintenance/*` and `/util/*`.
+    var serverHasMaintenance: Bool { serverT1Version?.hasMaintenance ?? false }
+
+    func maintenancePing() async throws -> MaintenancePing { try await client.maintenancePing() }
+
+    func maintenanceTimer(_ kind: MaintenanceKind) async throws -> MaintenanceTimerState {
+        try await client.maintenanceTimer(kind)
+    }
+
+    func scheduleMaintenance(
+        _ kind: MaintenanceKind, inSeconds delay: Int, reason: String
+    ) async throws -> MaintenanceTimerState {
+        try await client.scheduleMaintenance(kind, inSeconds: delay, reason: reason)
+    }
+
+    func cancelMaintenance(_ kind: MaintenanceKind) async throws -> MaintenanceTimerState {
+        try await client.cancelMaintenance(kind)
+    }
+
+    func serverConnections() async throws -> ServerConnections { try await client.connections() }
+
+    func debugLog(after: Int, level: String?) async throws -> DebugLog {
+        try await client.debugLog(after: after, level: level)
+    }
+
     // MARK: - Settings
 
     /// Load the settings and what can answer.
@@ -1288,6 +1348,17 @@ final class AppState {
             isSending = false
             streamTask = nil
         }
+        // The Lock Screen / Dynamic Island "reply is ready" activity.
+        let isPrivate = privateChats.isHidden(sessionID, server: currentServerID)
+        let live = ResponseActivityController.shared
+        live.begin(
+            sessionID: sessionID,
+            title: isPrivate
+                ? "Private chat"
+                : (sessions.first { $0.sessionID == sessionID }?.title ?? ""),
+            serverName: connection.serverName
+        )
+        var finishedActivity = false
         do {
             let request = try await client.streamingChatRequest(
                 sessionID: sessionID,
@@ -1307,7 +1378,10 @@ final class AppState {
                     streamingGenerationID = generationID.isEmpty ? nil : generationID
                 case let .delta(piece):
                     streamingText += piece
+                    live.progress(text: streamingText, isPrivate: isPrivate)
                 case .done:
+                    live.ready(text: streamingText, isPrivate: isPrivate)
+                    finishedActivity = true
                     streamingGenerationID = nil
                     streamingText = ""
                     messages = (try? await client.messages(in: sessionID)) ?? messages
@@ -1336,6 +1410,8 @@ final class AppState {
                         await refreshMemories()
                     }
                 case let .failed(_, message):
+                    live.failed(message: message)
+                    finishedActivity = true
                     streamingGenerationID = nil
                     lastError = message
                     // Whatever streamed before the failure was persisted
@@ -1351,8 +1427,16 @@ final class AppState {
                 streamingText = ""
                 messages = (try? await client.messages(in: sessionID)) ?? messages
             }
+            if !finishedActivity { live.interrupted() }
         } catch {
-            if !(error is CancellationError) {
+            if error is CancellationError {
+                // Stop, or a new send replacing this one.
+                live.endNow()
+            } else {
+                // Usually the phone, not the server: suspended in the
+                // background, or the network changed. The reply is still
+                // being written and saved on the PC.
+                live.interrupted()
                 handle(error)
             }
             // Drop the optimistic bubble; the authoritative history is
@@ -1388,6 +1472,7 @@ final class AppState {
     /// a partial answer that exists only on the phone would vanish on
     /// the next refresh and look like data loss.
     func cancelStreaming() {
+        ResponseActivityController.shared.endNow()
         streamTask?.cancel()
         streamTask = nil
         isSending = false

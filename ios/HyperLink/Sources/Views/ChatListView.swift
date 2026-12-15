@@ -32,6 +32,7 @@ struct ChatListView: View {
 
     private var listBody: some View {
         List {
+            header
             if let problem = state.chatListError {
                 problemSection(problem)
             }
@@ -45,25 +46,38 @@ struct ChatListView: View {
                     Button("New chat") { Task { await startChat() } }
                 }
             }
-            ForEach(visible) { session in
-                row(session, hidden: false)
+            ForEach(dayGroups(visible), id: \.title) { group in
+                Section {
+                    ForEach(group.sessions) { session in
+                        row(session, hidden: false)
+                    }
+                } header: {
+                    Text(group.title)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .textCase(nil)
+                }
             }
             if !hiddenSessions.isEmpty {
                 privateSection
             }
+            // Room under the last row for the floating button.
+            Color.clear.frame(height: 72)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+        .listStyle(.plain)
+        .onBackdrop()
+        .overlay(alignment: .bottomTrailing) {
+            FloatingActionButton(systemImage: "square.and.pencil", label: "New chat") {
+                Task { await startChat() }
+            }
+            .padding(.trailing, 20)
+            .padding(.bottom, 16)
         }
         .navigationTitle("Chats")
         .navigationDestination(for: String.self) { sessionID in
             ChatView(sessionID: sessionID)
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    Task { await startChat() }
-                } label: {
-                    Label("New chat", systemImage: "square.and.pencil")
-                }
-            }
         }
         .sheet(item: $renaming) { session in
             RenameChatSheet(
@@ -80,6 +94,16 @@ struct ChatListView: View {
         // hand: leaving the app locks it again.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { state.privateChats.lock() }
+        }
+        // The Live Activity's tap (hyperlink://chat/<id>), passed on by
+        // AppState.openDeepLink. Only pushed when the chat is in the list,
+        // so a stale link lands on the list rather than an empty chat.
+        .onChange(of: state.pendingDeepLinkSessionID, initial: true) { _, id in
+            guard let id else { return }
+            state.pendingDeepLinkSessionID = nil
+            guard state.sessions.contains(where: { $0.sessionID == id }),
+                  !hiddenIDs.contains(id) else { return }
+            if path.last != id { path = [id] }
         }
         .onChange(of: state.sessions) { _, sessions in
             guard !state.isLoadingSessions, !sessions.isEmpty else { return }
@@ -139,31 +163,75 @@ struct ChatListView: View {
         }
     }
 
+    /// The greeting, the server it is talking to, and how many chats.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ConnectionPill()
+            Text(visible.isEmpty ? "Nothing here yet" : "\(visible.count) conversation\(visible.count == 1 ? "" : "s")")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    private struct DayGroup { let title: String; let sessions: [ChatSession] }
+
+    /// Today, Yesterday, This week, Earlier — in that order, empty ones left out.
+    private func dayGroups(_ sessions: [ChatSession]) -> [DayGroup] {
+        let calendar = Calendar.current
+        let now = Date()
+        func bucket(_ s: ChatSession) -> Int {
+            let date = Date(timeIntervalSince1970: s.updatedAt)
+            if calendar.isDateInToday(date) { return 0 }
+            if calendar.isDateInYesterday(date) { return 1 }
+            if let week = calendar.date(byAdding: .day, value: -7, to: now), date > week { return 2 }
+            return 3
+        }
+        let titles = ["Today", "Yesterday", "This week", "Earlier"]
+        let grouped = Dictionary(grouping: sessions, by: bucket)
+        return (0..<4).compactMap { index in
+            grouped[index].map { DayGroup(title: titles[index], sessions: $0) }
+        }
+    }
+
     private func row(_ session: ChatSession, hidden: Bool) -> some View {
         NavigationLink(value: session.sessionID) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    if hidden {
-                        Image(systemName: "lock.open").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text(session.title)
-                        .font(.body)
-                        .lineLimit(1)
-                }
-                HStack(spacing: 6) {
-                    if !session.modelID.isEmpty {
-                        Text(shortModelName(session.modelID))
+            HStack(spacing: 12) {
+                ModelAvatar(modelID: session.modelID, size: 42)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        if hidden {
+                            Image(systemName: "lock.open").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(session.title)
+                            .font(.body.weight(.semibold))
                             .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(relativeTime(session.updatedAt))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
-                    Text("·")
-                    Text("\(session.messageCount) message\(session.messageCount == 1 ? "" : "s")")
-                    Text("·")
-                    Text(relativeTime(session.updatedAt))
+                    HStack(spacing: 6) {
+                        if !session.modelID.isEmpty {
+                            Text(shortModelName(session.modelID))
+                                .lineLimit(1)
+                        }
+                        Text("·")
+                        Text("\(session.messageCount) message\(session.messageCount == 1 ? "" : "s")")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 14)
         }
+        .contentCard(cornerRadius: 18)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 Task { await state.delete(session.sessionID) }

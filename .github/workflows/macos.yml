@@ -12,9 +12,12 @@
 # say.
 name: macos
 
-# PAUSED until 0.73.2: no longer runs on pull requests, and the public
-# release does not call it. workflow_dispatch still builds on demand.
+# On again in 0.73.3.dev1 (paused from 0.73.0 to 0.73.2).
 on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/macos.yml"
   workflow_dispatch:
     inputs:
       version:

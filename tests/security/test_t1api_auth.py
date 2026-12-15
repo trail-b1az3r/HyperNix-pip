@@ -104,7 +104,12 @@ class TestScopedTokens:
         meta = km.create(key_type=KeyType.USER, scopes={KeyScope.READ})
         tok = svc.issue_scoped_token(meta.key)
         prefix, payload, sig = tok.token.split(".")
-        tampered = f"{prefix}.{payload}.{sig[:-2]}zz"
+        # Change the first character: all six of its bits are signature bits.
+        # Rewriting the last two ("…zz") left the token as it was whenever
+        # the signature already ended that way or differed only in the last
+        # character's padding bits, which base64 decoding ignores.
+        first = "A" if sig[0] != "A" else "B"
+        tampered = f"{prefix}.{payload}.{first}{sig[1:]}"
         with pytest.raises(T1APIError) as exc_info:
             svc.verify_scoped_token(tampered)
         assert exc_info.value.code == T1ErrorCode.AUTH_INVALID_TOKEN

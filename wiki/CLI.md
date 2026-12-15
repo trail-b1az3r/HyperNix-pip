@@ -44,6 +44,7 @@ Assistants & dashboards:
 Data & infra:
   gather                 crawl a site into a corpus (see Gather.md)
   fusebox                GPU thermal governor for a run (see FuseBox.md)
+  cuda-cc61              CUDA 13.x that builds for Pascal again (see CUDA-cc61.md)
   runtime                use the HyperNix llama.cpp from LM Studio etc.
   net                    DEPRECATED: Tailscale and peers are now the T1 API's /net
   gkey                   API key issuance, scoping, revocation (Gatekeeper + Keymaster)
@@ -952,6 +953,24 @@ optimizer (`--optimizer hybrid|v5s|adamw`, `--lr`).
 model's tokenizer; without it the tests run on random tokens and say so.
 `--json` prints JSON. Exit code `1` on a model c4 cannot use. `hnx-c4` is
 the same command. Full documentation in [C4](C4.md).
+
+## `cuda-cc61`
+
+```bash
+hnx cuda-cc61 status                  # what is installed, what a build would do
+hnx cuda-cc61 build                   # clone + modify into a staging directory
+hnx cuda-cc61 install [--yes]         # print (or run) the commands that swap it in
+hnx cuda-cc61 restore [--yes]         # put the original package back
+hnx cuda-cc61 route -- -arch=sm_61 x.cu
+```
+
+Clones the system-packaged CUDA 13.x and replaces its `nvcc` with a router
+that sends builds for compute capability below 7.5 (or for no named
+architecture on a Pascal machine) to an installed CUDA 12.x, with its
+headers and libraries. On Arch it builds a `cuda-cc61` package that
+provides and conflicts with `cuda`. Needs the 580 driver and a 12.x
+toolkit (AUR `cuda-12.9`). Exit codes: 0 fine, 1 failed, 2 blocked,
+3 nothing to do. Full documentation in [CUDA cc6.1](CUDA-cc61.md).
 
 ## `fusebox`
 

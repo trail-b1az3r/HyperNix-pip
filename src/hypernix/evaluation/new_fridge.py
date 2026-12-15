@@ -16,16 +16,8 @@ Each plotting function accepts an ``out_path``; no GUI is ever opened.
 """
 from __future__ import annotations
 
-from hypernix.system.deprecation import deprecated_module
-
-# Announced before the heavy imports below, so the notice reaches the
-# operator immediately rather than after torch has finished loading.
-deprecated_module(
-    "hypernix.evaluation.new_fridge",
-    instead="hypernix.models.neo_oven",
-    since="0.71.5a2",
-)
-
+import json
+import math
 import re
 from collections.abc import Sequence
 from pathlib import Path
@@ -34,20 +26,39 @@ from typing import Any
 from hypernix.system import deps
 
 _LOG_LINE_RE = re.compile(
-    r"step\s+(\d+)\s*/\s*\d+\s+loss=([-+0-9.eE]+)"
+    r"step\s+(\d+)\s*/\s*\d+.*?\b(?:loss|train_loss)\s*[=:]\s*([-+0-9.eE]+)",
+    re.IGNORECASE,
 )
 
 
 def parse_training_log(text: str) -> list[tuple[int, float]]:
-    """Return ``(step, loss)`` pairs parsed from ``hypernix.train`` stdout."""
+    """Parse legacy console logs and full-trainer JSONL metrics."""
     pairs: list[tuple[int, float]] = []
-    for m in _LOG_LINE_RE.finditer(text):
-        step = int(m.group(1))
-        try:
-            loss = float(m.group(2))
-        except ValueError:
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
             continue
-        pairs.append((step, loss))
+        try:
+            record = json.loads(stripped)
+        except json.JSONDecodeError:
+            record = None
+        if isinstance(record, dict) and "step" in record:
+            value = record.get("train_loss", record.get("loss"))
+            try:
+                step, loss = int(record["step"]), float(value)
+            except (TypeError, ValueError):
+                pass
+            else:
+                if step >= 0 and math.isfinite(loss):
+                    pairs.append((step, loss))
+                continue
+        for match in _LOG_LINE_RE.finditer(line):
+            try:
+                step, loss = int(match.group(1)), float(match.group(2))
+            except ValueError:
+                continue
+            if step >= 0 and math.isfinite(loss):
+                pairs.append((step, loss))
     return pairs
 
 
@@ -89,6 +100,10 @@ def plot_loss_curve(
     title: str = "Training loss",
 ) -> Path:
     """Save a loss curve as a PNG. Returns the path written."""
+    if not pairs:
+        raise ValueError("pairs must contain at least one point")
+    if any(step < 0 or not math.isfinite(float(loss)) for step, loss in pairs):
+        raise ValueError("steps must be nonnegative and losses must be finite")
     plt = _load_matplotlib()
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -116,12 +131,17 @@ def plot_score_distribution(
     bins: int = 20,
 ) -> Path:
     """Histogram of judge scores (one pass through a dataset)."""
+    values = [float(score) for score in scores]
+    if bins < 1:
+        raise ValueError("bins must be >= 1")
+    if not values or any(not math.isfinite(score) for score in values):
+        raise ValueError("scores must contain at least one finite value")
     plt = _load_matplotlib()
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
 
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.hist(list(scores), bins=bins, edgecolor="black")
+    ax.hist(values, bins=bins, edgecolor="black")
     ax.set_xlabel("score")
     ax.set_ylabel("count")
     ax.set_title(title)

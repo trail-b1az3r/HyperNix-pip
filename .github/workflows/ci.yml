@@ -5,6 +5,11 @@ on:
     branches: [main, master, create]
   pull_request:
   workflow_dispatch:
+    inputs:
+      quick:
+        description: "Quick test: only the Python tests on Windows and macOS for 3.12 and 3.15, plus lint. Nothing else runs."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       narrow: ${{ steps.scope.outputs.narrow }}
+      quick: ${{ steps.scope.outputs.quick }}
       scope: ${{ steps.scope.outputs.scope }}
       tests: ${{ steps.scope.outputs.tests }}
     steps:
@@ -36,7 +42,16 @@ jobs:
       - id: scope
         name: Read the Autofix-Scope trailer, if any
         shell: bash
+        env:
+          QUICK: ${{ inputs.quick }}
         run: |
+          if [ "$QUICK" = "true" ]; then
+            echo "quick=true" >> "$GITHUB_OUTPUT"
+            echo "narrow=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::quick test: Python tests on Windows and macOS (3.12, 3.15) and lint only"
+            exit 0
+          fi
+          echo "quick=false" >> "$GITHUB_OUTPUT"
           message="$(git log -1 --pretty=%B)"
           scope="$(printf '%s\n' "$message" | sed -n 's/^Autofix-Scope:[[:space:]]*//p' | tail -1)"
           tests="$(printf '%s\n' "$message" | sed -n 's/^Autofix-Tests:[[:space:]]*//p' | tail -1)"
@@ -52,7 +67,7 @@ jobs:
   lint:
     name: ruff lint
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,7 +84,7 @@ jobs:
   typecheck:
     name: mypy (py${{ matrix.python-version }})
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -89,13 +104,16 @@ jobs:
   # finishes before Windows starts. always() lets the next OS run after a
   # failed matrix job too, so one platform's failure cannot hide another's.
   test-macos:
-    name: test (py${{ matrix.python-version }} on macOS)
+    name: test ${{ matrix.series }} (py${{ matrix.python-version }} on macOS)
     needs: triage
-    if: needs.triage.outputs.narrow != 'true'
+    if: needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
     runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
+        # One pytest job per release series: tests/release_series.json says
+        # which series added each test file (pytest --series NAME).
+        series: ["older", "0.5x", "0.6x", "0.70", "0.71", "0.72", "0.73"]
         # Python 3.13 remains supported in pyproject.toml; CI no longer
         # spends a test slot on it.
         python-version: ["3.12", "3.14", "3.15"]
@@ -107,34 +125,59 @@ jobs:
           allow-prereleases: true
           cache: pip
       - name: Install torch (CPU wheels)
-        if: matrix.python-version != '3.15'
+        shell: bash
         run: |
           python -m pip install --upgrade pip
-          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          # PyTorch 2.15 is the first release with Python 3.15 wheels.
+          if [ "${{ matrix.python-version }}" = "3.15" ]; then spec="torch>=2.15"; else spec="torch"; fi
+          pip install --index-url https://download.pytorch.org/whl/cpu "$spec" || pip install "$spec"
       - name: Install rich (required by tvtop / cli)
         run: pip install "rich>=13"
       - name: Editable install + dev extras
+        run: pip install -e ".[dev,security,t1api]"
+      - name: pytest
+        timeout-minutes: 100
+        env:
+          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
+        run: pytest -q --series ${{ matrix.series }}
+      - name: Show where pytest stopped
+        if: ${{ failure() || cancelled() }}
         shell: bash
         run: |
-          if [ "${{ matrix.python-version }}" = "3.15" ]; then
-            python -m pip install --upgrade pip
-            python scripts/ci/requirements_without_torch.py dev security t1api > reqs.txt
-            pip install -r reqs.txt
-            pip install --no-deps -e .
-          else
-            pip install -e ".[dev,security,t1api]"
+          f="${{ runner.temp }}/tests-started.txt"
+          [ -f "$f" ] || exit 0
+          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
+          echo "Last tests started:"
+          grep '^START ' "$f" | tail -n 3
+          echo "Tests started: $(grep -c '^START ' "$f")"
+          echo "Python processes still running:"
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
+          if [ "$RUNNER_OS" != Windows ]; then
+            for pid in $(pgrep -f 'python' || true); do
+              # Which test started it: pytest exports the running test's id.
+              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
+                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
+            done
+            for pid in $(pgrep -f 'bin/pytest' || true); do
+              kill -USR1 "$pid" 2>/dev/null || true
+            done
+            sleep 3
+            echo "Python stacks of the running pytest:"
+            cat "$f.stacks" 2>/dev/null | head -n 200 || true
           fi
-      - name: pytest
-        run: pytest -q
+      # The checks below are per interpreter, not per series: once each,
+      # in the newest series' job.
       - name: CLI smoke tests
+        if: matrix.series == '0.73'
         run: |
           hypernix --help
           python -m hypernix --help
           hypernix doctor || true
       - name: CLI smoke test — tvtop
+        if: matrix.series == '0.73'
         run: tvtop --help
       - name: New module import checks (v0.70.0)
-        if: matrix.python-version != '3.15'
+        if: matrix.series == '0.73'
         run: |
           python -c "from hypernix.pressure_cooker_v3 import PressureCookerV3, PressureCookerV3Plus, PressureCookerV2Plus; print('pressure_cooker_v3 OK')"
           python -c "from hypernix.compute_framework import ComputeFramework, ComputeArch; print('compute_framework OK')"
@@ -144,25 +187,30 @@ jobs:
           python -c "from hypernix.ethanol import Ethanol, overclock; print('ethanol OK')"
           python -c "from hypernix.ups import UPS, ThreatStatus; print('ups OK')"
       - name: New module import checks (v0.71.0)
+        if: matrix.series == '0.73'
         run: |
           python -c "from hypernix.keymaster import Keymaster, T1KeyGenerator, KeyType, KeyScope, KeyMeta; print('keymaster OK')"
           python -c "from hypernix.gatekeeper import Gatekeeper, Quota, QuotaViolation; print('gatekeeper OK')"
           python -c "from hypernix.gkey_cli import main; print('gkey_cli OK')"
           gkey --help
       - name: setup.py compatibility
+        if: matrix.series == '0.73'
         run: |
           python -m pip install "setuptools>=77"
           python setup.py --name
           python setup.py --version
 
   test-linux:
-    name: test (py${{ matrix.python-version }} on ${{ matrix.os }})
+    name: test ${{ matrix.series }} (py${{ matrix.python-version }} on ${{ matrix.os }})
     needs: [triage, test-macos, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.test-macos.result != 'skipped' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped' && needs.integration-ios.result != 'skipped'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        # One pytest job per release series: tests/release_series.json says
+        # which series added each test file (pytest --series NAME).
+        series: ["older", "0.5x", "0.6x", "0.70", "0.71", "0.72", "0.73"]
         os: [ubuntu-latest, ubuntu-22.04]
         python-version: ["3.12", "3.14", "3.15"]
     steps:
@@ -173,34 +221,59 @@ jobs:
           allow-prereleases: true
           cache: pip
       - name: Install torch (CPU wheels)
-        if: matrix.python-version != '3.15'
+        shell: bash
         run: |
           python -m pip install --upgrade pip
-          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          # PyTorch 2.15 is the first release with Python 3.15 wheels.
+          if [ "${{ matrix.python-version }}" = "3.15" ]; then spec="torch>=2.15"; else spec="torch"; fi
+          pip install --index-url https://download.pytorch.org/whl/cpu "$spec" || pip install "$spec"
       - name: Install rich (required by tvtop / cli)
         run: pip install "rich>=13"
       - name: Editable install + dev extras
+        run: pip install -e ".[dev,security,t1api]"
+      - name: pytest
+        timeout-minutes: 100
+        env:
+          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
+        run: pytest -q --series ${{ matrix.series }}
+      - name: Show where pytest stopped
+        if: ${{ failure() || cancelled() }}
         shell: bash
         run: |
-          if [ "${{ matrix.python-version }}" = "3.15" ]; then
-            python -m pip install --upgrade pip
-            python scripts/ci/requirements_without_torch.py dev security t1api > reqs.txt
-            pip install -r reqs.txt
-            pip install --no-deps -e .
-          else
-            pip install -e ".[dev,security,t1api]"
+          f="${{ runner.temp }}/tests-started.txt"
+          [ -f "$f" ] || exit 0
+          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
+          echo "Last tests started:"
+          grep '^START ' "$f" | tail -n 3
+          echo "Tests started: $(grep -c '^START ' "$f")"
+          echo "Python processes still running:"
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
+          if [ "$RUNNER_OS" != Windows ]; then
+            for pid in $(pgrep -f 'python' || true); do
+              # Which test started it: pytest exports the running test's id.
+              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
+                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
+            done
+            for pid in $(pgrep -f 'bin/pytest' || true); do
+              kill -USR1 "$pid" 2>/dev/null || true
+            done
+            sleep 3
+            echo "Python stacks of the running pytest:"
+            cat "$f.stacks" 2>/dev/null | head -n 200 || true
           fi
-      - name: pytest
-        run: pytest -q
+      # The checks below are per interpreter, not per series: once each,
+      # in the newest series' job.
       - name: CLI smoke tests
+        if: matrix.series == '0.73'
         run: |
           hypernix --help
           python -m hypernix --help
           hypernix doctor || true
       - name: CLI smoke test — tvtop
+        if: matrix.series == '0.73'
         run: tvtop --help
       - name: New module import checks (v0.70.0)
-        if: matrix.python-version != '3.15'
+        if: matrix.series == '0.73'
         run: |
           python -c "from hypernix.pressure_cooker_v3 import PressureCookerV3, PressureCookerV3Plus, PressureCookerV2Plus; print('pressure_cooker_v3 OK')"
           python -c "from hypernix.compute_framework import ComputeFramework, ComputeArch; print('compute_framework OK')"
@@ -210,25 +283,30 @@ jobs:
           python -c "from hypernix.ethanol import Ethanol, overclock; print('ethanol OK')"
           python -c "from hypernix.ups import UPS, ThreatStatus; print('ups OK')"
       - name: New module import checks (v0.71.0)
+        if: matrix.series == '0.73'
         run: |
           python -c "from hypernix.keymaster import Keymaster, T1KeyGenerator, KeyType, KeyScope, KeyMeta; print('keymaster OK')"
           python -c "from hypernix.gatekeeper import Gatekeeper, Quota, QuotaViolation; print('gatekeeper OK')"
           python -c "from hypernix.gkey_cli import main; print('gkey_cli OK')"
           gkey --help
       - name: setup.py compatibility
+        if: matrix.series == '0.73'
         run: |
           python -m pip install "setuptools>=77"
           python setup.py --name
           python setup.py --version
 
   test-windows:
-    name: test (py${{ matrix.python-version }} on Windows)
+    name: test ${{ matrix.series }} (py${{ matrix.python-version }} on Windows)
     needs: [triage, linux-complete]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.linux-complete.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.linux-complete.result != 'skipped'
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
+        # One pytest job per release series: tests/release_series.json says
+        # which series added each test file (pytest --series NAME).
+        series: ["older", "0.5x", "0.6x", "0.70", "0.71", "0.72", "0.73"]
         python-version: ["3.12", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -238,32 +316,56 @@ jobs:
           allow-prereleases: true
           cache: pip
       - name: Install torch (CPU wheels)
-        if: matrix.python-version != '3.15'
+        shell: bash
         run: |
           python -m pip install --upgrade pip
-          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          # PyTorch 2.15 is the first release with Python 3.15 wheels.
+          if [ "${{ matrix.python-version }}" = "3.15" ]; then spec="torch>=2.15"; else spec="torch"; fi
+          pip install --index-url https://download.pytorch.org/whl/cpu "$spec" || pip install "$spec"
       - name: Install rich (required by tvtop / cli)
         run: pip install "rich>=13"
       - name: Editable install + dev extras
+        run: pip install -e ".[dev,security,t1api]"
+      - name: pytest
+        timeout-minutes: 100
+        env:
+          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
+        run: pytest -q --series ${{ matrix.series }}
+      - name: Show where pytest stopped
+        if: ${{ failure() || cancelled() }}
         shell: bash
         run: |
-          if [ "${{ matrix.python-version }}" = "3.15" ]; then
-            python -m pip install --upgrade pip
-            python scripts/ci/requirements_without_torch.py dev security t1api > reqs.txt
-            pip install -r reqs.txt
-            pip install --no-deps -e .
-          else
-            pip install -e ".[dev,security,t1api]"
+          f="${{ runner.temp }}/tests-started.txt"
+          [ -f "$f" ] || exit 0
+          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
+          echo "Last tests started:"
+          grep '^START ' "$f" | tail -n 3
+          echo "Tests started: $(grep -c '^START ' "$f")"
+          echo "Python processes still running:"
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
+          if [ "$RUNNER_OS" != Windows ]; then
+            for pid in $(pgrep -f 'python' || true); do
+              # Which test started it: pytest exports the running test's id.
+              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
+                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
+            done
+            for pid in $(pgrep -f 'bin/pytest' || true); do
+              kill -USR1 "$pid" 2>/dev/null || true
+            done
+            sleep 3
+            echo "Python stacks of the running pytest:"
+            cat "$f.stacks" 2>/dev/null | head -n 200 || true
           fi
-      - name: pytest
-        run: pytest -q
+      # The checks below are per interpreter, not per series: once each,
+      # in the newest series' job.
       - name: CLI smoke tests
+        if: matrix.series == '0.73'
         run: |
           hypernix --help
           python -m hypernix --help
           hypernix doctor || true
       - name: New module import checks (v0.70.0)
-        if: matrix.python-version != '3.15'
+        if: matrix.series == '0.73'
         run: |
           python -c "from hypernix.pressure_cooker_v3 import PressureCookerV3, PressureCookerV3Plus, PressureCookerV2Plus; print('pressure_cooker_v3 OK')"
           python -c "from hypernix.compute_framework import ComputeFramework, ComputeArch; print('compute_framework OK')"
@@ -273,12 +375,14 @@ jobs:
           python -c "from hypernix.ethanol import Ethanol, overclock; print('ethanol OK')"
           python -c "from hypernix.ups import UPS, ThreatStatus; print('ups OK')"
       - name: New module import checks (v0.71.0)
+        if: matrix.series == '0.73'
         run: |
           python -c "from hypernix.keymaster import Keymaster, T1KeyGenerator, KeyType, KeyScope, KeyMeta; print('keymaster OK')"
           python -c "from hypernix.gatekeeper import Gatekeeper, Quota, QuotaViolation; print('gatekeeper OK')"
           python -c "from hypernix.gkey_cli import main; print('gkey_cli OK')"
           gkey --help
       - name: setup.py compatibility
+        if: matrix.series == '0.73'
         run: |
           python -m pip install "setuptools>=77"
           python setup.py --name
@@ -290,7 +394,7 @@ jobs:
   linux-complete:
     name: Linux stage (all Linux checks)
     needs: [triage, test-linux, lint, typecheck, python315, benchmarks, native, llamacpp, cuda, build-check, hyped-pro, tvtop-max, firefox-extension]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Report all Linux-stage results
@@ -331,7 +435,7 @@ jobs:
   test-complete:
     name: cross-platform tests (all OS stages)
     needs: [triage, test-macos, integration-ios, linux-complete, test-windows]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Report each OS result
@@ -353,7 +457,7 @@ jobs:
   python315:
     name: Python 3.15 features (PEP 798/799/810/831)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -361,12 +465,11 @@ jobs:
         with:
           python-version: "3.15"
           allow-prereleases: true
-      - name: Install (no torch wheel for 3.15 yet)
+      - name: Install (torch 2.15 is the first with 3.15 wheels)
         run: |
           python -m pip install --upgrade pip setuptools
-          python scripts/ci/requirements_without_torch.py dev security t1api > reqs.txt
-          pip install -r reqs.txt
-          pip install --no-deps -e .
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.15" || pip install "torch>=2.15"
+          pip install -e ".[dev,security,t1api]"
       - name: Interpreter facts the suite relies on
         run: |
           python -c "import sys, sysconfig; print(sys.version); print(sysconfig.get_config_var('CFLAGS'))"
@@ -391,7 +494,7 @@ jobs:
   strife:
     name: Strife smoke (${{ matrix.os }})
     needs: [triage]
-    if: needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true'
+    if: needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -446,7 +549,7 @@ jobs:
   benchmarks:
     name: benchmarks (py${{ matrix.python-version }})
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -463,9 +566,8 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          if [ "${{ matrix.python-version }}" != "3.15" ]; then
-            pip install --index-url https://download.pytorch.org/whl/cpu torch
-          fi
+          if [ "${{ matrix.python-version }}" = "3.15" ]; then spec="torch>=2.15"; else spec="torch"; fi
+          pip install --index-url https://download.pytorch.org/whl/cpu "$spec" || pip install "$spec"
           python scripts/ci/requirements_without_torch.py security t1api > reqs.txt
           pip install -r reqs.txt "httpx"
           pip install --no-deps -e .
@@ -568,7 +670,7 @@ jobs:
   integration-ios:
     name: integration — iPhone simulator + live API
     needs: [triage, test-macos]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.test-macos.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped'
     runs-on: macos-latest
     timeout-minutes: 40
     env:
@@ -671,7 +773,7 @@ jobs:
   native:
     name: native (ggml-hnx + studio core)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -758,7 +860,7 @@ jobs:
   llamacpp:
     name: patcher against real llama.cpp
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -872,7 +974,7 @@ jobs:
   cuda:
     name: cuda kernels
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -907,7 +1009,7 @@ jobs:
   build-check:
     name: build sdist + wheel (smoke)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -952,7 +1054,7 @@ jobs:
   hyped-pro:
     name: hyped-pro (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -971,7 +1073,7 @@ jobs:
   tvtop-max:
     name: tvtop-max (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -990,7 +1092,7 @@ jobs:
   benchie:
     name: benchie (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -1010,7 +1112,7 @@ jobs:
   firefox-extension:
     name: firefox extension (bun test)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.integration-ios.result != 'skipped'
+    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -1082,3 +1184,54 @@ jobs:
 
       - name: Confirm the scope table still matches the tree
         run: pytest -q tests/repo/test_module_layout.py tests/repo/test_autofix_scripts.py
+
+  # ---------------------------------------------------------------------
+  # Quick test ("Run workflow" with quick ticked): the Python tests on
+  # Windows and macOS for 3.12 and 3.15, and lint. Every other job above
+  # is skipped.
+  # ---------------------------------------------------------------------
+  quick-lint:
+    name: quick — ruff lint
+    needs: triage
+    if: needs.triage.outputs.quick == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install "ruff>=0.5"
+      - run: ruff check src tests
+
+  quick-test:
+    name: quick — test (py${{ matrix.python-version }} on ${{ matrix.os }})
+    needs: triage
+    if: needs.triage.outputs.quick == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        python-version: ["3.12", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+          cache: pip
+      - name: Install torch (CPU wheels)
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          # PyTorch 2.15 is the first release with Python 3.15 wheels.
+          if [ "${{ matrix.python-version }}" = "3.15" ]; then spec="torch>=2.15"; else spec="torch"; fi
+          pip install --index-url https://download.pytorch.org/whl/cpu "$spec" || pip install "$spec"
+      - name: Install rich (required by tvtop / cli)
+        run: pip install "rich>=13"
+      - name: Editable install + dev extras
+        run: pip install -e ".[dev,security,t1api]"
+      - name: pytest
+        timeout-minutes: 100
+        run: pytest -q

@@ -13,6 +13,7 @@ from __future__ import annotations
 import ctypes
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,13 @@ class Emulator:
 
 @pytest.fixture(scope="session", name="emu")
 def emu_fixture(tmp_path_factory) -> Emulator:
+    # Every CUDA thread is an OS thread waiting at std::barrier. That is
+    # quick on Linux (the whole emulated suite takes a few minutes) and
+    # hundreds of times slower on the macOS runners, where these tests ran
+    # for most of an hour and then past the 15-minute test limit. The
+    # kernels are the same CUDA source everywhere, so Linux checks them.
+    if not sys.platform.startswith("linux"):
+        pytest.skip("the CPU kernel emulator is checked on Linux; it is far too slow elsewhere")
     cc = _compiler()
     if cc is None:
         pytest.skip("no C++ compiler to build the kernel emulator")

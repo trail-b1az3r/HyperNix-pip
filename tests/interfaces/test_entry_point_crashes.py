@@ -11,6 +11,7 @@ Each class pins one path found by running every console script and every
 """
 from __future__ import annotations
 
+import importlib.util
 import io
 from contextlib import redirect_stderr, redirect_stdout
 
@@ -30,6 +31,10 @@ def _closed_stdin(*_args, **_kwargs):
     raise EOFError
 
 
+# The menu chats with a model, so it needs torch; without it `hnx cli`
+# prints how to get torch and returns 2, which is tested elsewhere.
+@pytest.mark.skipif(importlib.util.find_spec("torch") is None,
+                    reason="hnx cli runs a model, and torch has no wheel for this Python")
 class TestHnxCliMenuLeavesCleanly:
     def test_simple_menu_exits_0_when_stdin_closes(self, monkeypatch):
         monkeypatch.setattr("builtins.input", _closed_stdin)

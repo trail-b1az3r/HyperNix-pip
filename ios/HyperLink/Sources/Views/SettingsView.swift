@@ -7,6 +7,8 @@
 import SwiftUI
 
 struct SettingsView: View {
+    /// Read by ResponseActivityController before it starts one.
+    @AppStorage(ResponseActivityController.enabledKey) private var liveActivities = true
     @Environment(AppState.self) private var state
     @Environment(ThemeStore.self) private var themes
     @State private var confirmingUnpair = false
@@ -45,7 +47,27 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
-                LabeledContent("T1 API", value: state.connection.t1Version.isEmpty ? "—" : "v" + state.connection.t1Version)
+                LabeledContent("T1 API", value: state.serverT1Version.map { "v\($0.short)" } ?? "—")
+                switch state.serverCompatibility {
+                case .supported:
+                    EmptyView()
+                case .serverTooOld:
+                    Label(
+                        "This server runs an older T1 API than HyperLink \(T1Version.supportedGeneration) "
+                            + "expects. Some screens will not work until it is updated.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                case .serverTooNew:
+                    Label(
+                        "This server runs a newer T1 API than this version of HyperLink "
+                            + "knows. Update HyperLink.",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                }
                 if let status = state.serverStatus {
                     LabeledContent("HyperNix", value: status.hypernixVersion)
                     // The number above is whatever the server process
@@ -154,6 +176,13 @@ struct SettingsView: View {
                 } label: {
                     Label("Update the server", systemImage: "arrow.up.square")
                 }
+                if state.serverHasMaintenance {
+                    NavigationLink {
+                        MaintenanceView()
+                    } label: {
+                        Label("Maintenance", systemImage: "wrench.and.screwdriver")
+                    }
+                }
                 NavigationLink {
                     ShellView()
                 } label: {
@@ -254,6 +283,14 @@ struct SettingsView: View {
                         Text("Unpair and start again")
                     }
                 }
+            }
+
+            Section {
+                Toggle("Show replies on the Lock Screen", isOn: $liveActivities)
+            } header: {
+                Text("Live Activities")
+            } footer: {
+                Text("While a reply is being written, the Lock Screen and Dynamic Island show its progress and tell you when it is ready. Private chats show no text.")
             }
 
             Section {

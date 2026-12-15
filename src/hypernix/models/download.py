@@ -321,6 +321,69 @@ KNOWN_MODELS: dict[str, ModelInfo] = {
         "zai-org/GLM-5.1-FP8", "auto",
         "GLM-5.1 754B FP8 — AutoModel.",
     ),
+    # GLM-5.2 / 5.3 (0.73.3): the same glm_moe_dsa shape as 5 / 5.1 at
+    # rope_theta 8e6 — 78 layers, 256 experts with 8 routed. The 5.2 entry
+    # used to point at THUDM/glm-5.2, which is not where it was released.
+    "glm-5.2": ModelInfo(
+        "zai-org/GLM-5.2", "auto",
+        "GLM-5.2 MoE-DSA — AutoModel.", family="glm",
+    ),
+    "glm-5.2-fp8": ModelInfo(
+        "zai-org/GLM-5.2-FP8", "auto",
+        "GLM-5.2 FP8 — AutoModel.", family="glm",
+    ),
+    "glm-5.3": ModelInfo(
+        "zai-org/GLM-5.3", "auto",
+        "GLM-5.3 MoE-DSA (FP8 weights) — AutoModel.", family="glm",
+    ),
+    "glm-5.3-bf16": ModelInfo(
+        "zai-org/GLM-5.3-BF16", "auto",
+        "GLM-5.3 in BF16 — AutoModel.", family="glm",
+    ),
+    # ---- Qwen4 (0.73.3) ---------------------------------------------------
+    # qwen4_moe: 40 layers, 3 linear-attention to 1 full, 256 experts with 8
+    # routed (3B active), vision tower. Needs transformers with qwen4_moe.
+    "qwen4-35b-a3b": ModelInfo(
+        "Qwen/Qwen4-35B-A3B", "auto",
+        "Qwen4 35B-A3B MoE, hybrid attention, VLM — AutoModel.", family="qwen",
+    ),
+    "qwen4-35b": ModelInfo(
+        "Qwen/Qwen4-35B-A3B", "auto",
+        "Alias for qwen4-35b-a3b.", family="qwen",
+    ),
+    "qwen4-35b-a3b-fp8": ModelInfo(
+        "Qwen/Qwen4-35B-A3B-FP8", "auto",
+        "Qwen4 35B-A3B FP8 — AutoModel.", family="qwen",
+    ),
+    # ---- Nemotron 3.5 Lightning (0.73.3) ----------------------------------
+    # nemotron_h: 52 layers of Mamba-2, MoE (128 experts, 6 routed) and six
+    # attention layers.
+    "nemotron-3.5-lightning": ModelInfo(
+        "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "auto",
+        "Nemotron 3.5 Lightning 30B-A3B hybrid Mamba/MoE — AutoModel.", family="nemotron",
+    ),
+    "nemotron-3.5-lightning-nvfp4": ModelInfo(
+        "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4", "auto",
+        "Nemotron 3.5 Lightning 30B-A3B in NVFP4 — AutoModel.", family="nemotron",
+    ),
+    "nemotron-3.5-lightning-base": ModelInfo(
+        "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-Base-BF16", "auto",
+        "Nemotron 3.5 Lightning 30B-A3B base — AutoModel.", family="nemotron",
+    ),
+    # ---- DeepSeek V4.1 Flash (0.73.3) -------------------------------------
+    # deepseek_v41: 40 layers, 384 experts with 6 routed, compressed sparse
+    # attention, Engram n-gram memory at layers 1 and 14. The model_type is
+    # not in transformers 5.27.1 and the repo ships no remote code, so this
+    # loads only once transformers registers deepseek_v41.
+    "deepseek-v4.1-flash": ModelInfo(
+        "deepseek-ai/DeepSeek-V4.1-Flash", "auto",
+        "DeepSeek V4.1 Flash MoE (FP8/FP4) — needs transformers with deepseek_v41.",
+        family="deepseek",
+    ),
+    "deepseek-v4.1-flash-1017": ModelInfo(
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017", "auto",
+        "DeepSeek V4.1 Flash, 2026-10-17 update.", family="deepseek",
+    ),
     # ---- Nvidia -----------------------------------------------------------
     "nemotron-4-15b": ModelInfo(
         "nvidia/Nemotron-4-15B-Base", "auto",
@@ -378,9 +441,6 @@ KNOWN_MODELS: dict[str, ModelInfo] = {
         "Phi-4 mini.",
     ),
     # ---- New 0.70.5a2 additions -------------------------------------------
-    "glm-5.2": ModelInfo(
-        "THUDM/glm-5.2", "auto", "GLM 5.2 model.", family="glm"
-    ),
     "nex-n2": ModelInfo(
         "NEX/Nex-N2", "auto", "Nex-N2 model.", family="nex"
     ),

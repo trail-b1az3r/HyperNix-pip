@@ -11,7 +11,7 @@ Tiers, lightest to heaviest:
 2. :class:`SaucePan`  — + whitespace normalization + empty-line drop.
 3. :class:`Skillet`   — + chat/instruction formatting (role tags).
 4. :class:`GrillPan`  — + hash-based deduplication + min-length filter.
-5. :class:`Wok`       — + in-memory shuffle (and optional line-reversal
+5. :class:`Wok`       — + bounded-buffer shuffle (and optional line-reversal
                           augmentation).
 
 Every pan supports the same iterator protocol so callers can swap
@@ -199,35 +199,48 @@ class GrillPan(Pan):
 
 @dataclass
 class Wok(Pan):
-    """Heaviest.  Buffers the whole source in memory, shuffles it,
-    and optionally injects line-reversal augmentation (``reverse_ratio``
-    fraction of lines emitted in reverse word order).  Use this for
-    small corpora where order-randomization matters and you can afford
-    the memory."""
+    """Bounded-memory shuffle plus optional line-reversal augmentation.
+
+    shuffle_buffer_size controls the memory ceiling and mixing quality.
+    A larger buffer better approximates a global shuffle without keeping
+    the complete corpus in memory.
+    """
 
     seed: int = 0
     reverse_ratio: float = 0.0
+    shuffle_buffer_size: int = 10_000
     name: ClassVar[str] = "Wok"
 
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.reverse_ratio <= 1.0:
+            raise ValueError("reverse_ratio must be in [0, 1]")
+        if self.shuffle_buffer_size < 1:
+            raise ValueError("shuffle_buffer_size must be >= 1")
+
     def iter(self) -> Iterator[str]:
-        # Pre-clean with SaucePan semantics.
-        rng = random.Random(self.seed)  # nosec B311 - seeded for reproducibility (shuffles, splits, jitter); nothing secret
+        rng = random.Random(self.seed)  # nosec B311 - reproducible data shuffle
         cap = self._effective_max_chars()
         buffer: list[str] = []
+
+        def emit(line: str) -> str:
+            value = (" ".join(reversed(line.split()))
+                     if self.reverse_ratio > 0 and rng.random() < self.reverse_ratio
+                     else line)
+            return value[:cap] if cap is not None else value
+
         for raw in self._source_lines():
             line = _WS_RE.sub(" ", raw.strip())
-            if line:
+            if not line:
+                continue
+            if len(buffer) < self.shuffle_buffer_size:
                 buffer.append(line)
+                continue
+            index = rng.randrange(len(buffer))
+            yield emit(buffer[index])
+            buffer[index] = line
         rng.shuffle(buffer)
         for line in buffer:
-            out = (
-                " ".join(reversed(line.split()))
-                if self.reverse_ratio > 0 and rng.random() < self.reverse_ratio
-                else line
-            )
-            if cap is not None and len(out) > cap:
-                out = out[:cap]
-            yield out
+            yield emit(line)
 
 
 # ---------------------------------------------------------------------------

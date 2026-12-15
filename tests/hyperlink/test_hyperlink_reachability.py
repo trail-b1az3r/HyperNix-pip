@@ -150,6 +150,22 @@ class TestATSCoversTailscale:
             "bare domain is covered"
         )
 
+    @pytest.mark.parametrize("cidr", ["100.64.0.0/10", "fd7a:115c:a1e0::/48"])
+    def test_tailscale_ranges_are_excepted(self, ats, cidr):
+        """The raw 100.x address is the fallback when MagicDNS is not
+        resolving on the phone. iOS 17+ matches ATS exception keys against
+        IP literals and CIDR ranges, and the app targets iOS 18, so the
+        range is named directly. Without it the 100.x address was refused
+        with no packet sent, and the phone waited out the LAN address."""
+        exception = ats["NSExceptionDomains"][cidr]
+        assert exception["NSExceptionAllowsInsecureHTTPLoads"] is True
+
+    def test_only_tailscale_space_is_excepted(self, ats):
+        """No wider range slips in: 100.0.0.0/8 would be public space too."""
+        assert set(ats["NSExceptionDomains"]) == {
+            "ts.net", "100.64.0.0/10", "fd7a:115c:a1e0::/48",
+        }
+
     def test_arbitrary_loads_stay_off(self, ats):
         """The exception is scoped. A public http:// endpoint is still refused."""
         assert ats["NSAllowsArbitraryLoads"] is False

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw HyperNix0xV3-3, HyperNix0xV4 and HyperNix0xV4-MoE layer by layer, as HTML.
+"""Draw HyperNix0xV3-3, HyperNix0xV4, V4-MoE, V4.1 and V4.1-MoE layer by layer, as HTML.
 
 Every preset of each model is built on the ``meta`` device (no memory, no
 weights) and read layer by layer: what each layer holds, its parameters, and
@@ -20,6 +20,7 @@ from torch import nn
 
 from hypernix.models import hnx0xv3_3 as v33
 from hypernix.models import hnx0xv4 as v4
+from hypernix.models import hnx0xv4_1 as v41
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "wiki" / "architecture"
@@ -199,6 +200,98 @@ def describe_v4(name: str, moe: bool) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# HyperNix0xV4.1 and V4.1-MoE
+# ---------------------------------------------------------------------------
+
+def v41_block(cfg: Any, b: Any, rows: int, moe: bool) -> tuple[list[dict[str, Any]], str]:
+    parts = []
+    if b.engram is not None:
+        parts.append(part("Engram n-gram memory", "engram", count(b.engram),
+                          f"{len(cfg.ngram_orders)} orders × {cfg.ngram_heads} hash heads, {rows:,} rows each × "
+                          f"{cfg.head_size()}; gated by the hidden state, then a causal conv"))
+    store = ("all exact (kv_bits = 0)" if not cfg.kv_bits else
+             f"newest {cfg.kv_recent} exact, older ones TurboQuant at {cfg.kv_bits:g} bits")
+    if b.kind == "gdn":
+        parts.append(part("Gated DeltaNet-2", "gdn", count(b.mix_norm, b.mixer),
+                          f"{cfg.n_heads} heads × {cfg.head_dim}: separate erase and write gates, per-channel decay"))
+        cache = f"DeltaNet-2 state: {cfg.n_heads} × {cfg.head_dim}×{cfg.head_dim} floats. Constant per token."
+    elif b.kind == "swa":
+        parts.append(part("Sliding-window attention", "swa", count(b.mix_norm, b.mixer),
+                          f"{cfg.attn_heads} query heads, {cfg.n_kv_heads} KV heads × {cfg.attn_head_dim}, "
+                          f"over the last {cfg.window:,} tokens; RoPE"))
+        cache = f"The last {cfg.window - 1:,} keys and values, {store}."
+    else:
+        parts.append(part("Tidepool attention", "tidepool", count(b.mix_norm, b.mixer),
+                          f"{cfg.attn_heads} query heads, {cfg.n_kv_heads} KV heads × {cfg.attn_head_dim}: the last "
+                          f"{cfg.window:,} tokens plus one salience-pooled summary per earlier chunk of {cfg.tide_chunk}"))
+        parts.append(part("Keel memory", "keel", count(b.mem_norm, b.keel, b.mem_gate),
+                          f"{cfg.n_slots} slots × {cfg.slot_dim}, read by every token, written once per chunk; "
+                          "added through a gate that starts at 0.1"))
+        cache = (f"Window: the last {cfg.window - 1:,} keys and values, {store}. One summary per "
+                 f"{cfg.tide_chunk} tokens, same storage. Keel: {cfg.n_slots}×{cfg.slot_dim} slots, exact.")
+    if moe:
+        parts.append(part("Shared experts", "ffn", count(*b.ffn.shared), f"{cfg.n_shared_experts} always on"))
+        parts.append(part("Routed experts", "moe", count(b.ffn_norm, b.ffn.router, *b.ffn.experts),
+                          f"{cfg.experts_active} of {cfg.n_experts} per token"))
+    else:
+        parts.append(part("SwiGLU feed-forward", "ffn", count(b.ffn_norm, b.ffn), f"{cfg.d_model}→{cfg.d_ff}→{cfg.d_model}"))
+    return parts, cache
+
+
+def describe_v41(name: str, moe: bool) -> dict[str, Any]:
+    cfg = v41.preset_moe(name) if moe else v41.preset(name)
+    with torch.device("meta"):
+        m = v41.HyperNix0xV41Model(cfg)
+    rows = cfg.engram_rows()
+    label = {"gdn": "DeltaNet-2", "swa": "sliding-window attention", "tidepool": "Tidepool + Keel"}
+    layers: list[dict[str, Any]] = [
+        {"group": "Input", "label": "Token embedding", "role": "embed", "params": count(m.embed),
+         "parts": [part("Embedding", "embed", count(m.embed), f"hnx47847: {cfg.vocab_size:,} tokens × {cfg.d_model}")]}]
+    depth = 0
+
+    def row(group: str, i: int, shared: bool = False) -> None:
+        nonlocal depth
+        depth += 1
+        b = m.blocks[i]
+        parts, cache = v41_block(cfg, b, rows, moe)
+        layers.append({"group": group, "label": f"Layer {i + 1}: {label[b.kind]}"
+                                                + (" + memory" if b.engram is not None else ""),
+                       "role": b.kind, "depth": depth, "params": 0 if shared else count(b), "shared": shared,
+                       "note": "the same weights as pass 1; its own cache" if shared else None,
+                       "parts": parts, "cache": cache, "memory": b.engram is not None})
+
+    P, K = cfg.n_prelude, cfg.n_core
+    for i in range(P):
+        row("Prelude", i)
+    inject = count(m.inject_norm, m.inject_scale)
+    for p in range(cfg.n_loops):
+        group = f"Core, pass {p + 1} of {cfg.n_loops}"
+        layers.append({"group": group, "label": "Re-inject the prelude's output", "role": "inject",
+                       "params": (inject + m.loop_embed.weight.shape[1]) if p == 0 else 0,
+                       "note": "h ← h + α ⊙ RMSNorm(e) + loop_embed[pass]",
+                       "parts": [part("Injection", "gate", inject if p == 0 else 0, "α per channel, starts at 0.1"),
+                                 part("Pass embedding", "embed", m.loop_embed.weight.shape[1] if p == 0 else 0,
+                                      f"one row per pass, up to {cfg.max_loops} passes")]})
+        for i in range(P, P + K):
+            row(group, i, shared=p > 0)
+    for i in range(P + K, cfg.n_layers):
+        row("Coda", i)
+    layers.append({"group": "Output", "label": "Norm and LM head", "role": "head", "params": count(m.norm_out),
+                   "parts": [part("RMSNorm", "norm", count(m.norm_out), f"{cfg.d_model}"),
+                             part("LM head", "embed", 0, f"{cfg.d_model}→{cfg.vocab_size:,} (the embedding, tied)")]})
+    kinds = cfg.layer_kinds()
+    facts = [("width", cfg.d_model),
+             ("layers", f"{kinds.count('gdn')} DeltaNet-2 + {kinds.count('swa')} SWA + {kinds.count('tidepool')} Tidepool"),
+             ("unique blocks", f"{P} + {K} + {cfg.n_coda}"), ("depth run", depth),
+             ("passes", f"{cfg.n_loops} (up to {cfg.max_loops})"), ("context", f"{cfg.max_seq_len:,}"),
+             ("window / chunk", f"{cfg.window:,} / {cfg.tide_chunk}"),
+             ("cache", "lossless" if not cfg.kv_bits else f"{cfg.kv_bits:g}-bit TurboQuant")]
+    if moe:
+        facts.append(("experts", f"{cfg.n_shared_experts} shared + {cfg.experts_active} of {cfg.n_experts} routed"))
+    return {"preset": name, "params": count(m), "active": cfg.active_params(), "facts": facts, "layers": layers}
+
+
+# ---------------------------------------------------------------------------
 # The page
 # ---------------------------------------------------------------------------
 
@@ -224,6 +317,20 @@ MODELS = {
                 "A quarter of the sparse budget goes to the n-gram memory.",
         "presets": list(v4.MOE_PRESETS), "default": "small", "build": lambda n: describe_v4(n, True),
         "legend": ["embed", "gdn", "swa", "engram", "ffn", "moe"],
+    },
+    "HyperNix0xV4.1": {
+        "file": "HyperNix0xV4.1.html", "doc": "HyperNix0xV4.1",
+        "lede": "V4 with both attention types (sliding-window and Tidepool, in turn), Keel memory slots on the "
+                "Tidepool layers, a looped core, and a TurboQuant KV cache. Each row is one layer as it runs, so "
+                "the core appears once per pass.",
+        "presets": list(v41.PRESETS), "default": "small", "build": lambda n: describe_v41(n, False),
+        "legend": ["embed", "gdn", "swa", "tidepool", "keel", "engram", "ffn", "gate"],
+    },
+    "HyperNix0xV4.1-MoE": {
+        "file": "HyperNix0xV4.1-MoE.html", "doc": "HyperNix0xV4.1",
+        "lede": "V4.1 with every feed-forward a mixture of experts: always-on shared experts plus routed ones.",
+        "presets": list(v41.MOE_PRESETS), "default": "small", "build": lambda n: describe_v41(n, True),
+        "legend": ["embed", "gdn", "swa", "tidepool", "keel", "engram", "ffn", "moe", "gate"],
     },
 }
 
@@ -336,7 +443,7 @@ const NAMES = {embed: "embedding / head", tidepool: "Tidepool attention", keel: 
   engram: "n-gram memory", norm: "norm", prelude: "prelude", core: "looped core", coda: "coda", inject: "re-injection",
   head: "output"};
 const ROLE = {embed: "embed", head: "head", prelude: "prelude", core: "core", coda: "coda", inject: "inject",
-  tool: "tool", gdn: "gdn", attn: "swa"};
+  tool: "tool", gdn: "gdn", attn: "swa", swa: "swa", tidepool: "tidepool"};
 const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " B" : n >= 1e6 ? (n / 1e6).toFixed(2) + " M"
   : n >= 1e3 ? (n / 1e3).toFixed(1) + " K" : String(n);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));

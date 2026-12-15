@@ -213,6 +213,8 @@ token. They also report how much of the prompt a session reused.
 | `qwen35`, `qwen35moe` | supported | gated delta-net linear attention with full attention every few layers; softmax top-k experts plus a gated shared expert |
 | `glm4moe` | supported | leading dense layers, then sigmoid-routed experts with a selection bias, plus a shared expert |
 | `hnx0xv4` | supported | **HyperNix0xV4 and V4-MoE**: Gated DeltaNet-2 (separate erase and write gates, channel-wise decay), sliding-window attention every few layers, the Engram n-gram memory (hashing and token folding read from the file), dense SwiGLU or shared plus routed experts |
+| `hnx0xv3`, `hnx0xv3-2`, `hnx0xv3-3` | supported, through PyTorch | **HyperNix0xV3, V3-2 and V3-3**: Tidepool attention, Keel state, looped blocks and skip gates; V3 and V3-2 decode through V3-3's cache with no quantization, V3-3 with its TurboQuant cache |
+| `hnx0xv4-1` | supported, through PyTorch | **HyperNix0xV4.1 and V4.1-MoE**: everything in `hnx0xv4`, plus Tidepool attention, Keel memory, a looped core and the TurboQuant cache |
 | anything else | refused at inspection (`strife.arch.unsupported`) | the llama.cpp runner covers more |
 
 Tied output (no `output.weight`), grouped-query attention and linear
@@ -239,8 +241,23 @@ python -m hypernix.strife.server --model ~/.hypernix/brewer/my-v4 --port 8080
 + 6 sliding-window attention (window 1024); n-gram memory at layer 2, 7;
 experts: 2 of 16 per token`. Logits equal PyTorch's to 1e-5, whole prompts
 and token by token, dense and MoE; rewinding restores the recurrent state.
-A V3-family folder is refused (`strife.model.brewed`): Tidepool and Keel
-run on the llama.cpp fork or the PyTorch server.
+
+### HyperNix0xV3 family and V4.1, through PyTorch
+
+`hnx0xv3`, `hnx0xv3-2`, `hnx0xv3-3` and `hnx0xv4-1` files, and brewed
+V3, V3-2, V3-3 and V4.1 folders, run in Strife too
+(`hypernix.strife.hnx_torch`). Strife rebuilds the model in PyTorch from
+the config stored in the file's metadata, loads the file's
+tensors into it, and decodes through the model's own cache: one pass for
+the prompt, then one per token. PyTorch must be installed, and these run on
+the CPU (`--gpu-layers` does not apply to them yet).
+
+V3 and V3-2 decode exactly (logits equal PyTorch's full pass to 1e-6).
+V3-3 and V4.1 keep the TurboQuant cache their config asks for (`kv_bits`).
+The state cannot be cut back token by token, so a rewind goes to the
+snapshot taken after the last prompt, or to the start. `inspect` prints
+the layout, for example `hypernix0x-v4.1, run through PyTorch (gdn + swa +
+gdn + tidepool); 2 loops; KV cache at 3 bits`.
 
 ### Tensor types
 
