@@ -202,7 +202,7 @@ def test_brewer_exports_v4_as_gguf(tmp_path):
         brewer.export(tmp_path / "t.hnxg", fmt="hnxg")
 
 
-def test_the_runner_converts_v4_for_strife_and_refuses_v3(tmp_path, monkeypatch):
+def test_the_runner_converts_v4_for_strife(tmp_path, monkeypatch):
     from hypernix.hyperlink.managed import ManagedError, brewed_gguf_for_strife
 
     monkeypatch.setenv("T1_CONFIG_DIR", str(tmp_path / "t1"))
@@ -212,10 +212,12 @@ def test_the_runner_converts_v4_for_strife_and_refuses_v3(tmp_path, monkeypatch)
     from hypernix.strife.inspect import inspect_model
 
     assert inspect_model(first).runnable
+    # A V3-family folder is converted too (tests/strife/test_strife_v3_folders.py);
+    # one with no weights says so.
     v3 = tmp_path / "v3"
     v3.mkdir()
     (v3 / "config.json").write_text(json.dumps({"arch": "hypernix0x-v3-2"}))
-    with pytest.raises(ManagedError, match="Strife does not run"):
+    with pytest.raises(ManagedError, match="no weights"):
         brewed_gguf_for_strife(v3)
 
 

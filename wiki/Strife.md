@@ -411,7 +411,7 @@ downloaded:
 | Message | Meaning |
 |---|---|
 | `strife.arch.unsupported` | The architecture is not one Strife runs (see the capability matrix). Use the llama.cpp runner. |
-| `strife.model.brewed` | A brewed folder Strife cannot convert: a V3-family model, or no `config.json` or weights. |
+| `strife.model.brewed` | A brewed folder Strife cannot convert: no `config.json`, no weights, or an architecture Strife does not run. |
 | `strife.quant.unsupported` | A tensor type has no verified decoder (IQ-family types, for example). Re-quantise, or use llama.cpp. |
 | `strife.model.truncated` | The file is shorter than its tensor table says. Download it again. |
 | `strife.runtime.context_full` | The prompt and output don't fit `--ctx`. Raise it or shorten the prompt. |
