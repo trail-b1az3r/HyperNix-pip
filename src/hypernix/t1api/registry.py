@@ -346,6 +346,15 @@ class ModelEntry:
         return self.status in (ModelStatus.AVAILABLE, ModelStatus.BETA)
 
 
+def _stamp_of(path: Path) -> tuple[int, int] | None:
+    """What changes when a file is edited: its mtime and size."""
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return (st.st_mtime_ns, st.st_size)
+
+
 class ModelRegistry:
     """Thread-safe, in-memory model registry backed by a JSON file.
 
@@ -363,6 +372,65 @@ class ModelRegistry:
         self._lock = threading.RLock()
         self._entries: dict[str, ModelEntry] = dict(entries or {})
         self._include_examples = include_examples
+        # The file this registry follows, if any. An operator edits it to
+        # change a model's limits; reads pick the edit up (see _refresh).
+        self._source: Path | None = None
+        self._stamp: tuple[int, int] | None = None
+        self._from_file: set[str] = set()
+
+    # ------------------------------------------------------------------
+    # Following the file
+    # ------------------------------------------------------------------
+
+    @property
+    def source(self) -> Path | None:
+        """The registry file this registry re-reads when it changes."""
+        return self._source
+
+    def follow(self, path: str | Path) -> None:
+        """Re-read *path* whenever it changes.
+
+        Without this a server read its registry once, at startup: an
+        operator who raised a model's ``input_token_limit`` saw no effect
+        until a restart, and a model that had been exhausted stayed
+        exhausted however generous its new limit.
+        """
+        with self._lock:
+            self._source = Path(path)
+            self._stamp = _stamp_of(self._source)
+            self._from_file = set(self._entries)
+
+    def _refresh(self) -> None:
+        source = self._source
+        if source is None:
+            return
+        stamp = _stamp_of(source)
+        if stamp == self._stamp:
+            return
+        with self._lock:
+            if stamp == self._stamp:
+                return
+            if stamp is None:
+                # The file is gone (or being replaced): keep serving what
+                # was loaded rather than drop every model mid-flight.
+                self._stamp = None
+                return
+            found, problems = read_entries(source)
+            if problems and not found:
+                # Half-written: read it again on the next call.
+                return
+            for problem in problems:
+                logger.warning("t1api.registry: %s", problem)
+            fresh = {entry.model_id: entry for entry in found}
+            # Entries the file used to hold and no longer does are removed;
+            # entries registered at runtime (the runner's) are kept until
+            # the file names them, at which point the file wins.
+            for model_id in self._from_file - set(fresh):
+                self._entries.pop(model_id, None)
+            self._entries.update(fresh)
+            self._from_file = set(fresh)
+            self._stamp = stamp
+        logger.info("t1api.registry: reloaded %d entries from %s", len(fresh), source)
 
     # ------------------------------------------------------------------
     # Construction
@@ -413,7 +481,10 @@ class ModelRegistry:
                 src, len(problems),
             )
         logger.info("t1api.registry: loaded %d entries from %s", len(entries), src)
-        return cls(entries, include_examples=include_examples)
+        registry = cls(entries, include_examples=include_examples)
+        if src != _EXAMPLE_REGISTRY_PATH:
+            registry.follow(src)
+        return registry
 
     def to_json_file(self, path: str | Path) -> None:
         with self._lock:
@@ -449,6 +520,7 @@ class ModelRegistry:
         """Return the entry for *model_id*, or None. Does NOT raise —
         use :meth:`require` when an unregistered model should be a hard
         error (e.g. in an API handler)."""
+        self._refresh()
         with self._lock:
             entry = self._entries.get(model_id)
         if entry is None or not self._visible(entry):
@@ -479,6 +551,7 @@ class ModelRegistry:
         plan: str | None = None,
         routable_only: bool = False,
     ) -> list[ModelEntry]:
+        self._refresh()
         with self._lock:
             results = [e for e in self._entries.values() if self._visible(e)]
         if status is not None:
@@ -491,6 +564,7 @@ class ModelRegistry:
         return results
 
     def __len__(self) -> int:
+        self._refresh()
         with self._lock:
             return sum(1 for e in self._entries.values() if self._visible(e))
 

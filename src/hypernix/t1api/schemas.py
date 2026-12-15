@@ -274,6 +274,25 @@ class ModelUsageResetRequest(BaseModel):
     )
 
 
+class ModelLimitsUpdateRequest(BaseModel):
+    """New limits for one model. Fields left out keep their value."""
+
+    input_token_limit: int | None = Field(default=None, ge=0)
+    output_token_limit: int | None = Field(default=None, ge=0)
+    context_limit: int | None = Field(default=None, ge=1)
+    tool_call_limit: int | None = Field(default=None, ge=0)
+
+
+class ModelLimitsUpdateResponse(BaseModel):
+    model: ModelSummary
+    persisted_to: str | None = Field(
+        default=None,
+        description="The registry file the change was written to, or null when the "
+        "registry has no file (the change then lasts until a restart).",
+    )
+    request_id: str
+
+
 class ModelUsageResetResponse(BaseModel):
     model_id: str
     key_id: str

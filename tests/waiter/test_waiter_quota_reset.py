@@ -114,3 +114,32 @@ def test_same_key_handles_masked_and_full():
 
 def test_help_mentions_the_keybind():
     assert any(line.startswith("R ") for line in HELP_LINES)
+
+
+class LimitsFake(Fake):
+    def set_model_limits(self, model_id, **limits):
+        if self.refuse:
+            raise T1Error("admin required")
+        self.calls.append((model_id, limits))
+        return {"persisted_to": "/srv/models.json"}
+
+
+def test_set_limits_sends_only_what_was_typed():
+    fake = LimitsFake()
+    c = DashboardController(fake)
+    note = c.set_limits("m1", "200,000", "")
+    assert fake.calls == [("m1", {"input_token_limit": 200000})]
+    assert "saved to /srv/models.json" in note
+
+
+def test_set_limits_refuses_non_numbers_and_reports_refusals():
+    fake = LimitsFake()
+    c = DashboardController(fake)
+    assert "whole number" in c.set_limits("m1", "lots", "")
+    assert fake.calls == []
+    assert "unchanged" in c.set_limits("m1", "", " ")
+    assert "refused" in DashboardController(LimitsFake(refuse=True)).set_limits("m1", "5", "5")
+
+
+def test_help_mentions_the_limits_key():
+    assert any(line.startswith("L ") for line in HELP_LINES)

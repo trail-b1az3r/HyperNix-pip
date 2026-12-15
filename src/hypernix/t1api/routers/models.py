@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+import json
 import time
 
 from fastapi import APIRouter, Depends, Request
@@ -22,6 +24,8 @@ from ..schemas import (
     ModelAvailabilityResponse,
     ModelDetail,
     ModelDetailResponse,
+    ModelLimitsUpdateRequest,
+    ModelLimitsUpdateResponse,
     ModelListResponse,
     ModelSummary,
     ModelUsageResetRequest,
@@ -188,6 +192,76 @@ def reset_model_usage(
         usage=ModelUsageResponse(**snap.to_dict(), request_id=request_id),
         request_id=request_id,
     )
+
+
+@router.patch("/{model_id}/limits", response_model=ModelLimitsUpdateResponse)
+def update_model_limits(
+    model_id: str,
+    body: ModelLimitsUpdateRequest,
+    request: Request,
+    ctx: AuthContext = Depends(get_auth_context),
+    registry: ModelRegistry = Depends(get_registry),
+    audit=Depends(get_audit_log),
+    request_id: str = Depends(get_request_id),
+) -> ModelLimitsUpdateResponse:
+    """Change one model's token limits. Admin-only.
+
+    Takes effect on the next request -- the usage endpoint and inference
+    read the same registry entry -- and is written to the registry file
+    the server follows, so it survives a restart and shows up where an
+    operator would look for it.
+    """
+    require_admin(ctx)
+    entry = registry.require(model_id)
+    changes = {k: v for k, v in body.model_dump().items() if v is not None}
+    updated = dataclasses.replace(entry, **changes) if changes else entry
+    if changes:
+        registry.register(updated)
+    persisted = _persist_entry(registry, updated) if changes else None
+    audit.record(
+        "models.limits_update",
+        category=AuditCategory.ADMIN,
+        outcome=AuditOutcome.SUCCESS,
+        actor_key_id=ctx.key_id,
+        actor_is_admin=True,
+        resource_type="model",
+        resource_id=model_id,
+        client_ip=get_client_ip(request),
+        request_id=request_id,
+        details=changes,
+    )
+    return ModelLimitsUpdateResponse(
+        model=_to_summary(updated),
+        persisted_to=str(persisted) if persisted else None,
+        request_id=request_id,
+    )
+
+
+def _persist_entry(registry: ModelRegistry, entry):
+    """Replace *entry* in the registry's file, keeping every other entry
+    byte-for-byte. Returns the path written, or None without a file."""
+    source = registry.source
+    if source is None or not source.exists():
+        return None
+    try:
+        items = json.loads(source.read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+    if not isinstance(items, list):
+        return None
+    fresh = entry.to_dict()
+    for i, item in enumerate(items):
+        if isinstance(item, dict) and item.get("model_id") == entry.model_id:
+            items[i] = {**item, **{k: fresh[k] for k in (
+                "input_token_limit", "output_token_limit", "context_limit", "tool_call_limit",
+            ) if k in fresh}}
+            break
+    else:
+        items.append(fresh)
+    tmp = source.with_name(source.name + ".tmp")
+    tmp.write_text(json.dumps(items, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(source)
+    return source
 
 
 @router.post("/route", response_model=RouteResponse)

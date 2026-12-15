@@ -84,6 +84,7 @@ HELP_LINES = [
     "d                 deploy selected module to a server (Modules pane)",
     "c                 cancel selected job (Jobs pane)",
     "R                 reset a model's quota: pick a model, then a key (admin)",
+    "L                 change a model's daily token limits (admin)",
     "?                 toggle this help",
     "q                 quit",
 ]
@@ -387,6 +388,28 @@ class DashboardController:
             return self._note(f"Reset of {model_id} for {who} refused: {exc}")
         self.refresh()
         return self._note(f"Quota for {model_id} reset ({who}).")
+
+    def set_limits(self, model_id: str, raw_input: str, raw_output: str) -> str:
+        """Change a model's daily token limits on the server (admin).
+        Blank keeps a limit as it is; the server writes the registry."""
+        limits: dict[str, int] = {}
+        for name, raw in (("input_token_limit", raw_input), ("output_token_limit", raw_output)):
+            raw = (raw or "").strip().replace(",", "").replace("_", "")
+            if not raw:
+                continue
+            if not raw.isdigit():
+                return self._note(f"{name.split('_')[0]} limit must be a whole number, not {raw!r}.")
+            limits[name] = int(raw)
+        if not limits:
+            return self._note("Limits unchanged.")
+        try:
+            result = self.client.set_model_limits(model_id, **limits)
+        except T1ClientError as exc:
+            return self._note(f"Changing limits of {model_id} refused: {exc}")
+        self.refresh()
+        where = result.get("persisted_to") if isinstance(result, dict) else None
+        saved = f" (saved to {where})" if where else " (not saved: the server has no registry file)"
+        return self._note(f"Limits for {model_id} changed{saved}.")
 
     def cancel_job(self, job_id: str) -> str:
         try:
@@ -788,7 +811,7 @@ def _loop(stdscr, controller: DashboardController, client: T1Client, refresh_int
                 stdscr.addnstr(footer_row, 0, f" {state.notice}"[: width - 1], width - 1,
                                curses.color_pair(4))
             else:
-                stdscr.addnstr(footer_row, 0, "  TAB panes · ENTER select · a auto-route · R reset quota · r refresh · ? help · q quit"[: width - 1], width - 1)
+                stdscr.addnstr(footer_row, 0, "  TAB panes · ENTER select · a auto-route · R reset quota · L limits · r refresh · ? help · q quit"[: width - 1], width - 1)
 
             if show_help:
                 _draw_help(stdscr, curses, height, width,
@@ -822,6 +845,10 @@ def _loop(stdscr, controller: DashboardController, client: T1Client, refresh_int
                 hovered = _row_item(state.models, selection) if pane == "models" else None
                 _reset_quota_flow(stdscr, curses, controller, height, width,
                                   hovered["model_id"] if hovered else state.selected_model)
+            elif key == ord("L"):
+                hovered = _row_item(state.models, selection) if pane == "models" else None
+                _set_limits_flow(stdscr, curses, controller, height, width,
+                                 hovered["model_id"] if hovered else state.selected_model)
             elif key in (curses.KEY_ENTER, 10, 13):
                 _activate(controller, pane, selection, state)
             elif pane == CONTROL_PANE and key in (ord("b"), ord("w"), ord("x")):
@@ -918,6 +945,27 @@ def _reset_quota_flow(stdscr, curses, controller: DashboardController, height: i
     if picked is None:
         return
     controller.reset_quota(model_id, targets[picked]["key_id"])
+
+
+def _set_limits_flow(stdscr, curses, controller: DashboardController, height: int, width: int,
+                     preselect: str | None) -> None:
+    """L: pick a model, then type its new daily input and output limits."""
+    models = controller.catalog_models()
+    if not models:
+        controller._note("No models in the catalog.")
+        return
+    ids = [m["model_id"] for m in models]
+    start = ids.index(preselect) if preselect in ids else 0
+    chosen = _pick_list(stdscr, curses, height, width, "Set limits — choose a model", ids, start)
+    if chosen is None:
+        return
+    model_id = ids[chosen]
+    current = models[chosen]
+    raw_in = _prompt(stdscr, curses, height, width,
+                     f"input limit [{current.get('input_token_limit', '')}]: ")
+    raw_out = _prompt(stdscr, curses, height, width,
+                      f"output limit [{current.get('output_token_limit', '')}]: ")
+    controller.set_limits(model_id, raw_in, raw_out)
 
 
 def _row_item(rows: list[dict[str, Any]], selection: int) -> dict[str, Any] | None:

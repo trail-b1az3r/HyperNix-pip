@@ -322,6 +322,17 @@ class T1Client:
             f"/models/{quote(model_id, safe='')}/usage/reset", body=body, auth=True, idempotent=True
         )
 
+    def set_model_limits(self, model_id: str, **limits: int) -> dict[str, Any]:
+        """Change a model's token limits. Admin-only. Accepts
+        ``input_token_limit``, ``output_token_limit``, ``context_limit``
+        and ``tool_call_limit``; the server writes them to its registry."""
+        from urllib.parse import quote
+
+        return self.call(
+            "PATCH", f"/models/{quote(model_id, safe='')}/limits", body=limits, auth=True,
+            idempotent=True,
+        )
+
     def route(
         self,
         *,
