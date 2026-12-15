@@ -13,6 +13,9 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("gguf")
 pytest.importorskip("safetensors")
+# write_tokenizer_files() saves the folder's tokenizer through Transformers.
+pytest.importorskip("tokenizers")
+pytest.importorskip("transformers")
 
 
 def _folder(path, which: str):

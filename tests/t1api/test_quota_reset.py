@@ -14,7 +14,12 @@ from hypernix.security.gatekeeper import Gatekeeper  # noqa: E402
 from hypernix.security.keymaster import Keymaster, KeyScope, KeyType  # noqa: E402
 from hypernix.t1api.app import create_app  # noqa: E402
 from hypernix.t1api.config import T1APIConfig  # noqa: E402
-from hypernix.t1api.registry import ModelEntry, ModelPricing, ModelRegistry, ModelStatus  # noqa: E402
+from hypernix.t1api.registry import (  # noqa: E402
+    ModelEntry,
+    ModelPricing,
+    ModelRegistry,
+    ModelStatus,
+)
 
 
 def _model(model_id: str, **overrides) -> ModelEntry:
