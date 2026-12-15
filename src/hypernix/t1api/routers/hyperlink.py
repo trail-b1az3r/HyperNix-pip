@@ -1648,6 +1648,28 @@ def _maybe_compact(store, config, session_id: str, owner: str, settings, budget:
     return result if result.get("applied") else None
 
 
+def _notify_reply(request: Request | None, owner: str, session_id: str, title: str | None,
+                  message: Any, model_id: str, *, error: str = "") -> None:
+    """A finished reply, into HyperLink's notifications (hyperlink.inbox).
+
+    Clients decide whether to show it: the web app does not pop up a
+    notification for the chat that is open in front of the person.
+    """
+    if request is None or message is None:
+        return
+    from hypernix.hyperlink.inbox import chat_reply
+
+    state = request.app.state
+    if title is None:
+        try:
+            title = state.t1_session_store.get(session_id, owner=owner).title
+        except Exception:  # noqa: BLE001
+            title = ""
+    chat_reply(state, owner=owner, session_id=session_id, session_title=title or "",
+               message_id=str(getattr(message, "message_id", "")),
+               content=str(getattr(message, "content", "")), model_id=model_id, error=error)
+
+
 def _title_session(store, session_id: str, owner: str, settings, bridge, model: str | None) -> str:
     """Name an untitled session, by the model when allowed. Returns the title."""
     from hypernix.hyperlink.titles import make_title
@@ -2304,7 +2326,8 @@ def chat_turn(
             **({"hypercompressed": hypercompressed} if hypercompressed else {}),
         },
     )
-    _title_session(store, session_id, principal.owner, settings, bridge, model_id or None)
+    title = _title_session(store, session_id, principal.owner, settings, bridge, model_id or None)
+    _notify_reply(request, principal.owner, session_id, title, assistant_message, model_id)
     if model_id and not session.model_id:
         store.update(
             session_id, owner=principal.owner, model_id=model_id,
@@ -2515,13 +2538,16 @@ def chat_turn_stream(
             # chat_stream generator and will close it between chunks.
             active.cancel_event.set()
             generations.finish(active.generation_id)
-            _persist(
+            gone = _persist(
                 collected, model_id, finish or "disconnected", usage,
                 truncated=True, relay_runs=relay_runs,
             )
             # Nobody is listening for a model-written title any more; the
             # first-line one costs nothing.
             store.autotitle(session_id, owner=principal.owner)
+            # The case a notification exists for: the app went away mid-reply.
+            _notify_reply(request, principal.owner, session_id, None, gone, model_id,
+                          error="the app disconnected before the reply finished")
             raise
         finally:
             generations.finish(active.generation_id)
@@ -2557,6 +2583,7 @@ def chat_turn_stream(
         if compacted:
             yield _frame("compacted", messages=compacted.get("messages_compacted", 0),
                          summary_message_id=compacted.get("summary_message_id", ""))
+        title = None
         try:
             title = _title_session(store, session_id, principal.owner, settings, bridge,
                                    model_id or requested_model)
@@ -2564,6 +2591,10 @@ def chat_turn_stream(
         except Exception:  # noqa: BLE001 - a title never fails a chat
             logger.debug("hyperlink: titling %s failed", session_id, exc_info=True)
             store.autotitle(session_id, owner=principal.owner)
+        if not cancelled:
+            # Stopped by the person: they were looking, so no notification.
+            _notify_reply(request, principal.owner, session_id, title, message, model_id,
+                          error=str((error or {}).get("message", "")))
         yield b"data: [DONE]\n\n"
 
     def _persist(
@@ -3648,6 +3679,48 @@ def _require_own_registration(
         raise T1APIError(
             T1ErrorCode.NOT_FOUND, f"No push registration {registration_id!r}"
         )
+
+
+# ---------------------------------------------------------------------------
+# Notifications (0.73.3): the feed every client can read (hyperlink.inbox)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/notifications", response_model=dict)
+def list_notifications(
+    request: Request,
+    after: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+    principal: HyperLinkPrincipal = Depends(get_hyperlink_principal),
+    config: T1APIConfig = Depends(get_config),
+    request_id: str = Depends(get_request_id),
+) -> dict:
+    """What happened since *after*: finished chat replies, new releases.
+
+    ``latest`` is the newest ``seq``; pass it back as ``after`` to get
+    only what is new. ``unread`` counts what has not been marked read.
+    """
+    _require_enabled(config)
+    items, unread, latest = request.app.state.t1_inbox.list(principal.owner, after=after, limit=limit)
+    return {"notifications": [i.to_dict() for i in items], "unread": unread, "latest": latest,
+            "request_id": request_id}
+
+
+@router.post("/notifications/read", response_model=dict)
+def read_notifications(
+    request: Request,
+    body: dict | None = None,
+    principal: HyperLinkPrincipal = Depends(get_hyperlink_principal),
+    config: T1APIConfig = Depends(get_config),
+    request_id: str = Depends(get_request_id),
+) -> dict:
+    """Mark notifications read, up to ``upto`` (default: all of them)."""
+    _require_enabled(config)
+    upto = (body or {}).get("upto")
+    if upto is not None and (not isinstance(upto, int) or isinstance(upto, bool) or upto < 0):
+        raise T1APIError(T1ErrorCode.VALIDATION_ERROR, "upto is a non-negative integer")
+    marker = request.app.state.t1_inbox.mark_read(principal.owner, upto)
+    return {"read_seq": marker, "request_id": request_id}
 
 
 # ---------------------------------------------------------------------------
