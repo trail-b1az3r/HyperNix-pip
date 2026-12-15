@@ -107,7 +107,7 @@ struct ExecuTorchChatView: View {
     @State private var prompt = ""
     @State private var output = ""
     @State private var running: Task<Void, Never>?
-    @State private var temperature: Float = 0.8
+    @State private var temperature: Double = 0.8
     @State private var error: String?
 
     var body: some View {

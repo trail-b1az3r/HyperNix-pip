@@ -206,7 +206,7 @@ final class ExecuTorchTextRunner: @unchecked Sendable {
     }
 
     func generate(
-        _ prompt: String, temperature: Float, sequenceLength: Int
+        _ prompt: String, temperature: Double, sequenceLength: Int
     ) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             #if canImport(ExecuTorchLLM)
