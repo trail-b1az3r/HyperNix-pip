@@ -434,7 +434,10 @@ spawn_detached() {
   # reports is the server's own. stdin goes to /dev/null so a read after
   # the terminal is gone cannot raise EIO.
   local py="$1" log="$2"; shift 2
-  HNX_T1_LOG="$log" "$py" -c '
+  # PYTHONUNBUFFERED: output to a file is block-buffered, so a print
+  # (the first-start key, the web address) sat in a buffer and the log
+  # looked empty until 8 KiB had piled up or the server exited.
+  HNX_T1_LOG="$log" PYTHONUNBUFFERED=1 "$py" -c '
 import os, subprocess, sys
 
 log = os.environ["HNX_T1_LOG"]
@@ -835,7 +838,19 @@ print("     env       %s" % d.get("environment", "?"))
 }
 
 cmd_logs() {
-  [ -r "$LOG_FILE" ] || die "No log yet at $LOG_FILE"
+  if [ ! -r "$LOG_FILE" ] || [ ! -s "$LOG_FILE" ]; then
+    if command -v journalctl >/dev/null 2>&1 \
+       && systemctl --user is-active --quiet hypernix-t1 2>/dev/null; then
+      # An autostart unit written before 0.73.3 logs to the journal.
+      dim "     $LOG_FILE is empty; showing the autostart service's journal."
+      dim "     Run \`hypernix-t1 autostart on\` again to log to the file."
+      if [ "${1:-}" = "-f" ] || [ "${1:-}" = "--follow" ]; then
+        exec journalctl --user -u hypernix-t1 -f
+      fi
+      exec journalctl --user -u hypernix-t1 -n "${1:-60}" --no-pager
+    fi
+    [ -r "$LOG_FILE" ] || die "No log yet at $LOG_FILE"
+  fi
   if [ "${1:-}" = "-f" ] || [ "${1:-}" = "--follow" ]; then
     tail -f "$LOG_FILE"
   else
@@ -1158,7 +1173,12 @@ Wants=network-online.target
 Type=simple
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Environment=T1_CONFIG_DIR=$CONFIG_DIR
+Environment=PYTHONUNBUFFERED=1
 ExecStart=$self start-foreground
+# The same file \`hypernix-t1 logs\` reads, so it works whichever way
+# the server was started (it used to say "No log yet" under autostart).
+StandardOutput=append:$LOG_FILE
+StandardError=append:$LOG_FILE
 Restart=on-failure
 RestartSec=5
 

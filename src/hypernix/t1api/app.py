@@ -307,6 +307,11 @@ def create_app(
             a bad production config should fail the deploy, not surface
             later as a puzzling 500.
     """
+    from .serverlog import configure as _configure_server_log
+
+    # Before anything below logs: the registry load is the first line an
+    # operator looks for, and it used to go nowhere.
+    _configure_server_log()
     cfg = config or T1APIConfig.from_env()
     cfg.validate_for_production(strict=validate_production)
     prefix = mount_prefix if mount_prefix is not None else cfg.mount_prefix
