@@ -163,3 +163,21 @@ def test_runner_entry_is_written_to_the_followed_file(tmp_path):
     st = path.stat()
     os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
     assert reg.require("local/tiny").input_token_limit == 7
+
+
+def test_a_read_only_registry_file_is_not_a_500(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    path = tmp_path / "models.json"
+    _write(path, _entry("m", 1000))
+    app, client, admin = _server(tmp_path, ModelRegistry.load(path))
+
+    def refuse(self, *a, **k):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(Path, "replace", refuse)
+    r = client.patch("/models/m/limits", headers={"Authorization": f"Bearer {admin.key}"},
+                     json={"input_token_limit": 5000})
+    assert r.status_code == 200, r.text
+    assert r.json()["persisted_to"] is None
+    assert r.json()["model"]["input_token_limit"] == 5000

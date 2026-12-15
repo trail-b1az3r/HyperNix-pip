@@ -412,6 +412,21 @@ def _get_or_create_master_key(store_dir: Path) -> bytes:
 _DEFAULT_STORE: Path = Path.home() / ".hypernix" / "keymaster"
 _ARCHIVE_SUBDIR = "archive"
 
+#: How long a revoked or rotated key's record stays in the archive. Older
+#: files are deleted: at startup, hourly, and whenever a key is archived.
+#: ``HNX_KEY_ARCHIVE_DAYS`` overrides it; 0 keeps the archive forever.
+ARCHIVE_MAX_AGE_DAYS = 14.0
+
+
+def archive_max_age_seconds() -> float | None:
+    """The archive's retention in seconds, or None to keep everything."""
+    raw = os.environ.get("HNX_KEY_ARCHIVE_DAYS", "").strip()
+    try:
+        days = float(raw) if raw else ARCHIVE_MAX_AGE_DAYS
+    except ValueError:
+        days = ARCHIVE_MAX_AGE_DAYS
+    return None if days <= 0 else days * 86400.0
+
 
 
 #: What a key id may look like: the ids this module mints are hex or
@@ -438,6 +453,7 @@ def _auto_rotate_loop(ref: weakref.ref[Keymaster], stop: threading.Event,
         if keymaster is None:
             return
         keymaster._check_auto_rotate()
+        keymaster.prune_archive()
         del keymaster
 
 
@@ -497,6 +513,7 @@ class Keymaster:
 
         self._load_all()
         self._resume_server_id(server_id)
+        self.prune_archive()
 
         self._stop_event = threading.Event()
         self._bg_thread: threading.Thread | None = None
@@ -972,6 +989,7 @@ class Keymaster:
         except FileNotFoundError:
             pass
         logger.info("keymaster: revoked key %s", key_id[:8])
+        self.prune_archive()
         self._notify_revoked(key_id, reason)
 
     def rotate(self, key_id: str) -> KeyMeta:
@@ -1043,6 +1061,63 @@ class Keymaster:
             results = [m for m in results if scope in m.scopes]
         results.sort(key=lambda m: m.created_at, reverse=True)
         return results
+
+    def prune_archive(self, max_age_days: float | None = None,
+                      *, now: float | None = None) -> list[str]:
+        """Delete archived key records older than the retention period.
+
+        Age runs from when the key was archived: its ``revoked_at`` or
+        ``rotated_at``, or the file's modification time when the record
+        has neither (or cannot be read). Only ``<key id>.json`` files in
+        the archive directory are touched. Returns the deleted key ids.
+
+        *max_age_days* defaults to ``HNX_KEY_ARCHIVE_DAYS`` (14); 0 or
+        less keeps everything. A deleted record cannot be un-revoked;
+        that is the point of a retention period, and why it is
+        configurable.
+        """
+        if max_age_days is None:
+            limit = archive_max_age_seconds()
+        else:
+            limit = max_age_days * 86400.0 if max_age_days > 0 else None
+        if limit is None:
+            return []
+        cutoff = (time.time() if now is None else now) - limit
+        archive_dir = self._store / _ARCHIVE_SUBDIR
+        removed: list[str] = []
+        try:
+            candidates = list(archive_dir.glob("*.json"))
+        except OSError:
+            return removed
+        for path in candidates:
+            if not _KEY_ID.fullmatch(path.stem) or not path.is_file():
+                continue
+            try:
+                stamp = path.stat().st_mtime
+            except OSError:
+                continue
+            meta = self._load_file(path)
+            if meta is not None:
+                archived_at = max(meta.revoked_at or 0.0, meta.rotated_at or 0.0)
+                if archived_at > 0:
+                    stamp = archived_at
+            if stamp >= cutoff:
+                continue
+            with self._lock:
+                if path.stem in self._keys:
+                    continue  # un-revoked meanwhile: not ours to delete
+                try:
+                    path.unlink()
+                except FileNotFoundError:
+                    continue
+                except OSError as exc:
+                    logger.warning("keymaster: could not delete %s: %s", path.name, exc)
+                    continue
+            removed.append(path.stem)
+        if removed:
+            logger.info("keymaster: deleted %d archived key record(s) older than %.0f days",
+                        len(removed), limit / 86400.0)
+        return removed
 
     def list_archived(self) -> list[KeyMeta]:
         """Return all archived (revoked/rotated) keys."""

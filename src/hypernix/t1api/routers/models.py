@@ -259,8 +259,15 @@ def _persist_entry(registry: ModelRegistry, entry):
     else:
         items.append(fresh)
     tmp = source.with_name(source.name + ".tmp")
-    tmp.write_text(json.dumps(items, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(source)
+    try:
+        tmp.write_text(json.dumps(items, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(source)
+    except OSError:
+        # A registry file read-only to the service (the security checklist
+        # recommends it): the change applies until a restart, and the
+        # response says it was not saved.
+        tmp.unlink(missing_ok=True)
+        return None
     return source
 
 
