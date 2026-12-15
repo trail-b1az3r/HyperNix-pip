@@ -106,6 +106,29 @@ Breaking changes: none.
   works over SSH), and ✖, which ends the process on a second click within
   5 seconds. `--no-mouse` leaves the mouse to the terminal.
 
+- HyperLink has notifications. A finished chat reply (also one the app
+  disconnected from) and a new HyperNix release on PyPI go into a feed on
+  the server, `GET /hyperlink/notifications`, read with
+  `POST /hyperlink/notifications/read`. The web app shows a bell with an
+  unread count, a list, a toast for each new one, and a browser notification
+  when its tab is in the background and you allowed it; a reply in the chat
+  you have open is not announced. Phones with an APNs registration get the
+  push queued as before. The release check runs every 6 hours, once per
+  version; `T1_UPDATE_NOTIFICATIONS=0` or `HYPERNIX_NO_VERSION_CHECK` turns
+  it off.
+- A model's limits can be changed without a restart:
+  `PATCH /models/{id}/limits` (admin) or `L` in the waiter TUI. The change
+  is written to the registry file the server loaded.
+- The Gatekeeper's key archive (`~/.hypernix/keymaster/archive/`) deletes
+  revoked and rotated key records 14 days after they were archived: at
+  startup, hourly, and on each revoke. `HNX_KEY_ARCHIVE_DAYS` changes the
+  period; `0` keeps them forever.
+- Strife opens brewed HyperNix0xV3, V3-2 and V3-3 folders as it does V4's
+  (converted once into the runner's cache), tested end to end against the
+  PyTorch model's greedy tokens.
+- HyperNix0xV4.1's sliding-window layers train on FlashLegacy with
+  `attn_implementation="flash_legacy"`, as V4's do.
+
 
 
 ### API
@@ -186,6 +209,32 @@ Breaking changes: none.
   build check had also never run a 128-wide kernel on the emulator.
 - `glm-5.2` in `KNOWN_MODELS` pointed at `THUDM/glm-5.2`, which does not
   exist. It is now `zai-org/GLM-5.2`.
+
+- Changing a model's quota in the model registry did nothing: the T1
+  server read the file once, at startup. A model the TUI showed as no
+  longer exhausted was still refused, because the TUI read a reset quota
+  and the server still had the old limit. The registry now follows its file
+  and re-reads it when it changes (a half-written file keeps the last good
+  entries).
+- Models the runner registers when it loads them started with a daily
+  allowance of one context window (4,096 input tokens for a 4k model), so a
+  local model ran out after a chat or two, and the entry existed only in
+  memory where no one could edit it. They now start at 1M input and 250k
+  output tokens a day and are written to the registry file.
+- The T1 server's own log lines were often missing: uvicorn configures only
+  its own loggers, so every `hypernix.*` INFO line was dropped, and the log
+  showed something only when a warning fired. The server now logs at
+  `T1_LOG_LEVEL` (default `INFO`), `hypernix-t1 start` runs it unbuffered,
+  and the autostart unit appends to `server.log`, so `hypernix-t1 logs`
+  works under autostart too.
+- `hnx flash build` failed on a GTX 1080 with NVRTC errors about
+  `_Z6__dp4aiii`: that NVRTC had no definition for `__dp4a`. The int8
+  kernels now use the `dp4a` PTX instruction directly, and an NVRTC that
+  cannot target Pascal at all (CUDA 13) is refused with the command to
+  install CUDA 12's.
+- `hypernix.weights_hash` failed the lint and module-layout checks; it is
+  now `hypernix.security.weights_hash` (the old name, `python -m` and the
+  `hypernix-weights-hash` command still work).
 
 
 
@@ -278,6 +327,12 @@ Breaking changes: none.
   5.27.1 does not register, and the repository ships no model code. Loading
   the checkpoint needs a transformers that adds it; until then
   `new_oven("deepseek4.1-flash")` builds DeepSeek V4's shape.
+- HyperNix0xV4.1 (`hnx0xv4-1`) still has no llama.cpp fork graph and no
+  native Strife graph; Strife runs it through PyTorch. The fork needs the
+  GGUF to carry Gated DeltaNet-2's projections fused and the experts
+  stacked, which changes the file format, so it is left for its own change.
+- HyperLink for iOS does not read the new notification feed yet; it still
+  depends on APNs, which needs an operator-supplied Apple key.
 - `neo_oven`'s `glm5` and `glm5.1` presets are still GLM-4 shaped, though
   GLM-5 and 5.1 are `glm_moe_dsa`. They were not changed in this release.
 

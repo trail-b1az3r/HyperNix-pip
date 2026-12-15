@@ -798,6 +798,16 @@ routing/cascade engine (Beta 2). What's enforced today:
   (`POST /models/{model_id}/usage/reset`, or `R` in the `waiter` TUI).
   This records a reset marker; usage history and cost statements are
   untouched.
+- An admin can change a model's limits (`PATCH /models/{model_id}/limits`
+  with any of `input_token_limit`, `output_token_limit`, `context_limit`,
+  `tool_call_limit`, or `L` in the `waiter` TUI). It applies to the next
+  request and is written to the registry file; `persisted_to` in the
+  response says where, or is null when the file cannot be written.
+- The server follows its registry file: an edit to it (a new limit, a new
+  model, a removed one) applies to the next request without a restart. A
+  half-written file keeps the last good entries. Models the runner
+  registers when it loads them are written to the file too, starting at
+  1,000,000 input and 250,000 output tokens a day.
 - `T1_ADMIN_UNLIMITED=1` takes every limit off admin keys: the per-model
   token quota (reported as `unlimited: true`), the Gatekeeper's lifetime
   request/token caps and rate windows, and the HTTP rate limiter —

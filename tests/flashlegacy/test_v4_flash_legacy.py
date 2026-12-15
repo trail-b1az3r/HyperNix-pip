@@ -72,3 +72,20 @@ def test_the_setting_round_trips_and_old_configs_load():
     assert v4.HyperNix0xV4Config.from_dict(cfg.to_dict()).attn_implementation == "flash_legacy"
     old = {k: v for k, v in cfg.to_dict().items() if k != "attn_implementation"}
     assert v4.HyperNix0xV4Config.from_dict(old).attn_implementation == "sdpa"
+
+
+def test_v41_sliding_window_layers_use_flash_legacy_too(on_emulator):
+    """V4.1's SWA layers are V4's, so the setting reaches them; Tidepool layers keep PyTorch."""
+    from hypernix.models import hnx0xv4_1 as v41
+
+    arch = dict(ARCH, n_layers=4, attn_every=2, tide_chunk=16, n_slots=4, n_prelude=1, n_coda=1,
+                n_loops=1, kv_bits=0)
+    torch.manual_seed(0)
+    a = v41.HyperNix0xV41Model(v41.HyperNix0xV41Config(**arch))
+    b = v41.HyperNix0xV41Model(v41.HyperNix0xV41Config(**arch, attn_implementation="flash_legacy"))
+    b.load_state_dict(a.state_dict())
+    assert "swa" in a.kinds and "tidepool" in a.kinds
+    ids = torch.randint(1, 300, (2, 90))
+    la, lb = a(ids), b(ids)
+    assert torch.allclose(la, lb, atol=2e-5), (la - lb).abs().max()
+    assert "fl_fwd_d64_f32" in on_emulator.names
