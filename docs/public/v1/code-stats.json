@@ -1,7 +1,7 @@
 {
   "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 296329,
-  "code_files": 1036,
+  "total_lines": 298252,
+  "code_files": 1045,
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "src/hypernix/t1api/schemas.py",
-      "lines": 1953
+      "lines": 1954
     },
     {
       "path": "src/hypernix/hyped_pro.js",
@@ -41,7 +41,7 @@
     },
     {
       "path": "src/hypernix/training/brewer.py",
-      "lines": 1481
+      "lines": 1497
     },
     {
       "path": "src/hypernix/monitoring/tv.py",
@@ -69,7 +69,7 @@
     },
     {
       "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1141
+      "lines": 1147
     },
     {
       "path": "src/hypernix/monitoring/map.py",
@@ -127,21 +127,21 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 532228,
-      "deletions": 28208,
-      "net": 504020,
-      "changes": 560436,
-      "commits": 422,
-      "files": 1965
+      "additions": 534212,
+      "deletions": 28243,
+      "net": 505969,
+      "changes": 562455,
+      "commits": 424,
+      "files": 1973
     },
     {
       "author": "minerofthesoal",
-      "additions": 86630,
-      "deletions": 11898,
-      "net": 74732,
-      "changes": 98528,
-      "commits": 55,
-      "files": 498
+      "additions": 87017,
+      "deletions": 11912,
+      "net": 75105,
+      "changes": 98929,
+      "commits": 56,
+      "files": 503
     },
     {
       "author": "Ray0ffire",
@@ -208,6 +208,6 @@
     }
   ],
   "history_available": true,
-  "commit": "e7f977aacd0caf55176a28a7232451b6af855767",
+  "commit": "1c663a051a2b1ef7b446f05b9dacbde78553ec0f",
   "generated_at": null
 }
