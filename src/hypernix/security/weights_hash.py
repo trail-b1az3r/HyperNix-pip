@@ -12,8 +12,8 @@ import hashlib
 import json
 import os
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 _ALGORITHMS = {"sha256": hashlib.sha256, "sha3-256": hashlib.sha3_256}
 

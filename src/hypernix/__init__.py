@@ -381,6 +381,7 @@ MODULE_CATEGORIES: dict[str, tuple[str, ...]] = {
         "gatekeeper",
         "gkey_cli",
         "keymaster",
+        "weights_hash",
     ),
     # Environment, dependencies, hardware and housekeeping.
     "system": (
