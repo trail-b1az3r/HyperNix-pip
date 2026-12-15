@@ -238,13 +238,12 @@ Breaking changes: none.
   RoPE shape for the new model types. `tests/models/test_new_archs_v035.py`
   resolves the new model names. `tests/docs/test_arch_lineage_page.py`
   checks that the lineage page has every step and matches the model code.
-
-
-
-### Tests
-
-- CI now runs pytest as separate release-series jobs (`older`, `0.5x`, `0.6x`, `0.70`, `0.71`, `0.72` and `0.73`), using the test-to-series map in `tests/release_series.json` and `pytest --series`.
-- Added a `quick` workflow-dispatch path for lint and Python tests on Windows and macOS with Python 3.12 and 3.15; it intentionally skips the full platform and release-series matrix.
+- CI runs pytest as separate release-series jobs (`older`, `0.5x`, `0.6x`,
+  `0.70`, `0.71`, `0.72` and `0.73`), using `tests/release_series.json`
+  and `pytest --series` to select each series.
+- Added a `quick` workflow-dispatch path for lint and Python tests on Windows
+  and macOS with Python 3.12 and 3.15; it intentionally skips the full
+  platform and release-series matrix.
 
 
 
