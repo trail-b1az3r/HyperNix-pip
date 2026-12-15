@@ -120,6 +120,13 @@
           "symbol": "",
           "label": "feature",
           "category": "Features",
+          "text": "The llama.cpp fork runs HyperNix0xV4.1 and V4.1-MoE (hnx0xv4-1, native/ggml-hnx/arch/hnx0xv4_1.cpp): Gated DeltaNet-2, sliding-window and Tidepool attention, Keel, the looped core, the n-gram memory and experts. It keeps the token history and recomputes over it, so its logits\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
           "text": "HyperNix0xV4.1's sliding-window layers train on FlashLegacy with attn_implementation=\"flash_legacy\", as V4's do.",
           "details": []
         },
@@ -351,7 +358,7 @@
           "symbol": "",
           "label": "known issue",
           "category": "Known Issues",
-          "text": "HyperNix0xV4.1 (hnx0xv4-1) still has no llama.cpp fork graph and no native Strife graph; Strife runs it through PyTorch. The fork needs the GGUF to carry Gated DeltaNet-2's projections fused and the experts stacked, which changes the file format, so it is left for its own change.",
+          "text": "HyperNix0xV4.1 has no native Strife graph yet (Strife runs it through PyTorch), and the fork's graph recomputes the history for every batch.",
           "details": []
         },
         {

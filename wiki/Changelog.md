@@ -126,6 +126,14 @@ Breaking changes: none.
 - Strife opens brewed HyperNix0xV3, V3-2 and V3-3 folders as it does V4's
   (converted once into the runner's cache), tested end to end against the
   PyTorch model's greedy tokens.
+- The llama.cpp fork runs **HyperNix0xV4.1** and V4.1-MoE (`hnx0xv4-1`,
+  `native/ggml-hnx/arch/hnx0xv4_1.cpp`): Gated DeltaNet-2, sliding-window
+  and Tidepool attention, Keel, the looped core, the n-gram memory and
+  experts. It keeps the token history and recomputes over it, so its
+  logits equal PyTorch's to about 1e-6. V4.1 GGUFs move to format 2, the
+  fork's layout (V4's tensors plus V3's names for Tidepool, Keel and the
+  loop); Strife reads both formats, and the fork asks for a format-1 file
+  to be exported again.
 - HyperNix0xV4.1's sliding-window layers train on FlashLegacy with
   `attn_implementation="flash_legacy"`, as V4's do.
 
@@ -327,10 +335,8 @@ Breaking changes: none.
   5.27.1 does not register, and the repository ships no model code. Loading
   the checkpoint needs a transformers that adds it; until then
   `new_oven("deepseek4.1-flash")` builds DeepSeek V4's shape.
-- HyperNix0xV4.1 (`hnx0xv4-1`) still has no llama.cpp fork graph and no
-  native Strife graph; Strife runs it through PyTorch. The fork needs the
-  GGUF to carry Gated DeltaNet-2's projections fused and the experts
-  stacked, which changes the file format, so it is left for its own change.
+- HyperNix0xV4.1 has no native Strife graph yet (Strife runs it through
+  PyTorch), and the fork's graph recomputes the history for every batch.
 - HyperLink for iOS does not read the new notification feed yet; it still
   depends on APNs, which needs an operator-supplied Apple key.
 - `neo_oven`'s `glm5` and `glm5.1` presets are still GLM-4 shaped, though

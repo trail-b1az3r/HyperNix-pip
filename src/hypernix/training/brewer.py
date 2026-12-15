@@ -1268,8 +1268,8 @@ class Brewer:
             report = export_v41_gguf(self.model.state_dict(), self.config, out, tokenizer=tokenizer,
                                      folder=self.save_dir if tokenizer is None else None,
                                      outtype=outtype, name=self.name)
-            print(f"[brewer] {report.path}: hnx0xv4-1 for Strife (hnx strife serve, through PyTorch); "
-                  "llama.cpp cannot load it")
+            print(f"[brewer] {report.path}: hnx0xv4-1 for Strife (hnx strife serve, through PyTorch) and "
+                  "the llama.cpp fork (native/ggml-hnx/build.sh); stock llama.cpp cannot load it")
             return out
         if fmt_lower == "hnxg" and _is_v4(self.config):
             raise ValueError("HyperNix0xV4 has no HNXG form; export --format gguf (hnx0xv4, which "

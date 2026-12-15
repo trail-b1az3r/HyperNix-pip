@@ -215,7 +215,7 @@ def convert_to_gguf(
     from .hyprslug import is_brewer_source
 
     if is_brewer_source(model_dir) and _native_arch(model_dir) == "v4.1":
-        # HyperNix0xV4.1 / V4.1-MoE: the hnx0xv4-1 architecture (Strife, through PyTorch).
+        # HyperNix0xV4.1 / V4.1-MoE: the hnx0xv4-1 architecture (Strife, and the llama.cpp fork).
         from ..models.hnx0xv4_1_gguf import export_v41_folder
 
         export_v41_folder(model_dir, output, outtype="f16" if dtype in {"fp16", "f16"} else "f32")

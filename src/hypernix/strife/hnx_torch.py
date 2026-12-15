@@ -113,7 +113,17 @@ class TorchModel:
 
             cfg = HyperNix0xV41Config.from_dict(data)
             model = HyperNix0xV41Model(cfg)
-            names = {torch_key(t.name): t.name for t in weights.gguf.tensors}
+            if int(md.get("hnx0xv4-1.format") or 1) >= 2:
+                # The llama.cpp-shaped layout (hnx0xv4_1_gguf, format 2):
+                # stacked and transformed tensors, read back to PyTorch keys.
+                from ..models.hnx0xv4_1_gguf import torch_arrays
+
+                shapes = {k: tuple(v.shape) for k, v in model.state_dict().items() if v.is_floating_point()}
+                arrays = torch_arrays(self._read, shapes, cfg)
+                names = {}
+            else:
+                arrays = None
+                names = {torch_key(t.name): t.name for t in weights.gguf.tensors}
         else:
             from ..models.hnx0xv3_gguf import tensor_names
 
@@ -133,16 +143,33 @@ class TorchModel:
             present = {t.name for t in weights.gguf.tensors}
             names = {k: v for k, v in tensor_names(cfg).items() if v in present}
         self.cfg = cfg
-        self._load(model, names, json.loads(str(md.get("hypernix.brewer.buffers") or "{}")))
+        if arch != "hnx0xv4-1":
+            arrays = None
+        self._load(model, names, json.loads(str(md.get("hypernix.brewer.buffers") or "{}")), arrays)
         model.eval()
         self.model = model
         self._run = _V3Plain(model) if arch == "hnx0xv3" else None
 
-    def _load(self, model: Any, names: dict[str, str], buffers: dict[str, list[int]]) -> None:
+    def _read(self, tname: str) -> np.ndarray:
+        """A GGUF tensor's values, flat, as float32."""
+        try:
+            t = self.w.tensor(tname)
+        except Exception as exc:  # noqa: BLE001 - said as a missing tensor
+            raise StrifeError("strife.model.missing_tensor", f"the GGUF has no tensor {tname!r}") from exc
+        rows, cols = self.w.shape2d(t)
+        return np.asarray(self.w._decode(self.w.raw(t), t.ggml_type, rows * cols), dtype=np.float32)
+
+    def _load(self, model: Any, names: dict[str, str], buffers: dict[str, list[int]],
+              arrays: dict[str, Any] | None = None) -> None:
         torch = _torch()
         own = model.state_dict()
         loaded: set[str] = set()
         with torch.no_grad():
+            for key, array in (arrays or {}).items():
+                if key in own:
+                    own[key].copy_(torch.from_numpy(np.ascontiguousarray(array)).reshape(own[key].shape)
+                                   .to(own[key].dtype))
+                    loaded.add(key)
             for key, tname in names.items():
                 if key not in own:
                     continue

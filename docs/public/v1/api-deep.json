@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "cea387cdffa62ae7adea3a6767f710b8e5393801",
+  "commit": "2fa487fc47089f3496c3c46d8f6322b8aea119b7",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -27552,35 +27552,49 @@
     {
       "module": "hypernix.models.hnx0xv4_1_gguf",
       "source": "src/hypernix/models/hnx0xv4_1_gguf.py",
-      "line_count": 165,
+      "line_count": 321,
       "summary": "hypernix.models.hnx0xv4_1_gguf \u2014 HyperNix0xV4.1 and V4.1-MoE as GGUF.",
       "api": [
         {
           "kind": "function",
           "name": "gguf_name",
           "signature": "def gguf_namekey: str -> str",
-          "line": 40,
+          "line": 72,
           "doc": "The GGUF tensor name of a V4.1 state-dict key."
         },
         {
           "kind": "function",
           "name": "torch_key",
           "signature": "def torch_keyname: str -> str",
-          "line": 49,
+          "line": 81,
           "doc": "The state-dict key of a V4.1 GGUF tensor name (the inverse of :func:`gguf_name`)."
+        },
+        {
+          "kind": "function",
+          "name": "gguf_tensors",
+          "signature": "def gguf_tensorsstate: dict[str, Any], config: Any -> dict[str, Any]",
+          "line": 100,
+          "doc": "GGUF tensor name -> float32 numpy array, in format 2's layout."
+        },
+        {
+          "kind": "function",
+          "name": "torch_arrays",
+          "signature": "def torch_arraysread: Any, shapes: dict[str, tuple[int, ...]], config: Any -> dict[str, Any]",
+          "line": 123,
+          "doc": "The model's float parameters from a format-2 file."
         },
         {
           "kind": "function",
           "name": "export_v41_gguf",
           "signature": "def export_v41_ggufstate_dict: dict[str, Any], config: Any, out_path: str | Path, *, tokenizer: str | Path | None=None, folder: str | Path | None=None, outtype: str='f16', name: str | None=None -> ExportReport",
-          "line": 68,
+          "line": 208,
           "doc": "Write a V4.1 or V4.1-MoE model as an ``hnx0xv4-1`` GGUF."
         },
         {
           "kind": "function",
           "name": "export_v41_folder",
           "signature": "def export_v41_folderfolder: str | Path, out_path: str | Path, *, outtype: str='f16' -> ExportReport",
-          "line": 175,
+          "line": 347,
           "doc": "A brewed V4.1 folder (``config.json`` + ``model.safetensors`` + ``tokenizer.json``) as a GGUF."
         }
       ],
@@ -49617,7 +49631,7 @@
     {
       "module": "hypernix.strife.hnx_torch",
       "source": "src/hypernix/strife/hnx_torch.py",
-      "line_count": 227,
+      "line_count": 252,
       "summary": "strife.hnx_torch \u2014 the HyperNix models Strife runs through PyTorch.",
       "api": [
         {
@@ -49637,25 +49651,25 @@
             {
               "name": "hp",
               "signature": "def hpself -> Any",
-              "line": 175,
+              "line": 202,
               "doc": ""
             },
             {
               "name": "new_state",
               "signature": "def new_stateself, n_ctx: int -> TorchState",
-              "line": 178,
+              "line": 205,
               "doc": ""
             },
             {
               "name": "fresh_cache",
               "signature": "def fresh_cacheself -> Any",
-              "line": 181,
+              "line": 208,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, tokens: list[int], cache: TorchState, *, all_logits: bool=False, cancelled: Any=None -> np.ndarray",
-              "line": 184,
+              "line": 211,
               "doc": ""
             }
           ]
@@ -49664,43 +49678,43 @@
           "kind": "class",
           "name": "TorchState",
           "signature": "class TorchState",
-          "line": 211,
+          "line": 238,
           "doc": "One sequence: the model's cache, the tokens it has read, and snapshots.",
           "methods": [
             {
               "name": "n",
               "signature": "def nself -> int",
-              "line": 225,
+              "line": 252,
               "doc": ""
             },
             {
               "name": "recurrent",
               "signature": "def recurrentself -> bool",
-              "line": 229,
+              "line": 256,
               "doc": ""
             },
             {
               "name": "nbytes",
               "signature": "def nbytesself -> int",
-              "line": 233,
+              "line": 260,
               "doc": ""
             },
             {
               "name": "checkpoint",
               "signature": "def checkpointself -> None",
-              "line": 242,
+              "line": 269,
               "doc": ""
             },
             {
               "name": "rewind",
               "signature": "def rewindself, n: int, *, force: bool=False -> int",
-              "line": 247,
+              "line": 274,
               "doc": ""
             },
             {
               "name": "truncate",
               "signature": "def truncateself, n: int -> None",
-              "line": 264,
+              "line": 291,
               "doc": ""
             }
           ]
@@ -49709,7 +49723,7 @@
           "kind": "function",
           "name": "load_torch_model",
           "signature": "def load_torch_modelweights: Any, report: Any=None -> TorchModel",
-          "line": 271,
+          "line": 298,
           "doc": ""
         }
       ],

@@ -596,6 +596,7 @@ ARCH_ENUM_ADDITION = (
     "    LLM_ARCH_HNX0XV3_3,\n"
     "    LLM_ARCH_HNX0XV2,\n"
     "    LLM_ARCH_HNX0XV4,\n"
+    "    LLM_ARCH_HNX0XV4_1,\n"
 )
 ARCH_TENSOR_ENUM_ADDITION = (
     f"    LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]},   // {MARK_ARCH_TENSOR_ENUM}\n"
@@ -607,6 +608,7 @@ ARCH_NAMES_ADDITION = (
     '    { LLM_ARCH_HNX0XV3_3,        "hnx0xv3-3"        },\n'
     '    { LLM_ARCH_HNX0XV2,          "hnx0xv2"          },\n'
     '    { LLM_ARCH_HNX0XV4,          "hnx0xv4"          },\n'
+    '    { LLM_ARCH_HNX0XV4_1,        "hnx0xv4-1"        },\n'
 )
 ARCH_TENSOR_NAMES_ADDITION = (
     f'    {{ LLM_TENSOR_HNX_{ARCH_TENSORS[0][0]}, "{ARCH_TENSORS[0][1]}" }},   // {MARK_ARCH_TENSOR_NAMES}\n'
@@ -620,6 +622,7 @@ ARCH_TENSOR_INFOS_ADDITION = (
 )
 ARCH_RECURRENT_ADDITION = (
     f"    if (arch == LLM_ARCH_HNX0XV3 || arch == LLM_ARCH_HNX0XV3_2 || arch == LLM_ARCH_HNX0XV3_3) {{ return true; }}   // {MARK_ARCH_RECURRENT}\n"
+    "    if (arch == LLM_ARCH_HNX0XV4_1) { return true; }   // V4.1 keeps its token history, as V3 does\n"
 )
 ARCH_DECL_ADDITION = (
     f"llama_model * llama_hnx_new_model(const struct llama_model_params & params);   // {MARK_ARCH_DECL}\n"
@@ -627,6 +630,7 @@ ARCH_DECL_ADDITION = (
     "llama_model * llama_hnx0xv4_new_model(const struct llama_model_params & params);\n"
     "llama_memory_i * llama_hnx0xv4_create_memory(const llama_model & model, const llama_memory_params & params,\n"
     "                                             const llama_cparams & cparams);\n"
+    "llama_model * llama_hnx0xv4_1_new_model(const struct llama_model_params & params);\n"
 )
 ARCH_MODEL_ADDITION = (
     f"        case LLM_ARCH_HNX0XV3:   // {MARK_ARCH_MODEL}\n"
@@ -637,6 +641,8 @@ ARCH_MODEL_ADDITION = (
     "            return llama_hnx0xv2_new_model(params);\n"
     "        case LLM_ARCH_HNX0XV4:\n"
     "            return llama_hnx0xv4_new_model(params);\n"
+    "        case LLM_ARCH_HNX0XV4_1:\n"
+    "            return llama_hnx0xv4_1_new_model(params);\n"
 )
 # HyperNix0xV4 keeps a sliding-window KV cache for its attention layers and a
 # recurrent row on every layer (Gated DeltaNet-2's state and convolution, and
@@ -674,14 +680,20 @@ ARCH_ROPE_ADDITION = (
     "            return LLAMA_ROPE_TYPE_NONE;   // the graph applies its own (NeoX) rotation\n"
     "        case LLM_ARCH_HNX0XV4:\n"
     "            return LLAMA_ROPE_TYPE_NORM;   // V4 rotates adjacent pairs\n"
+    "        case LLM_ARCH_HNX0XV4_1:\n"
+    "            return LLAMA_ROPE_TYPE_NONE;   // the graph rotates each attention type its own way\n"
 )
 ARCH_NODES_DECL_ADDITION = (
     "uint32_t llama_hnx_graph_max_nodes(const llama_model & model, uint32_t n_ctx, "
     f"uint32_t n_seq_max);   // {MARK_ARCH_NODES_DECL}\n"
+    "uint32_t llama_hnx0xv4_1_graph_max_nodes(const llama_model & model, uint32_t n_ctx, uint32_t n_seq_max);\n"
 )
 ARCH_NODES_ADDITION = (
     f"    if (model.arch == LLM_ARCH_HNX0XV3 || model.arch == LLM_ARCH_HNX0XV3_2 || model.arch == LLM_ARCH_HNX0XV3_3) {{   // {MARK_ARCH_NODES}\n"
     "        res = std::max(res, llama_hnx_graph_max_nodes(model, cparams.n_ctx, cparams.n_seq_max));\n"
+    "    }\n"
+    "    if (model.arch == LLM_ARCH_HNX0XV4_1) {\n"
+    "        res = std::max(res, llama_hnx0xv4_1_graph_max_nodes(model, cparams.n_ctx, cparams.n_seq_max));\n"
     "    }\n"
 )
 
@@ -725,7 +737,8 @@ ARCH_EDITS = (
 #: (source under native/ggml-hnx, destination in the checkout)
 ARCH_COPIES = (("arch/hnx0xv3.cpp", "src/models/hnx0xv3.cpp"),
                ("arch/hnx0xv2.cpp", "src/models/hnx0xv2.cpp"),
-               ("arch/hnx0xv4.cpp", "src/models/hnx0xv4.cpp"))
+               ("arch/hnx0xv4.cpp", "src/models/hnx0xv4.cpp"),
+               ("arch/hnx0xv4_1.cpp", "src/models/hnx0xv4_1.cpp"))
 
 
 def _has_arch(root: Path) -> bool:
