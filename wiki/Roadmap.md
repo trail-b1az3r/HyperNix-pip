@@ -512,9 +512,9 @@ This is a measurement-led implementation release. Profiling reports and benchmar
 - **Release gates:** target at least **10% median improvement in two or more representative end-to-end workloads**, or at least **10% lower peak RAM/VRAM without more than 3% throughput regression** for a representative workload. If the target is not met safely, publish profiler evidence and the limitation instead of inventing a result.
 - **Evidence and documentation:** record commit/version, model revision/hash, quantization, input/output/context settings, backend/driver, device, peak RAM/VRAM, latency distributions, throughput, warmups/repeats, and measured-vs-estimated telemetry. Include uncertainty/spread, correctness checks, regression tests, CPU fallback, hardware skips with reasons, raw artifacts, and a final report listing each change and its measured effect.
 
-## 1.xx.0 — the T2 API
+## 0.106.x — the T2 API (Planned)
 
-The T2 API itself does not release until 1.xx.0. At that point it supports T2 and T2S keys only, plus T2C once its key derivation is resolved. Until then, the existing T1 API recognizes and validates T2 keys; the standalone T2 API is not exposed.
+The T2 API itself does not release until 0.106.x (`T2_API_RELEASE_VERSION = "0.106.0"` in `hypernix.security.t2keys`). At that point it supports T2 and T2S keys only, plus T2C once its key derivation is resolved. Until then, the existing T1 API recognizes and validates T2 keys; the standalone T2 API is not exposed.
 
 ---
 

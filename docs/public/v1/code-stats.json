@@ -1,127 +1,248 @@
 {
-  "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
-  "total_lines": 1396620,
-  "code_files": 3787,
+  "definition": "non-blank lines in HyperNix's own tracked source files, in every part of the repository; git submodules, vendored copies of other projects and compiled JavaScript are not counted",
+  "excluded": {
+    "submodules": [
+      "native/ggml-hnx/llama.cpp"
+    ],
+    "vendored_dirs": [
+      "extern",
+      "external",
+      "third-party",
+      "third_party",
+      "vendor",
+      "vendors"
+    ]
+  },
+  "total_lines": 343290,
+  "code_files": 1281,
+  "by_area": [
+    {
+      "area": "src",
+      "lines": 189311
+    },
+    {
+      "area": "tests",
+      "lines": 91330
+    },
+    {
+      "area": "ios",
+      "lines": 20228
+    },
+    {
+      "area": "lab",
+      "lines": 11966
+    },
+    {
+      "area": "docs",
+      "lines": 7065
+    },
+    {
+      "area": "desktop",
+      "lines": 6379
+    },
+    {
+      "area": "native",
+      "lines": 5661
+    },
+    {
+      "area": "scripts",
+      "lines": 4747
+    },
+    {
+      "area": "examples",
+      "lines": 1921
+    },
+    {
+      "area": "(top level)",
+      "lines": 1571
+    },
+    {
+      "area": "browser",
+      "lines": 1405
+    },
+    {
+      "area": ".github",
+      "lines": 1352
+    },
+    {
+      "area": "benchmarks",
+      "lines": 279
+    },
+    {
+      "area": ".claude",
+      "lines": 40
+    },
+    {
+      "area": "bin",
+      "lines": 35
+    }
+  ],
+  "by_language": [
+    {
+      "language": "Python",
+      "lines": 279095
+    },
+    {
+      "language": "Swift",
+      "lines": 19513
+    },
+    {
+      "language": "TypeScript",
+      "lines": 14821
+    },
+    {
+      "language": "C++",
+      "lines": 10751
+    },
+    {
+      "language": "QML",
+      "lines": 5427
+    },
+    {
+      "language": "JavaScript",
+      "lines": 3813
+    },
+    {
+      "language": "Shell",
+      "lines": 2634
+    },
+    {
+      "language": "Rust",
+      "lines": 2482
+    },
+    {
+      "language": "C/C++ headers",
+      "lines": 2184
+    },
+    {
+      "language": "C",
+      "lines": 1628
+    },
+    {
+      "language": "CUDA",
+      "lines": 942
+    }
+  ],
   "top_files": [
     {
-      "path": "native/ggml-hnx/llama.cpp/vendor/miniaudio/miniaudio.h",
-      "lines": 83076
+      "path": "src/hypernix/t1api/routers/hyperlink.py",
+      "lines": 3333
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/vendor/nlohmann/json.hpp",
-      "lines": 22996
+      "path": "src/hypernix/waiter/cli.py",
+      "lines": 2172
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/vendor/cpp-httplib/httplib.cpp",
-      "lines": 17771
+      "path": "src/hypernix/interfaces/hyped.py",
+      "lines": 2141
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-vulkan/ggml-vulkan.cpp",
-      "lines": 16724
+      "path": "src/hypernix/t1api/schemas.py",
+      "lines": 1968
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ui/apps/chat/src/lib/vendors/nerdamer-prime/nerdamer.core.js",
-      "lines": 16577
+      "path": "src/hypernix/interfaces/cli.py",
+      "lines": 1819
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/tests/test-backend-ops.cpp",
-      "lines": 15619
+      "path": "src/hypernix/hyped_pro.ts",
+      "lines": 1803
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/src/unicode-data.cpp",
-      "lines": 12219
+      "path": "ios/HyperLink/Sources/Models/APITypes.swift",
+      "lines": 1733
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/ops.cpp",
-      "lines": 10347
+      "path": "src/hypernix/models/neo_oven.py",
+      "lines": 1602
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-opencl/ops/mul_mat_adreno.cpp",
-      "lines": 9573
+      "path": "src/hypernix/quant/hyprslug.py",
+      "lines": 1561
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/tests/test-chat.cpp",
-      "lines": 9124
+      "path": "install-t1.sh",
+      "lines": 1521
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/gguf-py/gguf/constants.py",
-      "lines": 7836
+      "path": "src/hypernix/training/brewer.py",
+      "lines": 1497
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-sycl/ggml-sycl.cpp",
-      "lines": 7563
+      "path": "ios/HyperLink/Sources/Store/AppState.swift",
+      "lines": 1479
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml.c",
-      "lines": 7135
+      "path": "src/hypernix/monitoring/tv.py",
+      "lines": 1464
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/vendor/stb/stb_image.h",
-      "lines": 6968
+      "path": "src/hypernix/hyperlink/web/app.js",
+      "lines": 1454
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/vendor/hash/xxhash/xxhash.h",
-      "lines": 6493
+      "path": "src/hypernix/interfaces/hyped_pro_core.py",
+      "lines": 1381
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/tools/server/server-context.cpp",
-      "lines": 6174
+      "path": "src/hypernix/data/gather.py",
+      "lines": 1330
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/tools/mtmd/mtmd.cpp",
-      "lines": 6166
+      "path": "ios/HyperLink/Sources/Networking/HyperLinkClient.swift",
+      "lines": 1327
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-hexagon/htp-kparams.cpp",
-      "lines": 6038
+      "path": "src/hypernix/system/fusebox.py",
+      "lines": 1176
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-opencl/ops/mul_mat.cpp",
-      "lines": 5880
+      "path": "tests/t1api/test_hypernix_t1_service.py",
+      "lines": 1154
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ui/apps/chat/src/lib/vendors/nerdamer-prime/Algebra.js",
-      "lines": 5777
+      "path": "src/hypernix/hyperlink/managed.py",
+      "lines": 1147
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/arch/arm/repack.cpp",
-      "lines": 5736
+      "path": "src/hypernix/monitoring/map.py",
+      "lines": 1122
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/arch/riscv/quants.c",
-      "lines": 5374
+      "path": "src/hypernix/training/train.py",
+      "lines": 1113
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/tools/mtmd/mtmd-helper-gen.cpp",
-      "lines": 5321
+      "path": "docs/src/lib/data/learn-lessons.ts",
+      "lines": 1112
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-metal/ggml-metal-ops.cpp",
-      "lines": 5308
+      "path": "src/hypernix/security/keymaster.py",
+      "lines": 1080
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/tools/mtmd/mtmd-model.cpp",
-      "lines": 5146
+      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
+      "lines": 1079
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-quants.c",
-      "lines": 5145
+      "path": "tests/ios/test_hyperlink_ios_wiring.py",
+      "lines": 1065
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/spacemit/ime2_kernels.cpp",
-      "lines": 4999
+      "path": "src/hypernix/monitoring/tvtoppro.py",
+      "lines": 1063
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-hexagon/htp/flash-attn-ops.c",
-      "lines": 4998
+      "path": "src/hypernix/models/hnxrun.py",
+      "lines": 1061
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-cpu/arch/x86/repack.cpp",
-      "lines": 4986
+      "path": "src/hypernix/security/gkey_cli.py",
+      "lines": 1058
     },
     {
-      "path": "native/ggml-hnx/llama.cpp/ggml/src/ggml-webgpu/ggml-webgpu.cpp",
-      "lines": 4984
+      "path": "src/hypernix/scriptgen/app.py",
+      "lines": 1056
     }
   ],
   "contributors": [

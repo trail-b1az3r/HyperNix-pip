@@ -745,30 +745,95 @@ def git_code_contributions() -> tuple[list[dict[str, Any]], bool]:
     return rows, True
 
 
+#: Code that is checked in but not written for HyperNix: copies of other
+#: projects. Counting it is how the docs once said 1.4 million lines, when
+#: almost all of that was the llama.cpp submodule.
+VENDORED_DIRS = {"vendor", "vendors", "third_party", "third-party", "external", "extern"}
+#: Extensions counted as code beyond CODE_EXTENSIONS: CUDA, Metal and QML
+#: are hand-written here, and .mjs/.cjs are plain JavaScript.
+EXTRA_CODE_EXTENSIONS = {".cu", ".cuh", ".metal", ".qml", ".mjs", ".cjs"}
+LANGUAGE_BY_EXT = {
+    ".py": "Python", ".pyi": "Python", ".js": "JavaScript", ".jsx": "JavaScript",
+    ".mjs": "JavaScript", ".cjs": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript",
+    ".c": "C", ".h": "C/C++ headers", ".hh": "C/C++ headers", ".hpp": "C/C++ headers",
+    ".cc": "C++", ".cpp": "C++", ".cxx": "C++", ".cu": "CUDA", ".cuh": "CUDA",
+    ".m": "Objective-C", ".mm": "Objective-C", ".swift": "Swift", ".metal": "Metal",
+    ".qml": "QML", ".sh": "Shell", ".bash": "Shell", ".zsh": "Shell", ".fish": "Shell",
+    ".ps1": "PowerShell", ".rs": "Rust", ".go": "Go", ".java": "Java", ".kt": "Kotlin",
+}
+
+
+def _submodule_paths() -> list[str]:
+    """Paths of git submodules, from .gitmodules (upstream code, not ours)."""
+    gitmodules = ROOT / ".gitmodules"
+    if not gitmodules.is_file():
+        return []
+    return [m.group(1).strip().rstrip("/") for m in
+            re.finditer(r"^\s*path\s*=\s*(.+)$", gitmodules.read_text(encoding="utf-8"), re.M)]
+
+
+def _first_party_files() -> list[str]:
+    """Repository-relative paths of tracked files, submodule contents excluded.
+
+    ``git ls-files`` lists a submodule as one entry, never its files, and
+    leaves out anything untracked (build output, virtualenvs). Without git
+    (an uploaded archive) the tree is walked instead, skipping submodules.
+    """
+    try:
+        out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"],
+                             capture_output=True, check=True).stdout
+        names = [n for n in out.decode("utf-8", "replace").split("\0") if n]
+    except (OSError, subprocess.CalledProcessError):
+        names = [str(p.relative_to(ROOT)).replace(os.sep, "/") for p in ROOT.rglob("*")
+                 if p.is_file() and not any(part in EXCLUDED_DIRS for part in p.relative_to(ROOT).parts)]
+    subs = _submodule_paths()
+    return [n for n in names if not any(n == s or n.startswith(s + "/") for s in subs)]
+
+
 def codebase_stats() -> dict[str, Any]:
-    roots = [ROOT / name for name in ("src", "scripts", "tests", "examples", "bin", "native", "docs" / Path("src"))]
-    files: list[Path] = []
-    for root in roots:
-        if not root.exists():
+    exts = CODE_EXTENSIONS | EXTRA_CODE_EXTENSIONS
+    candidates = []
+    for rel in _first_party_files():
+        parts = rel.split("/")
+        suffix = Path(rel).suffix.lower()
+        if suffix not in exts or any(part in EXCLUDED_DIRS or part in VENDORED_DIRS for part in parts):
             continue
-        for p in root.rglob("*"):
-            if p.is_file() and p.suffix.lower() in CODE_EXTENSIONS and not any(part in EXCLUDED_DIRS for part in p.parts):
-                files.append(p)
-    files = sorted(set(files))
-    line_counts = {}
+        if rel.endswith((".min.js", ".min.mjs")):
+            continue
+        candidates.append(rel)
+    present = set(candidates)
+    line_counts: dict[str, int] = {}
+    by_area: dict[str, int] = defaultdict(int)
+    by_language: dict[str, int] = defaultdict(int)
     total = 0
-    for p in files:
+    for rel in sorted(present):
+        # A .js beside a .ts/.tsx of the same name is its compiled output.
+        if rel.endswith(".js") and (rel[:-3] + ".ts" in present or rel[:-3] + ".tsx" in present):
+            continue
+        p = ROOT / rel
         try:
             count = sum(1 for line in p.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip())
         except OSError:
             continue
-        line_counts[str(p.relative_to(ROOT)).replace(os.sep, "/")] = count
+        line_counts[rel] = count
         total += count
+        area = rel.split("/", 1)[0] if "/" in rel else "(top level)"
+        by_area[area] += count
+        by_language[LANGUAGE_BY_EXT.get(Path(rel).suffix.lower(), "Other")] += count
     contributors, history_available = git_code_contributions()
+
+    def ranked(d: dict[str, int], key: str) -> list[dict[str, Any]]:
+        return [{key: k, "lines": v} for k, v in sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))]
+
     return {
-        "definition": "non-blank source lines across repository code roots: src, scripts, tests, examples, bin, native, docs/src",
+        "definition": ("non-blank lines in HyperNix's own tracked source files, in every part of the "
+                       "repository; git submodules, vendored copies of other projects and compiled "
+                       "JavaScript are not counted"),
+        "excluded": {"submodules": _submodule_paths(), "vendored_dirs": sorted(VENDORED_DIRS)},
         "total_lines": total,
         "code_files": len(line_counts),
+        "by_area": ranked(by_area, "area"),
+        "by_language": ranked(by_language, "language"),
         "top_files": sorted(
             [{"path": p, "lines": n} for p, n in line_counts.items()],
             key=lambda x: (-x["lines"], x["path"]),

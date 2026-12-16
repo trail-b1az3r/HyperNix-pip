@@ -97,6 +97,19 @@ static void test_engine_sources() {
     CHECK(backend_flags("cuda") == std::vector<std::string>{"-DGGML_CUDA=ON"});
     CHECK(backend_flags("cpu").empty());
     CHECK_THROWS(backend_flags("quantum"));
+    // CUDA 13 cannot build for Pascal: a GTX 1080 goes to a CUDA 12 toolkit beside it.
+    CHECK((nvcc_release("Cuda compilation tools, release 12.9, V12.9.86") == std::pair<int, int>{12, 9}));
+    CHECK((nvcc_release("nothing") == std::pair<int, int>{0, 0}));
+    CHECK((parse_compute_caps("6.1\n8.6\n6.1\n") == std::vector<int>{61, 86}));
+    CudaToolkit cuda13{"/opt/cuda", 13, 0}, cuda129{"/opt/cuda-12.9", 12, 9}, cuda124{"/opt/cuda-12.4", 12, 4};
+    auto pascal = cuda_flags({61}, cuda13, {cuda124, cuda129});
+    CHECK((pascal == std::vector<std::string>{"-DCMAKE_CUDA_COMPILER=/opt/cuda-12.9/bin/nvcc",
+                                              "-DCUDAToolkit_ROOT=/opt/cuda-12.9",
+                                              "-DCMAKE_CUDA_ARCHITECTURES=61"}));
+    CHECK_THROWS(cuda_flags({61}, cuda13, {}));
+    CHECK((cuda_flags({61}, cuda129, {}) == std::vector<std::string>{"-DCMAKE_CUDA_ARCHITECTURES=61"}));
+    CHECK((cuda_flags({86, 89}, cuda13, {}) == std::vector<std::string>{"-DCMAKE_CUDA_ARCHITECTURES=86;89"}));
+    CHECK(cuda_flags({}, cuda13, {}).empty());
 }
 
 static void write_tiny_gguf(const fs::path &file) {

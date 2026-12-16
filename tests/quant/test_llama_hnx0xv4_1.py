@@ -79,6 +79,10 @@ def _model(moe: bool):
 
 @pytest.fixture(scope="module", params=["dense", "moe"])
 def v41_gguf(request, tmp_path_factory):
+    # The shipped hnx47847 tokenizer needs both optional packages; the rest
+    # of this file (the format-1 refusal) runs without them.
+    pytest.importorskip("tokenizers")
+    pytest.importorskip("transformers")
     from safetensors.torch import save_file
 
     from hypernix.models.hnx0xv4_1_gguf import export_v41_folder

@@ -285,10 +285,12 @@ class TestHostID:
 
 
 class TestReleaseGating:
-    def test_the_t2_api_is_not_released_in_the_0_x_line(self):
+    def test_the_t2_api_is_not_released_before_0_106(self):
         assert not t2_api_available("0.72.1")
         assert not t2_api_available("0.99.9")
+        assert not t2_api_available("0.105.9")
 
-    def test_it_arrives_in_1_x(self):
-        assert t2_api_available("1.0.0")
+    def test_it_arrives_in_0_106_x(self):
+        assert t2_api_available("0.106.0")
+        assert t2_api_available("0.106.3")
         assert t2_api_available("1.2.0")
