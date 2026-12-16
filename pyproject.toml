@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hypernix"
-version = "0.73.3.dev1"
+version = "0.73.3.dev3"
 description = "Download and quantize the HyperNix PyTorch model to GGUF (fp32/fp16/Q8_0/Q6_K/Q4_K_M). and train models with a massive ai toolkit "
 readme = { file = "README.md", content-type = "text/markdown" }
 # A PEP 639 SPDX expression: the TOML-table form is deprecated and stops
@@ -12,12 +12,14 @@ readme = { file = "README.md", content-type = "text/markdown" }
 # expression is an error, so the licence lives only here.
 license = "LicenseRef-HOS-1.1 OR Apache-2.0"
 license-files = ["LICENSE"]
-# hyperNix-pip requires Python 3.12 or newer and officially supports
-# Python 3.12, 3.13, 3.14 and 3.15. 3.12 is the floor because the code
-# uses PEP 695 generics and the stdlib of 3.12; 3.15 adds PEP 798/799/
-# 810/831 support behind hypernix._compat and hypernix._profiling. The
-# ceiling is the newest Python this release has been tested on.
-requires-python = ">=3.12,<3.16"
+# hyperNix-pip requires Python 3.11 or newer and officially supports
+# Python 3.11, 3.12, 3.13, 3.14 and 3.15. 3.11 is supported again until
+# Python 3.16 is released, then the floor goes back to 3.12; until then
+# shared source avoids 3.12-only syntax (PEP 695 generics, backslashes
+# in f-strings) and ruff targets py311 to catch it. 3.15 adds PEP 798/
+# 799/810/831 support behind hypernix._compat and hypernix._profiling.
+# The ceiling is the newest Python this release has been tested on.
+requires-python = ">=3.11,<3.16"
 authors = [{ name = "HyperNix contributors" }]
 keywords = ["hypernix", "gguf", "quantization", "llama.cpp", "pytorch", "Ai", "llm"]
 classifiers = [
@@ -30,6 +32,7 @@ classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -316,7 +319,7 @@ hypernix = [
 # adds or reworks and grows from there. The *_py315.py modules are 3.15
 # syntax mypy cannot parse yet; tests/python315 compiles and runs them.
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.11"
 files = [
     "src/hypernix/_compat",
     "src/hypernix/_profiling",

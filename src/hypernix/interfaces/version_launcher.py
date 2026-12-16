@@ -47,13 +47,15 @@ class PythonVersion(NamedTuple):
         return (self.major, self.minor)
 
 
-# Priority order: prefer 3.12, then 3.13, 3.14 and 3.15 -- the
-# versions hyperNix-pip supports (requires-python >=3.12,<3.16).
+# Priority order: prefer 3.12, then 3.13, 3.14 and 3.15, and 3.11 last
+# -- the versions hyperNix-pip supports (requires-python >=3.11,<3.16).
+# 3.11 is a fallback, supported until Python 3.16 is released.
 VERSION_PRIORITY = [
     PythonVersion(3, 12),
     PythonVersion(3, 13),
     PythonVersion(3, 14),
     PythonVersion(3, 15),
+    PythonVersion(3, 11),
 ]
 
 

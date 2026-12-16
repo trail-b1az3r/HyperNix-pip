@@ -74,7 +74,7 @@ export const MODELS = [
 
 
 export const QUICKSTART = [
-  { step: '1', title: 'Install', code: 'pip install hypernix', desc: 'Python 3.12 to 3.15. On 3.15, PyTorch 2.15 is installed for you on first use.' },
+  { step: '1', title: 'Install', code: 'pip install hypernix', desc: 'Python 3.11 to 3.15. On 3.15, PyTorch 2.15 is installed for you on first use.' },
   { step: '2', title: 'Chat with a model', code: 'hypernix chat -r nix2.5 --message "hello"', desc: '-r downloads the model from Hugging Face the first time; -M runs a folder or a .gguf you already have.' },
   { step: '3', title: 'Make a GGUF', code: 'hnx auto HuggingFaceTB/SmolLM2-135M-Instruct', desc: 'Downloads, converts and quantizes to Q4_K_M. Add -q Q8_0 for another quant.' },
   { step: '4', title: 'Train your own', code: 'hypernix brew new --preset cpu-nano --name my-model && hypernix brew train --name my-model --data corpus.txt --steps 2000', desc: 'Builds a small model and trains it on a text file, on a CPU or a consumer GPU.' },

@@ -27,6 +27,7 @@ _RESET = f"{_CSI}0m"
 _GREEN = f"{_CSI}92m"
 _YELLOW = f"{_CSI}93m"
 _BOLD = f"{_CSI}1m"
+_CURSOR = "\u258c"  # f-strings cannot hold a backslash before 3.12
 _DIM = f"{_CSI}2m"
 
 
@@ -336,7 +337,7 @@ def anime_print(
         sys.stdout.flush()
         try:
             for i in range(1, len(text) + 1):
-                sys.stdout.write(f"\r{_BOLD}{_CYAN}{text[:i]}{_RESET}{'\u258c' if i < len(text) else '  '}")
+                sys.stdout.write(f"\r{_BOLD}{_CYAN}{text[:i]}{_RESET}{_CURSOR if i < len(text) else '  '}")
                 sys.stdout.flush()
                 time.sleep(delay)
         finally:

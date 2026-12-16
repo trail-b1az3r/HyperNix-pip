@@ -38,7 +38,7 @@ reachable if you already knew the filename. Fixed.)
 | [Architectures](Architectures.md) | `ARCH_PRESETS` seed registry and `KNOWN_MODELS` short-name registry. |
 | [HuggingFace Models](HuggingFace-Models.md) | Every model currently published under the `ray0rf1re` HF account. |
 | [Roadmap](Roadmap.md) | Planned features and releases. |
-| [Python 3.12–3.15](Python-3.15.md) | Supported Pythons, the 3.15 features hyperNix-pip uses (PEP 798/799/810/831), the dependency audit, benchmarks and the tested matrix. |
+| [Python 3.11–3.15](Python-3.15.md) | Supported Pythons, the 3.15 features hyperNix-pip uses (PEP 798/799/810/831), the dependency audit, benchmarks and the tested matrix. |
 | [Changelog](Changelog.md) | Full per-release notes — features, fixes, UX papercuts. |
 | [Changelog guide](Changelog-guide.md) | The format and editorial rules every changelog entry follows: categories, symbols, and what a release summary needs. |
 | [Release Timeline](Release-Timeline.md) | Auto-updated commit-by-commit timeline of public releases. |
@@ -155,7 +155,7 @@ reachable if you already knew the filename. Fixed.)
 
 | Guide | Covers |
 |---|---|
-| [T1-API](T1-API.md) | `hypernix.t1api` — controlled HTTP gateway into HyperNix-pip (model registry, auth, routing, modules, servers, jobs, events, billing, the LM Studio bridge, HyperLink and HyperLink on the web, web accounts, MCP both ways, Net, the Anthropic Messages API for Claude Code, backups, governed inference), every route and every setting. Current: **T1 v1.2.26.12.0.1** in 0.73.3.dev1. |
+| [T1-API](T1-API.md) | `hypernix.t1api` — controlled HTTP gateway into HyperNix-pip (model registry, auth, routing, modules, servers, jobs, events, billing, the LM Studio bridge, HyperLink and HyperLink on the web, web accounts, MCP both ways, Net, the Anthropic Messages API for Claude Code, backups, governed inference), every route and every setting. Current: **T1 v1.2.26.12.0.1** in 0.73.3.dev3. |
 | [T1-API Security Checklist](T1-API-Security-Checklist.md) | What to check before exposing a deployment — one page, per-item, with the config field each maps to, including every opt-in feature and keeping the server current. |
 | [HyperLink-OnDevice](HyperLink-OnDevice.md) | HyperLink's on-phone models: search Hugging Face, download a GGUF and run it on the iPhone. |
 | [HyperLink-Sync](HyperLink-Sync.md) | HyperLink's sync, push notifications and search — how a phone that sleeps catches up. |

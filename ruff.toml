@@ -1,5 +1,5 @@
 line-length = 100
-target-version = "py312"
+target-version = "py311"
 
 # Modules written in 3.15-only syntax (PEP 798's `[*it for it in its]`,
 # see hypernix._compat). Ruff's parser does not read every form of it

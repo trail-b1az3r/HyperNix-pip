@@ -89,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.15"]
+        python-version: ["3.11", "3.12", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -116,7 +116,7 @@ jobs:
         series: ["older", "0.5x", "0.6x", "0.70", "0.71", "0.72", "0.73"]
         # Python 3.13 remains supported in pyproject.toml; CI no longer
         # spends a test slot on it.
-        python-version: ["3.12", "3.14", "3.15"]
+        python-version: ["3.11", "3.12", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -212,7 +212,7 @@ jobs:
         # which series added each test file (pytest --series NAME).
         series: ["older", "0.5x", "0.6x", "0.70", "0.71", "0.72", "0.73"]
         os: [ubuntu-latest, ubuntu-22.04]
-        python-version: ["3.12", "3.14", "3.15"]
+        python-version: ["3.11", "3.12", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -307,7 +307,7 @@ jobs:
         # One pytest job per release series: tests/release_series.json says
         # which series added each test file (pytest --series NAME).
         series: ["older", "0.5x", "0.6x", "0.70", "0.71", "0.72", "0.73"]
-        python-version: ["3.12", "3.14", "3.15"]
+        python-version: ["3.11", "3.12", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

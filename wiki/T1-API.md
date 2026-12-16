@@ -6,7 +6,7 @@ server decides what exists, what's available, and how much is left — see
 [Design principle](#design-principle).
 
 **Status: T1 v1.2.26.12.0.1** (long form `1.2.2026.12.0.1`) in
-`0.73.3.dev1` (pre-alpha 1): the 1.2 generation. It is new because
+`0.73.3.dev3` (pre-alpha 1): the 1.2 generation. It is new because
 `/web/v1` was removed (it answers `410` with its `/web/v2` successor),
 and it adds [ATC](#atc-api-traffic-control), with end-to-end encryption.
 Before it came the 1.1 generation, which began with T1 v1.1.26.9.0.0 in
@@ -221,7 +221,7 @@ Three properties worth knowing:
 `--config-dir` puts everything, including the key store, under one
 directory, so two T1 servers on one machine do not share credentials.
 
-Requires bash 3.2+ (the stock macOS shell), Python 3.12–3.15, and pip.
+Requires bash 3.2+ (the stock macOS shell), Python 3.11–3.15, and pip.
 On Python 3.15 torch is not a pip dependency of the package (0.72.8): a
 new Python gets PyTorch wheels months after it ships, and pip used to
 refuse the whole install. The installer runs
@@ -1872,7 +1872,7 @@ and runs T1 v1.1.26.10.1.0 or newer sends one heartbeat an hour, unless
 `T1_PUBLIC_COUNTER=0`:
 
 ```json
-{"id": "<32 hex>", "t1_version": "1.2.26.12.0.1", "version": "0.73.3.dev1"}
+{"id": "<32 hex>", "t1_version": "1.2.26.12.0.1", "version": "0.73.3.dev3"}
 ```
 
 `id` is a SHA-256 of a random value the server made once and keeps in

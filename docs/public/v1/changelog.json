@@ -3,6 +3,94 @@
   "source": "wiki/Changelog.md",
   "entries": [
     {
+      "version": "0.73.3.dev3",
+      "key": "0.73.3.dev3",
+      "aliases": [
+        "0.73.3.dev3",
+        "0.73.3dev3"
+      ],
+      "kind": "dev",
+      "heading": "0.73.3.dev3 \u2014 2026-12-16",
+      "date": "2026-12-16",
+      "title": "",
+      "summary": "Python 3.11 is supported again, the nightly release and CI are green, and HyperLink connects over Tailscale without a key when the server allows it.",
+      "patch": null,
+      "headline": "",
+      "highlights": [
+        "The docs site's code statistics count only HyperNix's own tracked source: 343,277 lines in 1,281 files, split by area and language. The old figure, about 1.4 million, included the llama.cpp submodule.",
+        "The T2 API is planned for 0.106.x instead of 1.x. T2_API_RELEASE_VERSION in hypernix.security.t2keys is 0.106.0, so T2 keys stay unavailable until then.",
+        "Python 3.11 is supported again (Requires-Python >=3.11,<3.16) until Python 3.16 is released, when the floor goes back to 3.12. The three files that used 3.12-only syntax (PEP 695 generics in hypernix.compat and hypernix.profiling, a backslash inside an f-string in the spinner)\u2026",
+        "The Lab builds CUDA engines for the GPUs it finds (nvidia-smi compute capabilities into CMAKE_CUDA_ARCHITECTURES). For cards below compute 7.5, such as a GTX 1080, which CUDA 13 dropped, it uses a CUDA 12 toolkit installed beside CUDA 13 (for example /opt/cuda-12.9) and a host\u2026",
+        "HyperLink over Tailscale was refused with \"Missing Authorization header\" when the server listened on ::: IPv4 peers arrive as ::ffff:a.b.c.d, which matched no tailnet range and was classified as a public address. Mapped addresses are now unmapped before classifying.",
+        "A keyless request that is refused now says why: trusted-network mode is off (T1_TRUSTED_NETWORK=1), or the origin and the reason it was not trusted, including when tailscaled does not recognise a tailnet peer."
+      ],
+      "changes": [
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "The docs site's code statistics count only HyperNix's own tracked source: 343,277 lines in 1,281 files, split by area and language. The old figure, about 1.4 million, included the llama.cpp submodule.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "change",
+          "category": "Changes",
+          "text": "The T2 API is planned for 0.106.x instead of 1.x. T2_API_RELEASE_VERSION in hypernix.security.t2keys is 0.106.0, so T2 keys stay unavailable until then.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "compatibility",
+          "category": "Compatibility",
+          "text": "Python 3.11 is supported again (Requires-Python >=3.11,<3.16) until Python 3.16 is released, when the floor goes back to 3.12. The three files that used 3.12-only syntax (PEP 695 generics in hypernix.compat and hypernix.profiling, a backslash inside an f-string in the spinner)\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "compatibility",
+          "category": "Compatibility",
+          "text": "The Lab builds CUDA engines for the GPUs it finds (nvidia-smi compute capabilities into CMAKE_CUDA_ARCHITECTURES). For cards below compute 7.5, such as a GTX 1080, which CUDA 13 dropped, it uses a CUDA 12 toolkit installed beside CUDA 13 (for example /opt/cuda-12.9) and a host\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "HyperLink over Tailscale was refused with \"Missing Authorization header\" when the server listened on ::: IPv4 peers arrive as ::ffff:a.b.c.d, which matched no tailnet range and was classified as a public address. Mapped addresses are now unmapped before classifying.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A keyless request that is refused now says why: trusted-network mode is off (T1_TRUSTED_NETWORK=1), or the origin and the reason it was not trusted, including when tailscaled does not recognise a tailnet peer.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "The nightly public release failed on seven tests that need tokenizers and transformers, which that job does not install; they now skip without them.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "CI runs mypy and the Python test matrices on 3.11.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "Three t1api test files had import blocks ruff rejected; fixed.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.3.dev1",
       "key": "0.73.3.dev1",
       "aliases": [
@@ -1095,113 +1183,7 @@
         "hnx-t1 launch-script -1 CMD steps: -Na/-backM (background), -Nb/-altM (if the step before failed), -Nc/-andM (if it succeeded), in number order, up to T1_LAUNCH_MAX_STEPS (9).",
         "hnx-t1 ls is hnx-t1 launch-script. T1_LAUNCH_SUPERVISOR=setsid skips systemd. hnx runtime status lists a build's HyperNix architectures."
       ],
-      "changes": [
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "HyperNix0xV3-2 (hypernix.models.hnx0xv3_2, brew new -E v3-2): V3's Tidepool and Keel blocks as a prelude, a core run several times with shared weights (prelude output re-injected, a pass embedding; more or fewer passes at inference) and a coda. Layers are skipped three ways\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "Simmer (hypernix.training.simmer; --gpu-use, --vram-limit on hnx train run and hnx flash train, or HNX_GPU_USE/HNX_VRAM_LIMIT): keep the GPU busy only a share of the time, and hold training to a memory limit; a step that runs out of memory is re-run with the batch split into\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "The llama.cpp fork runs hnx0xv3 and hnx0xv3-2: the patcher registers both architectures and copies one graph file into llama.cpp; brew export --format gguf writes V3 and V3-2, and the runner converts a V3 folder when its build has the architecture. Its logits equal PyTorch's\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u0e4b\u08ed\u2b51",
-          "label": "major",
-          "category": "Added",
-          "text": "hnx0xv2 in the llama.cpp fork: V2 as its own architecture, on llama.cpp's KV cache with the sliding window on odd layers, so it is exact at the whole trained context (the stock llama export stops at the window). brew export --format gguf --arch hnx0xv2; the runner uses it when\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "Added",
-          "text": "hnx-t1 launch-script -1 CMD steps: -Na/-backM (background), -Nb/-altM (if the step before failed), -Nc/-andM (if it succeeded), in number order, up to T1_LAUNCH_MAX_STEPS (9).",
-          "details": []
-        },
-        {
-          "symbol": "\u2728",
-          "label": "feature",
-          "category": "CLI and UX",
-          "text": "hnx-t1 ls is hnx-t1 launch-script. T1_LAUNCH_SUPERVISOR=setsid skips systemd. hnx runtime status lists a build's HyperNix architectures.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "hnx-t1 launch-script \"hung\" with a key on the command line. A T1 key ends in characters such as ', ` `, &, ; and |, so the shell acted on it first, and an unmatched quote left it waiting for input. -K (new, as -k) on its own asks for the key without echo or reads it from\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "The llama.cpp patcher skipped an edit whose marker was part of another's; master's ggml-base hides symbols, so the type shim's functions are now exported (libggml-cpu failed to link against master).",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "Benchie fetched through urllib directly instead of the safeurl guard.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "The iOS engine's llama.cpp pin follows the desktop's to b12774, with its API manifest regenerated (ios/scripts/llama_api_manifest.py, now in the repository). llama_decode and llama_batch_get_one, which LlamaRunner uses, are deprecated at b12774 in favour of llama_batch_ext; the\u2026",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udc1b",
-          "label": "fix",
-          "category": "Fixed",
-          "text": "V7R and V7X were missing from OptimizerFrameworkV2; the native and Brewer models now take attn_implementation and packed batches through hypernix.runtime.attention_backend; the Triton tests skip without Triton; native/ggml-hnx/build-selftest/ is no longer tracked.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83d\udcda",
-          "label": "docs",
-          "category": "Documentation",
-          "text": "Pages Simmer and HyperNix0xV3-2; HyperNix0xV3 says how to run it in llama.cpp; CLI covers the launch-script steps and keys. The 55 wiki paths the docs restructure dropped are symlinks to their pages again.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "llama.cpp against PyTorch: V3, V3-2 and V3-2 with its thresholds, at three ubatch sizes, compiled against a patched libllama (CI builds one); the patcher round trip on a fake tree including the architectures.",
-          "details": []
-        },
-        {
-          "symbol": "\ud83e\uddea",
-          "label": "tests",
-          "category": "Tests",
-          "text": "Launch-script steps, key entry and the systemd fallback; Simmer's splitting (the gradient equals the batch's), pacing and a training run; V3-2's loops, gates, tool layer, causality and brewer round trip.",
-          "details": []
-        },
-        {
-          "symbol": "\u2757",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "In llama.cpp a V3 token costs more as the context grows: the fork keeps each sequence's tokens and recomputes the context. V3 models with experts or max_summaries are not in the fork yet and are served in PyTorch.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.1.dev1",

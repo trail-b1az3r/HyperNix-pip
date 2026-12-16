@@ -1,8 +1,12 @@
-# Python 3.12–3.15
+# Python 3.11–3.15
 
-**hyperNix-pip requires Python 3.12 or newer and officially supports
-Python 3.12, 3.13, 3.14, and 3.15.** `Requires-Python` is
-`>=3.12,<3.16`; 3.10 and 3.11 stop at 0.72.6.post4, which pip installs
+**hyperNix-pip requires Python 3.11 or newer and officially supports
+Python 3.11, 3.12, 3.13, 3.14, and 3.15.** `Requires-Python` is
+`>=3.11,<3.16`. Python 3.11 was dropped in 0.72.7 and is supported again
+from 0.73.3 until Python 3.16 is released; when 3.16 ships, the floor
+goes back to 3.12. Shared source therefore avoids 3.12-only syntax
+(PEP 695 generics, backslashes inside f-strings), and ruff targets
+`py311` so it is caught. 3.10 stops at 0.72.6.post4, which pip installs
 there on its own. Its source is the `lts/0.72.6` branch, which points at
 exactly the commit that release was built from.
 

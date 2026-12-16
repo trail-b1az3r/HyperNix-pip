@@ -30,7 +30,7 @@ import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, TypeVar
 
 __all__ = [
     "BACKEND",
@@ -120,6 +120,9 @@ class TraceRun:
         self.stats.dump_stats(os.fspath(path))
 
 
+_T = TypeVar("_T")
+
+
 @contextmanager
 def trace() -> Iterator[TraceRun]:
     """Deterministically profile the ``with`` block."""
@@ -131,7 +134,7 @@ def trace() -> Iterator[TraceRun]:
         run.profiler.disable()
 
 
-def profile_call[T](fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> tuple[T, Any]:
+def profile_call(fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> tuple[_T, Any]:
     """Call ``fn(*args, **kwargs)`` under the deterministic profiler.
 
     Returns its result and the run's ``pstats.Stats``.
