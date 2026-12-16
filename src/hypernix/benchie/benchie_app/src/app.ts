@@ -41,7 +41,7 @@ import {
 } from "./state.ts"
 import { theme } from "./theme.ts"
 
-export const VERSION = "0.73.3-dev1"
+export const VERSION = "0.73.3-dev3"
 
 type Screen = "list" | "form" | "run" | "board" | "history"
 
