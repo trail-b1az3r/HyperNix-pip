@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "79b791d02078a90e696270aa897902dade629809",
+  "commit": "fc1134a5c51d4a4009fab54f421d2c063985d046",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -17,6 +17,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "3b51faf0",
+          "date": "2026-12-16",
+          "author": "Claude",
+          "subject": "Release prep: 0.73.3.dev3",
+          "api_changes": []
+        },
         {
           "sha": "cea387cd",
           "date": "2026-12-15",
@@ -64,13 +71,6 @@
           "date": "2026-12-02",
           "author": "Claude",
           "subject": "0.73.1: the iOS runner off the deprecated batch API; version and release notes",
-          "api_changes": []
-        },
-        {
-          "sha": "e74fc07e",
-          "date": "2026-12-02",
-          "author": "Claude",
-          "subject": "0.73.1.dev2: part two's changelog, docs and version",
           "api_changes": []
         }
       ]
@@ -143,28 +143,28 @@
     {
       "module": "hypernix._compat._iter_legacy",
       "source": "src/hypernix/_compat/_iter_legacy.py",
-      "line_count": 16,
-      "summary": "Flattening for Python 3.12-3.14 (see :mod:`hypernix._compat`).",
+      "line_count": 21,
+      "summary": "Flattening for Python 3.11-3.14 (see :mod:`hypernix._compat`).",
       "api": [
         {
           "kind": "function",
           "name": "flatten",
           "signature": "def flatteniterables: Iterable[Iterable[T]] -> list[T]",
-          "line": 8,
+          "line": 14,
           "doc": "Every item of every iterable, in order, as one list."
         },
         {
           "kind": "function",
           "name": "union",
           "signature": "def unioniterables: Iterable[Iterable[T]] -> set[T]",
-          "line": 13,
+          "line": 19,
           "doc": "Every item of every iterable, as one set."
         },
         {
           "kind": "function",
           "name": "merge",
           "signature": "def mergemappings: Iterable[Mapping[K, V]] -> dict[K, V]",
-          "line": 18,
+          "line": 24,
           "doc": "The mappings combined left to right; a later key wins."
         }
       ],
@@ -172,6 +172,38 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "587c0a14",
+          "date": "2026-12-16",
+          "author": "Claude",
+          "subject": "Support Python 3.11 again, until Python 3.16 is released",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def flatten[T](iterables: Iterable[Iterable[T]]) -> list[T]:"
+            },
+            {
+              "kind": "added",
+              "text": "def flatten(iterables: Iterable[Iterable[T]]) -> list[T]:"
+            },
+            {
+              "kind": "removed",
+              "text": "def union[T](iterables: Iterable[Iterable[T]]) -> set[T]:"
+            },
+            {
+              "kind": "added",
+              "text": "def union(iterables: Iterable[Iterable[T]]) -> set[T]:"
+            },
+            {
+              "kind": "removed",
+              "text": "def merge[K, V](mappings: Iterable[Mapping[K, V]]) -> dict[K, V]:"
+            },
+            {
+              "kind": "added",
+              "text": "def merge(mappings: Iterable[Mapping[K, V]]) -> dict[K, V]:"
+            }
+          ]
+        },
         {
           "sha": "1a35b713",
           "date": "2026-10-06",
@@ -277,7 +309,7 @@
     {
       "module": "hypernix._profiling",
       "source": "src/hypernix/_profiling/__init__.py",
-      "line_count": 155,
+      "line_count": 156,
       "summary": "One way to profile HyperNix on every supported Python (PEP 799).",
       "api": [
         {
@@ -326,28 +358,28 @@
           "kind": "function",
           "name": "trace",
           "signature": "def trace -> Iterator[TraceRun]",
-          "line": 124,
+          "line": 127,
           "doc": "Deterministically profile the ``with`` block."
         },
         {
           "kind": "function",
           "name": "profile_call",
-          "signature": "def profile_callfn: Callable[..., T], /, *args: Any, **kwargs: Any -> tuple[T, Any]",
-          "line": 134,
+          "signature": "def profile_callfn: Callable[..., _T], /, *args: Any, **kwargs: Any -> tuple[_T, Any]",
+          "line": 137,
           "doc": "Call ``fn(*args, **kwargs)`` under the deterministic profiler."
         },
         {
           "kind": "function",
           "name": "sampling_argv",
           "signature": "def sampling_argv*, pid: int | None=None, script: str | os.PathLike[str] | None=None, script_args: list[str] | None=None, duration: float | None=None, rate: str | int | None=None, output: str | os.PathLike[str] | None=None, fmt: str='pstats', all_threads: bool=True, python: str | None=None -> list[str]",
-          "line": 144,
+          "line": 147,
           "doc": "The command line that samples a process (``attach``) or a script (``run``)."
         },
         {
           "kind": "function",
           "name": "sample",
           "signature": "def sample*, timeout: float | None=None, **kwargs: Any -> Any",
-          "line": 183,
+          "line": 186,
           "doc": "Run :func:`sampling_argv` and return the ``CompletedProcess``."
         }
       ],
@@ -358,6 +390,22 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "587c0a14",
+          "date": "2026-12-16",
+          "author": "Claude",
+          "subject": "Support Python 3.11 again, until Python 3.16 is released",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def profile_call[T](fn: Callable[..., T], /, *args: Any, **kwargs: Any) -> tuple[T, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def profile_call(fn: Callable[..., _T], /, *args: Any, **kwargs: Any) -> tuple[_T, Any]:"
+            }
+          ]
+        },
         {
           "sha": "1a35b713",
           "date": "2026-10-06",
@@ -25198,7 +25246,7 @@
     {
       "module": "hypernix.interfaces.version_launcher",
       "source": "src/hypernix/interfaces/version_launcher.py",
-      "line_count": 164,
+      "line_count": 166,
       "summary": "HyperNix multi-version launcher.",
       "api": [
         {
@@ -25226,35 +25274,35 @@
           "kind": "function",
           "name": "check_hypernix_installed",
           "signature": "def check_hypernix_installedpy_exe: str -> bool",
-          "line": 60,
+          "line": 62,
           "doc": "Check if hypernix is installed for the given Python executable."
         },
         {
           "kind": "function",
           "name": "installed_version",
           "signature": "def installed_versionpy_exe: str -> str",
-          "line": 74,
+          "line": 76,
           "doc": "The hypernix version `py_exe` has, or \"\" if it has none."
         },
         {
           "kind": "function",
           "name": "find_best_python",
           "signature": "def find_best_python -> str | None",
-          "line": 86,
+          "line": 88,
           "doc": "The interpreter to run the CLI on, or None if none has hypernix."
         },
         {
           "kind": "function",
           "name": "run_with_selected_python",
           "signature": "def run_with_selected_pythonargs: list[str] -> int",
-          "line": 115,
+          "line": 117,
           "doc": "Run the CLI on the selected interpreter."
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 183,
+          "line": 185,
           "doc": "Main entry point for the multi-version launcher."
         }
       ],
@@ -25262,6 +25310,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "587c0a14",
+          "date": "2026-12-16",
+          "author": "Claude",
+          "subject": "Support Python 3.11 again, until Python 3.16 is released",
+          "api_changes": []
+        },
         {
           "sha": "1a35b713",
           "date": "2026-10-06",
@@ -56454,6 +56509,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "587c0a14",
+          "date": "2026-12-16",
+          "author": "Claude",
+          "subject": "Support Python 3.11 again, until Python 3.16 is released",
+          "api_changes": []
+        },
+        {
           "sha": "5d1dbfcc",
           "date": "2026-11-15",
           "author": "Claude",
@@ -82568,38 +82630,38 @@
     {
       "module": "hypernix.timing.spinner",
       "source": "src/hypernix/timing/spinner.py",
-      "line_count": 404,
+      "line_count": 405,
       "summary": "spinner \u2014 Terminal loading animations for HyperNix CLI.",
       "api": [
         {
           "kind": "class",
           "name": "Spinner",
           "signature": "class Spinner",
-          "line": 149,
+          "line": 150,
           "doc": "Thread-based terminal spinner.",
           "methods": [
             {
               "name": "update",
               "signature": "def updateself, text: str -> None",
-              "line": 184,
+              "line": 185,
               "doc": ""
             },
             {
               "name": "set_progress",
               "signature": "def set_progressself, progress: float -> None",
-              "line": 188,
+              "line": 189,
               "doc": "Update the estimated loaded progress (0..1) shown by the ``grid3x3`` style. No-op for other styles."
             },
             {
               "name": "start",
               "signature": "def startself -> Spinner",
-              "line": 233,
+              "line": 234,
               "doc": ""
             },
             {
               "name": "stop",
               "signature": "def stopself, succeeded: bool=True -> None",
-              "line": 239,
+              "line": 240,
               "doc": ""
             }
           ]
@@ -82608,21 +82670,21 @@
           "kind": "function",
           "name": "decode_frames",
           "signature": "def decode_framestext: str, *, steps: int=18, seed: int | None=None -> list[str]",
-          "line": 271,
+          "line": 272,
           "doc": "The frames of a ``decode`` animation, as plain strings."
         },
         {
           "kind": "function",
           "name": "anime_print",
           "signature": "def anime_printtext: str='HyperNix', *, style: str='banner', color: bool=True, delay: float=0.05 -> None",
-          "line": 313,
+          "line": 314,
           "doc": "Print an animated banner or text effect to the terminal."
         },
         {
           "kind": "function",
           "name": "print_startup_header",
           "signature": "def print_startup_headerversion: str='' -> None",
-          "line": 430,
+          "line": 431,
           "doc": "Print the HyperNix startup banner with version and animation."
         }
       ],
@@ -82630,6 +82692,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "587c0a14",
+          "date": "2026-12-16",
+          "author": "Claude",
+          "subject": "Support Python 3.11 again, until Python 3.16 is released",
+          "api_changes": []
+        },
         {
           "sha": "32e4bfd7",
           "date": "2026-11-06",
