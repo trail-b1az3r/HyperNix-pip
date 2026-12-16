@@ -187,6 +187,7 @@ Breaking changes: none.
 ### Compatibility
 
 - Python 3.15 CI jobs now install PyTorch `>=2.15`, the first PyTorch release with Python 3.15 wheels; the test matrix no longer depends on building PyTorch from source for that interpreter.
+- ꩜ Python 3.11 is supported again (`Requires-Python >=3.11,<3.16`) until Python 3.16 is released. The four places that used 3.12-only syntax (PEP 695 generics in `hypernix._compat` and `hypernix._profiling`, a backslash inside an f-string in the spinner) were rewritten, ruff and mypy now target 3.11, CI tests 3.11, and `hnx doctor`, the version launcher and both install scripts accept it.
 
 
 

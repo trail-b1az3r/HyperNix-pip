@@ -221,7 +221,7 @@ Three properties worth knowing:
 `--config-dir` puts everything, including the key store, under one
 directory, so two T1 servers on one machine do not share credentials.
 
-Requires bash 3.2+ (the stock macOS shell), Python 3.12–3.15, and pip.
+Requires bash 3.2+ (the stock macOS shell), Python 3.11–3.15, and pip.
 On Python 3.15 torch is not a pip dependency of the package (0.72.8): a
 new Python gets PyTorch wheels months after it ships, and pip used to
 refuse the whole install. The installer runs

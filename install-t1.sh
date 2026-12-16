@@ -22,7 +22,7 @@
 #     rather than clobbered, and every generated file says at the top that
 #     it was generated and by what.
 #
-# Requires: bash 3.2+ (the macOS system bash), Python 3.12-3.15, and pip.
+# Requires: bash 3.2+ (the macOS system bash), Python 3.11-3.15, and pip.
 # Deliberately avoids bash 4 features (associative arrays, ${x,,}) so it
 # runs on a stock macOS without anyone installing a newer bash first.
 
@@ -338,17 +338,18 @@ preflight() {
   # actually using — a venv's, or the one a version manager put on PATH.
   # The versioned names are the fallback for a machine where `python3` is
   # too old, newest first.
-  local search="python3 python3.15 python3.14 python3.13 python3.12 python"
+  local search="python3 python3.15 python3.14 python3.13 python3.12 python3.11 python"
   local candidate
-  # hyperNix-pip supports Python 3.12 through 3.15 (requires-python
-  # >=3.12,<3.16); an interpreter outside that cannot install it.
-  local PY_SUPPORTED='import sys; sys.exit(0 if (3, 12) <= sys.version_info[:2] < (3, 16) else 1)'
+  # hyperNix-pip supports Python 3.11 through 3.15 (requires-python
+  # >=3.11,<3.16; 3.11 until Python 3.16 is released); an interpreter
+  # outside that cannot install it.
+  local PY_SUPPORTED='import sys; sys.exit(0 if (3, 11) <= sys.version_info[:2] < (3, 16) else 1)'
 
   if [ -n "$PYTHON_OVERRIDE" ]; then
     command -v "$PYTHON_OVERRIDE" >/dev/null 2>&1 \
       || die "--python $PYTHON_OVERRIDE: not found."
     "$PYTHON_OVERRIDE" -c "$PY_SUPPORTED" 2>/dev/null \
-      || die "--python $PYTHON_OVERRIDE: needs Python 3.12 to 3.15."
+      || die "--python $PYTHON_OVERRIDE: needs Python 3.11 to 3.15."
     PYTHON="$(command -v "$PYTHON_OVERRIDE")"
   fi
 
@@ -381,7 +382,7 @@ preflight() {
     done
   fi
 
-  [ -n "$PYTHON" ] || die "No Python 3.12 to 3.15 found. Install one and re-run."
+  [ -n "$PYTHON" ] || die "No Python 3.11 to 3.15 found. Install one and re-run."
 
   # Command substitution captures stdout only, so anything the interpreter
   # writes to stderr at startup lands on the terminal verbatim. A stale
