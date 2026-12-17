@@ -24,6 +24,9 @@ describe("badge", () => {
   test("clean", () => expect(branchBadge(clean)).toBe("main"))
   test("ahead, behind and changed", () => expect(branchBadge(dirty)).toBe("main ↑2 ↓1 ●4"))
   test("detached", () => expect(branchBadge({ ...clean, branch: null, detached: true })).toBe("detached"))
+  test("a long branch is shortened", () =>
+    expect(branchBadge({ ...clean, branch: "claude/issue-templates-training-guide" }, 12)).toBe("claude/issu…"))
+  test("a short branch is kept", () => expect(branchBadge(clean, 12)).toBe("main"))
 })
 
 describe("status", () => {

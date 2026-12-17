@@ -122,3 +122,21 @@ def test_brew_new_experimental_v33_writes_a_v33_config(tmp_path, capsys):
     data = json.loads((tmp_path / "v33-cli" / "config.json").read_text(encoding="utf-8"))
     assert data["arch"] == "hypernix0x-v3-3"
     assert "HyperNix0xV3-3" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("arch,expected", [("v3", "hypernix0x-v3"), ("v3-2", "hypernix0x-v3-2"),
+                                           ("v3-3", "hypernix0x-v3-3")])
+def test_brew_new_arch_builds_the_stable_v3_family(tmp_path, capsys, arch, expected):
+    """--arch (0.73.3.dev3): the V3 family is no longer behind -E, nor called experimental."""
+    import json
+
+    cli_main(["new", "--preset", "cpu-nano", "--arch", arch, "--name", f"m-{arch}", "--save-dir", str(tmp_path)])
+    data = json.loads((tmp_path / f"m-{arch}" / "config.json").read_text(encoding="utf-8"))
+    assert data["arch"] == expected
+    assert "experimental" not in capsys.readouterr().out
+
+
+def test_brew_new_arch_and_a_different_e_are_refused(tmp_path):
+    with pytest.raises(SystemExit) as exc:
+        cli_main(["new", "--preset", "cpu-nano", "--arch", "v3", "-E", "v4", "--save-dir", str(tmp_path)])
+    assert exc.value.code == 2

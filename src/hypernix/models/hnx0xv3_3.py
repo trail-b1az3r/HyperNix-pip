@@ -1,10 +1,10 @@
-"""hypernix.models.hnx0xv3_3 — HyperNix0xV3-3 (0.73.2, experimental).
+"""hypernix.models.hnx0xv3_3 — HyperNix0xV3-3 (0.73.2; stable since 0.73.3.dev3).
 
 HyperNix0xV3-2 (:mod:`hypernix.models.hnx0xv3_2`: looped blocks, layer
 skipping, the tool layer) with a **compact KV cache**, so it decodes one
 token at a time instead of recomputing the whole sequence for each new one,
 and keeps that cache several times smaller than fp16.
-``hnx brew new --preset small -E v3-3`` builds one. The weights are
+``hnx brew new --preset small --arch v3-3`` builds one. The weights are
 V3-2's, name for name: a V3-2 checkpoint loads into V3-3 and back.
 
 What the cache keeps

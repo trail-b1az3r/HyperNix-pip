@@ -1,15 +1,16 @@
-# HyperNix0xV3 (experimental)
+# HyperNix0xV3
 
 HyperNix0xV3 is the architecture after hyperNix0x-v2. It is in 0.73.0 as an
-**experimental** option. `brew new` still builds V2 unless you pass `-E`:
+option; it is **stable since 0.73.3.dev3** (see [Stability](#stability)). `brew new` still builds V2
+unless you pass `--arch` (`-E` works too):
 
 ```bash
-brew new --preset cpu-nano -E --name my-v3   # HyperNix0xV3
+brew new --preset cpu-nano --arch v3 --name my-v3   # HyperNix0xV3
 brew new --preset cpu-nano --name my-v2      # hyperNix0x-v2, as before
-brew new --preset xl -E                      # xl exists only for V3
+brew new --preset xl --arch v3                      # xl exists only for V3
 ```
 
-`brew new -E` prints what the model will cost: parameters, the attention
+`brew new --arch v3` prints what the model will cost: parameters, the attention
 window and chunk, the state slots, and how much smaller its cache is than
 full attention at the model's context length.
 
@@ -93,4 +94,12 @@ about 1e-7), and CI runs it against the llama.cpp it builds.
   the fork yet: exporting such a model says so, and the runner serves it in
   PyTorch.
 - Generation in PyTorch recomputes the whole sequence for each token.
-- It is experimental: presets and the checkpoint layout may change.
+
+## Stability
+
+V3, V3-2 and V3-3 are stable since 0.73.3.dev3. The checkpoint format —
+`config.json` keys and the tensor names and shapes in `model.safetensors` — is
+frozen and pinned by `tests/models/test_v3x_checkpoint_format.py`: a checkpoint
+made now keeps loading in later releases, and a format change would come with a
+migration in `hnx-v3convert`. New config fields only ever arrive with defaults.
+Presets may gain sizes; existing presets keep their shapes.

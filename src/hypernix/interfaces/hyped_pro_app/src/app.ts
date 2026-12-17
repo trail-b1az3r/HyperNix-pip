@@ -900,7 +900,7 @@ export class App {
     } catch {
       this.git = null
     }
-    this.headerGit.content = this.git ? `${branchBadge(this.git)}   ` : ""
+    this.headerGit.content = this.git ? `  ${branchBadge(this.git, 28)}   ` : ""
   }
 
   private async gitCommand(rest: string): Promise<void> {

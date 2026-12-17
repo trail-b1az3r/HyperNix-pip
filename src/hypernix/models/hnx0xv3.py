@@ -1,7 +1,9 @@
-"""hypernix.models.hnx0xv3 — the HyperNix0xV3 architecture (0.73.0, experimental).
+"""hypernix.models.hnx0xv3 — the HyperNix0xV3 architecture (0.73.0; stable since 0.73.3.dev3).
 
-``hnx brew new --preset small -E`` builds one; without ``-E`` brewer builds
-HyperNix0xV2, as before. V3 is an architecture to train and evaluate, not
+``hnx brew new --preset small --arch v3`` builds one (``-E`` still does too);
+without it brewer builds HyperNix0xV2, as before. The checkpoint format
+(``config.json`` + ``model.safetensors``, tensor names and shapes) is stable:
+``tests/models/test_v3x_checkpoint_format.py`` pins it. V3 is an architecture to train and evaluate, not
 yet one with trained checkpoints: nothing here claims it beats V2 until
 the ablations in ``wiki/HyperNix0xV3.md`` have been run on real data.
 

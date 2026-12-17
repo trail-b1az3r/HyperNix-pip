@@ -1,11 +1,11 @@
 # HyperNix0xV3-3 — V3-2 with a compact TurboQuant KV cache
 
-New in 0.73.2.dev1, experimental. Module: `hypernix.models.hnx0xv3_3`
+New in 0.73.2.dev1; stable since 0.73.3.dev3 ([format](HyperNix0xV3.md#stability)). Module: `hypernix.models.hnx0xv3_3`
 (the quantizer is `hypernix.models.turbokv`); built with
-`hnx brew new --preset NAME -E v3-3`.
+`hnx brew new --preset NAME --arch v3-3`.
 
 ```bash
-hnx brew new --preset gtx1080 -E v3-3 --name my-v33
+hnx brew new --preset gtx1080 --arch v3-3 --name my-v33
 hnx brew train my-v33 --data corpus.txt
 ```
 
