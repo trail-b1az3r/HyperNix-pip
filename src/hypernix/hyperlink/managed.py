@@ -36,6 +36,7 @@ explaining *why* a model was refused.
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
 import sys
 import threading
@@ -158,6 +159,63 @@ def _start_server(argv: list[str], **kwargs: Any) -> subprocess.Popen:
     )
     process.output_tail = _OutputTail(process)  # type: ignore[attr-defined]
     return process
+
+
+#: Programs a runner starts. A process holding the runner's port is taken
+#: for one of ours, left behind, only when it is one of these.
+_RUNNER_PROGRAMS = ("llama-server", "koboldcpp")
+_RUNNER_MODULES = ("hypernix.strife.server", "hypernix.hyperlink.brewed_server", "hypernix.strife")
+
+
+def _port_in_use(host: str, port: int) -> bool:
+    """True if something already listens on *host*:*port*."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex((host if host not in ("0.0.0.0", "") else "127.0.0.1", int(port))) == 0
+
+
+def _is_runner_argv(argv: list[str], port: int) -> bool:
+    """Whether *argv* is a model server a runner starts, on *port*."""
+    if not argv:
+        return False
+    on_port = any(a == "--port" and i + 1 < len(argv) and argv[i + 1] == str(port)
+                  for i, a in enumerate(argv))
+    if not on_port:
+        return False
+    program = os.path.basename(argv[0]).lower()
+    if any(program.startswith(name) for name in _RUNNER_PROGRAMS):
+        return True
+    return any(module in argv for module in _RUNNER_MODULES)
+
+
+def _left_behind_runners(port: int) -> list[int]:
+    """Process ids of this user's model servers on *port* (Linux /proc).
+
+    A T1 server that stopped without unloading -- a crash, a kill, a
+    restart -- leaves its llama-server running and holding the port. The
+    next runner's server then cannot bind, and the old one answers the
+    health check in its place.
+    """
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return []
+    uid = os.getuid() if hasattr(os, "getuid") else None
+    found = []
+    for entry in proc.iterdir():
+        if not entry.name.isdigit() or int(entry.name) == os.getpid():
+            continue
+        try:
+            if uid is not None and entry.stat().st_uid != uid:
+                continue
+            raw = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        argv = [part.decode("utf-8", "replace") for part in raw.split(b"\0") if part]
+        if _is_runner_argv(argv, port):
+            found.append(int(entry.name))
+    return found
 
 
 def _with_offload(placement: Placement, offload: Offload) -> Placement:
@@ -682,7 +740,7 @@ class ManagedRunner:
         )
         logger.info("managed: starting %s", " ".join(argv))
         try:
-            process = _start_server(argv, env=_library_env(build.bin_dir))
+            process = self._spawn(argv, env=_library_env(build.bin_dir))
         except OSError as exc:
             raise ManagedError(f"Could not start {argv[0]}: {exc}") from exc
 
@@ -745,7 +803,7 @@ class ManagedRunner:
                          alias=model_id or model_path.stem, extra=extra)
         logger.info("managed: starting %s", " ".join(argv))
         try:
-            process = _start_server(argv, env=_library_env(Path(binary).parent))
+            process = self._spawn(argv, env=_library_env(Path(binary).parent))
         except OSError as exc:
             raise ManagedError(f"Could not start {argv[0]}: {exc}") from exc
         record = ManagedModel(
@@ -808,7 +866,7 @@ class ManagedRunner:
                 "--ctx", str(context)]
         logger.info("managed: starting %s", " ".join(argv))
         try:
-            process = _start_server(argv, env=strife_builds.launch_env(build))
+            process = self._spawn(argv, env=strife_builds.launch_env(build))
         except OSError as exc:
             raise ManagedError(f"Could not start Strife: {exc}") from exc
         record = ManagedModel(
@@ -881,7 +939,7 @@ class ManagedRunner:
             argv += ["--gpu-layers", str(int(gpu_layers))]
         logger.info("managed: starting %s", " ".join(argv))
         try:
-            process = _start_server(argv)
+            process = self._spawn(argv)
         except OSError as exc:
             raise ManagedError(f"Could not start the HyperNix model server: {exc}") from exc
         record = ManagedModel(
@@ -903,6 +961,53 @@ class ManagedRunner:
                 f"Last output:\n{output[-2000:]}"
             )
         return record
+
+    # -- the port ------------------------------------------------------
+
+    def _free_port(self) -> None:
+        """Make sure the runner's port is free before starting a server.
+
+        Something already answering there would be taken for the new
+        server: the load would report success with nothing of its own
+        running. A model server this user left there (a T1 server that
+        did not unload) is stopped; anything else is refused, in words.
+        """
+        if not _port_in_use(self.host, self.port):
+            return
+        import signal
+
+        stale = _left_behind_runners(self.port)
+        if not stale:
+            raise ManagedError(
+                f"Port {self.port} is already in use by another program, so the runner cannot "
+                f"start its model server there. Stop that program, or set T1_RUNNER_PORT to a "
+                f"free port and restart the server."
+            )
+        for pid in stale:
+            logger.warning("managed: stopping a model server left on port %d (pid %d)", self.port, pid)
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                continue
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline and _port_in_use(self.host, self.port):
+            time.sleep(0.25)
+        if _port_in_use(self.host, self.port):
+            for pid in stale:
+                try:
+                    os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+                except OSError:
+                    pass
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline and _port_in_use(self.host, self.port):
+                time.sleep(0.25)
+        if _port_in_use(self.host, self.port):
+            raise ManagedError(f"Port {self.port} is still in use after stopping the model server left there.")
+
+    def _spawn(self, argv: list[str], **kwargs: Any) -> subprocess.Popen:
+        """:func:`_start_server`, on a port that is free first."""
+        self._free_port()
+        return _start_server(argv, **kwargs)
 
     def unload(self) -> bool:
         """Stop whatever is running. True if something was."""
@@ -941,7 +1046,10 @@ class ManagedRunner:
             try:
                 with safe_urlopen(url, timeout=2) as response:
                     if response.status == 200:
-                        return True
+                        # Ours only if it is still running: another server on
+                        # the port answers too, while ours dies on the bind.
+                        time.sleep(0.3)
+                        return process.poll() is None
             except (urllib.error.URLError, OSError, TimeoutError):
                 pass
             time.sleep(0.5)
