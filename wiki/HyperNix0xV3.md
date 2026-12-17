@@ -1,7 +1,7 @@
 # HyperNix0xV3
 
 HyperNix0xV3 is the architecture after hyperNix0x-v2. It is in 0.73.0 as an
-option; it is **stable since 0.73.3.dev3** (see [Stability](#stability)). `brew new` still builds V2
+option; it is **stable since 0.73.3.dev4** (see [Stability](#stability)). `brew new` still builds V2
 unless you pass `--arch` (`-E` works too):
 
 ```bash
@@ -97,7 +97,7 @@ about 1e-7), and CI runs it against the llama.cpp it builds.
 
 ## Stability
 
-V3, V3-2 and V3-3 are stable since 0.73.3.dev3. The checkpoint format —
+V3, V3-2 and V3-3 are stable since 0.73.3.dev4. The checkpoint format —
 `config.json` keys and the tensor names and shapes in `model.safetensors` — is
 frozen and pinned by `tests/models/test_v3x_checkpoint_format.py`: a checkpoint
 made now keeps loading in later releases, and a format change would come with a

@@ -1,4 +1,4 @@
-"""hypernix.models.hnx0xv3 — the HyperNix0xV3 architecture (0.73.0; stable since 0.73.3.dev3).
+"""hypernix.models.hnx0xv3 — the HyperNix0xV3 architecture (0.73.0; stable since 0.73.3.dev4).
 
 ``hnx brew new --preset small --arch v3`` builds one (``-E`` still does too);
 without it brewer builds HyperNix0xV2, as before. The checkpoint format

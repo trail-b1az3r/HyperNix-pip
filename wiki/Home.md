@@ -24,7 +24,7 @@ reachable if you already knew the filename. Fixed.)
 | [ggml-hnx](../native/ggml-hnx/README.md) | Building a llama.cpp that reads every HyperNix type (sub-bit, codebook, FP8) and runs Q8_K weights. |
 | [Runtime](Runtime.md) | `hypernix runtime` — using that llama.cpp from LM Studio and other applications. |
 | [Strife](Strife.md) | HyperNix's own GGUF inference runtime (`hnx strife`): inspection, tokenizer, CPU forward pass, sessions and streaming, the capability matrix and what is not there yet. 0.73.0 alpha 1, in progress. |
-| [HyperNix0xV3](HyperNix0xV3.md) | The architecture after hyperNix0x-v2, stable since 0.73.3.dev3: Tidepool attention, Keel state, presets up to the `xl` mixture of experts. `brew new --arch v3`. |
+| [HyperNix0xV3](HyperNix0xV3.md) | The architecture after hyperNix0x-v2, stable since 0.73.3.dev4: Tidepool attention, Keel state, presets up to the `xl` mixture of experts. `brew new --arch v3`. |
 | [HyperNix0xV3-2](HyperNix0xV3-2.md) | V3's layers looped with shared weights, three ways to skip layers, and one gated tool-calling layer; a `gtx1080` preset. `brew new --arch v3-2`. 0.73.1. |
 | [HyperNix0xV3-3](HyperNix0xV3-3.md) | V3-2 with a compact KV cache: TurboQuant keys and values (3 bits by default), an exact recent window, permanent salience eviction of chunk summaries, cache-aware training; decodes a token at a time. `brew new --arch v3-3`. 0.73.2.dev1. |
 | [HyperNix0xV4](HyperNix0xV4.md) | Gated DeltaNet-2 (separate erase and write gates) with sliding-window attention, Engram n-gram memory that grows with the model, a V4-MoE variant, and the 47,847-token hnx47847 tokenizer. `brew new -E v4` / `-E v4-moe`. 0.73.2.dev1. |
@@ -155,7 +155,7 @@ reachable if you already knew the filename. Fixed.)
 
 | Guide | Covers |
 |---|---|
-| [T1-API](T1-API.md) | `hypernix.t1api` — controlled HTTP gateway into HyperNix-pip (model registry, auth, routing, modules, servers, jobs, events, billing, the LM Studio bridge, HyperLink and HyperLink on the web, web accounts, MCP both ways, Net, the Anthropic Messages API for Claude Code, backups, governed inference), every route and every setting. Current: **T1 v1.2.26.12.0.1** in 0.73.3.dev3. |
+| [T1-API](T1-API.md) | `hypernix.t1api` — controlled HTTP gateway into HyperNix-pip (model registry, auth, routing, modules, servers, jobs, events, billing, the LM Studio bridge, HyperLink and HyperLink on the web, web accounts, MCP both ways, Net, the Anthropic Messages API for Claude Code, backups, governed inference), every route and every setting. Current: **T1 v1.2.26.12.0.1** in 0.73.3.dev4. |
 | [T1-API Security Checklist](T1-API-Security-Checklist.md) | What to check before exposing a deployment — one page, per-item, with the config field each maps to, including every opt-in feature and keeping the server current. |
 | [HyperLink-OnDevice](HyperLink-OnDevice.md) | HyperLink's on-phone models: search Hugging Face, download a GGUF and run it on the iPhone. |
 | [HyperLink-Sync](HyperLink-Sync.md) | HyperLink's sync, push notifications and search — how a phone that sleeps catches up. |

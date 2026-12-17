@@ -1,4 +1,4 @@
-"""hypernix.models.hnx0xv3_3 — HyperNix0xV3-3 (0.73.2; stable since 0.73.3.dev3).
+"""hypernix.models.hnx0xv3_3 — HyperNix0xV3-3 (0.73.2; stable since 0.73.3.dev4).
 
 HyperNix0xV3-2 (:mod:`hypernix.models.hnx0xv3_2`: looped blocks, layer
 skipping, the tool layer) with a **compact KV cache**, so it decodes one

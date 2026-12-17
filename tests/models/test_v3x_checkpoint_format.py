@@ -1,4 +1,4 @@
-"""The HyperNix0xV3-family checkpoint format is stable (0.73.3.dev3).
+"""The HyperNix0xV3-family checkpoint format is stable (0.73.3.dev4).
 
 V3, V3-2 and V3-3 left "experimental" when their format was frozen: a
 ``config.json`` with these keys and a ``model.safetensors`` with exactly these

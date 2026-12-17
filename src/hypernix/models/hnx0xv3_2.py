@@ -1,4 +1,4 @@
-"""hypernix.models.hnx0xv3_2 — HyperNix0xV3-2 (0.73.1; stable since 0.73.3.dev3).
+"""hypernix.models.hnx0xv3_2 — HyperNix0xV3-2 (0.73.1; stable since 0.73.3.dev4).
 
 V3's layers (Tidepool attention, Keel state, SwiGLU or MoE; see
 :mod:`hypernix.models.hnx0xv3`) arranged differently, with three additions.

@@ -422,7 +422,7 @@ This release is the early-beta integration milestone described by the 0.73.6 pro
 - **Thermal/resource safety:** extend `prot` for multi-monitor power/backlight control with a guaranteed restore path on normal exit, error, and interruption. Do not leave secondary displays disabled.
 - **Release gate:** publish the architecture/quant/backend/platform support matrix; test malformed/truncated GGUFs, unsupported types, memory pressure, OOM/fallback, cancellation, CPU fallback, hardware-specific dispatch, and cache invalidation. Performance goals must be reported as measured, skipped with reasons, or unmet—not presented as results without evidence.
 
-## HyperNix0xV3 family (Shipped 0.73.0 to 0.73.2; stable since 0.73.3.dev3)
+## HyperNix0xV3 family (Shipped 0.73.0 to 0.73.2; stable since 0.73.3.dev4)
 
 V3 is built from two trainable layers: **Tidepool** attention (a causal local window plus one learned summary for every earlier chunk) and **Keel** state (a small set of memory slots that every token reads, updated by a gated write at the end of each chunk), with SwiGLU feed-forward blocks, or a mixture of experts for the `xl` preset. It shipped in three steps:
 
@@ -434,7 +434,7 @@ V3 is built from two trainable layers: **Tidepool** attention (a causal local wi
 
 All three run on the llama.cpp fork with logits equal to PyTorch's, load in Transformers and lm-eval through `hypernix.wrap`, and stay selectable alongside V4. `brew new` without `--arch` still builds hyperNix0x-v2 (`-E` still selects the V3 family too).
 
-**Stable since 0.73.3.dev3.** The checkpoint format is frozen and pinned by a golden test ([details](HyperNix0xV3.md#stability)); the family loads and chats on GPU and CPU in hyped-pro, Benchie, `hypernix.wrap` and the runner, checked end to end on toy V3, V3-2 and V3-3 models (`scripts/make_v3x_toy_models.py`). Stable means the format and the interfaces, not a quality claim: ablations and benchmarks against V2 at the same size are still to be published, and no architectural or performance claim is made without that evidence.
+**Stable since 0.73.3.dev4.** The checkpoint format is frozen and pinned by a golden test ([details](HyperNix0xV3.md#stability)); the family loads and chats on GPU and CPU in hyped-pro, Benchie, `hypernix.wrap` and the runner, checked end to end on toy V3, V3-2 and V3-3 models (`scripts/make_v3x_toy_models.py`). Stable means the format and the interfaces, not a quality claim: ablations and benchmarks against V2 at the same size are still to be published, and no architectural or performance claim is made without that evidence.
 
 ## HyperNix0xV4 and V4-MoE (Shipped as experimental, 0.73.2)
 

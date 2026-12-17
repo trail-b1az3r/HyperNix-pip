@@ -1497,7 +1497,7 @@ def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False) -> None:
 
 
 def _cmd_new(args: argparse.Namespace) -> None:
-    # --arch v3 | v3-2 | v3-3 (stable since 0.73.3.dev3) and -E (V4, V4.1, and
+    # --arch v3 | v3-2 | v3-3 (stable since 0.73.3.dev4) and -E (V4, V4.1, and
     # the V3 family as before) choose the same builders; --arch v2 is the default.
     arch = getattr(args, "arch", None)
     experimental = getattr(args, "experimental", None)
@@ -1687,7 +1687,7 @@ def cli_main(argv: list[str] | None = None) -> None:
                        help="Architecture: v2 (hyperNix0x-v2, the default), v3 (HyperNix0xV3: Tidepool "
                             "attention + Keel state), v3-2 (looped blocks, layer skipping, a tool-calling "
                             "layer) or v3-3 (V3-2 with a compact TurboQuant KV cache). The V3 family is "
-                            "stable since 0.73.3.dev3. Presets: cpu-nano, cpu-tiny, cpu-small, 33m, micro, "
+                            "stable since 0.73.3.dev4. Presets: cpu-nano, cpu-tiny, cpu-small, 33m, micro, "
                             "small, medium, large, xl; v3-2/v3-3 also gtx1080.")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
                        choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe", "v4.1", "v4.1-moe"],

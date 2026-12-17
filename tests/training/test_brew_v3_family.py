@@ -127,7 +127,7 @@ def test_brew_new_experimental_v33_writes_a_v33_config(tmp_path, capsys):
 @pytest.mark.parametrize("arch,expected", [("v3", "hypernix0x-v3"), ("v3-2", "hypernix0x-v3-2"),
                                            ("v3-3", "hypernix0x-v3-3")])
 def test_brew_new_arch_builds_the_stable_v3_family(tmp_path, capsys, arch, expected):
-    """--arch (0.73.3.dev3): the V3 family is no longer behind -E, nor called experimental."""
+    """--arch (0.73.3.dev4): the V3 family is no longer behind -E, nor called experimental."""
     import json
 
     cli_main(["new", "--preset", "cpu-nano", "--arch", arch, "--name", f"m-{arch}", "--save-dir", str(tmp_path)])

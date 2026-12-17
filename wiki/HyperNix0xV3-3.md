@@ -1,6 +1,6 @@
 # HyperNix0xV3-3 — V3-2 with a compact TurboQuant KV cache
 
-New in 0.73.2.dev1; stable since 0.73.3.dev3 ([format](HyperNix0xV3.md#stability)). Module: `hypernix.models.hnx0xv3_3`
+New in 0.73.2.dev1; stable since 0.73.3.dev4 ([format](HyperNix0xV3.md#stability)). Module: `hypernix.models.hnx0xv3_3`
 (the quantizer is `hypernix.models.turbokv`); built with
 `hnx brew new --preset NAME --arch v3-3`.
 
