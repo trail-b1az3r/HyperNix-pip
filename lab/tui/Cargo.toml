@@ -11,8 +11,8 @@ name = "hnxlab-tui"
 path = "src/main.rs"
 
 [dependencies]
-crossterm = "0.28"
-ratatui = "0.29"
+crossterm = "0.29"
+ratatui = "0.30"
 serde_json = "1"
 unicode-width = "0.2"
 
