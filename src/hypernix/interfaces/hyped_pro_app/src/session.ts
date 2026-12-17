@@ -98,9 +98,20 @@ export function needsDownload(model: ModelInfo): boolean {
   return model.kind === "local" && model.vendor !== "t1"
 }
 
+/** What a model is called on screen. A model picked by path (`/model ~/models/x`)
+ *  shows its folder or file name: the whole path filled the header, squeezing the
+ *  title and version. Hugging Face ids (`org/name`) and catalog names stay as they are. */
+export function displayName(short: string): string {
+  const isPath = /^([/~.]|[A-Za-z]:[\\/])/.test(short) || short.includes("\\")
+  if (!isPath) return short
+  const parts = short.split(/[\\/]+/).filter(Boolean)
+  return parts.length ? parts[parts.length - 1] : short
+}
+
 export function modelLabel(model: ModelInfo | undefined): string {
   if (!model) return "no model"
-  return model.badge ? `${model.short} ${model.badge}` : model.short
+  const name = displayName(model.short)
+  return model.badge ? `${name} ${model.badge}` : name
 }
 
 // One Noodle event as a single line, the way hyped-plus prints them.
