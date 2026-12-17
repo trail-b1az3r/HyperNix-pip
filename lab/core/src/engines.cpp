@@ -1,6 +1,9 @@
 #include "engines.hpp"
 
+#include <algorithm>
+#include <cstdlib>
 #include <fstream>
+#include <tuple>
 #include <regex>
 #include <set>
 #include <thread>
@@ -87,6 +90,117 @@ std::vector<std::string> backend_flags(const std::string &backend) {
     if (b == "cpu" || b.empty()) return {};
     throw LabError("unknown backend " + backend + " (cpu, cuda, vulkan, metal, hip, sycl, opencl)");
 }
+
+std::pair<int, int> nvcc_release(const std::string &out) {
+    static const std::regex re(R"(release\s+(\d+)\.(\d+))");
+    std::smatch m;
+    if (!std::regex_search(out, m, re)) return {0, 0};
+    return {std::stoi(m[1].str()), std::stoi(m[2].str())};
+}
+
+std::vector<int> parse_compute_caps(const std::string &out) {
+    std::vector<int> caps;
+    static const std::regex re(R"((\d+)\.(\d+))");
+    for (auto it = std::sregex_iterator(out.begin(), out.end(), re); it != std::sregex_iterator(); ++it)
+        caps.push_back(std::stoi((*it)[1].str()) * 10 + std::stoi((*it)[2].str()));
+    std::sort(caps.begin(), caps.end());
+    caps.erase(std::unique(caps.begin(), caps.end()), caps.end());
+    return caps;
+}
+
+std::vector<std::string> cuda_flags(const std::vector<int> &caps, const CudaToolkit &system,
+                                    const std::vector<CudaToolkit> &legacy) {
+    std::vector<std::string> flags;
+    if (caps.empty()) return flags;
+    std::string arch;
+    for (int c : caps) arch += (arch.empty() ? "" : ";") + std::to_string(c);
+    const int oldest = caps.front();
+    const bool needs_legacy = oldest < 75 && (system.major == 0 || system.major >= 13);
+    if (needs_legacy) {
+        const CudaToolkit *best = nullptr;
+        for (const auto &t : legacy)
+            if (t.major > 0 && t.major <= 12 && (!best || std::tie(t.major, t.minor) > std::tie(best->major, best->minor)))
+                best = &t;
+        if (!best) {
+            std::string gpu = std::to_string(oldest / 10) + "." + std::to_string(oldest % 10);
+            throw LabError(
+                "this GPU is compute " + gpu + ", and " +
+                (system.major ? "the system CUDA " + std::to_string(system.major) + "." + std::to_string(system.minor)
+                              : std::string("CUDA 13")) +
+                " cannot build for anything below 7.5. Install CUDA 12.9 beside it (on Arch the AUR package "
+                "cuda-12.9, elsewhere NVIDIA's 12.9 runfile into /opt/cuda-12.9), or run `hnx cuda-cc61`, then "
+                "rebuild this engine. The Vulkan backend also runs on this GPU without CUDA 12.");
+        }
+        flags.push_back("-DCMAKE_CUDA_COMPILER=" + (best->root / "bin" / "nvcc").string());
+        flags.push_back("-DCUDAToolkit_ROOT=" + best->root.string());
+    }
+    flags.push_back("-DCMAKE_CUDA_ARCHITECTURES=" + arch);
+    return flags;
+}
+
+namespace {
+
+CudaToolkit read_toolkit(const fs::path &nvcc) {
+    std::error_code ec;
+    if (!fs::is_regular_file(nvcc, ec)) return {};
+    auto [rc, out] = run_capture({nvcc.string(), "--version"}, {}, 20000);
+    if (rc != 0) return {};
+    auto [major, minor] = nvcc_release(out);
+    return {fs::weakly_canonical(nvcc, ec).parent_path().parent_path(), major, minor};
+}
+
+// The toolkit CMake would pick on its own: $CUDACXX, nvcc on PATH, then the usual prefixes.
+CudaToolkit system_toolkit() {
+    if (const char *cxx = std::getenv("CUDACXX"); cxx && *cxx) return read_toolkit(cxx);
+    if (auto nvcc = which("nvcc")) return read_toolkit(*nvcc);
+    for (const char *p : {"/opt/cuda/bin/nvcc", "/usr/local/cuda/bin/nvcc"})
+        if (auto t = read_toolkit(p); t.major) return t;
+    return {};
+}
+
+// CUDA 11/12 toolkits installed beside the system one (the places `hnx cuda-cc61` looks).
+std::vector<CudaToolkit> legacy_toolkits() {
+    std::vector<CudaToolkit> found;
+    static const std::regex name(R"(cuda-?1[12](\..*)?)");
+    std::error_code ec;
+    for (const fs::path base : {fs::path("/opt"), fs::path("/usr/local")}) {
+        for (const auto &entry : fs::directory_iterator(base, ec)) {
+            if (!std::regex_match(entry.path().filename().string(), name)) continue;
+            if (auto t = read_toolkit(entry.path() / "bin" / "nvcc"); t.major && t.major <= 12) found.push_back(t);
+        }
+    }
+    for (const auto &entry : fs::directory_iterator("/opt/cuda/legacy", ec))
+        if (auto t = read_toolkit(entry.path() / "bin" / "nvcc"); t.major && t.major <= 12) found.push_back(t);
+    return found;
+}
+
+std::vector<int> gpu_compute_caps() {
+    if (!which("nvidia-smi")) return {};
+    auto [rc, out] = run_capture({"nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"}, {}, 20000);
+    return rc == 0 ? parse_compute_caps(out) : std::vector<int>{};
+}
+
+// The newest g++ a CUDA toolkit accepts as its host compiler, when the default one is too new for it.
+// CUDA 12.8+ takes GCC up to 14, 12.4-12.7 up to 13, older 12.x up to 12 (NVIDIA's install guides).
+std::optional<std::string> cuda_host_compiler(const CudaToolkit &t) {
+    if (!t.major || t.major >= 13) return std::nullopt;
+    int max_gcc = t.minor >= 8 ? 14 : t.minor >= 4 ? 13 : 12;
+    auto [rc, out] = run_capture({"g++", "-dumpversion"}, {}, 10000);
+    int gcc = rc == 0 ? std::atoi(trim(out).c_str()) : 0;
+    if (gcc && gcc <= max_gcc) return std::nullopt;
+    for (int v = max_gcc; v >= 11; --v)
+        if (auto gxx = which("g++-" + std::to_string(v))) return gxx->string();
+    return std::nullopt;
+}
+
+bool names_option(const json &args, const std::string &flag) {
+    const std::string key = flag.substr(0, flag.find('=') + 1);   // "-DNAME="
+    for (const auto &a : args)
+        if (a.is_string() && starts_with(a.get<std::string>(), key)) return true;
+    return false;
+}
+
+}  // namespace
 
 Engines::Engines(Context &ctx) : ctx_(ctx) {
     json reg = read_json(registry(), json::object());
@@ -266,8 +380,32 @@ void Engines::build(const std::string &id) {
                                         "-DCMAKE_BUILD_TYPE=Release", "-DLLAMA_CURL=OFF",
                                         "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF"};
         if (which("ninja")) { cfg.push_back("-G"); cfg.push_back("Ninja"); }
-        for (const auto &f : backend_flags(e.value("backend", "cpu"))) cfg.push_back(f);
-        for (const auto &a : e.value("cmake_args", json::array())) cfg.push_back(a.get<std::string>());
+        const std::string backend = lower(e.value("backend", "cpu"));
+        for (const auto &f : backend_flags(backend)) cfg.push_back(f);
+        const json user_args = e.value("cmake_args", json::array());
+        if (backend == "cuda") {
+            CudaToolkit system = system_toolkit();
+            std::vector<int> caps = gpu_compute_caps();
+            std::vector<CudaToolkit> legacy = legacy_toolkits();
+            std::vector<std::string> extra = cuda_flags(caps, system, legacy);
+            CudaToolkit used = system;
+            for (const auto &f : extra) {
+                if (names_option(user_args, f)) continue;   // the engine's own cmake_args win
+                cfg.push_back(f);
+                if (starts_with(f, "-DCUDAToolkit_ROOT="))
+                    for (const auto &t : legacy)
+                        if (t.root.string() == f.substr(19)) used = t;
+            }
+            if (used.root != system.root)
+                log(id, "CUDA " + std::to_string(used.major) + "." + std::to_string(used.minor) + " at " +
+                            used.root.string() + " builds for this GPU (the system CUDA cannot)");
+            if (auto host = cuda_host_compiler(used); host && !names_option(user_args, "-DCMAKE_CUDA_HOST_COMPILER="))
+                cfg.push_back("-DCMAKE_CUDA_HOST_COMPILER=" + *host);
+            // A cache from an earlier try keeps the compiler it found; start the configure clean.
+            fs::remove(build_dir / "CMakeCache.txt", ec);
+            fs::remove_all(build_dir / "CMakeFiles", ec);
+        }
+        for (const auto &a : user_args) cfg.push_back(a.get<std::string>());
         if (!run_step(id, cfg, src_dir)) throw LabError("cmake configure failed (see the build log)");
         set(id, {{"state", "building"}});
         unsigned jobs = std::max(1u, std::thread::hardware_concurrency());

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import os
 import re
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Any
 
 __all__ = ["ModelLinkError", "link_model", "unlink_model", "NAME_PATTERN"]
@@ -93,7 +93,10 @@ def link_model(path: str | Path, models_dir: str | Path, name: str = "", *,
         )
     allowed = roots if roots is not None else link_roots()
     resolved = os.path.realpath(os.path.expanduser(raw))
-    if not _inside(resolved, allowed):
+    # The startswith test is the bound in a form CodeQL can follow (it
+    # does not see through _inside); _inside then adds the exact
+    # folder-boundary check, so /data/models2 is not taken for /data/models.
+    if not resolved.startswith(tuple(allowed)) or not _inside(resolved, allowed):
         raise ModelLinkError(
             f"{raw} is not in a folder models may be linked from ({', '.join(allowed)}). "
             f"Set T1_MODEL_LINK_ROOTS to add one."
@@ -106,7 +109,8 @@ def link_model(path: str | Path, models_dir: str | Path, name: str = "", *,
     real = Path(resolved)
     if not real.exists():
         raise ModelLinkError(f"Nothing at {raw} on this server.", missing=True)
-    source = Path(raw).expanduser()
+    # Only its name and its text are used, so a pure path: nothing on disk is touched.
+    source = PurePath(os.path.expanduser(raw))
     kind = _kind(real)
 
     folder = Path(models_dir).expanduser()
@@ -120,7 +124,13 @@ def link_model(path: str | Path, models_dir: str | Path, name: str = "", *,
             f"{wanted!r} cannot be a model name here: use letters, digits, '.', "
             f"'_' and '-', starting with a letter or digit."
         )
-    target = folder / wanted
+    # NAME_PATTERN already keeps the name to one path component; this
+    # spells the same bound out on the final path itself.
+    base = os.path.normpath(folder)
+    joined = os.path.normpath(os.path.join(base, wanted))
+    if not joined.startswith(base.rstrip(os.sep) + os.sep):
+        raise ModelLinkError(f"{wanted!r} cannot be a model name here.")
+    target = Path(joined)
     if target.is_symlink() or target.exists():
         raise ModelLinkError(
             f"{target} already exists. Pick another name, or remove that one first.",

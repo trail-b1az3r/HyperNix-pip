@@ -191,6 +191,34 @@ def require_confirmation(request: Request, *, action: str) -> None:
     )
 
 
+def _keyless_refusal(request: Request) -> T1APIError:
+    """The 401 for a request with no credential, saying *why* no key was
+    not enough. "Missing Authorization header" alone sent people looking
+    at the app when the answer was a server setting or tailscaled."""
+    base = "Missing Authorization header. Use 'Authorization: Bearer <T1 key or scoped token>'."
+    try:
+        policy = get_trust_policy(request)
+        if not policy.enabled:
+            hint = ("Keyless access is off on this server: set T1_TRUSTED_NETWORK=1 "
+                    "to allow it from your LAN and tailnet, or pair this device.")
+            origin_text = ""
+        else:
+            origin = get_origin(request)
+            origin_text = origin.address
+            hint = f"Keyless access was refused for {origin.address}: {origin.reason}"
+            if "tailscaled does not recognise" in origin.reason:
+                hint += (" Check that the server can run `tailscale whois`, or set "
+                         "T1_TRUSTED_NETWORK_TAILNET_VERIFY=0 to trust the tailnet range.")
+    except Exception:  # pragma: no cover - the explanation must never mask the 401
+        return T1APIError(T1ErrorCode.AUTH_MISSING_CREDENTIALS, base, http_status=401)
+    return T1APIError(
+        T1ErrorCode.AUTH_MISSING_CREDENTIALS,
+        f"{base} {hint}",
+        details={"keyless_enabled": policy.enabled, "origin": origin_text},
+        http_status=401,
+    )
+
+
 def _extract_credential(authorization: str | None) -> str:
     if not authorization:
         raise T1APIError(
@@ -223,6 +251,7 @@ def get_auth_context(
         keyless = trusted_network_context(request)
         if keyless is not None:
             return keyless
+        raise _keyless_refusal(request)
 
     credential = _extract_credential(authorization)
     if credential.startswith("T1S."):
@@ -641,6 +670,7 @@ def get_hyperlink_principal(
                 is_admin=False,
                 auth_context=keyless,
             )
+        raise _keyless_refusal(request)
 
     credential = _extract_credential(authorization)
 

@@ -406,6 +406,11 @@ Breaking changes from 0.73.2 on are listed in [BROKEN.md](https://github.com/tra
 
 Three release steps focused on bug fixes, code review, security, performance, documentation cleanup, cross-platform build failures, and expanded tests rather than a broad feature expansion. 0.73.3.dev1 adds sliding windows to FlashLegacy (so V4's attention layers train on it), `hnx cuda-cc61` (CUDA 13.x for Pascal), `hypernix.full.train`, and tvtop-max's mouse support. The remaining scoped additions are working T1 API calls from models running in HyperLink, improved AMD compatibility, and a GitHub Actions workflow that uses an available model to refresh the README "What's new" section after a major release. Keep generated content reviewable and never publish invented release notes or unverified claims.
 
+### 0.73.4 — modded ExecuTorch for HyperLink and a Python security audit (Planned)
+
+- **Modded ExecuTorch for HyperLink:** extend the ExecuTorch built into the iOS app in 0.73.3 so it runs HyperNix models, not only generic `.pte` files. That means ops and kernels for Tidepool attention, Keel memory, Gated DeltaNet-2, Engram memory, looped cores and the TurboQuant KV cache, an exporter that handles V3 and V4.x (V4.1 does not export to ExecuTorch today), and on-phone fine-tuning for those architectures. Each architecture counts as supported only once its on-phone logits are checked against PyTorch.
+- **Python source code security audit:** review all of `src/hypernix` for unsafe deserialization (pickle, `torch.load` without `weights_only`), shell and subprocess injection, path traversal in model, dataset and archive handling, network and download checks, secrets in logs or config, and the HyperLink server's authentication. Fix what is found, add regression tests for each fix, and record anything left open with its reason. Findings are reported as found, fixed or accepted, never as a clean bill without evidence.
+
 ## 0.73.6 — HGPS and Strife early beta (Planned)
 
 This release is the early-beta integration milestone described by the 0.73.6 prompt sections. It is not complete merely because the scheduler or runner can be launched.
@@ -512,9 +517,9 @@ This is a measurement-led implementation release. Profiling reports and benchmar
 - **Release gates:** target at least **10% median improvement in two or more representative end-to-end workloads**, or at least **10% lower peak RAM/VRAM without more than 3% throughput regression** for a representative workload. If the target is not met safely, publish profiler evidence and the limitation instead of inventing a result.
 - **Evidence and documentation:** record commit/version, model revision/hash, quantization, input/output/context settings, backend/driver, device, peak RAM/VRAM, latency distributions, throughput, warmups/repeats, and measured-vs-estimated telemetry. Include uncertainty/spread, correctness checks, regression tests, CPU fallback, hardware skips with reasons, raw artifacts, and a final report listing each change and its measured effect.
 
-## 1.xx.0 — the T2 API
+## 0.106.x — the T2 API (Planned)
 
-The T2 API itself does not release until 1.xx.0. At that point it supports T2 and T2S keys only, plus T2C once its key derivation is resolved. Until then, the existing T1 API recognizes and validates T2 keys; the standalone T2 API is not exposed.
+The T2 API itself does not release until 0.106.x (`T2_API_RELEASE_VERSION = "0.106.0"` in `hypernix.security.t2keys`). At that point it supports T2 and T2S keys only, plus T2C once its key derivation is resolved. Until then, the existing T1 API recognizes and validates T2 keys; the standalone T2 API is not exposed.
 
 ---
 

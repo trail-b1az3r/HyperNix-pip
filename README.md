@@ -116,7 +116,7 @@ every route.
 - [License](#license)
 
 
-Cross-platform: Linux, macOS, Windows. hyperNix-pip requires Python 3.12 or newer and officially supports Python 3.12, 3.13, 3.14, and 3.15.
+Cross-platform: Linux, macOS, Windows. hyperNix-pip requires Python 3.11 or newer and officially supports Python 3.11, 3.12, 3.13, 3.14, and 3.15. Python 3.11 is supported again until Python 3.16 is released.
 
 ### Python 3.15 modernization
 

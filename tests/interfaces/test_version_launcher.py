@@ -39,8 +39,11 @@ class TestPythonVersion:
 
     def test_version_priority_order(self):
         """Test that VERSION_PRIORITY is in correct order."""
-        # Exactly the supported range, requires-python >=3.12,<3.16.
-        assert [v.version_tuple for v in VERSION_PRIORITY] == [(3, 12), (3, 13), (3, 14), (3, 15)]
+        # Exactly the supported range, requires-python >=3.11,<3.16, with
+        # 3.11 tried last.
+        assert [v.version_tuple for v in VERSION_PRIORITY] == [
+            (3, 12), (3, 13), (3, 14), (3, 15), (3, 11),
+        ]
 
 
 class TestCheckHypernixInstalled:

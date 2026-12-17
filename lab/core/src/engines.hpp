@@ -29,6 +29,28 @@ std::optional<fs::path> find_server_binary(const fs::path &dir);
 // CMake options for a backend: cpu, cuda, vulkan, metal, hip, sycl, opencl.
 std::vector<std::string> backend_flags(const std::string &backend);
 
+// A CUDA toolkit: where it is and its release (12.9 -> major 12, minor 9).
+struct CudaToolkit {
+    fs::path root;
+    int major = 0, minor = 0;
+};
+
+// "Cuda compilation tools, release 12.9, V12.9.86" -> {12, 9}; {0, 0} when there is no release line.
+std::pair<int, int> nvcc_release(const std::string &nvcc_version_output);
+
+// "6.1\n8.6\n" (nvidia-smi --query-gpu=compute_cap) -> {61, 86}.
+std::vector<int> parse_compute_caps(const std::string &nvidia_smi_output);
+
+// The CMake options a CUDA build of llama.cpp needs on these GPUs.
+//
+// CUDA 13 dropped every GPU below compute 7.5 (Pascal, Volta, Maxwell), so
+// on a GTX 1080 the system toolkit fails with "Unsupported gpu architecture
+// 'compute_61'". Such a build goes to the newest CUDA 12 (or 11) toolkit in
+// *legacy*, and throws a LabError naming what to install when there is
+// none. *caps* empty means the GPUs are unknown: nothing is changed.
+std::vector<std::string> cuda_flags(const std::vector<int> &caps, const CudaToolkit &system,
+                                    const std::vector<CudaToolkit> &legacy);
+
 class Engines {
 public:
     explicit Engines(Context &ctx);

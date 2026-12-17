@@ -35,6 +35,49 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.3.dev3 — 2026-12-16
+
+Python 3.11 is supported again, the nightly release and CI are green, and
+HyperLink connects over Tailscale without a key when the server allows it.
+
+Breaking changes: none.
+
+
+
+### Features
+
+- The docs site's code statistics count only HyperNix's own tracked source: 343,277 lines in 1,281 files, split by area and language. The old figure, about 1.4 million, included the llama.cpp submodule.
+
+
+
+### Changes
+
+- The T2 API is planned for 0.106.x instead of 1.x. `T2_API_RELEASE_VERSION` in `hypernix.security.t2keys` is `0.106.0`, so T2 keys stay unavailable until then.
+
+
+
+### Compatibility
+
+- Python 3.11 is supported again (`Requires-Python >=3.11,<3.16`) until Python 3.16 is released, when the floor goes back to 3.12. The three files that used 3.12-only syntax (PEP 695 generics in `hypernix._compat` and `hypernix._profiling`, a backslash inside an f-string in the spinner) were rewritten; ruff and mypy target 3.11; `hnx doctor`, the version launcher and both install scripts accept it.
+- The Lab builds CUDA engines for the GPUs it finds (`nvidia-smi` compute capabilities into `CMAKE_CUDA_ARCHITECTURES`). For cards below compute 7.5, such as a GTX 1080, which CUDA 13 dropped, it uses a CUDA 12 toolkit installed beside CUDA 13 (for example `/opt/cuda-12.9`) and a host compiler that toolkit accepts, and says what to install when there is none.
+
+
+
+### Fixes
+
+- HyperLink over Tailscale was refused with "Missing Authorization header" when the server listened on `::`: IPv4 peers arrive as `::ffff:a.b.c.d`, which matched no tailnet range and was classified as a public address. Mapped addresses are now unmapped before classifying.
+- A keyless request that is refused now says why: trusted-network mode is off (`T1_TRUSTED_NETWORK=1`), or the origin and the reason it was not trusted, including when tailscaled does not recognise a tailnet peer.
+- The nightly public release failed on seven tests that need `tokenizers` and `transformers`, which that job does not install; they now skip without them.
+
+
+
+### Tests
+
+- CI runs mypy and the Python test matrices on 3.11.
+- Three t1api test files had import blocks ruff rejected; fixed.
+
+
+
 ## 0.73.3.dev1 — 2026-12-10
 
 FlashLegacy gains a sliding window, so HyperNix0xV4's attention layers can

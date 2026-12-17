@@ -179,7 +179,7 @@ function StatsPage({ downloadSeries, versionDownloads, downloads, olderDownloads
           <div className="anim-stagger" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:10, marginBottom:16 }}>
             <div className="lift-card" style={{ background:'var(--surface-1)', border:'1px solid var(--border)', borderRadius:8, padding:'14px 12px', textAlign:'center' }}>
               <div style={{ fontSize:23, fontWeight:800, color:'var(--accent)' }}><CountUp value={codeStats.total_lines || 0} /></div>
-              <div style={{ fontSize:11, color:'var(--text-faint)', marginTop:4 }}>Total lines of code</div>
+              <div style={{ fontSize:11, color:'var(--text-faint)', marginTop:4 }}>Lines of HyperNix code</div>
             </div>
             <div className="lift-card" style={{ background:'var(--surface-1)', border:'1px solid var(--border)', borderRadius:8, padding:'14px 12px', textAlign:'center' }}>
               <div style={{ fontSize:23, fontWeight:800, color:'var(--accent)' }}><CountUp value={codeStats.code_files || 0} /></div>
@@ -190,6 +190,19 @@ function StatsPage({ downloadSeries, versionDownloads, downloads, olderDownloads
               <div style={{ fontSize:11, color:'var(--text-faint)', marginTop:4 }}>Contributors in history</div>
             </div>
           </div>
+          {codeStats.definition && <p style={{ color:'var(--text-faint)', fontSize:11.5, lineHeight:1.55, margin:'0 0 12px' }}>Counted as {codeStats.definition}.</p>}
+          {[['by_area','area','By part of the repository'],['by_language','language','By language']].map(([field,key,title]) => (codeStats[field] || []).length > 0 && (
+            <div key={field} style={{ marginBottom:12 }}>
+              <div style={{ color:'var(--text)', fontSize:12, fontWeight:700, marginBottom:6 }}>{title}</div>
+              <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+                {codeStats[field].map(row => (
+                  <span key={row[key]} style={{ background:'var(--surface-1)', border:'1px solid var(--border)', borderRadius:6, padding:'4px 8px', fontSize:11.5, color:'var(--text-faint)' }}>
+                    <span style={{ color:'var(--text)', fontFamily:'var(--font-mono)' }}>{row[key]}</span> {Number(row.lines).toLocaleString()}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
           {!codeStats.history_available && <div style={{ background:'#1a1304', border:'1px solid #7a5a10', borderRadius:8, padding:'10px 12px', color:'#e8b04a', fontSize:11.5, lineHeight:1.55, marginBottom:12 }}>This uploaded archive has no .git history, so contributor additions/deletions are empty here. The hourly GitHub workflow checks out full history and fills this table automatically.</div>}
           {(codeStats.contributors || []).length > 0 ? (
             <div style={{ overflowX:'auto' }}>

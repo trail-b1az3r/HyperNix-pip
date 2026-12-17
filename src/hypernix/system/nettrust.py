@@ -190,9 +190,16 @@ def _parse(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None
     if "%" in text:  # scoped IPv6, fe80::1%eth0
         text = text.split("%", 1)[0]
     try:
-        return ipaddress.ip_address(text)
+        address = ipaddress.ip_address(text)
     except ValueError:
         return None
+    # A server listening on "::" reports IPv4 peers as ::ffff:a.b.c.d.
+    # Left mapped, a tailnet peer matches neither 100.64.0.0/10 nor any
+    # v6 range and falls through to "a public address", so keyless
+    # HyperLink over Tailscale was refused on every dual-stack bind.
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    return address
 
 
 def tailnet_identity(address: str, *, timeout: float = 4.0) -> tuple[str, str]:

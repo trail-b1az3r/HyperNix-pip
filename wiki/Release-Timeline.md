@@ -1304,3 +1304,26 @@ timeline
         : 6eea4958 - chore- refresh generated docs data and release summaries
 ```
 
+## Release v0.73.3.dev3 (2026-12-16)
+
+```mermaid
+timeline
+    title Release v0.73.3.dev3 Commits
+    0.73.3.dev3
+        : 777ea77a - chore- refresh generated docs data and release summaries
+        : 79b791d0 - Roadmap- add 0.73.4, modded ExecuTorch for HyperLink and a Python security audit
+        : 6c01e9b1 - Update license badge in README.md
+        : 3b51faf0 - Release prep- 0.73.3.dev3
+        : 587c0a14 - Support Python 3.11 again, until Python 3.16 is released
+        : 51c7b68b - hyperlink- keyless access over Tailscale on dual-stack binds; say why a keyless request was refused
+        : ed61e2de - lab- build CUDA engines for Pascal with a CUDA 12 toolkit
+        : f89999d1 - roadmap- the T2 API lands in 0.106.x
+        : af0a4aa0 - docs- count only HyperNix's own code in code-stats (no llama.cpp submodule)
+        : f69727e5 - tests- skip tokenizer-dependent tests without tokenizers/transformers; fix ruff import order
+        : fee05730 - HyperNix0xV4.1 in the llama.cpp fork
+        : f5fc9d3c - chore- refresh generated docs data and release summaries
+        : 2fa487fc - Changelog and docs for 0.73.3.dev1's fixes; V4.1 FlashLegacy test
+        : cea387cd - Fix the failing repo checks- weights_hash lint and layout
+        : 431772d6 - HyperLink- notifications for finished chat replies and new releases
+```
+

@@ -22,7 +22,7 @@ check_hypernix_installed() {
 
 # Prefer Python 3.12 if available with hypernix; otherwise try 3.13, then 3.14, then generic python3
 PY=""
-for version in python3.12 python3.13 python3.14 python3; do
+for version in python3.12 python3.13 python3.14 python3.15 python3.11 python3; do
   if command -v "$version" >/dev/null 2>&1; then
     if check_hypernix_installed "$version"; then
       PY="$version"
@@ -33,7 +33,7 @@ done
 
 # If no version with hypernix found, just pick the first available python
 if [[ -z "$PY" ]]; then
-  for version in python3.12 python3.13 python3.14 python3; do
+  for version in python3.12 python3.13 python3.14 python3.15 python3.11 python3; do
     if command -v "$version" >/dev/null 2>&1; then
       PY="$version"
       break
@@ -113,7 +113,7 @@ main() {
     # Fall back to a generic python3 binary if preferred version isn't available.
     PY=""
     # First try to find a version with hypernix already installed
-    for version in python3.12 python3.13 python3.14 python3; do
+    for version in python3.12 python3.13 python3.14 python3.15 python3.11 python3; do
       if command -v "$version" >/dev/null 2>&1; then
         if check_hypernix_installed "$version"; then
           PY="$version"
@@ -123,7 +123,7 @@ main() {
     done
     # If no version with hypernix found, just pick the first available python
     if [[ -z "$PY" ]]; then
-      for version in python3.12 python3.13 python3.14 python3; do
+      for version in python3.12 python3.13 python3.14 python3.15 python3.11 python3; do
         if command -v "$version" >/dev/null 2>&1; then
           PY="$version"
           break

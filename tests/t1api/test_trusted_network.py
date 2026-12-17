@@ -52,6 +52,7 @@ def _quiet_and_clean(monkeypatch):
         "T1_TRUSTED_NETWORK_LAN",
         "T1_TRUSTED_NETWORK_TAILNET",
         "T1_TRUSTED_NETWORK_PARTIAL_ADMIN",
+        "T1_TRUSTED_NETWORK_TAILNET_VERIFY",
         "T1_TRUSTED_PROXIES",
     ):
         monkeypatch.delenv(name, raising=False)
@@ -111,6 +112,42 @@ class TestWhenItIsOn:
         ).get(GUARDED)
 
         assert response.status_code == 200
+
+
+class TestTheRefusalSaysWhy:
+    """A keyless 401 names the reason, not just the missing header."""
+
+    def test_mode_off_says_how_to_turn_it_on(self):
+        response = client("100.101.102.103").get(GUARDED)
+
+        assert response.status_code == 401
+        assert "T1_TRUSTED_NETWORK=1" in response.text
+
+    def test_an_unrecognised_tailnet_peer_points_at_tailscale(self, monkeypatch):
+        from hypernix.system import nettrust
+
+        monkeypatch.setattr(nettrust, "tailnet_identity", lambda *a, **k: ("", ""))
+        response = client("100.101.102.103", T1_TRUSTED_NETWORK="1").get(GUARDED)
+
+        assert response.status_code == 401
+        assert "T1_TRUSTED_NETWORK_TAILNET_VERIFY=0" in response.text
+
+
+class TestADualStackBind:
+    """A server on "::" sees IPv4 peers as ::ffff:a.b.c.d."""
+
+    def test_a_mapped_tailnet_peer_is_keyless(self, monkeypatch):
+        from hypernix.system import nettrust
+
+        monkeypatch.setattr(nettrust, "tailnet_identity", lambda *a, **k: ("phone", "me"))
+        response = client("::ffff:100.101.102.103", T1_TRUSTED_NETWORK="1").get(GUARDED)
+
+        assert response.status_code == 200
+
+    def test_a_mapped_public_peer_is_still_refused(self):
+        response = client("::ffff:8.8.8.8", T1_TRUSTED_NETWORK="1").get(GUARDED)
+
+        assert response.status_code == 401
 
 
 class TestTheReverseProxyTrap:
