@@ -25,6 +25,7 @@ hyped-pro-gui = hypernix.interfaces.hyped_pro_gui:cli_main
 hypernix = hypernix.interfaces.version_launcher:main
 hypernix-quantize = hypernix.interfaces.version_launcher:main
 hypernix-sync = hypernix.t1api.modelsync_cli:cli_main
+hypernix-weights-hash = hypernix.weights_hash:main
 hyprslug = hypernix.quant.hyprslug_cli:cli_main
 hyprslug-headers = hypernix.quant.hyprslug_headers_cli:cli_main
 multilama = hypernix.models.multilama:cli_main

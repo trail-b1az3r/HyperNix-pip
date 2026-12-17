@@ -120,7 +120,7 @@ function HomePage({ setPage, downloads, olderDownloads, totalDownloads, ghStats,
             <a className="btn" href="#/api">API reference</a>
           </div>
           <p className="home-meta">
-            Version {version} · Python 3.12 to 3.15 · Apache-2.0 or HOS 1.1 ·{' '}
+            Version {version} · Python 3.12 to 3.15 · HOS 2.0.1, Apache-2.0 or HOSUP 1.1 ·{' '}
             <a href={REPO} target="_blank" rel="noreferrer">GitHub</a> ·{' '}
             <a href="https://pypi.org/project/hypernix/" target="_blank" rel="noreferrer">PyPI</a>
           </p>

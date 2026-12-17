@@ -251,6 +251,7 @@ src/hypernix/hyperlink/datasets.py
 src/hypernix/hyperlink/default_prompt.py
 src/hypernix/hyperlink/defaultmodel.py
 src/hypernix/hyperlink/discovery.py
+src/hypernix/hyperlink/executorch_export.py
 src/hypernix/hyperlink/files.py
 src/hypernix/hyperlink/generation.py
 src/hypernix/hyperlink/handover.py
@@ -260,6 +261,7 @@ src/hypernix/hyperlink/hyperchat.py
 src/hypernix/hyperlink/hypercompress.py
 src/hypernix/hyperlink/identity.py
 src/hypernix/hyperlink/imagecodec.py
+src/hypernix/hyperlink/inbox.py
 src/hypernix/hyperlink/inference.py
 src/hypernix/hyperlink/latest.py
 src/hypernix/hyperlink/managed.py
@@ -349,6 +351,8 @@ src/hypernix/models/hnx0xv3_2.py
 src/hypernix/models/hnx0xv3_3.py
 src/hypernix/models/hnx0xv3_gguf.py
 src/hypernix/models/hnx0xv4.py
+src/hypernix/models/hnx0xv4_1.py
+src/hypernix/models/hnx0xv4_1_gguf.py
 src/hypernix/models/hnx0xv4_gguf.py
 src/hypernix/models/hnxdevice.py
 src/hypernix/models/hnxrun.py
@@ -493,6 +497,7 @@ src/hypernix/security/safeload.py
 src/hypernix/security/safeurl.py
 src/hypernix/security/t2c.py
 src/hypernix/security/t2keys.py
+src/hypernix/security/weights_hash.py
 src/hypernix/strife/__init__.py
 src/hypernix/strife/archs.py
 src/hypernix/strife/bench.py
@@ -503,6 +508,7 @@ src/hypernix/strife/engine.py
 src/hypernix/strife/errors.py
 src/hypernix/strife/fixtures.py
 src/hypernix/strife/gpu.py
+src/hypernix/strife/hnx_torch.py
 src/hypernix/strife/inspect.py
 src/hypernix/strife/kernels.py
 src/hypernix/strife/model.py
@@ -608,6 +614,7 @@ src/hypernix/t1api/routing.py
 src/hypernix/t1api/runner_cli.py
 src/hypernix/t1api/schemas.py
 src/hypernix/t1api/security.py
+src/hypernix/t1api/serverlog.py
 src/hypernix/t1api/servers.py
 src/hypernix/t1api/setup_cli.py
 src/hypernix/t1api/storage.py
@@ -709,6 +716,7 @@ src/hypernix/wrap/lmeval.py
 tests/conftest.py
 tests/sdk_bridge.py
 tests/shell_support.py
+tests/test_weights_hash.py
 tests/atc/test_atc_parts.py
 tests/atc/test_atc_server.py
 tests/audio/test_audio_processor.py
@@ -757,6 +765,7 @@ tests/hyperlink/test_chat_ring.py
 tests/hyperlink/test_cpu_offload.py
 tests/hyperlink/test_datasets_and_code.py
 tests/hyperlink/test_default_model.py
+tests/hyperlink/test_executorch_export.py
 tests/hyperlink/test_generation_stop.py
 tests/hyperlink/test_hyperchat.py
 tests/hyperlink/test_hypercompress.py
@@ -766,6 +775,7 @@ tests/hyperlink/test_hyperlink_default_prompt.py
 tests/hyperlink/test_hyperlink_discovery.py
 tests/hyperlink/test_hyperlink_keyless.py
 tests/hyperlink/test_hyperlink_memory_sync.py
+tests/hyperlink/test_hyperlink_notifications.py
 tests/hyperlink/test_hyperlink_notify.py
 tests/hyperlink/test_hyperlink_ondevice.py
 tests/hyperlink/test_hyperlink_ondevice_mirror.py
@@ -829,6 +839,7 @@ tests/ios/test_hyperlink_siri_0726.py
 tests/ios/test_hyperlink_siri_phrases.py
 tests/ios/test_ios_appicon.py
 tests/ios/test_ios_concurrency.py
+tests/ios/test_ios_executorch.py
 tests/ios/test_ios_llama_link.py
 tests/ios/test_ios_version_wiring.py
 tests/ios/test_platform_filters.py
@@ -844,6 +855,7 @@ tests/models/test_hnx0xv3.py
 tests/models/test_hnx0xv3_2.py
 tests/models/test_hnx0xv3_3.py
 tests/models/test_hnx0xv4.py
+tests/models/test_hnx0xv4_1.py
 tests/models/test_hnx_device_placement.py
 tests/models/test_hnx_devices.py
 tests/models/test_neo_oven.py
@@ -911,6 +923,7 @@ tests/quant/test_hyprslug_row_blocks.py
 tests/quant/test_imatrix.py
 tests/quant/test_llama_hnx0xv3.py
 tests/quant/test_llama_hnx0xv4.py
+tests/quant/test_llama_hnx0xv4_1.py
 tests/quant/test_llama_quants.py
 tests/quant/test_low_bit_types.py
 tests/quant/test_multiquant.py
@@ -950,6 +963,7 @@ tests/scriptgen/test_v0721_modules.py
 tests/security/test_bootstrap_key.py
 tests/security/test_gkey_key_versions.py
 tests/security/test_hfpin_and_net_quoting.py
+tests/security/test_key_archive_retention.py
 tests/security/test_rotorvault.py
 tests/security/test_safeload.py
 tests/security/test_safeurl.py
@@ -967,9 +981,11 @@ tests/strife/test_strife_bench.py
 tests/strife/test_strife_builds.py
 tests/strife/test_strife_gpu.py
 tests/strife/test_strife_hnx0xv4.py
+tests/strife/test_strife_hnx_torch.py
 tests/strife/test_strife_kernels.py
 tests/strife/test_strife_server.py
 tests/strife/test_strife_tui.py
+tests/strife/test_strife_v3_folders.py
 tests/system/test_archmap.py
 tests/system/test_autoscan.py
 tests/system/test_cuda_cc61.py
@@ -1000,6 +1016,7 @@ tests/system/test_v060.py
 tests/system/test_v061_1.py
 tests/system/test_v0714_config_provider_keys.py
 tests/system/test_vram_optimizations.py
+tests/t1api/test_admin_unlimited.py
 tests/t1api/test_anthropic_messages.py
 tests/t1api/test_billing_keys.py
 tests/t1api/test_code_sandbox.py
@@ -1024,10 +1041,12 @@ tests/t1api/test_preferences.py
 tests/t1api/test_privacy_conceal.py
 tests/t1api/test_public_counter.py
 tests/t1api/test_quota_reset.py
+tests/t1api/test_registry_follows_file.py
 tests/t1api/test_relay_and_statement.py
 tests/t1api/test_runner_cli.py
 tests/t1api/test_runner_picker.py
 tests/t1api/test_security_post1.py
+tests/t1api/test_server_log.py
 tests/t1api/test_server_upgrade.py
 tests/t1api/test_setup_and_env_upgrade.py
 tests/t1api/test_stream_disconnect.py
@@ -1130,6 +1149,7 @@ wiki/HyperNix-Lab.md
 wiki/HyperNix0xV3-2.md
 wiki/HyperNix0xV3-3.md
 wiki/HyperNix0xV3.md
+wiki/HyperNix0xV4.1.md
 wiki/HyperNix0xV4.md
 wiki/HyprSlug-Headers.md
 wiki/HyprSlug.md

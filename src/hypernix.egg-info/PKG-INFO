@@ -4,7 +4,7 @@ Version: 0.73.3.dev1
 Summary: Download and quantize the HyperNix PyTorch model to GGUF (fp32/fp16/Q8_0/Q6_K/Q4_K_M). and train models with a massive ai toolkit 
 Home-page: https://github.com/trail-b1az3r/hypernix-pip
 Author: HyperNix contributors
-License-Expression: LicenseRef-HOS-1.1 OR Apache-2.0
+License-Expression: LicenseRef-HOS-2.0.1 OR Apache-2.0 OR LicenseRef-HOSUP-1.1
 Project-URL: Homepage, https://trail-b1az3r.github.io/HyperNix-pip/
 Project-URL: Source, https://github.com/trail-b1az3r/hypernix-pip
 Project-URL: Issues, https://github.com/trail-b1az3r/hypernix-pip/issues
@@ -97,7 +97,7 @@ Dynamic: license-file
 <p align="center">
   <img alt="PyPI" src="https://img.shields.io/badge/PyPI-v0.73.2-ff2d55?style=for-the-badge&logo=pypi&logoColor=white" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12--3.15-00c9ff?style=for-the-badge&logo=python&logoColor=white" />
-  <img alt="License" src="https://img.shields.io/badge/License-HOS--1.1%20/%20Apache--2.0-00c853?style=for-the-badge" />
+  <img alt="License" src="https://img.shields.io/badge/License-HOS--2.0.1%20/%20Apache--2.0%20/%20HOSUP--1.1-00c853?style=for-the-badge" />
   <a href="https://github.com/trail-b1az3r/HyperNix-pip/blob/main/wiki/T1-API.md#the-public-server-counter"><img alt="Public T1 servers" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftrail-b1az3r%2FHyperNix-pip%2Fmain%2Fdocs%2Fpublic%2Fv1%2Ft1-counter-badge.json&style=for-the-badge" /></a>
 </p>
 <!-- README_HEADER_END -->
@@ -793,6 +793,17 @@ Five new modules + major optimizer rewrites:
 - **`workshop`** — Model frameworks for TTS/ASR/LLM/Vision with pre-built templates, nano-nano collection support, 30+ architectures (LiquidAI LFM2.5, MiniCPM5, Gemma 4, Qwen3.5, Phi-4, DeepSeek-V2.x, and others)
 - **`tvtop`** — Runs `cctvtop` (tvtop++ plus hardware metrics and a remote-desktop panel); `tvtop-old` is tvtop++ and `tvtop-older` the original. See [Dashboards](wiki/Dashboards.md)
 
+## SafeTensors weight integrity hashes
+
+Completed SafeTensors weights can be fingerprinted without loading tensors or allocating model-sized memory. The new `hypernix.weights_hash` module streams each file and supports SHA-256 (default) or SHA3-256. For a single file or a directory containing sharded weights:
+
+```bash
+hypernix-weights-hash ./finished-model
+hypernix-weights-hash ./finished-model --algorithm sha3-256 --output ./finished-model/weights.sha3.json
+```
+
+Python API: `hash_file(path)`, `safetensors_files(path)`, `hash_safetensors(path, algorithm="sha256")`, and `write_manifest(path, output, algorithm="sha256")`. The result includes per-shard digests, byte sizes, and a deterministic aggregate digest that also covers each shard's relative path. Hashes detect accidental or unauthorized byte changes only when the expected manifest is obtained through a trusted channel; they do not prove who published the weights or make an untrusted model safe to load.
+
 ## Install
 
 From PyPI:
@@ -1275,22 +1286,22 @@ python scripts/measure_optimizer_memory.py  # exact optimizer-state bytes per pa
 
 ## License
 
-HyperNix is **dual-licensed** from 0.72.8a1 — recipients choose one of the
-two options below (see the full text in [`LICENSE`](LICENSE)):
+HyperNix is **multi-licensed** — recipients choose one of the three
+options below (see the full text in [`LICENSE`](LICENSE)):
 
-- **HOS-1.1** — the HyperNix Open Source License, Version 1.1. Derived
-  from Apache-2.0 and intended to meet the OSI Open Source Definition,
-  with the fuller definitions, trademark terms and (non-binding) model
-  guidance of the older LLU-0.1. No field-of-use restrictions, and a fork
-  need not keep it. This is the **default** if you don't make an active
-  choice.
+- **HOS-2.0.1** — the HyperNix Open Source License, Version 2.0.1.
+  Derived from Apache-2.0, with the Trail Blazer Repository License's
+  multi-license terms and CC-BY-4.0-style attribution, and no
+  field-of-use restrictions. This is the **default** if you don't make an
+  active choice.
 - **Apache-2.0** — the unmodified Apache License, Version 2.0.
+- **HOSUP-1.1** — the HyperNix Open Source Universal Project License,
+  Version 1.1, a permissive license for projects of any kind.
 
 You must pick one license and follow its terms — you can't mix terms
-from both. Releases before 0.72.8a1 stay available under the licenses
-they shipped with (LLU-0.1 or HOS-1.0). Under HOS-1.1, openness and
-training-data transparency for large models are encouraged, not required
-(`LICENSE`, HOS-1.1 §8).
+from different options. Releases published before the multi-license
+stay available under the licenses they shipped with (LLU-0.1, HOS-1.0,
+HOS-1.1 and later HOS versions).
 
 
 Full detail in the [Changelog](wiki/Changelog.md).

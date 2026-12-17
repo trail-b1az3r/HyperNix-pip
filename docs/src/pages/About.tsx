@@ -43,7 +43,7 @@ function AboutPage() {
           ))}
         </div>
         <p style={{ color:'var(--text-faint)', fontSize:12, lineHeight:1.7 }}>
-          Hardware: GTX 1080 (8 GB, Pascal sm_61)<br/>Dual-licensed: LLU-0.1 (source-available, default) or HOS-1.0 (OSI-style open source) — recipient's choice, see LICENSE
+          Hardware: GTX 1080 (8 GB, Pascal sm_61)<br/>Multi-licensed: HOS-2.0.1 (default), Apache-2.0 or HOSUP-1.1 — recipient's choice, see LICENSE
         </p>
       </div>
     </div>

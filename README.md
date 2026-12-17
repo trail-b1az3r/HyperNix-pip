@@ -6,7 +6,7 @@
 <p align="center">
   <img alt="PyPI" src="https://img.shields.io/badge/PyPI-v0.73.2-ff2d55?style=for-the-badge&logo=pypi&logoColor=white" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12--3.15-00c9ff?style=for-the-badge&logo=python&logoColor=white" />
-  <img alt="License" src="https://img.shields.io/badge/License-HOS--1.1%20/%20Apache--2.0-00c853?style=for-the-badge" />
+  <img alt="License" src="https://img.shields.io/badge/License-HOS--2.0.1%20/%20Apache--2.0%20/%20HOSUP--1.1-00c853?style=for-the-badge" />
   <a href="https://github.com/trail-b1az3r/HyperNix-pip/blob/main/wiki/T1-API.md#the-public-server-counter"><img alt="Public T1 servers" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftrail-b1az3r%2FHyperNix-pip%2Fmain%2Fdocs%2Fpublic%2Fv1%2Ft1-counter-badge.json&style=for-the-badge" /></a>
 </p>
 <!-- README_HEADER_END -->
@@ -1195,22 +1195,22 @@ python scripts/measure_optimizer_memory.py  # exact optimizer-state bytes per pa
 
 ## License
 
-HyperNix is **dual-licensed** from 0.72.8a1 — recipients choose one of the
-two options below (see the full text in [`LICENSE`](LICENSE)):
+HyperNix is **multi-licensed** — recipients choose one of the three
+options below (see the full text in [`LICENSE`](LICENSE)):
 
-- **HOS-1.1** — the HyperNix Open Source License, Version 1.1. Derived
-  from Apache-2.0 and intended to meet the OSI Open Source Definition,
-  with the fuller definitions, trademark terms and (non-binding) model
-  guidance of the older LLU-0.1. No field-of-use restrictions, and a fork
-  need not keep it. This is the **default** if you don't make an active
-  choice.
+- **HOS-2.0.1** — the HyperNix Open Source License, Version 2.0.1.
+  Derived from Apache-2.0, with the Trail Blazer Repository License's
+  multi-license terms and CC-BY-4.0-style attribution, and no
+  field-of-use restrictions. This is the **default** if you don't make an
+  active choice.
 - **Apache-2.0** — the unmodified Apache License, Version 2.0.
+- **HOSUP-1.1** — the HyperNix Open Source Universal Project License,
+  Version 1.1, a permissive license for projects of any kind.
 
 You must pick one license and follow its terms — you can't mix terms
-from both. Releases before 0.72.8a1 stay available under the licenses
-they shipped with (LLU-0.1 or HOS-1.0). Under HOS-1.1, openness and
-training-data transparency for large models are encouraged, not required
-(`LICENSE`, HOS-1.1 §8).
+from different options. Releases published before the multi-license
+stay available under the licenses they shipped with (LLU-0.1, HOS-1.0,
+HOS-1.1 and later HOS versions).
 
 
 Full detail in the [Changelog](wiki/Changelog.md).
