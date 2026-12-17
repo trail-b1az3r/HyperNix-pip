@@ -67,7 +67,7 @@ def build(cls, name: str, out: Path, steps: int, seed: int) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     tok = tokenizer(folder / "tokenizer.json")
     (folder / "tokenizer_config.json").write_text(json.dumps({  # nosec B105 - special-token names, not passwords
-        "bos_token": None, "eos_token": "<|im_end|>", "pad_token": "<|endoftext|>",  # nosec B105
+        "bos_token": None, "eos_token": "<|im_end|>", "pad_token": "<|endoftext|>",
         "chat_template": TEMPLATE, "model_max_length": SMALL["max_seq_len"]}, indent=2))
     cfg = cls(**{**SMALL, "vocab_size": tok.get_vocab_size()}, name=name, precision="fp32")
     torch.manual_seed(seed)
