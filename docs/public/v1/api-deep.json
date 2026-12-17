@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "b346758dbdab3a5193920d3d74e5ca38b60e695d",
+  "commit": "3ca0a2feae9c0da7c4f23478c977d7fb8d0750f5",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -17800,7 +17800,7 @@
     {
       "module": "hypernix.hyperlink.modellinks",
       "source": "src/hypernix/hyperlink/modellinks.py",
-      "line_count": 124,
+      "line_count": 134,
       "summary": "Link a model that is already on the server into HyperLink's models folder.",
       "api": [
         {
@@ -17829,7 +17829,7 @@
           "kind": "function",
           "name": "unlink_model",
           "signature": "def unlink_modelname: str, models_dir: str | Path -> dict[str, Any]",
-          "line": 133,
+          "line": 143,
           "doc": "Remove the link *name* from *models_dir*. Never the model itself."
         }
       ],
@@ -17839,6 +17839,20 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "3ca0a2fe",
+          "date": "2026-12-17",
+          "author": "Claude",
+          "subject": "hyperlink: keep the raw model-link path off the filesystem",
+          "api_changes": []
+        },
+        {
+          "sha": "2cc824dc",
+          "date": "2026-12-17",
+          "author": "Claude",
+          "subject": "hyperlink: spell the model-link path bounds out for CodeQL",
+          "api_changes": []
+        },
         {
           "sha": "9531f68f",
           "date": "2026-10-27",

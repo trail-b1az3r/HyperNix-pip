@@ -13,12 +13,12 @@
       "vendors"
     ]
   },
-  "total_lines": 343521,
+  "total_lines": 343531,
   "code_files": 1281,
   "by_area": [
     {
       "area": "src",
-      "lines": 189355
+      "lines": 189365
     },
     {
       "area": "tests",
@@ -80,7 +80,7 @@
   "by_language": [
     {
       "language": "Python",
-      "lines": 279167
+      "lines": 279177
     },
     {
       "language": "Swift",
@@ -248,11 +248,11 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 537237,
-      "deletions": 28341,
-      "net": 508896,
-      "changes": 565578,
-      "commits": 440,
+      "additions": 537251,
+      "deletions": 28345,
+      "net": 508906,
+      "changes": 565596,
+      "commits": 442,
       "files": 1990
     },
     {
@@ -329,6 +329,6 @@
     }
   ],
   "history_available": true,
-  "commit": "b346758dbdab3a5193920d3d74e5ca38b60e695d",
+  "commit": "3ca0a2feae9c0da7c4f23478c977d7fb8d0750f5",
   "generated_at": null
 }
