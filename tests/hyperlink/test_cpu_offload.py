@@ -91,6 +91,61 @@ class TestTheNativeSplit:
         assert fit_layers(model, 0) == 0
 
 
+def _v3(kind: str):
+    from hypernix.models.hnx0xv3 import HyperNix0xV3Config
+    from hypernix.models.hnx0xv3_2 import HyperNix0xV32Config, model_for
+    from hypernix.models.hnx0xv3_3 import HyperNix0xV33Config
+
+    cls = {"v3": HyperNix0xV3Config, "v3-2": HyperNix0xV32Config, "v3-3": HyperNix0xV33Config}[kind]
+    torch.manual_seed(0)
+    return model_for(cls(vocab_size=64, d_model=32, n_layers=4, n_heads=2, n_kv_heads=1, head_dim=16,
+                         d_ff=64, max_seq_len=64, window=16, chunk=8, n_slots=4, slot_dim=16,
+                         precision="fp32")).eval()
+
+
+class TestTheV3Family:
+    """hyped-pro on a GPU failed to load any HyperNix0xV3-family model: the
+    offload code read Brewer's ``embed.embed.weight`` (V3 has a plain
+    ``nn.Embedding``), and V3-2 / V3-3 have no ``blocks`` to count."""
+
+    def test_v3_fits_and_splits_like_brewer(self):
+        from hypernix.hyperlink.offload import can_split
+
+        model = _v3("v3")
+        assert can_split(model)
+        assert fit_layers(model, 10**12) == 4 and fit_layers(model, 0) == 0
+        ids = torch.randint(0, 64, (1, 12))
+        with torch.no_grad():
+            expected = model(ids)
+            placed = split_layers(model, 2, device="cpu")
+            assert torch.allclose(model(ids), expected, atol=1e-6)
+        assert placed["gpu_layers"] == 2 and placed["total_layers"] == 4
+
+    @pytest.mark.parametrize("kind", ["v3-2", "v3-3"])
+    def test_looped_models_are_placed_whole(self, kind):
+        from hypernix.hyperlink.offload import can_split, model_bytes
+
+        model = _v3(kind)
+        assert not can_split(model)
+        assert model_bytes(model) == sum(p.numel() * 4 for p in {id(p): p for p in model.parameters()}.values())
+
+    @pytest.mark.parametrize("kind", ["v3", "v3-2", "v3-3"])
+    def test_preheat_on_a_gpu_loads_them(self, kind, tmp_path, monkeypatch):
+        """preheat_brewed's CUDA branch, with CUDA faked: what hyped-pro runs."""
+        from safetensors.torch import save_model
+
+        from hypernix.models import neo_oven
+
+        model = _v3(kind)
+        model.cfg.save(tmp_path / "config.json")
+        save_model(model, str(tmp_path / "model.safetensors"))
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+        monkeypatch.setattr(torch.cuda, "mem_get_info", lambda *_: (0, 8 * 2**30))  # nothing free
+        oven = neo_oven.preheat_brewed(tmp_path, device="cuda")
+        assert oven.device.type == "cpu"  # nothing fits, so RAM, and no AttributeError
+        assert next(oven.model.parameters()).device.type == "cpu"
+
+
 class TestTheRunnerAsksForIt:
     def test_the_native_server_gets_the_split(self, tmp_path, monkeypatch):
         """The PyTorch server is started with --gpu-layers, and the plan says

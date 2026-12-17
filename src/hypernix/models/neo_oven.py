@@ -1597,20 +1597,33 @@ def preheat_brewed(
     model, cfg = brewer_adapter.load(path)
     placement = None
     if dev.type == "cuda":
-        from ..hyperlink.offload import fit_layers, split_layers
+        from ..hyperlink.offload import (
+            VRAM_HEADROOM,
+            can_split,
+            fit_layers,
+            model_bytes,
+            split_layers,
+        )
 
-        total = len(model.inner.blocks) if hasattr(model, "inner") else len(model.blocks)
-        wanted = gpu_layers
-        if wanted is None:
-            free, _ = torch.cuda.mem_get_info(dev)
-            wanted = fit_layers(model, free)
-        if wanted < total:
-            placement = split_layers(model, wanted, device=str(dev), dtype=tdtype)
-            if not placement["gpu_layers"]:
-                dev = torch.device("cpu")
-            logger.info("neo_oven: %d of %d layers on %s, the rest in RAM",
-                        placement["gpu_layers"], total, dev)
+        free, _ = torch.cuda.mem_get_info(dev)
+        if can_split(model):
+            total = len(getattr(model, "inner", model).blocks)
+            wanted = fit_layers(model, free) if gpu_layers is None else gpu_layers
+            if wanted < total:
+                placement = split_layers(model, wanted, device=str(dev), dtype=tdtype)
+                if not placement["gpu_layers"]:
+                    dev = torch.device("cpu")
+                logger.info("neo_oven: %d of %d layers on %s, the rest in RAM",
+                            placement["gpu_layers"], total, dev)
+            else:
+                model.to(dev, dtype=tdtype)
         else:
+            # A looped V3-2 / V3-3 has state outside its blocks, so it is not
+            # split: the GPU when all of it fits, else RAM. (It used to fail
+            # here outright, having no `blocks` to count.)
+            if gpu_layers == 0 or model_bytes(model) >= free * (1.0 - VRAM_HEADROOM):
+                dev = torch.device("cpu")
+                logger.info("neo_oven: the model does not fit in free VRAM; running it in RAM")
             model.to(dev, dtype=tdtype)
     else:
         model.to(dev, dtype=tdtype)

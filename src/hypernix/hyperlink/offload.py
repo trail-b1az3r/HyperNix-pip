@@ -76,6 +76,41 @@ def _block_bytes(module: Any) -> int:
     return sum(p.numel() * p.element_size() for p in module.parameters())
 
 
+#: The top-level parts of a model :func:`split_layers` knows how to place.
+_SPLIT_PARTS = {"embed", "blocks", "norm_out", "lm_head"}
+
+
+def _embed_weight(embed: Any) -> Any:
+    """The token embedding's weight: Brewer wraps its ``nn.Embedding`` as
+    ``embed.embed``; the V3 family uses a plain ``nn.Embedding``."""
+    weight = getattr(embed, "weight", None)
+    return weight if weight is not None else embed.embed.weight
+
+
+def can_split(model: Any) -> bool:
+    """Whether :func:`split_layers` can place *model* across GPU and CPU.
+
+    It can when the model is an embedding, a list of ``blocks``, a final
+    norm and a head, and nothing else: Brewer's hyperNix0x-v2 and
+    HyperNix0xV3. A looped model (V3-2, V3-3: a prelude, a core run
+    several times and a coda, with loop embeddings and an input-injection
+    scale between passes) has state outside its blocks that one device
+    must hold, so it is placed whole.
+    """
+    inner = getattr(model, "inner", model)
+    children = {name for name, _ in inner.named_children()}
+    return ("blocks" in children and children <= _SPLIT_PARTS
+            and not any(True for _ in inner.named_parameters(recurse=False)))
+
+
+def model_bytes(model: Any) -> int:
+    """Bytes of every parameter, a tied weight counted once."""
+    seen: dict[int, int] = {}
+    for p in model.parameters():
+        seen[id(p)] = p.numel() * p.element_size()
+    return sum(seen.values())
+
+
 def fit_layers(model: Any, free_bytes: int, *, headroom: float = VRAM_HEADROOM) -> int:
     """How many of *model*'s blocks fit in *free_bytes* of VRAM, with the
     embeddings and the head (which go on the GPU first) and *headroom*
@@ -83,7 +118,7 @@ def fit_layers(model: Any, free_bytes: int, *, headroom: float = VRAM_HEADROOM) 
     inner = getattr(model, "inner", model)
     budget = int(free_bytes * (1.0 - headroom))
     fixed = _block_bytes(inner.embed) + _block_bytes(inner.norm_out)
-    if inner.lm_head.weight is not inner.embed.embed.weight:
+    if inner.lm_head.weight is not _embed_weight(inner.embed):
         fixed += _block_bytes(inner.lm_head)
     budget -= fixed
     count = 0
