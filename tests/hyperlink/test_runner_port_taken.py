@@ -81,3 +81,29 @@ def test_the_runner_signature():
     assert managed._is_runner_argv(["python", "-m", "hypernix.strife.server", "--port", "8781"], 8781)
     assert not managed._is_runner_argv(["/x/llama-server", "--port", "9000"], 8781)
     assert not managed._is_runner_argv(["/usr/bin/nginx", "--port", "8781"], 8781)
+
+
+def test_the_t1_server_stops_its_runner_when_it_shuts_down(tmp_path, monkeypatch):
+    pytest.importorskip("fastapi")
+    from conftest import clear_t1_config
+    from fastapi.testclient import TestClient
+
+    clear_t1_config(monkeypatch)
+    monkeypatch.setenv("T1_DB_PATH", str(tmp_path / "t.sqlite3"))
+    monkeypatch.setenv("T1_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("T1_WEB_ENABLED", "0")
+    monkeypatch.setenv("T1_UPDATE_NOTIFICATIONS", "0")
+    from hypernix.t1api.app import create_app
+
+    app = create_app()
+    calls = []
+
+    class Runner:
+        def unload(self):
+            calls.append("unload")
+            return True
+
+    app.state.t1_runner = Runner()
+    with TestClient(app):
+        pass
+    assert calls == ["unload"]
