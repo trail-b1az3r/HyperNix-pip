@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import os
 import re
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Any
 
 __all__ = ["ModelLinkError", "link_model", "unlink_model", "NAME_PATTERN"]
@@ -109,7 +109,8 @@ def link_model(path: str | Path, models_dir: str | Path, name: str = "", *,
     real = Path(resolved)
     if not real.exists():
         raise ModelLinkError(f"Nothing at {raw} on this server.", missing=True)
-    source = Path(raw).expanduser()
+    # Only its name and its text are used, so a pure path: nothing on disk is touched.
+    source = PurePath(os.path.expanduser(raw))
     kind = _kind(real)
 
     folder = Path(models_dir).expanduser()
