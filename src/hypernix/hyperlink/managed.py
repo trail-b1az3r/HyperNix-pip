@@ -173,7 +173,9 @@ def _port_in_use(host: str, port: int) -> bool:
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.settimeout(0.5)
-        return sock.connect_ex((host if host not in ("0.0.0.0", "") else "127.0.0.1", int(port))) == 0
+        # A connect probe, not a bind: a wildcard listen address is probed on loopback.
+        wildcard = host in ("0.0.0.0", "")  # nosec B104 - compared, never bound
+        return sock.connect_ex(("127.0.0.1" if wildcard else host, int(port))) == 0
 
 
 def _is_runner_argv(argv: list[str], port: int) -> bool:
