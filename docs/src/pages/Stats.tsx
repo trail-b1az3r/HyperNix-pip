@@ -280,7 +280,7 @@ function StatsPage({ downloadSeries, versionDownloads, downloads, olderDownloads
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(170px,1fr))', gap:14 }}>
             {[
               { k:'Version', v: pypiInfo.version },
-              { k:'License', v: pypiInfo.license || 'LLU-0.1 (dual-licensed w/ HOS-1.0)' },
+              { k:'License', v: 'HOS-2.0.1 / Apache-2.0 / HOSUP-1.1' },
               { k:'Author', v: pypiInfo.author || 'trail-b1az3r' },
               { k:'Python requires', v: pypiInfo.requires_python || '>=3.9' },
             ].map(item => (

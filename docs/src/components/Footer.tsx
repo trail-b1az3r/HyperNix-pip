@@ -14,7 +14,7 @@ export function Footer({ page, setPage, version, pages }) {
             <span style={{ color: 'var(--text-faint)', fontSize: 13, fontWeight: 600 }}>hypernix</span>
           </div>
           <div style={{ color: 'var(--text-faint)', fontSize: 11.5, lineHeight: 1.7 }}>
-            v{version} — LLU-0.1 / HOS-1.0 (dual)<br/>
+            v{version} — HOS-2.0.1 / Apache-2.0 / HOSUP-1.1 (multi-license)<br/>
             Built for Pascal-class and newer consumer GPUs.
             {/* The hidden way to the security scan: invisible until hovered
                 or reached with Tab, and named for screen readers. */}
