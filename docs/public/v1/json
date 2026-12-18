@@ -1,8 +1,8 @@
 {
   "version": "0.73.2",
-  "total_downloads": 11143,
-  "last_day": 202,
-  "last_week": 377,
+  "total_downloads": 11062,
+  "last_day": 6,
+  "last_week": 379,
   "last_month": 974,
   "downloads": {
     "recent": {
@@ -123,6 +123,10 @@
         {
           "date": "2026-12-15",
           "downloads": 202
+        },
+        {
+          "date": "2026-12-16",
+          "downloads": 6
         }
       ]
     },
@@ -133,16 +137,16 @@
       "to": "2026-11-16"
     },
     "older": {
-      "days": 86,
-      "total_downloads": 7071,
-      "from": "2026-06-18",
+      "days": 85,
+      "total_downloads": 6984,
+      "from": "2026-06-19",
       "to": "2026-09-17"
     }
   },
   "python_versions": [
     {
       "version": "3.12",
-      "downloads": 1316
+      "downloads": 1314
     },
     {
       "version": "3.11",
@@ -172,7 +176,7 @@
   "operating_systems": [
     {
       "os": "Linux",
-      "downloads": 1792
+      "downloads": 1790
     },
     {
       "os": "Darwin",
@@ -666,7 +670,7 @@
       16,
       4,
       202,
-      0
+      6
     ],
     "with_mirrors": [
       470,
@@ -908,7 +912,7 @@
       23,
       228,
       325,
-      0
+      108
     ],
     "by_python": {
       "Unknown": [
@@ -1151,7 +1155,7 @@
         13,
         4,
         202,
-        0
+        6
       ],
       "3.12": [
         16,
@@ -3089,7 +3093,7 @@
         13,
         4,
         202,
-        0
+        6
       ],
       "Linux": [
         21,
@@ -17910,5 +17914,5 @@
       "current": false
     }
   ],
-  "updated_at": "2026-12-17T01:36:23.631649Z"
+  "updated_at": "2026-12-17T23:52:56.168619Z"
 }
