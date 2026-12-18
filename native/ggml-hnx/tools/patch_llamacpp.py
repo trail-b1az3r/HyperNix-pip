@@ -427,6 +427,10 @@ class Edit:
     #: Earlier versions of the addition that are not simply shorter (the
     #: block was rewritten): matched exactly, then replaced or reverted.
     legacy: tuple[str, ...] = ()
+    #: The anchor moved: an older block (one of *legacy*) is taken out and
+    #: the current one inserted at the anchor, instead of being upgraded in
+    #: place where the older block was.
+    relocate: bool = False
 
     def find(self, text: str) -> str | None:
         """The first of the anchor and its alternatives that *text* contains."""
@@ -654,6 +658,15 @@ ARCH_HYBRID_ADDITION = (
 # so this edit stays one case whatever llama_memory_hybrid's constructor looks
 # like in the checkout; it goes first in create_memory's switch.
 ARCH_MEMORY_ADDITION = (
+    f"    if (arch == LLM_ARCH_HNX0XV4) {{   // {MARK_ARCH_MEMORY}\n"
+    "        return llama_hnx0xv4_create_memory(*this, params, cparams);\n"
+    "    }\n"
+)
+#: The second version: a case in the per-architecture switch of
+#: create_memory. Upstream removed that switch (llama.cpp #35070 moved the
+#: memory into the model classes), so the hook is now an early return at
+#: the top of the function, which exists in both layouts.
+ARCH_MEMORY_CASE = (
     f"        case LLM_ARCH_HNX0XV4:   // {MARK_ARCH_MEMORY}\n"
     "            res = llama_hnx0xv4_create_memory(*this, params, cparams);\n"
     "            break;\n"
@@ -722,8 +735,11 @@ ARCH_EDITS = (
          ARCH_MODEL_ADDITION, False, "the model factory", MARK_ARCH_MODEL),
     Edit(_MODEL_CPP, "        // all model arches should be listed explicitly here", ARCH_ROPE_ADDITION,
          False, "the rope-type switch", MARK_ARCH_ROPE),
-    Edit(_MODEL_CPP, "        // switch statement\n", ARCH_MEMORY_ADDITION, True,
-         "the memory switch", MARK_ARCH_MEMORY, legacy=(ARCH_MEMORY_LEGACY,)),
+    Edit(_MODEL_CPP,
+         "llama_memory_i * llama_model::create_memory(const llama_memory_params & params, "
+         "const llama_cparams & cparams) const {\n",
+         ARCH_MEMORY_ADDITION, True, "the memory hook", MARK_ARCH_MEMORY,
+         legacy=(ARCH_MEMORY_CASE, ARCH_MEMORY_LEGACY), relocate=True),
     Edit(_CONTEXT_CPP, '#include "llama-context.h"', ARCH_NODES_DECL_ADDITION, True,
          "the llama-context.cpp declarations", MARK_ARCH_NODES_DECL),
     # After the line that sets the general budget: inside the else branch of
@@ -891,13 +907,31 @@ def _block_span(lines: list[str], start: int, addition: str, legacy: tuple[str, 
     return end - start
 
 
-def _upgrade(text: str, edit: Edit) -> str:
-    """*text* with an older block of *edit* (found by its marker) replaced by the current one."""
+def _upgrade(text: str, edit: Edit) -> str | None:
+    """*text* with an older block of *edit* (found by its marker) replaced by the current one.
+
+    For an edit whose anchor moved (``relocate``), an older block is taken
+    out and the current one inserted at the anchor; None when that anchor
+    is missing.
+    """
     lines = text.splitlines(keepends=True)
     start = next(i for i, line in enumerate(lines) if edit.marker in line)
     span = _block_span(lines, start, edit.addition, edit.legacy)
-    lines[start:start + span] = edit.addition.splitlines(keepends=True)
-    return "".join(lines)
+    current = edit.addition.splitlines(keepends=True)
+    if not edit.relocate:
+        lines[start:start + span] = current
+        return "".join(lines)
+    if [line.rstrip("\n") for line in lines[start:start + span]] == \
+            [line.rstrip("\n") for line in current]:
+        return text
+    del lines[start:start + span]
+    rest = "".join(lines)
+    anchor = edit.find(rest)
+    if anchor is None:
+        return None
+    cut = rest.index("\n", rest.index(anchor)) + 1 if edit.after \
+        else rest.rfind("\n", 0, rest.index(anchor)) + 1
+    return rest[:cut] + edit.addition + rest[cut:]
 
 
 def apply(root: Path) -> int:
@@ -960,6 +994,14 @@ def apply(root: Path) -> int:
             # LLM_ARCH_HNX0XV3_3 and fails to build against the current
             # hnx0xv3.cpp). Bring an older block up to date.
             upgraded = _upgrade(text, edit)
+            if upgraded is None:
+                print(
+                    f"patch_llamacpp: {path.relative_to(root)} has an older "
+                    f"{edit.what} but no longer contains {edit.anchor!r} to "
+                    f"move it to. Nothing was changed.",
+                    file=sys.stderr,
+                )
+                return 1
             if upgraded != text:
                 changed.add(path)
                 print(f"  updated  {edit.what}")

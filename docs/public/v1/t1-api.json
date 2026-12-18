@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "76b29f3eae0d9d32d0f7c881ac5e50566d365ab3",
+  "commit": "9e3ecd0000723ff691e45f178c6266fb44208c4a",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -768,7 +768,7 @@
     {
       "module": "hypernix.t1api.app",
       "source": "src/hypernix/t1api/app.py",
-      "line_count": 840,
+      "line_count": 852,
       "summary": "t1api.app \u2014 ``create_app()``, the T1 API's FastAPI factory.",
       "api": [
         {
@@ -792,6 +792,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "a2426b70",
+          "date": "2026-12-17",
+          "author": "Claude",
+          "subject": "T1: stop the runner's model server when the server shuts down",
+          "api_changes": []
+        },
         {
           "sha": "431772d6",
           "date": "2026-12-15",
@@ -848,13 +855,6 @@
           "date": "2026-11-06",
           "author": "Rayla",
           "subject": "fix: close Hyperchat workers during T1 API shutdown",
-          "api_changes": []
-        },
-        {
-          "sha": "1fa621ba",
-          "date": "2026-11-04",
-          "author": "Claude",
-          "subject": "atc: middleware, /atc routes and the tunnel client, wired into the T1 API",
           "api_changes": []
         }
       ]
