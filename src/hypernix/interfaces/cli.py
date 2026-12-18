@@ -141,6 +141,8 @@ _SUBCOMMANDS = {
     # 0.73.1
     "flash",
     "benchie",
+    # 0.73.3.dev5
+    "image4",
 }
 
 
@@ -168,6 +170,8 @@ _COMMAND_ALIASES: dict[str, str] = {
     "tvtop-pro": "tvtop",
     "hyprslug": "quantize",
     "doomslug": "quantize",
+    "imagev4": "image4",
+    "image-v4": "image4",
     "keys": "gkey",
     "key": "gkey",
     "docs": "wiki",
@@ -249,6 +253,7 @@ _MAIN_MENU: tuple[tuple[str, str], ...] = (
     ("claude", "run Claude Code on a model this machine's T1 server is serving"),
     ("brew", "custom architecture builder & model training suite (brewer)"),
     ("image", "hnx0xv2image: an image-to-text model fused onto LFM2.5, Qwen3.5 or HyperNix"),
+    ("image4", "hnx0xv4ximage: Qwen3.8, Qwen4 or LFM3 image encoders on V4.x models"),
     ("cli", "Interactive TUI/CLI menu for all operations"),
     ("stml", "VRAM trained context length calculator"),
     ("fizzle", "Fuzed Architecture module: fuse models and LoRAs (CLI: fiz)"),
@@ -1699,6 +1704,10 @@ def _dispatch(cmd: str, rest: list[str]) -> int:
         from hypernix.models.hnx0xv2image_cli import cli_main as _image_main
 
         return _image_main(rest)
+    if cmd == "image4":
+        from hypernix.models.hnx0xv4ximage_cli import cli_main as _image4_main
+
+        return _image4_main(rest)
     if cmd == "claude":
         from hypernix.t1api.claudecode import cli_main as _claude_main
 

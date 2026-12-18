@@ -135,6 +135,7 @@ reachable if you already knew the filename. Fixed.)
 |---|---|
 | [C4](C4.md) | `hypernix.c4` — explode a model (safetensors, `.pt` or GGUF, on the GPU) into mstems, stems, Pdials, mdials and dials; measure and test them; find what is unneeded or most worth training; `reap` the best layers and weights and `sow` them into a new model; the separate-and-check c4 optimizer. |
 | [HNX0xV2Image](HNX0xV2Image.md) | `hnx image` — the hnx0xv2image image-to-text arch: a vision encoder and projector trained on its own, then fused with any non-VL LFM2/LFM2.5, any Qwen3.5, or any HyperNix model, without changing the text model. |
+| [HNX0xV4xImage](HNX0xV4xImage.md) | `hnx image4` — hyperNix0xv4ximage: a Qwen3.8, Qwen4 or LFM3 vision encoder, downloaded on its own, with a trained adapter, on a HyperNix0xV4 or V4.1 model. |
 | [Whisk](Whisk.md) | Checkpoint averaging — SWA / EMA / geometric-mean over N saved snapshots. |
 | [RecipeBook](RecipeBook.md) | Named-config registry (`cook(name, **overrides)`), the backing store for `hypernix brew`. |
 | [DeepFryer](DeepFryer.md) | Reversible weight-noise perturbation — a regularizer or a severe stress-test. |

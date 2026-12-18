@@ -789,15 +789,21 @@ class HyperNix0xV4Model(nn.Module):
         return V4Cache(len(self.blocks))
 
     def forward(self, input_ids: torch.Tensor, attn_mask: torch.Tensor | None = None,
-                loops: int | None = None, cache: V4Cache | None = None) -> torch.Tensor:
+                loops: int | None = None, cache: V4Cache | None = None,
+                inputs_embeds: torch.Tensor | None = None) -> torch.Tensor:
+        """*inputs_embeds* (``(B, T, d_model)``) replaces the token embeddings, as
+        hnx0xv4ximage does to splice image tokens in; *input_ids* still feeds the
+        Engram memory (``pad_id`` where there is no token)."""
         if cache is None and input_ids.shape[1] > self.cfg.max_seq_len:
             input_ids = input_ids[:, -self.cfg.max_seq_len:]
+            if inputs_embeds is not None:
+                inputs_embeds = inputs_embeds[:, -self.cfg.max_seq_len:]
         start = cache.seen if cache is not None else 0
         T = input_ids.shape[1]
         positions = torch.arange(start, start + T, device=input_ids.device)
         tokens = self.compress[input_ids]
         pad = int(self.compress[self.pad_id])
-        x = self.embed(input_ids)
+        x = self.embed(input_ids) if inputs_embeds is None else inputs_embeds
         for i, block in enumerate(self.blocks):
             x = block(x, tokens, positions, pad, None if cache is None else cache.layers[i])
         if cache is not None:
