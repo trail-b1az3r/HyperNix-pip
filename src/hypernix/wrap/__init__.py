@@ -1,6 +1,6 @@
 """hypernix.wrap — HyperNix's own models inside other libraries' APIs.
 
-HyperNix0xV3, V3-2 and V3-3 (``hnx brew new -E``) are not architectures that
+HyperNix0xV3, V3-2 and V3-3 (``hnx brew new --arch v3``) are not architectures that
 released Transformers knows. This package puts them behind the interfaces
 those libraries take, so the tools built on them work unchanged:
 

@@ -35,6 +35,58 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.3.dev4 — 2026-12-17
+
+HyperNix0xV3, V3-2 and V3-3 are stable, built with `brew new --arch`, and
+hyped-pro loads and chats with all three on a GPU.
+
+Breaking changes: none.
+
+
+
+### Features
+
+- HyperNix0xV3, V3-2 and V3-3 are no longer experimental. `brew new --arch v3|v3-2|v3-3` builds them (`-E` still works and stays the switch for the experimental V4 and V4.1); nothing calls the V3 family experimental any more. Stable means the checkpoint format and the interfaces; benchmarks against V2 are still to be published.
+- `scripts/make_v3x_toy_models.py` builds tiny V3, V3-2 and V3-3 chat models that only answer with 0s and 1s, in seconds on a CPU, for testing loaders and front ends: any other character in a reply is a bug.
+- Nix-Chan, the HyperNix mascot, is in `assets/nix-chan.png`.
+
+
+
+### Security
+
+- Lab TUI: ratatui 0.30 and crossterm 0.29, which take `lru` from 0.12.5 to 0.18.5 (Dependabot alert).
+- `tests/security/test_no_pickle_caches.py` keeps lm-eval's request cache and llama-cpp-python's disk cache off, the two pickle caches with no fixed release (sqlitedict through lm-eval, diskcache through llama-cpp-python).
+
+
+
+### Fixes
+
+- hyped-pro on a CUDA machine could not load any V3-family model: the GPU offload read Brewer's wrapped embedding (`embed.embed.weight`, so "'Embedding' object has no attribute 'embed'"), and looped V3-2 and V3-3 have no `blocks` to count. V3 is now split across GPU and RAM like hyperNix0x-v2, and a looped model is placed whole: on the GPU when it fits, else in RAM.
+- A chat reply stopped only at the tokenizer's EOS. A ChatML model that ran into the next `<|im_start|>` or `<|endoftext|>` wrote the next turn into its reply, with the markers hidden, so hyped-pro showed `user\nuser\nhi`. `NeoOven.chat` now stops at EOS and every turn marker the tokenizer has.
+- hyped-pro: a model picked by path (`/model ~/.hypernix/models/x`) was labelled with the whole path, which squeezed the header to "hyped-   v0.73.3-"; it shows the folder's name. A long branch name is shortened in the header instead of running into the version.
+- The runner reported a model as loaded while nothing was: a model server left on the port by an earlier T1 answered the readiness check. A left-behind runner of this user's on the port is stopped first, anything else on it is an error naming `T1_RUNNER_PORT`, and readiness requires the started process to still be running.
+- T1 now stops its runner's model server when it shuts down, so a restart cannot leave one holding the port.
+
+
+
+### Data and Migrations
+
+- The V3-family checkpoint format (`config.json` keys, every tensor name and shape in `model.safetensors`) is frozen and pinned by `tests/models/test_v3x_checkpoint_format.py`. A checkpoint made now keeps loading; a deliberate change needs a migration in `hnx-v3convert` and a new golden file.
+
+
+
+### Documentation
+
+- The V3 pages, Home and the roadmap describe the V3 family as stable and what that covers. License references name the current licences: HOS-2.0.1, Apache-2.0 or HOSUP-1.1.
+
+
+
+### Tests
+
+- Chat stops at turn markers, V3 offload and GPU loading, the V3 checkpoint format, `brew new --arch`, and hyped-pro's display names and header badge.
+
+
+
 ## 0.73.3.dev3 — 2026-12-16
 
 Python 3.11 is supported again, the nightly release and CI are green, and

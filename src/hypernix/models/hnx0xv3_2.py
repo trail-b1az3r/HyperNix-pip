@@ -1,8 +1,8 @@
-"""hypernix.models.hnx0xv3_2 — HyperNix0xV3-2 (0.73.1, experimental).
+"""hypernix.models.hnx0xv3_2 — HyperNix0xV3-2 (0.73.1; stable since 0.73.3.dev4).
 
 V3's layers (Tidepool attention, Keel state, SwiGLU or MoE; see
 :mod:`hypernix.models.hnx0xv3`) arranged differently, with three additions.
-``hnx brew new --preset small -E v3-2`` builds one.
+``hnx brew new --preset small --arch v3-2`` builds one.
 
 Looped blocks
 -------------
@@ -159,7 +159,7 @@ def is_v32_config(data: dict[str, Any]) -> bool:
 V3_FAMILY = ("hypernix0x-v3", ARCH, "hypernix0x-v3-3")
 
 
-#: Every architecture built from config.json + model.safetensors with ``hnx brew new -E``:
+#: Every architecture built from config.json + model.safetensors (``hnx brew new --arch`` / ``-E``):
 #: the V3 family, V4 / V4-MoE (hypernix.models.hnx0xv4) and V4.1 / V4.1-MoE
 #: (hypernix.models.hnx0xv4_1).
 V4_FAMILY = ("hypernix0x-v4", "hypernix0x-v4-moe")

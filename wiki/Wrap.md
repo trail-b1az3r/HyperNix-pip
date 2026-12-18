@@ -1,6 +1,6 @@
 # Wrap
 
-`hypernix.wrap` puts HyperNix0xV3, V3-2 and V3-3 (`hnx brew new -E`) behind
+`hypernix.wrap` puts HyperNix0xV3, V3-2 and V3-3 (`hnx brew new --arch v3`) behind
 the interfaces other libraries take, so their tools work on these models
 without a conversion step or a patched library:
 

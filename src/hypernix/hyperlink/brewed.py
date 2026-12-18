@@ -180,7 +180,8 @@ def describe(path: str | Path) -> dict[str, Any]:
     detail = ("native HyperNix model (hyperNix0x-v2); the runner serves it through "
               "llama.cpp when there is a build, converting it once, else in PyTorch")
     if v3:
-        detail = (f"experimental HyperNix model ({arch}, brewed with -E); the runner serves it "
+        stage = "experimental " if not str(arch).startswith("hypernix0x-v3") else ""
+        detail = (f"{stage}HyperNix model ({arch}); the runner serves it "
                   "in PyTorch, or through the llama.cpp fork (native/ggml-hnx) as a GGUF")
         detail += "; Strife (backend strife) runs it too"
     if matches_default(name) or folder.name == DEFAULT_MODEL_DIR:

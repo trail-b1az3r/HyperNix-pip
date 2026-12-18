@@ -1,12 +1,12 @@
 # HyperNix0xV3-2 — looped blocks, layer skipping, a tool layer
 
-New in 0.73.1, experimental. Module: `hypernix.models.hnx0xv3_2`;
-built with `hnx brew new --preset NAME -E v3-2` (`-E` alone is still
-[HyperNix0xV3](HyperNix0xV3.md); `-E v3-3` builds HyperNix0xV3-3, which uses
+New in 0.73.1; stable since 0.73.3.dev4 ([format](HyperNix0xV3.md#stability)). Module: `hypernix.models.hnx0xv3_2`;
+built with `hnx brew new --preset NAME --arch v3-2` (`--arch v3` is
+[HyperNix0xV3](HyperNix0xV3.md); `--arch v3-3` builds HyperNix0xV3-3, which uses
 the same layers and adds TurboQuant cache settings).
 
 ```bash
-hnx brew new --preset gtx1080 -E v3-2 --name my-v32
+hnx brew new --preset gtx1080 --arch v3-2 --name my-v32
 hnx brew train --name my-v32 --data corpus.txt
 ```
 

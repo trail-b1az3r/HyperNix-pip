@@ -286,7 +286,7 @@ def is_brewer_checkpoint(path: str | Path) -> bool:
 
 
 def _load_v3(folder: Path, *, device: str | None) -> tuple[Any, Any] | None:
-    """A HyperNix0xV3 folder (``brew new -E``), or ``None`` for anything else.
+    """A HyperNix0xV3 folder (``brew new --arch v3``), or ``None`` for anything else.
 
     Only ``config.json`` and ``model.safetensors`` are read: tensors, never a
     pickle.

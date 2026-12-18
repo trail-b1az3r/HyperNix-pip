@@ -29,6 +29,7 @@ import { loadPrefs, savePrefs, type Prefs } from "./prefs.ts"
 import {
   describeNoodleEvent,
   findModel,
+  displayName,
   modelLabel,
   needsDownload,
   Session,
@@ -38,7 +39,7 @@ import {
 } from "./session.ts"
 import { theme } from "./theme.ts"
 
-export const VERSION = "0.73.3-dev3"
+export const VERSION = "0.73.3-dev4"
 
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
 
@@ -343,7 +344,7 @@ export class App {
       )
     }
     box.add(this.markdown(`${id}-body`, entry.text))
-    const meta = [entry.model ?? "", entry.cancelled ? "stopped" : ""].filter(Boolean).join(" · ")
+    const meta = [entry.model ? displayName(entry.model) : "", entry.cancelled ? "stopped" : ""].filter(Boolean).join(" · ")
     if (meta) box.add(new TextRenderable(r, { id: `${id}-meta`, content: meta, fg: theme.hint, marginTop: 1 }))
     return box
   }
@@ -392,7 +393,7 @@ export class App {
   private refreshHeader(): void {
     const vendor = this.model ? this.catalog?.providers[this.model.vendor]?.label ?? this.model.vendor : ""
     this.headerModel.content = this.model ? `${modelLabel(this.model)}  ${vendor}` : "loading models…"
-    this.promptBox.title = this.model ? ` ${this.model.short} ` : ""
+    this.promptBox.title = this.model ? ` ${displayName(this.model.short)} ` : ""
     this.footerRight.content = [
       this.enableTools ? "tools on" : "tools off",
       this.showThinking ? "thinking shown" : "",
@@ -496,7 +497,7 @@ export class App {
     this.pickerBox.title = " models "
     const models = this.catalog.models
     this.picker.options = models.map((m) => ({
-      name: `${m.short}${m.badge ? `  ${m.badge}` : ""}`,
+      name: `${displayName(m.short)}${m.badge ? `  ${m.badge}` : ""}`,
       description: `${this.catalog?.providers[m.vendor]?.label ?? m.vendor} · ${m.repo}`,
       value: m,
     }))
@@ -743,9 +744,9 @@ export class App {
     const state = await this.bridge.call<{ downloaded: boolean }>("is_downloaded", { model: model.short })
     if (state.downloaded) return true
     const request = this.bridge.request("download", { model: model.short })
-    this.setBusy(`downloading ${model.short}`, request.id)
+    this.setBusy(`downloading ${displayName(model.short)}`, request.id)
     await request.done
-    this.note(`${model.short} downloaded.`)
+    this.note(`${displayName(model.short)} downloaded.`)
     return true
   }
 
@@ -761,7 +762,7 @@ export class App {
         hide_thinking: !this.showThinking,
         enable_tools: this.enableTools,
       })
-      this.setBusy(`${model.short} is thinking`, request.id)
+      this.setBusy(`${displayName(model.short)} is thinking`, request.id)
       const result = await request.done
       this.show(
         this.session.add("assistant", result.reply ?? "", {
@@ -900,7 +901,7 @@ export class App {
     } catch {
       this.git = null
     }
-    this.headerGit.content = this.git ? `${branchBadge(this.git)}   ` : ""
+    this.headerGit.content = this.git ? `  ${branchBadge(this.git, 28)}   ` : ""
   }
 
   private async gitCommand(rest: string): Promise<void> {

@@ -576,6 +576,18 @@ def create_app(
             hyperchat = getattr(lifespan_app.state, "t1_hyperchat", None)
             if hyperchat is not None:
                 hyperchat.close()
+            # The model server the runner started dies with this server. Left
+            # running, it kept the runner's port: the next server's load
+            # started a second llama-server that could not bind, and the
+            # first one answered for it (`hypernix-t1 runner auto` loads
+            # the same model again after a restart).
+            runner = getattr(lifespan_app.state, "t1_runner", None)
+            unload = getattr(runner, "unload", None)
+            if callable(unload):
+                try:
+                    unload()
+                except Exception:  # noqa: BLE001 - shutting down regardless
+                    logger.warning("t1api: could not stop the runner's model server", exc_info=True)
 
     app.router.lifespan_context = _lifespan
     app.state.t1_preference_store = PreferenceStore(db)

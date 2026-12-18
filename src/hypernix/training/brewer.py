@@ -1060,11 +1060,11 @@ def _export_hnxg(model: BrewerModel, config: BrewerConfig, out_path: Path) -> No
 
 
 # ---------------------------------------------------------------------------
-# Architecture dispatch: V2 by default, V3 (hnx brew new -E) when asked
+# Architecture dispatch: V2 by default, V3 (--arch) or V4 (-E) when asked
 # ---------------------------------------------------------------------------
 
 def _is_v3(config: object) -> bool:
-    """V3, V3-2, V3-3, V4, V4.1 and the MoEs: the experimental models built with ``-E``."""
+    """V3, V3-2, V3-3 (``--arch``), V4, V4.1 and the MoEs (``-E``): the native models, not hyperNix0x-v2."""
     from ..models.hnx0xv3_2 import is_native_family
 
     return is_native_family(config)
@@ -1497,7 +1497,15 @@ def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False) -> None:
 
 
 def _cmd_new(args: argparse.Namespace) -> None:
+    # --arch v3 | v3-2 | v3-3 (stable since 0.73.3.dev4) and -E (V4, V4.1, and
+    # the V3 family as before) choose the same builders; --arch v2 is the default.
+    arch = getattr(args, "arch", None)
     experimental = getattr(args, "experimental", None)
+    if arch and arch != "v2":
+        if experimental and experimental != arch:
+            print(f"[brewer] --arch {arch} and -E {experimental} disagree; pass one.", file=sys.stderr)
+            sys.exit(2)
+        experimental = arch
     if experimental:
         if experimental in ("v4.1", "v41", "4.1", "v4.1-moe", "v41-moe", "4.1-moe"):
             return _new_v4(args, moe="moe" in experimental, v41=True)
@@ -1525,7 +1533,7 @@ def _cmd_new(args: argparse.Namespace) -> None:
         brewer.build()
         brewer.save_config()
         e = v3.estimates()
-        print(f"[brewer] {label} (experimental) '{v3.name}' created at {brewer.save_dir}")
+        print(f"[brewer] {label} '{v3.name}' created at {brewer.save_dir}")
         if label in ("HyperNix0xV3-2", "HyperNix0xV3-3"):
             v32: Any = v3
             print(f"[brewer]   {v32.unique_blocks} blocks at depth {v32.effective_depth()}: "
@@ -1672,16 +1680,19 @@ def cli_main(argv: list[str] | None = None) -> None:
         "--preset", required=True,
         choices=sorted({*_PRESET_MAP, "xl"}),
         help="Size preset: cpu-nano | cpu-tiny | cpu-small | 33m | micro | small | medium | large "
-             "(xl: V3 only, with -E)",
+             "(xl: V3 only, with --arch v3)",
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
+    p_new.add_argument("--arch", default=None, choices=["v2", "v3", "v3-2", "v3-3"],
+                       help="Architecture: v2 (hyperNix0x-v2, the default), v3 (HyperNix0xV3: Tidepool "
+                            "attention + Keel state), v3-2 (looped blocks, layer skipping, a tool-calling "
+                            "layer) or v3-3 (V3-2 with a compact TurboQuant KV cache). The V3 family is "
+                            "stable since 0.73.3.dev4. Presets: cpu-nano, cpu-tiny, cpu-small, 33m, micro, "
+                            "small, medium, large, xl; v3-2/v3-3 also gtx1080.")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
                        choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe", "v4.1", "v4.1-moe"],
-                       help="Build HyperNix0xV3 (Tidepool + Keel layers, experimental) instead "
-                            "of HyperNix0xV2; `-E v3-2` builds HyperNix0xV3-2 (looped blocks, "
-                            "layer skipping, a tool-calling layer); `-E v3-3` is V3-2 with a "
-                            "compact TurboQuant KV cache. Presets: cpu-nano, cpu-tiny, "
-                            "cpu-small, 33m, micro, small, medium, large, xl; v3-2/v3-3 also gtx1080.")
+                       help="An experimental architecture: v4, v4-moe, v4.1, v4.1-moe. (`-E`, `-E v3-2` "
+                            "and `-E v3-3` still build the V3 family, now the same as --arch.)")
     p_new.add_argument("--save-dir", default=None, help="Root directory to save model files.")
 
     # ---- brew list --------------------------------------------------------

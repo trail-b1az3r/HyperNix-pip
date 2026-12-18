@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { describeNoodleEvent, findModel, modelLabel, needsDownload, Session, type ModelInfo } from "../src/session.ts"
+import { describeNoodleEvent, displayName, findModel, modelLabel, needsDownload, Session, type ModelInfo } from "../src/session.ts"
 
 const models: ModelInfo[] = [
   { short: "kimi-k3", repo: "moonshot/kimi-k3", vendor: "moonshot", kind: "cloud", badge: "⚡" },
@@ -127,3 +127,19 @@ describe("model helpers", () => {
     expect(long.detail.endsWith("…")).toBe(true)
   })
 })
+
+describe("displayName", () => {
+  test("a path shows its last part", () => {
+    expect(displayName("/home/me/.hypernix/models/toy01-v3-3")).toBe("toy01-v3-3")
+    expect(displayName("~/models/qwen.gguf")).toBe("qwen.gguf")
+    expect(displayName("./runs/my-model/")).toBe("my-model")
+    expect(displayName("C:\\models\\toy")).toBe("toy")
+  })
+  test("names and Hugging Face ids are kept", () => {
+    expect(displayName("toy01-v3")).toBe("toy01-v3")
+    expect(displayName("ray0rf1re/hyperNix.4-nano")).toBe("ray0rf1re/hyperNix.4-nano")
+  })
+  test("modelLabel uses it", () =>
+    expect(modelLabel({ short: "/x/y/toy", badge: "◆" } as any)).toBe("toy ◆"))
+})
+

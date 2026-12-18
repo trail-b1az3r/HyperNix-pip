@@ -33,9 +33,12 @@ export interface Commit {
 
 // The header's short form: "main ↑2 ↓1 ●3". Nothing at all outside a
 // repository, so the header does not claim one.
-export function branchBadge(status: RepoStatus | null): string {
+/** The header's branch label. *maxName* shortens a long branch name with an ellipsis,
+ *  so the header still fits beside the model's name (it used to run into the version). */
+export function branchBadge(status: RepoStatus | null, maxName = Infinity): string {
   if (!status) return ""
-  const name = status.detached ? "detached" : status.branch ?? "?"
+  let name = status.detached ? "detached" : status.branch ?? "?"
+  if (name.length > maxName) name = `${name.slice(0, Math.max(1, maxName - 1))}…`
   const parts = [name]
   if (status.ahead) parts.push(`↑${status.ahead}`)
   if (status.behind) parts.push(`↓${status.behind}`)

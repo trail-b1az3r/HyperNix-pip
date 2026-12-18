@@ -1,0 +1,2072 @@
+{
+ "archs": {
+  "v3": {
+   "arch": "hypernix0x-v3",
+   "config_keys": [
+    "arch",
+    "chunk",
+    "d_ff",
+    "d_model",
+    "dropout",
+    "experts_active",
+    "head_dim",
+    "max_seq_len",
+    "max_summaries",
+    "n_experts",
+    "n_heads",
+    "n_kv_heads",
+    "n_layers",
+    "n_slots",
+    "name",
+    "norm_eps",
+    "precision",
+    "rope_theta",
+    "slot_dim",
+    "tie_embeddings",
+    "vocab_size",
+    "window"
+   ],
+   "tensors": {
+    "blocks.0.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "blocks.0.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "blocks.0.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "blocks.0.gate1": [
+     32
+    ],
+    "blocks.0.gate2": [
+     32
+    ],
+    "blocks.0.keel.gate.bias": [
+     16
+    ],
+    "blocks.0.keel.gate.weight": [
+     16,
+     32
+    ],
+    "blocks.0.keel.init_slots": [
+     4,
+     16
+    ],
+    "blocks.0.keel.norm.weight": [
+     16
+    ],
+    "blocks.0.keel.persist.bias": [
+     1
+    ],
+    "blocks.0.keel.persist.weight": [
+     1,
+     32
+    ],
+    "blocks.0.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "blocks.0.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "blocks.0.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "blocks.0.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "blocks.0.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "blocks.0.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "blocks.0.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "blocks.0.norm1.weight": [
+     32
+    ],
+    "blocks.0.norm2.weight": [
+     32
+    ],
+    "blocks.0.norm3.weight": [
+     32
+    ],
+    "blocks.0.tidepool.gamma": [
+     2
+    ],
+    "blocks.0.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "blocks.0.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "blocks.0.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "blocks.0.tidepool.salience": [
+     1,
+     16
+    ],
+    "blocks.0.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "blocks.1.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "blocks.1.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "blocks.1.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "blocks.1.gate1": [
+     32
+    ],
+    "blocks.1.gate2": [
+     32
+    ],
+    "blocks.1.keel.gate.bias": [
+     16
+    ],
+    "blocks.1.keel.gate.weight": [
+     16,
+     32
+    ],
+    "blocks.1.keel.init_slots": [
+     4,
+     16
+    ],
+    "blocks.1.keel.norm.weight": [
+     16
+    ],
+    "blocks.1.keel.persist.bias": [
+     1
+    ],
+    "blocks.1.keel.persist.weight": [
+     1,
+     32
+    ],
+    "blocks.1.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "blocks.1.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "blocks.1.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "blocks.1.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "blocks.1.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "blocks.1.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "blocks.1.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "blocks.1.norm1.weight": [
+     32
+    ],
+    "blocks.1.norm2.weight": [
+     32
+    ],
+    "blocks.1.norm3.weight": [
+     32
+    ],
+    "blocks.1.tidepool.gamma": [
+     2
+    ],
+    "blocks.1.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "blocks.1.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "blocks.1.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "blocks.1.tidepool.salience": [
+     1,
+     16
+    ],
+    "blocks.1.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "blocks.2.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "blocks.2.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "blocks.2.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "blocks.2.gate1": [
+     32
+    ],
+    "blocks.2.gate2": [
+     32
+    ],
+    "blocks.2.keel.gate.bias": [
+     16
+    ],
+    "blocks.2.keel.gate.weight": [
+     16,
+     32
+    ],
+    "blocks.2.keel.init_slots": [
+     4,
+     16
+    ],
+    "blocks.2.keel.norm.weight": [
+     16
+    ],
+    "blocks.2.keel.persist.bias": [
+     1
+    ],
+    "blocks.2.keel.persist.weight": [
+     1,
+     32
+    ],
+    "blocks.2.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "blocks.2.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "blocks.2.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "blocks.2.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "blocks.2.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "blocks.2.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "blocks.2.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "blocks.2.norm1.weight": [
+     32
+    ],
+    "blocks.2.norm2.weight": [
+     32
+    ],
+    "blocks.2.norm3.weight": [
+     32
+    ],
+    "blocks.2.tidepool.gamma": [
+     2
+    ],
+    "blocks.2.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "blocks.2.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "blocks.2.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "blocks.2.tidepool.salience": [
+     1,
+     16
+    ],
+    "blocks.2.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "blocks.3.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "blocks.3.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "blocks.3.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "blocks.3.gate1": [
+     32
+    ],
+    "blocks.3.gate2": [
+     32
+    ],
+    "blocks.3.keel.gate.bias": [
+     16
+    ],
+    "blocks.3.keel.gate.weight": [
+     16,
+     32
+    ],
+    "blocks.3.keel.init_slots": [
+     4,
+     16
+    ],
+    "blocks.3.keel.norm.weight": [
+     16
+    ],
+    "blocks.3.keel.persist.bias": [
+     1
+    ],
+    "blocks.3.keel.persist.weight": [
+     1,
+     32
+    ],
+    "blocks.3.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "blocks.3.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "blocks.3.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "blocks.3.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "blocks.3.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "blocks.3.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "blocks.3.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "blocks.3.norm1.weight": [
+     32
+    ],
+    "blocks.3.norm2.weight": [
+     32
+    ],
+    "blocks.3.norm3.weight": [
+     32
+    ],
+    "blocks.3.tidepool.gamma": [
+     2
+    ],
+    "blocks.3.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "blocks.3.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "blocks.3.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "blocks.3.tidepool.salience": [
+     1,
+     16
+    ],
+    "blocks.3.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "embed.weight": [
+     64,
+     32
+    ],
+    "lm_head.weight": [
+     64,
+     32
+    ],
+    "norm_out.weight": [
+     32
+    ]
+   }
+  },
+  "v3-2": {
+   "arch": "hypernix0x-v3-2",
+   "config_keys": [
+    "arch",
+    "chunk",
+    "d_ff",
+    "d_model",
+    "dropout",
+    "early_exit_weight",
+    "experts_active",
+    "head_dim",
+    "layer_drop",
+    "loop_exit_threshold",
+    "max_loops",
+    "max_seq_len",
+    "max_summaries",
+    "n_coda",
+    "n_core",
+    "n_experts",
+    "n_heads",
+    "n_kv_heads",
+    "n_layers",
+    "n_loops",
+    "n_prelude",
+    "n_slots",
+    "name",
+    "norm_eps",
+    "precision",
+    "rope_theta",
+    "skip_cost",
+    "skip_threshold",
+    "slot_dim",
+    "tie_embeddings",
+    "tool_gate_weight",
+    "tool_layer",
+    "tool_threshold",
+    "tool_token_ids",
+    "vocab_size",
+    "window"
+   ],
+   "tensors": {
+    "coda.0.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "coda.0.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "coda.0.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "coda.0.block.gate1": [
+     32
+    ],
+    "coda.0.block.gate2": [
+     32
+    ],
+    "coda.0.block.keel.gate.bias": [
+     16
+    ],
+    "coda.0.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "coda.0.block.keel.norm.weight": [
+     16
+    ],
+    "coda.0.block.keel.persist.bias": [
+     1
+    ],
+    "coda.0.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "coda.0.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "coda.0.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "coda.0.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "coda.0.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "coda.0.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.norm1.weight": [
+     32
+    ],
+    "coda.0.block.norm2.weight": [
+     32
+    ],
+    "coda.0.block.norm3.weight": [
+     32
+    ],
+    "coda.0.block.tidepool.gamma": [
+     2
+    ],
+    "coda.0.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "coda.0.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "coda.0.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "coda.0.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "coda.0.skip.bias": [
+     1
+    ],
+    "coda.0.skip.weight": [
+     1,
+     32
+    ],
+    "coda.1.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "coda.1.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "coda.1.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "coda.1.block.gate1": [
+     32
+    ],
+    "coda.1.block.gate2": [
+     32
+    ],
+    "coda.1.block.keel.gate.bias": [
+     16
+    ],
+    "coda.1.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "coda.1.block.keel.norm.weight": [
+     16
+    ],
+    "coda.1.block.keel.persist.bias": [
+     1
+    ],
+    "coda.1.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "coda.1.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "coda.1.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "coda.1.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "coda.1.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "coda.1.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.norm1.weight": [
+     32
+    ],
+    "coda.1.block.norm2.weight": [
+     32
+    ],
+    "coda.1.block.norm3.weight": [
+     32
+    ],
+    "coda.1.block.tidepool.gamma": [
+     2
+    ],
+    "coda.1.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "coda.1.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "coda.1.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "coda.1.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "coda.1.skip.bias": [
+     1
+    ],
+    "coda.1.skip.weight": [
+     1,
+     32
+    ],
+    "core.0.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "core.0.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "core.0.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "core.0.block.gate1": [
+     32
+    ],
+    "core.0.block.gate2": [
+     32
+    ],
+    "core.0.block.keel.gate.bias": [
+     16
+    ],
+    "core.0.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "core.0.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "core.0.block.keel.norm.weight": [
+     16
+    ],
+    "core.0.block.keel.persist.bias": [
+     1
+    ],
+    "core.0.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "core.0.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "core.0.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "core.0.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "core.0.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "core.0.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "core.0.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "core.0.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "core.0.block.norm1.weight": [
+     32
+    ],
+    "core.0.block.norm2.weight": [
+     32
+    ],
+    "core.0.block.norm3.weight": [
+     32
+    ],
+    "core.0.block.tidepool.gamma": [
+     2
+    ],
+    "core.0.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "core.0.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "core.0.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "core.0.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "core.0.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "core.0.skip.bias": [
+     1
+    ],
+    "core.0.skip.weight": [
+     1,
+     32
+    ],
+    "core.1.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "core.1.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "core.1.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "core.1.block.gate1": [
+     32
+    ],
+    "core.1.block.gate2": [
+     32
+    ],
+    "core.1.block.keel.gate.bias": [
+     16
+    ],
+    "core.1.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "core.1.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "core.1.block.keel.norm.weight": [
+     16
+    ],
+    "core.1.block.keel.persist.bias": [
+     1
+    ],
+    "core.1.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "core.1.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "core.1.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "core.1.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "core.1.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "core.1.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "core.1.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "core.1.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "core.1.block.norm1.weight": [
+     32
+    ],
+    "core.1.block.norm2.weight": [
+     32
+    ],
+    "core.1.block.norm3.weight": [
+     32
+    ],
+    "core.1.block.tidepool.gamma": [
+     2
+    ],
+    "core.1.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "core.1.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "core.1.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "core.1.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "core.1.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "core.1.skip.bias": [
+     1
+    ],
+    "core.1.skip.weight": [
+     1,
+     32
+    ],
+    "embed.weight": [
+     64,
+     32
+    ],
+    "inject_norm.weight": [
+     32
+    ],
+    "inject_scale": [
+     32
+    ],
+    "lm_head.weight": [
+     64,
+     32
+    ],
+    "loop_embed.weight": [
+     6,
+     32
+    ],
+    "norm_out.weight": [
+     32
+    ],
+    "prelude.0.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "prelude.0.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "prelude.0.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "prelude.0.block.gate1": [
+     32
+    ],
+    "prelude.0.block.gate2": [
+     32
+    ],
+    "prelude.0.block.keel.gate.bias": [
+     16
+    ],
+    "prelude.0.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "prelude.0.block.keel.norm.weight": [
+     16
+    ],
+    "prelude.0.block.keel.persist.bias": [
+     1
+    ],
+    "prelude.0.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "prelude.0.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "prelude.0.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "prelude.0.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "prelude.0.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "prelude.0.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.norm1.weight": [
+     32
+    ],
+    "prelude.0.block.norm2.weight": [
+     32
+    ],
+    "prelude.0.block.norm3.weight": [
+     32
+    ],
+    "prelude.0.block.tidepool.gamma": [
+     2
+    ],
+    "prelude.0.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "prelude.0.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "prelude.0.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "prelude.0.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "prelude.0.skip.bias": [
+     1
+    ],
+    "prelude.0.skip.weight": [
+     1,
+     32
+    ],
+    "prelude.1.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "prelude.1.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "prelude.1.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "prelude.1.block.gate1": [
+     32
+    ],
+    "prelude.1.block.gate2": [
+     32
+    ],
+    "prelude.1.block.keel.gate.bias": [
+     16
+    ],
+    "prelude.1.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "prelude.1.block.keel.norm.weight": [
+     16
+    ],
+    "prelude.1.block.keel.persist.bias": [
+     1
+    ],
+    "prelude.1.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "prelude.1.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "prelude.1.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "prelude.1.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "prelude.1.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "prelude.1.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.norm1.weight": [
+     32
+    ],
+    "prelude.1.block.norm2.weight": [
+     32
+    ],
+    "prelude.1.block.norm3.weight": [
+     32
+    ],
+    "prelude.1.block.tidepool.gamma": [
+     2
+    ],
+    "prelude.1.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "prelude.1.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "prelude.1.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "prelude.1.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "prelude.1.skip.bias": [
+     1
+    ],
+    "prelude.1.skip.weight": [
+     1,
+     32
+    ],
+    "tool.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "tool.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "tool.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "tool.gate1": [
+     32
+    ],
+    "tool.gate2": [
+     32
+    ],
+    "tool.keel.gate.bias": [
+     16
+    ],
+    "tool.keel.gate.weight": [
+     16,
+     32
+    ],
+    "tool.keel.init_slots": [
+     4,
+     16
+    ],
+    "tool.keel.norm.weight": [
+     16
+    ],
+    "tool.keel.persist.bias": [
+     1
+    ],
+    "tool.keel.persist.weight": [
+     1,
+     32
+    ],
+    "tool.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "tool.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "tool.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "tool.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "tool.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "tool.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "tool.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "tool.norm1.weight": [
+     32
+    ],
+    "tool.norm2.weight": [
+     32
+    ],
+    "tool.norm3.weight": [
+     32
+    ],
+    "tool.tidepool.gamma": [
+     2
+    ],
+    "tool.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "tool.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "tool.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "tool.tidepool.salience": [
+     1,
+     16
+    ],
+    "tool.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "tool_gate.bias": [
+     1
+    ],
+    "tool_gate.weight": [
+     1,
+     32
+    ]
+   }
+  },
+  "v3-3": {
+   "arch": "hypernix0x-v3-3",
+   "config_keys": [
+    "arch",
+    "chunk",
+    "d_ff",
+    "d_model",
+    "dropout",
+    "early_exit_weight",
+    "experts_active",
+    "head_dim",
+    "kv_bits",
+    "kv_key_quant",
+    "kv_qat",
+    "kv_recent",
+    "kv_seed",
+    "layer_drop",
+    "loop_exit_threshold",
+    "max_loops",
+    "max_seq_len",
+    "max_summaries",
+    "n_coda",
+    "n_core",
+    "n_experts",
+    "n_heads",
+    "n_kv_heads",
+    "n_layers",
+    "n_loops",
+    "n_prelude",
+    "n_slots",
+    "name",
+    "norm_eps",
+    "precision",
+    "rope_theta",
+    "skip_cost",
+    "skip_threshold",
+    "slot_dim",
+    "tie_embeddings",
+    "tool_gate_weight",
+    "tool_layer",
+    "tool_threshold",
+    "tool_token_ids",
+    "vocab_size",
+    "window"
+   ],
+   "tensors": {
+    "coda.0.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "coda.0.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "coda.0.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "coda.0.block.gate1": [
+     32
+    ],
+    "coda.0.block.gate2": [
+     32
+    ],
+    "coda.0.block.keel.gate.bias": [
+     16
+    ],
+    "coda.0.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "coda.0.block.keel.norm.weight": [
+     16
+    ],
+    "coda.0.block.keel.persist.bias": [
+     1
+    ],
+    "coda.0.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "coda.0.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "coda.0.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "coda.0.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "coda.0.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "coda.0.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.norm1.weight": [
+     32
+    ],
+    "coda.0.block.norm2.weight": [
+     32
+    ],
+    "coda.0.block.norm3.weight": [
+     32
+    ],
+    "coda.0.block.tidepool.gamma": [
+     2
+    ],
+    "coda.0.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "coda.0.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "coda.0.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "coda.0.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "coda.0.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "coda.0.skip.bias": [
+     1
+    ],
+    "coda.0.skip.weight": [
+     1,
+     32
+    ],
+    "coda.1.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "coda.1.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "coda.1.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "coda.1.block.gate1": [
+     32
+    ],
+    "coda.1.block.gate2": [
+     32
+    ],
+    "coda.1.block.keel.gate.bias": [
+     16
+    ],
+    "coda.1.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "coda.1.block.keel.norm.weight": [
+     16
+    ],
+    "coda.1.block.keel.persist.bias": [
+     1
+    ],
+    "coda.1.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "coda.1.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "coda.1.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "coda.1.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "coda.1.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "coda.1.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.norm1.weight": [
+     32
+    ],
+    "coda.1.block.norm2.weight": [
+     32
+    ],
+    "coda.1.block.norm3.weight": [
+     32
+    ],
+    "coda.1.block.tidepool.gamma": [
+     2
+    ],
+    "coda.1.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "coda.1.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "coda.1.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "coda.1.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "coda.1.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "coda.1.skip.bias": [
+     1
+    ],
+    "coda.1.skip.weight": [
+     1,
+     32
+    ],
+    "core.0.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "core.0.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "core.0.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "core.0.block.gate1": [
+     32
+    ],
+    "core.0.block.gate2": [
+     32
+    ],
+    "core.0.block.keel.gate.bias": [
+     16
+    ],
+    "core.0.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "core.0.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "core.0.block.keel.norm.weight": [
+     16
+    ],
+    "core.0.block.keel.persist.bias": [
+     1
+    ],
+    "core.0.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "core.0.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "core.0.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "core.0.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "core.0.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "core.0.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "core.0.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "core.0.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "core.0.block.norm1.weight": [
+     32
+    ],
+    "core.0.block.norm2.weight": [
+     32
+    ],
+    "core.0.block.norm3.weight": [
+     32
+    ],
+    "core.0.block.tidepool.gamma": [
+     2
+    ],
+    "core.0.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "core.0.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "core.0.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "core.0.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "core.0.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "core.0.skip.bias": [
+     1
+    ],
+    "core.0.skip.weight": [
+     1,
+     32
+    ],
+    "core.1.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "core.1.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "core.1.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "core.1.block.gate1": [
+     32
+    ],
+    "core.1.block.gate2": [
+     32
+    ],
+    "core.1.block.keel.gate.bias": [
+     16
+    ],
+    "core.1.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "core.1.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "core.1.block.keel.norm.weight": [
+     16
+    ],
+    "core.1.block.keel.persist.bias": [
+     1
+    ],
+    "core.1.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "core.1.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "core.1.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "core.1.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "core.1.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "core.1.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "core.1.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "core.1.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "core.1.block.norm1.weight": [
+     32
+    ],
+    "core.1.block.norm2.weight": [
+     32
+    ],
+    "core.1.block.norm3.weight": [
+     32
+    ],
+    "core.1.block.tidepool.gamma": [
+     2
+    ],
+    "core.1.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "core.1.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "core.1.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "core.1.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "core.1.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "core.1.skip.bias": [
+     1
+    ],
+    "core.1.skip.weight": [
+     1,
+     32
+    ],
+    "embed.weight": [
+     64,
+     32
+    ],
+    "inject_norm.weight": [
+     32
+    ],
+    "inject_scale": [
+     32
+    ],
+    "lm_head.weight": [
+     64,
+     32
+    ],
+    "loop_embed.weight": [
+     6,
+     32
+    ],
+    "norm_out.weight": [
+     32
+    ],
+    "prelude.0.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "prelude.0.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "prelude.0.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "prelude.0.block.gate1": [
+     32
+    ],
+    "prelude.0.block.gate2": [
+     32
+    ],
+    "prelude.0.block.keel.gate.bias": [
+     16
+    ],
+    "prelude.0.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "prelude.0.block.keel.norm.weight": [
+     16
+    ],
+    "prelude.0.block.keel.persist.bias": [
+     1
+    ],
+    "prelude.0.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "prelude.0.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "prelude.0.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "prelude.0.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "prelude.0.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "prelude.0.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.norm1.weight": [
+     32
+    ],
+    "prelude.0.block.norm2.weight": [
+     32
+    ],
+    "prelude.0.block.norm3.weight": [
+     32
+    ],
+    "prelude.0.block.tidepool.gamma": [
+     2
+    ],
+    "prelude.0.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "prelude.0.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "prelude.0.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "prelude.0.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "prelude.0.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "prelude.0.skip.bias": [
+     1
+    ],
+    "prelude.0.skip.weight": [
+     1,
+     32
+    ],
+    "prelude.1.block.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "prelude.1.block.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "prelude.1.block.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "prelude.1.block.gate1": [
+     32
+    ],
+    "prelude.1.block.gate2": [
+     32
+    ],
+    "prelude.1.block.keel.gate.bias": [
+     16
+    ],
+    "prelude.1.block.keel.gate.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.keel.init_slots": [
+     4,
+     16
+    ],
+    "prelude.1.block.keel.norm.weight": [
+     16
+    ],
+    "prelude.1.block.keel.persist.bias": [
+     1
+    ],
+    "prelude.1.block.keel.persist.weight": [
+     1,
+     32
+    ],
+    "prelude.1.block.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "prelude.1.block.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "prelude.1.block.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "prelude.1.block.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "prelude.1.block.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.norm1.weight": [
+     32
+    ],
+    "prelude.1.block.norm2.weight": [
+     32
+    ],
+    "prelude.1.block.norm3.weight": [
+     32
+    ],
+    "prelude.1.block.tidepool.gamma": [
+     2
+    ],
+    "prelude.1.block.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "prelude.1.block.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "prelude.1.block.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "prelude.1.block.tidepool.salience": [
+     1,
+     16
+    ],
+    "prelude.1.block.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "prelude.1.skip.bias": [
+     1
+    ],
+    "prelude.1.skip.weight": [
+     1,
+     32
+    ],
+    "tool.ffn.down_proj.weight": [
+     32,
+     64
+    ],
+    "tool.ffn.gate_proj.weight": [
+     64,
+     32
+    ],
+    "tool.ffn.up_proj.weight": [
+     64,
+     32
+    ],
+    "tool.gate1": [
+     32
+    ],
+    "tool.gate2": [
+     32
+    ],
+    "tool.keel.gate.bias": [
+     16
+    ],
+    "tool.keel.gate.weight": [
+     16,
+     32
+    ],
+    "tool.keel.init_slots": [
+     4,
+     16
+    ],
+    "tool.keel.norm.weight": [
+     16
+    ],
+    "tool.keel.persist.bias": [
+     1
+    ],
+    "tool.keel.persist.weight": [
+     1,
+     32
+    ],
+    "tool.keel.read_k.weight": [
+     16,
+     16
+    ],
+    "tool.keel.read_o.weight": [
+     32,
+     16
+    ],
+    "tool.keel.read_q.weight": [
+     16,
+     32
+    ],
+    "tool.keel.read_v.weight": [
+     16,
+     16
+    ],
+    "tool.keel.write_k.weight": [
+     16,
+     32
+    ],
+    "tool.keel.write_q.weight": [
+     16,
+     16
+    ],
+    "tool.keel.write_v.weight": [
+     16,
+     32
+    ],
+    "tool.norm1.weight": [
+     32
+    ],
+    "tool.norm2.weight": [
+     32
+    ],
+    "tool.norm3.weight": [
+     32
+    ],
+    "tool.tidepool.gamma": [
+     2
+    ],
+    "tool.tidepool.k_proj.weight": [
+     16,
+     32
+    ],
+    "tool.tidepool.o_proj.weight": [
+     32,
+     32
+    ],
+    "tool.tidepool.q_proj.weight": [
+     32,
+     32
+    ],
+    "tool.tidepool.salience": [
+     1,
+     16
+    ],
+    "tool.tidepool.v_proj.weight": [
+     16,
+     32
+    ],
+    "tool_gate.bias": [
+     1
+    ],
+    "tool_gate.weight": [
+     1,
+     32
+    ]
+   }
+  }
+ },
+ "config": {
+  "chunk": 8,
+  "d_ff": 64,
+  "d_model": 32,
+  "head_dim": 16,
+  "max_seq_len": 64,
+  "n_heads": 2,
+  "n_kv_heads": 1,
+  "n_layers": 4,
+  "n_slots": 4,
+  "precision": "fp32",
+  "slot_dim": 16,
+  "vocab_size": 64,
+  "window": 16
+ }
+}

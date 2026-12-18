@@ -81,6 +81,9 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 DEFAULT_STOPS: tuple[str, ...] = ("\nclass ", "\ndef ", "\n\n\n", "</s>")
+#: Tokens that end a chat turn in the common templates (ChatML, Llama 3, Gemma, Phi, Mistral).
+_CHAT_TURN_MARKERS: tuple[str, ...] = ("<|im_end|>", "<|im_start|>", "<|endoftext|>", "<|eot_id|>",
+                                       "<|end_of_text|>", "<end_of_turn>", "<|end|>", "</s>")
 # Fill-in-the-middle has different natural terminators than a completion:
 # the code around the hole already exists, so "\ndef " is a perfectly
 # ordinary thing to generate rather than a signal to stop.
@@ -1114,6 +1117,23 @@ class NeoOven:
         eid = getattr(self.tokenizer, "eos_token_id", None)
         return (eid,) if isinstance(eid, int) else ()
 
+    def _chat_stop_ids(self) -> tuple[int, ...]:
+        """Where a chat reply ends: EOS, plus every turn marker the tokenizer has.
+
+        A chat model ends its turn with one of several tokens, and the
+        tokenizer's single ``eos_token`` is often not the one it uses: a
+        ChatML model can close with ``<|im_end|>``, run straight on into the
+        next ``<|im_start|>`` or stop at ``<|endoftext|>``. Stopping only at
+        EOS let it write the next turn into this one, and decoding with
+        special tokens skipped hid the markers, so the reply came back as
+        ``"user\\nuser\\nhi"``.
+        """
+        ids = set(self._eos_ids())
+        if self.tokenizer_kind == "hf":
+            vocab = self.tokenizer.get_vocab() if hasattr(self.tokenizer, "get_vocab") else {}
+            ids.update(vocab[t] for t in _CHAT_TURN_MARKERS if t in vocab)
+        return tuple(sorted(ids))
+
     # ------------------------------------------------------------------
     # Generation API
     # ------------------------------------------------------------------
@@ -1192,7 +1212,7 @@ class NeoOven:
         ids = self._format_chat(messages) or [0]
         out_ids = self._run(ids, max_new_tokens=max_new_tokens,
                             temperature=temperature, top_k=top_k, top_p=top_p,
-                            eos_ids=self._eos_ids(), should_stop=should_stop)
+                            eos_ids=self._chat_stop_ids(), should_stop=should_stop)
         return self._decode(out_ids)
 
     @torch.no_grad()
@@ -1577,20 +1597,33 @@ def preheat_brewed(
     model, cfg = brewer_adapter.load(path)
     placement = None
     if dev.type == "cuda":
-        from ..hyperlink.offload import fit_layers, split_layers
+        from ..hyperlink.offload import (
+            VRAM_HEADROOM,
+            can_split,
+            fit_layers,
+            model_bytes,
+            split_layers,
+        )
 
-        total = len(model.inner.blocks) if hasattr(model, "inner") else len(model.blocks)
-        wanted = gpu_layers
-        if wanted is None:
-            free, _ = torch.cuda.mem_get_info(dev)
-            wanted = fit_layers(model, free)
-        if wanted < total:
-            placement = split_layers(model, wanted, device=str(dev), dtype=tdtype)
-            if not placement["gpu_layers"]:
-                dev = torch.device("cpu")
-            logger.info("neo_oven: %d of %d layers on %s, the rest in RAM",
-                        placement["gpu_layers"], total, dev)
+        free, _ = torch.cuda.mem_get_info(dev)
+        if can_split(model):
+            total = len(getattr(model, "inner", model).blocks)
+            wanted = fit_layers(model, free) if gpu_layers is None else gpu_layers
+            if wanted < total:
+                placement = split_layers(model, wanted, device=str(dev), dtype=tdtype)
+                if not placement["gpu_layers"]:
+                    dev = torch.device("cpu")
+                logger.info("neo_oven: %d of %d layers on %s, the rest in RAM",
+                            placement["gpu_layers"], total, dev)
+            else:
+                model.to(dev, dtype=tdtype)
         else:
+            # A looped V3-2 / V3-3 has state outside its blocks, so it is not
+            # split: the GPU when all of it fits, else RAM. (It used to fail
+            # here outright, having no `blocks` to count.)
+            if gpu_layers == 0 or model_bytes(model) >= free * (1.0 - VRAM_HEADROOM):
+                dev = torch.device("cpu")
+                logger.info("neo_oven: the model does not fit in free VRAM; running it in RAM")
             model.to(dev, dtype=tdtype)
     else:
         model.to(dev, dtype=tdtype)
