@@ -29,6 +29,7 @@ Training & inference:
   claude                 Claude Code on a model this machine's T1 server serves
   brew                   one-shot recipe pipeline, or the brewer architecture-builder sub-CLI
   image                  hnx0xv2image: image-to-text fused onto LFM2.5, Qwen3.5 or HyperNix
+  image4                 hnx0xv4ximage: Qwen3.8, Qwen4 or LFM3 image encoders on V4.x models
   fizzle / fiz           architecture fuse/merge module
   stml                   VRAM -> trainable-context-length calculator
   dilute                 best-of-n sampling: many answers, keep the good ones
@@ -292,6 +293,27 @@ c4` uses the c4 hybrid. `--link` refers to the text model instead of
 copying it. `quant` (0.72.8a5) packs the whole fused model into one GGUF
 with hyprslug, at any tier, and every other `hnx image` command reads
 the result; `hyprslug FUSED TIER -o OUT` does the same.
+
+## `image4`
+
+```bash
+hnx image4 encoders
+hnx image4 get-encoder qwen4 -o ./qwen4-eye                  # only the encoder's bytes
+hnx image4 get-encoder lfm3 -o ./lfm3-eye --from ./LFM3-VL-2B   # from a model on disk
+hnx image4 fuse ./qwen4-eye ~/.hypernix/brewer/my-v41 -o ./v41-eye
+hnx image4 train ./v41-eye --data captions.jsonl --stage adapter --steps 2000
+hnx image4 caption ./v41-eye photo.jpg -p "What is in this picture?"
+hnx image4 info ./v41-eye
+```
+
+[hyperNix0xv4ximage](HNX0xV4xImage.md) (0.73.3.dev5): a Qwen3.8
+(`Qwen/Qwen3.8-27B`), Qwen4 (`Qwen/Qwen4-35B-A3B`) or LFM3
+(`LiquidAI/LFM3-VL-2B`) vision encoder on a HyperNix0xV4 or V4.1 model,
+dense or MoE. `get-encoder` reads the safetensors headers and fetches only
+the vision tensors (`--repo` another repo of the family, `--revision` a
+branch, tag or commit). `--stage adapter | text | encoder | all` trains one
+part with the rest frozen; `--link` refers to the encoder and V4.x folders
+instead of copying them.
 
 ## `tvtopmax` / `hypedpro`
 

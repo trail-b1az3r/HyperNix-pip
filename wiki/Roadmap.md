@@ -448,6 +448,12 @@ V4.1 is V4 with both attention types (sliding-window and **Tidepool**, in turn),
 
 **What is left before V4.1 leaves experimental:** the same as V4, plus a native Strife graph and a fork graph that keeps its state rather than recomputing the history.
 
+## hyperNix0xv4ximage: images into V4.x (Experimental, 0.73.3.dev5)
+
+`hnx image4` puts a released vision encoder (Qwen3.8's, Qwen4's or LFM3's) and a trained adapter in front of a HyperNix0xV4 or V4.1 model. `hnx image4 get-encoder` downloads only the encoder's tensors from the model's Hugging Face repo. See [HNX0xV4xImage](HNX0xV4xImage.md).
+
+**What is left before it leaves experimental:** each tower's features checked against transformers' on real images, a trained reference adapter, and GGUF export with a Strife and llama.cpp path.
+
 ## 0.74.0 — HyperNix splits into seven repositories (Planned)
 
 HyperNix-pip has grown to hold the Python package, the terminal interfaces, the iOS and macOS apps, the Lab, the llama.cpp fork and the T1 API. 0.74.0 splits it into seven repositories, each with its own CI and releases:

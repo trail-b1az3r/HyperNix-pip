@@ -462,7 +462,9 @@ class HyperNix0xV41Model(nn.Module):
         return V41Cache(self.cfg, self.kinds, loops)
 
     def forward(self, input_ids: torch.Tensor, attn_mask: torch.Tensor | None = None,
-                loops: int | None = None, cache: V41Cache | None = None) -> torch.Tensor:
+                loops: int | None = None, cache: V41Cache | None = None,
+                inputs_embeds: torch.Tensor | None = None) -> torch.Tensor:
+        """*inputs_embeds* replaces the token embeddings, as in V4's ``forward``."""
         cfg = self.cfg
         if cache is not None:
             if self.training:
@@ -474,6 +476,8 @@ class HyperNix0xV41Model(nn.Module):
             loops = loops or cfg.n_loops
             if input_ids.shape[1] > cfg.max_seq_len:
                 input_ids = input_ids[:, -cfg.max_seq_len:]
+                if inputs_embeds is not None:
+                    inputs_embeds = inputs_embeds[:, -cfg.max_seq_len:]
         if not 1 <= loops <= cfg.max_loops:
             raise ValueError(f"loops must be between 1 and {cfg.max_loops}")
         on = bool(cache is None and self.training and cfg.kv_bits and cfg.kv_qat > 0
@@ -492,7 +496,7 @@ class HyperNix0xV41Model(nn.Module):
             return self.blocks[i](x, tokens, positions, pad, None if cache is None else cache.layer(name, i))
 
         P, K = cfg.n_prelude, cfg.n_core
-        x = self.embed(input_ids)
+        x = self.embed(input_ids) if inputs_embeds is None else inputs_embeds
         for i in range(P):
             x = run(i, x, str(i))
         e = self.inject_norm(x) * self.inject_scale
