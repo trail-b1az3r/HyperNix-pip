@@ -7,6 +7,7 @@ including cancelling a job that's genuinely mid-flight in another thread.
 """
 from __future__ import annotations
 
+import threading
 import time
 
 import pytest
@@ -154,8 +155,14 @@ class TestRealAsyncExecution:
     def test_submit_does_not_block_caller(self, tmp_path):
         """A slow handler must not make submit() itself slow — it should
         dispatch to the pool and return immediately."""
+        # The handler blocks until the test releases it, so the check is
+        # "submit() returned while the handler was still running", not a
+        # wall-clock budget. Slow Windows runners can spend ~2 s on
+        # SQLite's first write, which made a fixed limit flaky.
+        release = threading.Event()
+
         def slow_handler(payload, cancel_event):
-            time.sleep(1.0)
+            release.wait(timeout=30.0)
             return {}
 
         q = JobQueue(SQLiteBackend(tmp_path / "t1api.sqlite3"), synchronous=False, max_workers=2)
@@ -164,9 +171,11 @@ class TestRealAsyncExecution:
             start = time.time()
             job = q.submit("slow", {}, created_by="alice")
             elapsed = time.time() - start
-            assert elapsed < 0.5
+            assert not release.is_set()
+            assert elapsed < 30.0
             assert job.status in (JobStatus.QUEUED, JobStatus.RUNNING)
         finally:
+            release.set()
             q.shutdown()
 
 

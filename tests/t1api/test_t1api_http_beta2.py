@@ -87,9 +87,14 @@ def _await_job(client, job_id: str, key: str, timeout: float = 5.0):
     job_resp = client.get(f"/jobs/{job_id}", headers=_auth(key))
     while time.time() < deadline:
         job_resp = client.get(f"/jobs/{job_id}", headers=_auth(key))
+        if job_resp.status_code == 429:
+            # Polling can trip the rate limiter on slow runners; back off
+            # instead of reading a body that has no "job" key.
+            time.sleep(min(float(job_resp.headers.get("Retry-After", 0.25)), 1.0))
+            continue
         if job_resp.json()["job"]["status"] in ("succeeded", "failed", "cancelled"):
             break
-        time.sleep(0.02)
+        time.sleep(0.1)
     return job_resp
 
 
