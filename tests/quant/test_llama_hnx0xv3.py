@@ -183,7 +183,8 @@ def _fake_tree(root: Path) -> Path:
     (src / "llama-model.cpp").write_text(
         '#include "llama-model.h"\n\nstatic llama_model * make(llm_arch arch) {\n'
         "    switch (arch) {\n        case LLM_ARCH_MAMBA:\n            return new llama_model_mamba(params);\n"
-        "    }\n}\n\nllama_memory_i * memory(llm_arch arch) {\n    switch (arch) {\n"
+        "    }\n}\n\nllama_memory_i * llama_model::create_memory(const llama_memory_params & params, "
+        "const llama_cparams & cparams) const {\n    llama_memory_i * res;\n\n    switch (arch) {\n"
         "        // Models that need specific instantiation should be handled in the\n"
         "        // switch statement\n"
         "        case LLM_ARCH_BERT:\n            {\n                res = nullptr;\n            } break;\n"
