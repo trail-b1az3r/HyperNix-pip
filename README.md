@@ -1195,22 +1195,20 @@ python scripts/measure_optimizer_memory.py  # exact optimizer-state bytes per pa
 
 ## License
 
-HyperNix is **dual-licensed** from 0.72.8a1 — recipients choose one of the
-two options below (see the full text in [`LICENSE`](LICENSE)):
+HyperNix is **multi-licensed** from 0.73.0 — recipients choose one of the
+three options below (see the full text in [`LICENSE`](LICENSE)):
 
-- **HOS-1.1** — the HyperNix Open Source License, Version 1.1. Derived
-  from Apache-2.0 and intended to meet the OSI Open Source Definition,
-  with the fuller definitions, trademark terms and (non-binding) model
-  guidance of the older LLU-0.1. No field-of-use restrictions, and a fork
-  need not keep it. This is the **default** if you don't make an active
-  choice.
+- **HOS-2.0.1** — the HyperNix Open Source License, Version 2.0.1. Derived
+  from Apache-2.0, with no field-of-use restrictions. This is the
+  **default** if you don't make an active choice.
 - **Apache-2.0** — the unmodified Apache License, Version 2.0.
+- **HOSUP-1.1** — the HyperNix Open Source Universal Project License,
+  Version 1.1, a project-agnostic permissive license.
 
 You must pick one license and follow its terms — you can't mix terms
-from both. Releases before 0.72.8a1 stay available under the licenses
-they shipped with (LLU-0.1 or HOS-1.0). Under HOS-1.1, openness and
-training-data transparency for large models are encouraged, not required
-(`LICENSE`, HOS-1.1 §8).
+from them. Releases before 0.73.0 stay available under the licenses
+they shipped with (HOS-1.1 or Apache-2.0 from 0.72.8a1; LLU-0.1 or
+HOS-1.0 before that).
 
 
 Full detail in the [Changelog](wiki/Changelog.md).
