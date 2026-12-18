@@ -13,16 +13,16 @@
       "vendors"
     ]
   },
-  "total_lines": 344115,
-  "code_files": 1286,
+  "total_lines": 343531,
+  "code_files": 1281,
   "by_area": [
     {
       "area": "src",
-      "lines": 189574
+      "lines": 189365
     },
     {
       "area": "tests",
-      "lines": 91645
+      "lines": 91358
     },
     {
       "area": "ios",
@@ -46,7 +46,7 @@
     },
     {
       "area": "scripts",
-      "lines": 4835
+      "lines": 4747
     },
     {
       "area": "examples",
@@ -80,7 +80,7 @@
   "by_language": [
     {
       "language": "Python",
-      "lines": 279730
+      "lines": 279177
     },
     {
       "language": "Swift",
@@ -88,7 +88,7 @@
     },
     {
       "language": "TypeScript",
-      "lines": 14852
+      "lines": 14821
     },
     {
       "language": "C++",
@@ -154,7 +154,7 @@
     },
     {
       "path": "src/hypernix/models/neo_oven.py",
-      "lines": 1633
+      "lines": 1602
     },
     {
       "path": "src/hypernix/quant/hyprslug.py",
@@ -166,7 +166,7 @@
     },
     {
       "path": "src/hypernix/training/brewer.py",
-      "lines": 1508
+      "lines": 1497
     },
     {
       "path": "ios/HyperLink/Sources/Store/AppState.swift",
@@ -193,16 +193,16 @@
       "lines": 1327
     },
     {
-      "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1242
-    },
-    {
       "path": "src/hypernix/system/fusebox.py",
       "lines": 1176
     },
     {
       "path": "tests/t1api/test_hypernix_t1_service.py",
       "lines": 1154
+    },
+    {
+      "path": "src/hypernix/hyperlink/managed.py",
+      "lines": 1147
     },
     {
       "path": "src/hypernix/monitoring/map.py",
@@ -217,12 +217,12 @@
       "lines": 1112
     },
     {
-      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
+      "path": "src/hypernix/security/keymaster.py",
       "lines": 1080
     },
     {
-      "path": "src/hypernix/security/keymaster.py",
-      "lines": 1080
+      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
+      "lines": 1079
     },
     {
       "path": "tests/ios/test_hyperlink_ios_wiring.py",
@@ -248,12 +248,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 540158,
-      "deletions": 28433,
-      "net": 511725,
-      "changes": 568591,
-      "commits": 455,
-      "files": 1996
+      "additions": 537251,
+      "deletions": 28345,
+      "net": 508906,
+      "changes": 565596,
+      "commits": 442,
+      "files": 1990
     },
     {
       "author": "minerofthesoal",
@@ -329,6 +329,6 @@
     }
   ],
   "history_available": true,
-  "commit": "9e3ecd0000723ff691e45f178c6266fb44208c4a",
+  "commit": "1b1cb0c8cbe59aba6d30362f6e812a8d6654d28f",
   "generated_at": null
 }

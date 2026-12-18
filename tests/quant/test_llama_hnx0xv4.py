@@ -61,7 +61,7 @@ def test_an_older_patch_is_brought_up_to_date(tmp_path):
     rope = model.read_text()
     assert rope.count("case LLM_ARCH_HNX0XV3_2:") == 2          # the factory and the rope switch, once each
     assert "return LLAMA_ROPE_TYPE_NORM;   // V4 rotates adjacent pairs" in rope
-    assert "if (arch == LLM_ARCH_HNX0XV4) {   // GGML_HNX_ARCH_MEMORY" in rope
+    assert "case LLM_ARCH_HNX0XV4:   // GGML_HNX_ARCH_MEMORY" in rope
     assert "if (arch == LLM_ARCH_HNX0XV4) { return true; }" in (root / "src" / "llama-arch.cpp").read_text()
     assert (root / "src" / "models" / "hnx0xv4.cpp").is_file()
     # Patching again changes nothing.
@@ -79,51 +79,6 @@ def test_revert_takes_an_older_block_out(tmp_path):
     header.write_text(pristine.replace("    LLM_ARCH_UNKNOWN,", OLD_ENUM + "    LLM_ARCH_UNKNOWN,"))
     assert patcher.main([str(root), "--revert"]) == 0
     assert header.read_text() == pristine
-
-
-#: The memory hook as a case in create_memory's switch, before upstream removed the switch.
-OLD_MEMORY = ("        case LLM_ARCH_HNX0XV4:   // GGML_HNX_ARCH_MEMORY\n"
-              "            res = llama_hnx0xv4_create_memory(*this, params, cparams);\n"
-              "            break;\n")
-CREATE_MEMORY = ("llama_memory_i * llama_model::create_memory(const llama_memory_params & params, "
-                 "const llama_cparams & cparams) const {\n")
-HOOK = "    if (arch == LLM_ARCH_HNX0XV4) {   // GGML_HNX_ARCH_MEMORY\n"
-
-
-def test_the_memory_case_moves_to_the_top_of_create_memory(tmp_path):
-    """A tree patched with the switch case gets the early return instead, and the case is gone."""
-    v3 = _v3_tests()
-    patcher = v3._patcher()
-    root = v3._fake_tree(tmp_path / "llama.cpp")
-    model = root / "src" / "llama-model.cpp"
-    model.write_text(model.read_text().replace("        case LLM_ARCH_BERT:", OLD_MEMORY + "        case LLM_ARCH_BERT:"))
-    assert patcher.main([str(root)]) == 0
-    text = model.read_text()
-    assert text.count("GGML_HNX_ARCH_MEMORY") == 1
-    assert "case LLM_ARCH_HNX0XV4:   // GGML_HNX_ARCH_MEMORY" not in text
-    assert text.index(CREATE_MEMORY) + len(CREATE_MEMORY) == text.index(HOOK)
-    before = model.read_text()
-    assert patcher.main([str(root)]) == 0
-    assert model.read_text() == before
-
-
-def test_create_memory_without_the_switch(tmp_path):
-    """llama.cpp #35070 removed the per-architecture switch; the hook needs only the function."""
-    v3 = _v3_tests()
-    patcher = v3._patcher()
-    root = v3._fake_tree(tmp_path / "llama.cpp")
-    model = root / "src" / "llama-model.cpp"
-    text = model.read_text()
-    start = text.index(CREATE_MEMORY)
-    end = text.index("\n}\n", start) + 3
-    model.write_text(text[:start] + CREATE_MEMORY + "    return create_memory_attn(params, cparams, {});\n}\n"
-                     + text[end:])
-    pristine = model.read_text()
-    assert patcher.main([str(root), "--check"]) == 0
-    assert patcher.main([str(root)]) == 0
-    assert HOOK in model.read_text()
-    assert patcher.main([str(root), "--revert"]) == 0
-    assert model.read_text() == pristine
 
 
 # -- the logits, against a real build -------------------------------------------------------
