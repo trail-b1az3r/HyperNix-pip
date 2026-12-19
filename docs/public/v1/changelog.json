@@ -77,6 +77,13 @@
           "symbol": "",
           "label": "fix",
           "category": "Fixes",
+          "text": "A patched current llama.cpp failed to build: the four HyperNix model files shifted llama.cpp's unity-build batches, and its moshi.cpp, which relies on its batch for an include, no longer compiled. The patcher now keeps the HyperNix files out of the unity batches (on trees that\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "The pre-releases fixed 19 bugs (11 in dev1, 3 in dev3, 5 in dev4); see their entries.",
           "details": []
         },

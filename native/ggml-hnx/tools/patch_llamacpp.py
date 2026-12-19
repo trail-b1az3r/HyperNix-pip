@@ -427,6 +427,13 @@ class Edit:
     #: Earlier versions of the addition that are not simply shorter (the
     #: block was rewritten): matched exactly, then replaced or reverted.
     legacy: tuple[str, ...] = ()
+    #: The anchor moved: an older block (one of *legacy*) is taken out and
+    #: the current one inserted at the anchor, instead of being upgraded in
+    #: place where the older block was.
+    relocate: bool = False
+    #: Skipped, not an error, where the file or the anchor is missing: the
+    #: edit only matters on some llama.cpp versions.
+    optional: bool = False
 
     def find(self, text: str) -> str | None:
         """The first of the anchor and its alternatives that *text* contains."""
@@ -552,6 +559,7 @@ MARK_ARCH_ROPE = "GGML_HNX_ARCH_ROPE"
 MARK_ARCH_NODES_DECL = "GGML_HNX_ARCH_NODES_DECL"
 MARK_ARCH_NODES = "GGML_HNX_ARCH_NODE_BUDGET"
 MARK_ARCH_HYBRID = "GGML_HNX_ARCH_HYBRID"
+MARK_ARCH_UNITY = "GGML_HNX_ARCH_UNITY"
 MARK_ARCH_MEMORY = "GGML_HNX_ARCH_MEMORY"
 
 #: (enum suffix, GGUF name, layer kind, op). Per-block names take the block
@@ -697,6 +705,19 @@ ARCH_NODES_ADDITION = (
     "    }\n"
 )
 
+# llama.cpp compiles src/models/*.cpp as a unity build, 16 files to a batch.
+# Our four files shift every later model file into another batch, and an
+# upstream file that relies on an earlier file of its batch for an include
+# (moshi.cpp uses llama_kv_cache with only models.h included) then fails to
+# compile. Keeping our files out of the unity batches leaves upstream's
+# batches exactly as they are without the patch. Older trees with no unity
+# build skip this edit.
+ARCH_UNITY_ADDITION = (
+    f"# HyperNix model files stay out of the unity batches   ({MARK_ARCH_UNITY})\n"
+    "set_source_files_properties(models/hnx0xv2.cpp models/hnx0xv3.cpp models/hnx0xv4.cpp models/hnx0xv4_1.cpp\n"
+    "    PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)\n"
+)
+
 _ARCH_H = ("src/llama-arch.h",)
 _ARCH_CPP = ("src/llama-arch.cpp",)
 _MODEL_CPP = ("src/llama-model.cpp",)
@@ -732,6 +753,9 @@ ARCH_EDITS = (
     Edit(_CONTEXT_CPP, "        res = std::max<uint32_t>(1024u, 8u*model.n_tensors());",
          ARCH_NODES_ADDITION, True, "the graph node budget", MARK_ARCH_NODES,
          alternatives=("    uint32_t res = std::max<uint32_t>(1024u, model.graph_nodes_per_tensor()*model.n_tensors());",)),
+    Edit(("src/CMakeLists.txt",), "# exclude non-model sources from unity build", ARCH_UNITY_ADDITION, False,
+         "the unity-build exclusion", MARK_ARCH_UNITY,
+         alternatives=("set_source_files_properties(${LLAMA_CORE_SOURCES}",), optional=True),
 )
 
 #: (source under native/ggml-hnx, destination in the checkout)
@@ -849,6 +873,9 @@ def check(root: Path) -> int:
             problems += 1
     for edit in _edits(root):
         path = _resolve(root, edit.candidates)
+        if path is None and edit.optional:
+            print(f"  skipped  {edit.what} (not needed here)")
+            continue
         if path is None:
             print(f"  MISSING  {edit.what}: none of {', '.join(edit.candidates)}")
             problems += 1
@@ -860,6 +887,8 @@ def check(root: Path) -> int:
             patched += 1
         elif edit.find(text) is not None:
             print(f"  ready    {edit.what} ({rel})")
+        elif edit.optional:
+            print(f"  skipped  {edit.what} ({rel}: not needed here)")
         else:
             print(f"  ANCHOR   {edit.what} ({rel}): {edit.anchor!r} not found")
             problems += 1
@@ -944,6 +973,8 @@ def apply(root: Path) -> int:
 
     for edit in _edits(root):
         path = _resolve(root, edit.candidates)
+        if path is None and edit.optional:
+            continue
         if path is None:
             print(
                 f"patch_llamacpp: cannot find {edit.what} "
@@ -966,6 +997,8 @@ def apply(root: Path) -> int:
             pending[path] = upgraded
             continue
         anchor = edit.find(text)
+        if anchor is None and edit.optional:
+            continue
         if anchor is None:
             print(
                 f"patch_llamacpp: {path.relative_to(root)} no longer contains "

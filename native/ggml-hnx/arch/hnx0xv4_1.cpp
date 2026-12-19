@@ -260,7 +260,7 @@ struct llama_model_hnx0xv4_1 : public llama_model_base {
         }
         if (chunk < 1 || window < 1) throw std::runtime_error("hnx0xv4-1: bad window or chunk");
 
-        std::vector<int64_t> types = read_ints(g, a + ".layer_types");
+        std::vector<int64_t> types = hnx_v41::read_ints(g, a + ".layer_types");
         if (types.size() != n_layer) throw std::runtime_error("hnx0xv4-1: layer_types does not match block_count");
         blocks.assign(n_layer, block_t{});
         for (uint32_t il = 0; il < n_layer; ++il) {
@@ -268,13 +268,13 @@ struct llama_model_hnx0xv4_1 : public llama_model_base {
             blocks[il].kind = (int) types[il];
         }
 
-        std::vector<int64_t> layers = read_ints(g, a + ".engram.layers", false);
+        std::vector<int64_t> layers = hnx_v41::read_ints(g, a + ".engram.layers", false);
         if (!layers.empty()) {
-            std::vector<int64_t> orders = read_ints(g, a + ".engram.orders");
+            std::vector<int64_t> orders = hnx_v41::read_ints(g, a + ".engram.orders");
             std::sort(orders.begin(), orders.end());
-            std::vector<int64_t> sizes = read_ints(g, a + ".engram.table_sizes");
-            std::vector<int64_t> mult  = read_ints(g, a + ".engram.multipliers");
-            std::vector<int64_t> comp  = read_ints(g, a + ".engram.compress");
+            std::vector<int64_t> sizes = hnx_v41::read_ints(g, a + ".engram.table_sizes");
+            std::vector<int64_t> mult  = hnx_v41::read_ints(g, a + ".engram.multipliers");
+            std::vector<int64_t> comp  = hnx_v41::read_ints(g, a + ".engram.compress");
             uint32_t heads = 0, hd = 0, kernel = 4, dil = 0, p = 0;
             ml.get_key(a + ".engram.heads", heads);
             ml.get_key(a + ".engram.head_dim", hd);
