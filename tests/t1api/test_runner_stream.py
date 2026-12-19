@@ -15,6 +15,7 @@ What the command promises, and so what is tested here:
 """
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 
@@ -257,12 +258,15 @@ class TestAgainstARealServer:
                     {"choices": [{"delta": {"content": "llo"}, "finish_reason": "stop"}]},
                 ])
                 factory.return_value.base_url = "http://x:1234"
-                response = client.post(path, json=payload,
-                                       headers={"Authorization": f"Bearer {key}"})
+                # The app's own startup output (its banner) is not the reply.
+                with contextlib.redirect_stdout(io.StringIO()):
+                    response = client.post(path, json=payload,
+                                           headers={"Authorization": f"Bearer {key}"})
             assert response.status_code == 200, response.text
             return FakeResponse(line.encode() for line in response.text.splitlines(keepends=True))
 
         monkeypatch.setattr(runner_cli, "_open_stream", open_through_the_app)
+        capsys.readouterr()
         assert runner_cli.main(["--url", "http://127.0.0.1:8000", "stream", "-m", "model-a", "hi"]) == 0
         out, err = capsys.readouterr()
         assert out == "hello\n"
