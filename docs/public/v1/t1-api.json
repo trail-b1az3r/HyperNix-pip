@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "e877972558b46e5a3da5756ec2b79a4dafb3748a",
+  "commit": "8ed31390daba7708b4a1bb3159cddcd57338f855",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -27,10 +27,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -282,10 +282,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -419,10 +419,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -584,10 +584,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -713,10 +713,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -900,10 +900,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -1090,10 +1090,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -1292,10 +1292,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -1485,10 +1485,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -1667,10 +1667,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -1874,10 +1874,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -2016,10 +2016,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -2092,10 +2092,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -2186,10 +2186,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -2408,10 +2408,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -2540,10 +2540,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -2662,10 +2662,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -2862,10 +2862,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -3052,10 +3052,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -3249,10 +3249,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -3407,10 +3407,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -3783,10 +3783,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -3928,10 +3928,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -4047,10 +4047,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -4143,10 +4143,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -4261,10 +4261,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -4399,10 +4399,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -4594,10 +4594,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -4805,10 +4805,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -4944,10 +4944,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -5157,10 +5157,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -5296,10 +5296,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -5533,10 +5533,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -5783,10 +5783,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -6030,10 +6030,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -6170,10 +6170,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -6317,10 +6317,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -6410,10 +6410,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -6525,10 +6525,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -6630,10 +6630,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -6791,10 +6791,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -6981,10 +6981,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -7215,10 +7215,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -7420,10 +7420,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -7538,10 +7538,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -7683,10 +7683,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -7862,10 +7862,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -8142,10 +8142,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -8264,10 +8264,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": []
         }
       ]
@@ -8404,10 +8404,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -8548,10 +8548,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -8705,10 +8705,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -8795,10 +8795,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -8867,10 +8867,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -8972,10 +8972,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9090,10 +9090,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9200,10 +9200,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9297,10 +9297,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9494,10 +9494,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9659,10 +9659,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9745,10 +9745,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9794,10 +9794,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9855,10 +9855,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -9934,10 +9934,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -10012,10 +10012,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -10480,10 +10480,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -10654,10 +10654,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -10798,10 +10798,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -10874,10 +10874,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -10966,10 +10966,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -11152,10 +11152,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -11330,10 +11330,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -11478,10 +11478,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -11652,10 +11652,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -11948,10 +11948,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -12094,10 +12094,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -12187,10 +12187,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -12315,10 +12315,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -12503,10 +12503,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -12638,10 +12638,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -12744,10 +12744,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -12887,10 +12887,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -13064,10 +13064,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -13207,10 +13207,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -13439,10 +13439,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -13577,10 +13577,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -15364,10 +15364,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -15503,10 +15503,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -15549,10 +15549,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -15672,10 +15672,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -15878,10 +15878,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -16079,10 +16079,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -16192,10 +16192,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -16303,10 +16303,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -16441,10 +16441,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -16612,10 +16612,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -16797,10 +16797,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -17000,10 +17000,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -17086,10 +17086,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -17256,10 +17256,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -17445,10 +17445,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -17511,10 +17511,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": []
         }
       ]
@@ -18091,10 +18091,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -18294,10 +18294,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -18559,10 +18559,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",
@@ -18762,10 +18762,10 @@
       ],
       "changes": [
         {
-          "sha": "e2ff7c8",
+          "sha": "d351fb0",
           "date": "2026-12-18",
-          "author": "github-actions[bot]",
-          "subject": "chore: refresh generated docs data and release summaries",
+          "author": "Rayla",
+          "subject": "Merge pull request #230 from trail-b1az3r/claude/fix-flaky-t1-timing-tests",
           "api_changes": [
             {
               "kind": "added",

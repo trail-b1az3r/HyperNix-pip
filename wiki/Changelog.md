@@ -50,7 +50,7 @@ This release is the finished work of `0.73.3.dev1` to `0.73.3.dev4`, plus
 hyperNix0xv4ximage, which is new here. HyperNix0xV4.1 and V4.1-MoE arrive
 as experimental, the V3 family is stable, and HyperLink for iOS has
 ExecuTorch, notifications and a Live Activity. T1 is 1.2.26.12.0.1, in the
-same generation, so every 1.2 client still connects. Bugs fixed: 21;
+same generation, so every 1.2 client still connects. Bugs fixed: 23;
 security issues fixed: 1.
 
 
@@ -79,6 +79,8 @@ security issues fixed: 1.
 ### Fixes
 
 - `native/ggml-hnx/tools/patch_llamacpp.py` patches llama.cpp again after llama.cpp moved `create_memory` into the model classes: V4's memory hook is now an early return at the top of `create_memory`, which exists before and after that change. A tree patched the old way is converted, and revert removes either version.
+- `hnx-t1 runner start --backend hnx-cuda` on a `native/ggml-hnx` build made without CUDA ran on the CPU at about 12 tokens/s while reporting the model in VRAM. The runner now refuses a GPU backend on a CPU-only build, with the rebuild command, and `auto` plans for the CPU there.
+- `native/ggml-hnx/build.sh --cuda` reads the GPU's architecture and uses the newest nvcc that still supports it; an older toolkit beside a newer default one is linked and loaded from its own folder, so `libcudart.so.12` is found.
 - A patched current llama.cpp failed to build: the four HyperNix model files shifted llama.cpp's unity-build batches, and its `moshi.cpp`, which relies on its batch for an include, no longer compiled. The patcher now keeps the HyperNix files out of the unity batches (on trees that have them), and `hnx0xv4_1.cpp` no longer leans on `hnx0xv4.cpp` for `read_ints`, so each file compiles on its own.
 - The pre-releases fixed 19 bugs (11 in dev1, 3 in dev3, 5 in dev4); see their entries.
 

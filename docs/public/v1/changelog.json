@@ -77,6 +77,20 @@
           "symbol": "",
           "label": "fix",
           "category": "Fixes",
+          "text": "hnx-t1 runner start --backend hnx-cuda on a native/ggml-hnx build made without CUDA ran on the CPU at about 12 tokens/s while reporting the model in VRAM. The runner now refuses a GPU backend on a CPU-only build, with the rebuild command, and auto plans for the CPU there.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "native/ggml-hnx/build.sh --cuda reads the GPU's architecture and uses the newest nvcc that still supports it; an older toolkit beside a newer default one is linked and loaded from its own folder, so libcudart.so.12 is found.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "A patched current llama.cpp failed to build: the four HyperNix model files shifted llama.cpp's unity-build batches, and its moshi.cpp, which relies on its batch for an include, no longer compiled. The patcher now keeps the HyperNix files out of the unity batches (on trees that\u2026",
           "details": []
         },
