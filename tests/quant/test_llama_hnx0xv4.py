@@ -126,6 +126,40 @@ def test_create_memory_without_the_switch(tmp_path):
     assert model.read_text() == pristine
 
 
+UNITY_CMAKE = ("set_target_properties(llama PROPERTIES\n    UNITY_BUILD ON\n    UNITY_BUILD_BATCH_SIZE 16\n)\n"
+               "# exclude non-model sources from unity build\n"
+               "set_source_files_properties(${LLAMA_CORE_SOURCES} ../include/llama.h unicode.h\n"
+               "    PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)\n")
+
+
+def test_the_hnx_model_files_stay_out_of_the_unity_batches(tmp_path):
+    """Four extra files in src/models shift upstream's unity batches; one upstream file relied on its
+    batch for an include, so the HyperNix files are kept out of the batches instead."""
+    v3 = _v3_tests()
+    patcher = v3._patcher()
+    root = v3._fake_tree(tmp_path / "llama.cpp")
+    cmake = root / "src" / "CMakeLists.txt"
+    cmake.write_text(UNITY_CMAKE)
+    assert patcher.main([str(root)]) == 0
+    text = cmake.read_text()
+    assert text.count("GGML_HNX_ARCH_UNITY") == 1
+    assert "models/hnx0xv4_1.cpp" in text and text.index("GGML_HNX_ARCH_UNITY") < text.index("# exclude non-model")
+    assert patcher.main([str(root)]) == 0
+    assert cmake.read_text() == text
+    assert patcher.main([str(root), "--revert"]) == 0
+    assert cmake.read_text() == UNITY_CMAKE
+
+
+def test_a_tree_with_no_unity_build_skips_that_edit(tmp_path):
+    v3 = _v3_tests()
+    patcher = v3._patcher()
+    root = v3._fake_tree(tmp_path / "llama.cpp")
+    (root / "src" / "CMakeLists.txt").write_text("add_library(llama ${LLAMA_SOURCES})\n")
+    assert patcher.main([str(root), "--check"]) == 0
+    assert patcher.main([str(root)]) == 0
+    assert "GGML_HNX_ARCH_UNITY" not in (root / "src" / "CMakeLists.txt").read_text()
+
+
 # -- the logits, against a real build -------------------------------------------------------
 
 SMALL = dict(d_model=32, n_layers=4, n_heads=2, attn_heads=4, n_kv_heads=2, max_seq_len=256, window=6,
