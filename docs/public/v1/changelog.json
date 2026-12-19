@@ -3,6 +3,52 @@
   "source": "wiki/Changelog.md",
   "entries": [
     {
+      "version": "0.73.4.dev1",
+      "key": "0.73.4.dev1",
+      "aliases": [
+        "0.73.4.dev1",
+        "0.73.4dev1"
+      ],
+      "kind": "dev",
+      "heading": "0.73.4.dev1 \u2014 2026-12-19",
+      "date": "2026-12-19",
+      "title": "",
+      "summary": "The first pre-release of 0.73.4: hnx-t1 runner stream, the served model's reply as it arrives, with its timing.",
+      "patch": null,
+      "headline": "",
+      "highlights": [
+        "hnx-t1 runner stream (also hypernix-t1 built-in-runner stream) sends one prompt to the model the built-in runner is serving and prints the reply token by token, then who answered, the time to the first token and the rate on stderr, so > file keeps only the reply. It goes\u2026",
+        "[CLI](CLI.md#hypernix-t1-built-in-runner) covers stream.",
+        "tests/t1api/test_runner_stream.py: the request, the output split between stdout and stderr, refusals, a failure mid-stream, a stall, Ctrl-C, and a round trip through the real /inference/chat/stream."
+      ],
+      "changes": [
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "hnx-t1 runner stream (also hypernix-t1 built-in-runner stream) sends one prompt to the model the built-in runner is serving and prints the reply token by token, then who answered, the time to the first token and the rate on stderr, so > file keeps only the reply. It goes\u2026",
+          "details": [
+            "-s a system prompt, -m another registered model, -n, -t, --top-p and --stop (sent only when given), -q the reply alone, --events each chunk as one JSON line. The prompt can be piped in.",
+            "When nothing arrives for --timeout seconds (300) it says whether it was waiting for the first token or the next one and exits 1 instead of hanging. Ctrl-C stops the reply, and the server stops generating it."
+          ]
+        },
+        {
+          "symbol": "",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "[CLI](CLI.md#hypernix-t1-built-in-runner) covers stream.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/t1api/test_runner_stream.py: the request, the output split between stdout and stderr, refusals, a failure mid-stream, a stall, Ctrl-C, and a round trip through the real /inference/chat/stream.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.3",
       "key": "0.73.3",
       "aliases": [
@@ -731,127 +777,7 @@
         "tvtop-max shows the machine's power and what the run costs, per hour, so far and to finish, at your location's electricity price.",
         "brew train fine-tunes a model on its own tokenizer's tokens."
       ],
-      "changes": [
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "HyperNix0xV4 and V4-MoE (experimental, brew new -E v4 / -E v4-moe): Gated DeltaNet-2 with sliding-window attention and an Engram n-gram memory that grows with the model, on its own 47,847-token tokenizer (hnx47847). They export to GGUF (hnx0xv4), run on Strife (a brewed folder\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "HyperNix0xV3-3 (experimental, brew new -E v3-3): V3-2 decoded one token at a time through a compact TurboQuant KV cache, and hnx-v3convert to move a model between V3, V3-2 and V3-3.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "HyperNix Lab (lab/): a desktop app and a terminal app for running models on any llama.cpp engine or Strife, with chat, MCP tools, a split view, model discovery and downloads, and a local OpenAI- and Anthropic-compatible API.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "hypernix.wrap (hnx-wrap): HyperNix's V3 family in Transformers and lm-eval; Benchie runs HyperNix models by name, folder or Hub repo.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "tvtop-max shows the machine's power and what the run costs, per hour, so far and to finish, at your location's electricity price.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "brew train fine-tunes a model on its own tokenizer's tokens.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "API",
-          "category": "API",
-          "text": "Nothing is removed or renamed.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "API",
-          "category": "API",
-          "text": "The llama.cpp pin is b13132 for the desktop fork, its submodule and the iOS build alike (it was b13056 during the dev cycle; the C API the iOS runner uses is the same at both).",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "The training ETA in tvtop-max, tvtop-pro and tvtop is measured from when the steps happened; it was divided by the time the dashboard had been open (0 s to 50 minutes as it stayed open).",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "The llama.cpp fork's submodule was pinned at a different version from the one build.sh builds, and llama-server did not build there.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "A percentage in a log line moved the dashboards' step, and NeoOven's learning rate was not read.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "The wiki's pages were symlinks, so the GitHub wiki got links, not pages.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "docs",
-          "category": "Documentation",
-          "text": "The pages are real files in wiki/ again; layer diagrams for V3-3, V4 and V4-MoE; pages for V4, V3-3, the Lab, Strife and TvTopMax.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "site",
-          "category": "Site",
-          "text": "The Pages site publishes the diagrams and edits pages in wiki/.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "tests",
-          "category": "Tests",
-          "text": "About 11,300 tests: the llama.cpp fork against PyTorch for V2, V3, V3-2, V3-3 and V4 at b13132; Strife against PyTorch for V4 and V4-MoE; the Lab's core against a real llama-server; TvTopMax's ETA on logs opened mid-run.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "HyperNix0xV4, V4-MoE and V3-3 are experimental: their checkpoint formats may change.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "The HyperLink DMGs for the Mac are still paused; the IPA and the Python package are unaffected.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.2.dev1",

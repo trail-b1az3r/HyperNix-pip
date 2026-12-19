@@ -35,6 +35,43 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.4.dev1 — 2026-12-19
+
+The first pre-release of 0.73.4: `hnx-t1 runner stream`, the served
+model's reply as it arrives, with its timing.
+
+Breaking changes: none.
+
+
+
+### Features
+
+- **`hnx-t1 runner stream`** (also `hypernix-t1 built-in-runner stream`) sends one prompt to the model the built-in runner is serving and prints the reply token by token, then who answered, the time to the first token and the rate on stderr, so `> file` keeps only the reply. It goes through `/inference/chat/stream`, so the key checks, quota and metering are the same as for any client, and it is the model alone: no chat history, no HyperLink system prompt and no tools (`hnx-t1 chat` is the conversation).
+  - `-s` a system prompt, `-m` another registered model, `-n`, `-t`, `--top-p` and `--stop` (sent only when given), `-q` the reply alone, `--events` each chunk as one JSON line. The prompt can be piped in.
+  - When nothing arrives for `--timeout` seconds (300) it says whether it was waiting for the first token or the next one and exits 1 instead of hanging. Ctrl-C stops the reply, and the server stops generating it.
+
+
+
+### Documentation
+
+- [CLI](CLI.md#hypernix-t1-built-in-runner) covers `stream`.
+
+
+
+### Tests
+
+- `tests/t1api/test_runner_stream.py`: the request, the output split between stdout and stderr, refusals, a failure mid-stream, a stall, Ctrl-C, and a round trip through the real `/inference/chat/stream`.
+
+
+
+<details>
+<summary>0.73.4.dev1 — In-development bug-fix log</summary>
+
+- No in-development bug fixes or update-created regressions are currently tracked for this release.
+
+</details>
+
+
 ## 0.73.3 — 2026-12-19
 
 The first release of the 0.73.3–0.73.5 stability series: HyperNix0xV4.1,
