@@ -704,8 +704,10 @@ class ManagedRunner:
                 timeout=timeout, why=verdict.why if verdict.needs_fork else "",
                 offload=offload,
             )
+        arch = str(header.metadata.get("general.architecture") or "") if header is not None else ""
         try:
-            build = find_build(need=types)
+            build = find_build(need=types, gpu=backend not in CPU_BACKENDS,
+                               stock_ok=not arch.startswith("hnx"))
         except BridgeError as exc:
             raise ManagedError(
                 f"{exc}\n\nThis is what HyperNix serves models with when LM "
@@ -716,6 +718,14 @@ class ManagedRunner:
             # Refused here, in words, rather than handed to llama-server
             # to fail on as "invalid ggml type 210. should be in [0, 43)".
             raise ManagedError(_unreadable_types_message(model_path, build, missing))
+        if not getattr(build, "gpu_backends", None):
+            if backend in GPU_ONLY_BACKENDS:
+                # A CPU-only llama-server ignores -ngl: --backend hnx-cuda ran
+                # every layer on the CPU at ~12 tokens/s while the runner said
+                # the model was on the card (0.73.3).
+                raise ManagedError(_no_gpu_build_message(build, backend))
+            if backend == "auto":
+                backend = "cpu"   # what the build will do anyway; say so in the plan
 
         placement = plan_placement(
             file_bytes=model_path.stat().st_size,
@@ -1196,6 +1206,27 @@ class ManagedPool:
             "base_urls": self.base_urls,
             "model": current.to_dict() if current else None,
         }
+
+
+#: Backends that put nothing on a GPU, and ones that mean nothing without it.
+CPU_BACKENDS = ("cpu", "hnx-cpu", "strife")
+GPU_ONLY_BACKENDS = ("cuda", "hnx-cuda", "vulkan")
+
+
+def _no_gpu_build_message(build: Any, backend: str) -> str:
+    gpu = "Vulkan" if backend == "vulkan" else "CUDA"
+    checkout = getattr(build, "root", None) or "native/ggml-hnx/llama.cpp"
+    # --cuda picks the toolkit, GPU architecture and host compiler itself.
+    rebuild = (f"./native/ggml-hnx/build.sh {checkout} -DGGML_VULKAN=ON" if backend == "vulkan"
+               else f"./native/ggml-hnx/build.sh --cuda {checkout}")
+    return (
+        f"--backend {backend} needs a llama.cpp built with {gpu}, and the one HyperNix found "
+        f"({getattr(build, 'bin_dir', build)}) was built for the CPU only. It would ignore the "
+        f"GPU layers and run the whole model on the CPU, many times slower, while looking "
+        f"loaded.\n"
+        f"Rebuild it with {gpu}:  {rebuild}\n"
+        f"or point HNX_LLAMA_BUILD at a {gpu} build, or load with --backend cpu."
+    )
 
 
 def _hypernix_architecture_message(model: Path) -> str:

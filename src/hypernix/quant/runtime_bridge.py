@@ -133,6 +133,11 @@ class Build:
     hnx_types: frozenset[int] = frozenset()
     #: The HyperNix architectures its libllama registers, read from the binary like the types.
     hnx_archs: frozenset[str] = frozenset()
+    #: The GPU backends it was compiled with (``cuda``, ``vulkan``, ...),
+    #: empty for a CPU-only build. Read from the files, like the types:
+    #: a build made without -DGGML_CUDA=ON ignores ``-ngl`` and runs every
+    #: layer on the CPU, at a tenth of the speed, while saying nothing.
+    gpu_backends: frozenset[str] = frozenset()
 
     def missing(self, types: set[int] | frozenset[int]) -> list[int]:
         """The HNX type ids among *types* this build cannot read."""
@@ -147,6 +152,7 @@ class Build:
         payload["cli"] = str(self.cli) if self.cli else None
         payload["hnx_types"] = sorted(self.hnx_types)
         payload["hnx_archs"] = sorted(self.hnx_archs)
+        payload["gpu_backends"] = sorted(self.gpu_backends)
         return payload
 
 
@@ -241,8 +247,35 @@ def _registered_archs(library: Path | None) -> frozenset[str]:
     return frozenset(name for name in HNX_ARCHS if name.encode() + b"\0" in blob)
 
 
+#: ggml's GPU backends, as llama.cpp names their libraries (libggml-cuda.so, ...).
+GPU_BACKENDS = ("cuda", "vulkan", "hip", "metal", "sycl", "musa", "opencl", "cann")
+
+
+def _gpu_backends(bin_dir: Path, libraries: dict[str, Path]) -> frozenset[str]:
+    """The GPU backends a build was compiled with.
+
+    A shared build puts each backend in its own library beside the
+    others (libggml-cuda.so); a static one links it into libggml, whose
+    registration symbol (ggml_backend_cuda_reg) gives it away.
+    """
+    suffix = _library_suffix()
+    found = set()
+    for name in GPU_BACKENDS:
+        if any((bin_dir / f"{prefix}ggml-{name}{suffix}").is_file() for prefix in ("lib", "")):
+            found.add(name)
+    if not found:
+        for lib in (libraries.get("libggml"), libraries.get("libllama")):
+            try:
+                blob = lib.read_bytes() if lib is not None else b""
+            except OSError:
+                continue
+            found.update(n for n in GPU_BACKENDS if f"ggml_backend_{n}_reg".encode() in blob)
+    return frozenset(found)
+
+
 def find_build(explicit: str | Path | None = None, *,
-               need: set[int] | frozenset[int] = frozenset()) -> Build:
+               need: set[int] | frozenset[int] = frozenset(),
+               gpu: bool = False, stock_ok: bool = True) -> Build:
     """Locate a built llama.cpp. Raises if there is not one.
 
     *explicit*, or ``HNX_LLAMA_BUILD``, is used as given. Otherwise,
@@ -252,6 +285,11 @@ def find_build(explicit: str | Path | None = None, *,
     Returning the first build of any kind was how a stock
     ``~/llama.cpp`` shadowed a patched build further down the list, and
     a sub-bit model failed with "invalid ggml type 210".
+
+    *gpu* prefers a build compiled with a GPU backend: a patched one that
+    reads *need*, then (when *stock_ok* and *need* has no HyperNix types)
+    a stock one. Without such a build the usual choice is returned, and
+    the caller looks at ``gpu_backends``.
     """
     # HNX_LLAMA_BUILD is a person naming the build: used as named, and
     # reported on if it cannot read the model, never passed over.
@@ -260,9 +298,18 @@ def find_build(explicit: str | Path | None = None, *,
     found: list[Build] = []
     tried: list[str] = []
     for build in _builds_in(roots, tried):
-        if explicit or (build.patched and not build.missing(need)):
+        if explicit:
             return build
         found.append(build)
+    readers = [b for b in found if b.patched and not b.missing(need)]
+    if gpu:
+        on_gpu = [b for b in readers if b.gpu_backends]
+        if not on_gpu and stock_ok and not any(t >= HNX_FIRST_TYPE for t in need):
+            on_gpu = [b for b in found if not b.patched and b.gpu_backends]
+        if on_gpu:
+            return on_gpu[0]
+    if readers:
+        return readers[0]
     if found:
         # Nothing reads everything: the one that reads the most. The
         # caller checks ``missing`` and says what is wrong with it.
@@ -317,6 +364,7 @@ def _builds_in(roots: list[Path], tried: list[str]):
                 patched=_looks_patched(base),
                 hnx_types=_registered_types(base),
                 hnx_archs=_registered_archs(libraries.get("libllama")),
+                gpu_backends=_gpu_backends(bin_dir, libraries),
             )
             if not build.patched:
                 build.note = (

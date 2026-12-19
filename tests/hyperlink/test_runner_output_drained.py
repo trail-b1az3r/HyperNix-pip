@@ -64,7 +64,7 @@ def runner(tmp_path, monkeypatch):
     def use(lines: int, fail: bool = False):
         script = tmp_path / "server.py"
         script.write_text(CHATTY.format(lines=lines, fail=fail), encoding="utf-8")
-        monkeypatch.setattr(runtime_bridge, "find_build", lambda need=None: SimpleNamespace(
+        monkeypatch.setattr(runtime_bridge, "find_build", lambda need=None, **_: SimpleNamespace(
             bin_dir=tmp_path, server=tmp_path / "llama-server", missing=lambda types: []))
         monkeypatch.setattr(runtime_bridge, "serve_argv",
                             lambda build, model, *, host, port, **k: [sys.executable, str(script), str(port)])

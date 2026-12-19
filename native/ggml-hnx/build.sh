@@ -4,6 +4,7 @@
 #   ./build.sh                        clone, patch, build into ./llama.cpp
 #   ./build.sh /path/to/llama.cpp     patch and build an existing checkout
 #   ./build.sh --check /path          report what would change; touch nothing
+#   ./build.sh --cuda [/path]         the same, with CUDA, set up for this GPU
 #
 # What comes out is a normal llama.cpp -- llama-cli, llama-server, the
 # lot -- that additionally understands every HyperNix type (ids 200-211:
@@ -59,17 +60,23 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CHECK_ONLY=0
 
 ARCHS_ONLY=""
-if [ "${1:-}" = "--archs-only" ]; then
-  # The HyperNix architectures (hnx0xv2, hnx0xv3, hnx0xv3-2, hnx0xv3-3) without the
-  # quant types: ggml is left exactly as upstream has it.
-  ARCHS_ONLY="--archs-only"
-  shift
-fi
-if [ "${1:-}" = "--check" ]; then
-  CHECK_ONLY=1
-  shift
-fi
+CUDA_BUILD=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    # The HyperNix architectures (hnx0xv2, hnx0xv3, hnx0xv3-2, hnx0xv3-3) without the
+    # quant types: ggml is left exactly as upstream has it.
+    --archs-only) ARCHS_ONLY="--archs-only"; shift ;;
+    --check) CHECK_ONLY=1; shift ;;
+    # CUDA, with the toolkit, GPU architecture and host compiler worked out
+    # here (see cuda_setup below) rather than typed by hand.
+    --cuda) CUDA_BUILD=1; shift ;;
+    *) break ;;
+  esac
+done
 TARGET="${1:-$HERE/llama.cpp}"
+for arg in "${@:2}"; do
+  case "$arg" in -DGGML_CUDA=ON|-DGGML_CUDA=on|-DGGML_CUDA=1) CUDA_BUILD=1 ;; esac
+done
 
 python_bin() {
   for candidate in python3 python; do
@@ -193,6 +200,82 @@ echo "==> building llama.cpp"
 # standard nobody asked for. Nothing in llama.cpp requires C++20. A
 # -DCMAKE_CXX_STANDARD=20 of your own still wins -- it lands after this
 # on the command line, and CMake takes the last one.
+#
+# CUDA (--cuda, or -DGGML_CUDA=ON): without it llama-server ignores -ngl
+# and runs every layer on the CPU while looking loaded, which is how
+# `--backend hnx-cuda` once ran a 1.7B model at 12 tokens/s on a GTX 1080.
+# Three things go wrong by hand, so they are worked out here:
+#   * the GPU architecture: read from nvidia-smi (HNX_CUDA_ARCH=61 overrides);
+#   * the toolkit: NVIDIA drops old GPUs from nvcc over time (CUDA 12 warns
+#     that offline compilation before sm_75 "will be removed in a future
+#     release"). The newest nvcc that still lists this GPU's architecture is
+#     used -- CUDACXX, the one on PATH, then /opt/cuda*, /usr/local/cuda* --
+#     so a newer toolkit that has dropped it falls back to an older one
+#     installed beside it instead of failing;
+#   * the host compiler: each nvcc accepts only gcc up to some version, and
+#     a rolling distro's default gcc is usually newer. The newest g++ that
+#     nvcc actually compiles a kernel with is used (HNX_CUDA_HOST_COMPILER
+#     overrides).
+# The deprecation warning itself is silenced: it is printed once per file,
+# hundreds of times, and says nothing this script has not handled.
+# Anything you pass yourself comes later on the command line and wins.
+CUDA_ARGS=()
+cuda_setup() {
+  local arch="${HNX_CUDA_ARCH:-}" nvcc="" cxx="${HNX_CUDA_HOST_COMPILER:-}" c tmp
+  if [ -z "$arch" ] && command -v nvidia-smi >/dev/null 2>&1; then
+    arch="$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null | head -n1 | tr -d ' .')"
+  fi
+  local candidates=()
+  if [ -n "${CUDACXX:-}" ]; then
+    candidates+=("$CUDACXX")
+  else
+    command -v nvcc >/dev/null 2>&1 && candidates+=("$(command -v nvcc)")
+    while IFS= read -r c; do candidates+=("$c"); done < <(
+      ls -d /opt/cuda*/bin/nvcc /usr/local/cuda*/bin/nvcc 2>/dev/null | sort -rV)
+  fi
+  for c in "${candidates[@]}"; do
+    [ -x "$c" ] || continue
+    if [ -z "$arch" ] || ! "$c" --list-gpu-arch >/dev/null 2>&1 \
+       || "$c" --list-gpu-arch 2>/dev/null | grep -qx "compute_$arch"; then
+      nvcc="$c"; break
+    fi
+    echo "    $c ($("$c" --version | sed -n 's/.*release \([0-9.]*\).*/\1/p')) can no longer build for sm_$arch; trying an older CUDA"
+  done
+  if [ -z "$nvcc" ]; then
+    if [ ${#candidates[@]} -eq 0 ]; then
+      echo "build.sh: --cuda needs the CUDA toolkit (nvcc); none found on PATH, in /opt/cuda* or /usr/local/cuda*" >&2
+    else
+      echo "build.sh: no CUDA toolkit here can build for this GPU (sm_$arch): ${candidates[*]}" >&2
+      echo "    install an older CUDA (12.x still builds sm_50 to sm_72) beside the current one, under /opt/cuda-12.x," >&2
+      echo "    and run this again; or set CUDACXX to its nvcc" >&2
+    fi
+    exit 1
+  fi
+  if [ -z "$cxx" ]; then
+    tmp="$(mktemp -d)"
+    printf '__global__ void k(int *p) { *p = 1; }\n' > "$tmp/probe.cu"
+    for c in g++ g++-16 g++-15 g++-14 g++-13 g++-12 g++-11; do
+      command -v "$c" >/dev/null 2>&1 || continue
+      if "$nvcc" -ccbin "$(command -v "$c")" ${arch:+-arch=sm_$arch} -Wno-deprecated-gpu-targets \
+           -c "$tmp/probe.cu" -o "$tmp/probe.o" >/dev/null 2>&1; then
+        cxx="$(command -v "$c")"; break
+      fi
+    done
+    rm -rf "$tmp"
+    if [ -z "$cxx" ]; then
+      echo "build.sh: $nvcc would not compile with any g++ here; install a gcc it supports" >&2
+      echo "    (CUDA 12.9 takes up to gcc 14) or set HNX_CUDA_HOST_COMPILER" >&2
+      exit 1
+    fi
+  fi
+  echo "==> CUDA: $nvcc, ${arch:+sm_$arch, }host compiler $cxx"
+  CUDA_ARGS=(-DGGML_CUDA=ON "-DCMAKE_CUDA_COMPILER=$nvcc" "-DCMAKE_CUDA_HOST_COMPILER=$cxx"
+             "-DCMAKE_CUDA_FLAGS=-Wno-deprecated-gpu-targets")
+  [ -n "$arch" ] && CUDA_ARGS+=("-DCMAKE_CUDA_ARCHITECTURES=$arch")
+  return 0
+}
+[ "$CUDA_BUILD" = "1" ] && cuda_setup
+
 fresh_build_dir "$TARGET/build" "$TARGET"
 cmake -S "$TARGET" -B "$TARGET/build" \
   -DCMAKE_BUILD_TYPE=Release \
@@ -202,6 +285,7 @@ cmake -S "$TARGET" -B "$TARGET/build" \
   -DCMAKE_CXX_STANDARD_REQUIRED=ON \
   -DCMAKE_CXX_FLAGS="$STDINT_CXX ${CMAKE_CXX_FLAGS:-}" \
   -DCMAKE_C_FLAGS="$STDINT_C ${CMAKE_C_FLAGS:-}" \
+  ${CUDA_ARGS[@]+"${CUDA_ARGS[@]}"} \
   "${@:2}"
 cmake --build "$TARGET/build" -j"$(nproc 2>/dev/null || echo 4)"
 
