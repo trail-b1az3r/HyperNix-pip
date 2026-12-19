@@ -1,6 +1,17 @@
 ### non web and non python package and non hyperlink changelog here (mainly for security issues and breaking changes)
 ### empty as of public release of 0.72.7.post1
 
+## 0.73.3
+
+<details>
+<summary>0.73.3 — release: breaking changes and security</summary>
+
+- **Breaking:** none. Everything from 0.73.3.dev1 applies (FlashLegacy kernel ABI 2, T1 v1.2.26.12.0.1, the Tailscale ATS exception and the widget provisioning profile for signed HyperLink builds).
+- **Security:** the Lab TUI's `lru` goes from 0.12.5 to 0.18.5 (Dependabot alert); lm-eval's and llama-cpp-python's pickle caches stay off.
+- **New:** `hnx image4 get-encoder` downloads only an encoder's tensors from Hugging Face; set `HF_TOKEN` for gated repos.
+
+</details>
+
 ## 0.73.3.dev1
 
 <details>

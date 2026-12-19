@@ -402,7 +402,7 @@ Still open from this scope: nothing in the optimizer work was run on a GPU, so V
 
 Breaking changes from 0.73.2 on are listed in [BROKEN.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/BROKEN.md).
 
-## 0.73.3–0.73.5 — stability and compatibility series (In development: 0.73.3.dev1)
+## 0.73.3–0.73.5 — stability and compatibility series (0.73.3 shipped 2026-12-19)
 
 Three release steps focused on bug fixes, code review, security, performance, documentation cleanup, cross-platform build failures, and expanded tests rather than a broad feature expansion. 0.73.3.dev1 adds sliding windows to FlashLegacy (so V4's attention layers train on it), `hnx cuda-cc61` (CUDA 13.x for Pascal), `hypernix.full.train`, and tvtop-max's mouse support. The remaining scoped additions are working T1 API calls from models running in HyperLink, improved AMD compatibility, and a GitHub Actions workflow that uses an available model to refresh the README "What's new" section after a major release. Keep generated content reviewable and never publish invented release notes or unverified claims.
 

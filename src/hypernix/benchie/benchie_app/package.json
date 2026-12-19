@@ -1,6 +1,6 @@
 {
   "name": "benchie",
-  "version": "0.73.3-dev4",
+  "version": "0.73.3",
   "description": "Benchie: bench a model on any benchmark, on OpenTUI",
   "private": true,
   "type": "module",
