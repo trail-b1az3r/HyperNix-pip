@@ -37,7 +37,7 @@ works without the screen.
 
 | Benchmark | Kind | Notes |
 |---|---|---|
-| 🛰 RSOSTBTEST-pro (`ray0rf1re/RSOSTBTEST-pro`) | Runnable | The 85 public examples. Benchie scores **29** itself (numeric, multiple choice, exact, normalized, structural JSON); rubric, unit-test, research, agentic, tool-call, behaviour and validator items are reported as skipped, with the reason. Published leaderboard shown. |
+| 🛰 OSCBench, formerly RSOSTBTEST-pro (`ray0rf1re/OSCBench`) | Runnable | The 85 public examples. Benchie scores **29** itself (numeric, multiple choice, exact, normalized, structural JSON); rubric, unit-test, research, agentic, tool-call, behaviour and validator items are reported as skipped, with the reason. Published leaderboard shown. |
 | 🏛 WW2Bench | Leaderboard | Held out: the items are unpublished and only the owner runs models. Benchie shows the v0.1.0 leaderboard. |
 | 🎓 Humanity's Last Exam (`cais/hle`) | Runnable | Gated: accept the terms and set `HF_TOKEN`. Text only, so image questions are skipped. Exact match after normalising; the official scoring uses an LLM judge, so pass `--judge-url/--judge-model` for that. |
 | 🧰 SWE-bench Pro | Harness | Graded by hidden tests in a container per task: use the official harness. |

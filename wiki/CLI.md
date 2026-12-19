@@ -162,7 +162,7 @@ benchie                               # the screen (also: hnx benchie)
 benchie list
 benchie run gsm8k --url http://localhost:8000 --model my-model --limit 200
 benchie run mmlu --gguf ./model.gguf
-benchie leaderboard rsostbtest-pro
+benchie leaderboard oscbench
 ```
 
 Bench a model on any benchmark; see [Benchie](Benchie.md).

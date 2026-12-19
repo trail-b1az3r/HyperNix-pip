@@ -2,7 +2,7 @@
 
     benchie                                  # the TUI
     benchie list
-    benchie info rsostbtest-pro
+    benchie info oscbench
     benchie run gsm8k --url http://localhost:8000 --model my-model --limit 100
     benchie run mmlu --gguf ./model.gguf
     benchie run gsm8k --hnx owner/my-v33          # a HyperNix model, downloaded and run here

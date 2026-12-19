@@ -23,7 +23,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import data, items, scoring
+from . import data, items, registry, scoring
 from .models import Model
 from .registry import Benchmark
 
@@ -185,7 +185,9 @@ def local_leaderboard(benchmark_id: str, *, root: Path | None = None) -> list[di
     best: dict[str, dict[str, Any]] = {}
     for r in list_runs(root=root):
         s = r.get("summary") or {}
-        if r["benchmark"] != benchmark_id or r["status"] != "done" or s.get("accuracy") is None:
+        # Runs saved under an earlier id (rsostbtest-pro) count for the new one (oscbench).
+        if (registry.canonical_id(str(r["benchmark"])) != registry.canonical_id(benchmark_id)
+                or r["status"] != "done" or s.get("accuracy") is None):
             continue
         key = str(r["model"])
         if key not in best or s["accuracy"] > best[key]["accuracy"]:

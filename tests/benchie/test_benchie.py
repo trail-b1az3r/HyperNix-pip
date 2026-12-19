@@ -360,7 +360,7 @@ def test_command_line(home, server, tmp_path, capsys):
     from hypernix.interfaces.cli import main
 
     assert main(["benchie", "list"]) == 0
-    assert "rsostbtest-pro" in capsys.readouterr().out
+    assert "oscbench" in capsys.readouterr().out
     assert main(["benchie", "info", "ww2bench"]) == 0
     assert "Held out" in capsys.readouterr().out
     path = tmp_path / "b.jsonl"
@@ -374,3 +374,10 @@ def test_command_line(home, server, tmp_path, capsys):
     assert main(["benchie", "run", "gsm8k"]) == 2
     assert "name a model" in capsys.readouterr().err
     assert main(["benchie", "info", "nope"]) == 2
+
+
+def test_old_oscbench_id_still_works():
+    from hypernix.benchie import registry
+
+    assert registry.get("rsostbtest-pro") is registry.get("oscbench")
+    assert registry.get("oscbench").dataset == "ray0rf1re/OSCBench"

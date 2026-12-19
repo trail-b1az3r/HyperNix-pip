@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-__all__ = ["Benchmark", "BENCHMARKS", "get", "custom"]
+__all__ = ["Benchmark", "BENCHMARKS", "ALIASES", "canonical_id", "get", "custom"]
 
 
 @dataclass(frozen=True)
@@ -52,12 +52,12 @@ _HF = "https://huggingface.co"
 
 BENCHMARKS: dict[str, Benchmark] = {b.id: b for b in [
     Benchmark(
-        "rsostbtest-pro", "RSOSTBTEST-pro", "🛰", "Rayofire's Basic Orbital Strike Cannon Test (large): "
+        "oscbench", "OSCBench", "🛰", "Rayofire's Basic Orbital Strike Cannon Test (large): "
         "reasoning, coding, STEM, safety, tool use, multilingual", "ray0rf1re", "runnable",
-        adapter="rsostbtest", dataset="ray0rf1re/RSOSTBTEST-pro", config="examples", split="train",
-        rows=85, license="cc-by-4.0", homepage=f"{_HF}/datasets/ray0rf1re/RSOSTBTEST-pro",
-        leaderboard={"url": f"{_HF}/spaces/ray0rf1re/RSOSTBTEST-pro/resolve/main/leaderboard.json",
-                     "format": "rsostbtest", "page": f"{_HF}/spaces/ray0rf1re/RSOSTBTEST-pro"},
+        adapter="rsostbtest", dataset="ray0rf1re/OSCBench", config="examples", split="train",
+        rows=85, license="cc-by-4.0", homepage=f"{_HF}/datasets/ray0rf1re/OSCBench",
+        leaderboard={"url": f"{_HF}/spaces/ray0rf1re/OSCBench/resolve/main/leaderboard.json",
+                     "format": "rsostbtest", "page": f"{_HF}/spaces/ray0rf1re/OSCBench"},
         note="The 85 public examples; Benchie scores 29 of them itself: the numeric, multiple-choice, exact, normalized "
              "and structural (JSON) items itself; rubric, unit-test, research, agentic, tool-call "
              "and behaviour items need RSOSTBTEST's own runner and are reported as skipped.",
@@ -137,9 +137,18 @@ BENCHMARKS: dict[str, Benchmark] = {b.id: b for b in [
 ]}
 
 
+#: Earlier ids that still work: OSCBench was called RSOSTBTEST-pro.
+ALIASES: dict[str, str] = {"rsostbtest-pro": "oscbench"}
+
+
+def canonical_id(benchmark_id: str) -> str:
+    """The current id for a benchmark id, mapping an earlier id to the new one."""
+    return ALIASES.get(benchmark_id, benchmark_id)
+
+
 def get(benchmark_id: str) -> Benchmark:
     try:
-        return BENCHMARKS[benchmark_id]
+        return BENCHMARKS[canonical_id(benchmark_id)]
     except KeyError:
         raise ValueError(f"no benchmark called {benchmark_id!r}. Known: {', '.join(BENCHMARKS)}; "
                          "or hf:OWNER/NAME with --question and --answer") from None
