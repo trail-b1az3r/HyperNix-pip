@@ -1402,8 +1402,37 @@ hypernix-t1 built-in-runner backend               # pick the backend from a list
 hypernix-t1 built-in-runner start m.gguf --backend multilama   # through a llama.cpp fork
 hypernix-t1 built-in-runner status
 hypernix-t1 built-in-runner plan qwen3-8b
+hypernix-t1 built-in-runner stream "Why is the sky blue?"   # the reply as it arrives
 hypernix-t1 built-in-runner stop
 ```
+
+**Streaming a reply (0.73.4).** `stream` sends one prompt to the model
+the runner is serving and prints the reply token by token, then who
+answered, the time to the first token and the rate on stderr:
+
+```bash
+hypernix-t1 runner stream "Why is the sky blue?"
+hypernix-t1 runner stream -s "Answer in one line." -n 64 -t 0.2 "Name three GPUs"
+echo "summarise this" | hypernix-t1 runner stream -q > reply.txt
+hypernix-t1 runner stream --events "hi"            # each chunk as one JSON line
+```
+
+```
+→ qwen3-8b on hypernix
+The sky looks blue because …
+— qwen3-8b · first token 0.41s · ~212 tokens in 5.80s (39.3 tok/s)
+```
+
+It is the model alone, through `/inference/chat/stream`: no chat
+history, no HyperLink system prompt and no tools, so it is the way to
+see what the model itself does and how fast. `hypernix-t1 chat` is the
+conversation. `-m` asks another registered model; `-n`, `-t`, `--top-p`
+and `--stop` are sent only when given. Ctrl-C stops the reply and the
+server stops generating it. When nothing arrives for `--timeout` seconds
+(300) it says whether it was waiting for the first token or the next one
+and exits 1, rather than hanging. The token count is the server's when
+it sends one, and otherwise the number of pieces that arrived, marked
+`~`.
 
 **Choosing from a list (0.72.8).** In a terminal, `start` with no
 model, or with a name that matches nothing exactly, opens a picker like
