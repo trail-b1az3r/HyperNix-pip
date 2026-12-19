@@ -35,6 +35,73 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.3 — 2026-12-19
+
+The first release of the 0.73.3–0.73.5 stability series: HyperNix0xV4.1,
+a stable V3 family, Python 3.11 again, and image support for V4.x models.
+
+Breaking changes: none.
+
+
+
+### Beta / Dev → Release Summary
+
+This release is the finished work of `0.73.3.dev1` to `0.73.3.dev4`, plus
+hyperNix0xv4ximage, which is new here. HyperNix0xV4.1 and V4.1-MoE arrive
+as experimental, the V3 family is stable, and HyperLink for iOS has
+ExecuTorch, notifications and a Live Activity. T1 is 1.2.26.12.0.1, in the
+same generation, so every 1.2 client still connects. Bugs fixed: 20;
+security issues fixed: 1.
+
+
+
+### Features
+
+- hyperNix0xv4ximage (`hnx image4`, `hypernix.models.hnx0xv4ximage`), experimental: a released vision encoder and a new adapter (RMSNorm, then a two-layer GELU MLP into `d_model`) in front of a HyperNix0xV4, V4-MoE, V4.1 or V4.1-MoE model. Each `<image>` is replaced by the image's tokens at the embedding level; the V4.x model is unchanged, and `--stage adapter | text | encoder | all` trains one part with the rest frozen. See [HNX0xV4xImage](HNX0xV4xImage.md).
+- Its three encoders, `qwen3.8` (`Qwen/Qwen3.8-27B`), `qwen4` (`Qwen/Qwen4-35B-A3B`) and `lfm3` (`LiquidAI/LFM3-VL-2B`), are re-implemented in plain PyTorch, so running one needs neither transformers nor the repos' own code.
+- `hnx image4 get-encoder NAME -o DIR` downloads and extracts an encoder: it reads the safetensors headers and fetches only the vision tensors' byte ranges, about 0.9 GB for either Qwen model instead of the whole checkpoint. `--repo`, `--revision` and `--from DIR` (a model already on disk) are supported.
+- From the pre-releases: HyperNix0xV4.1 and V4.1-MoE (experimental, `-E v4.1`), on GGUF, Strife and the llama.cpp fork (0.73.3.dev1); sliding windows in FlashLegacy and `hnx cuda-cc61` (dev1); `hypernix.full.train` (dev1); HyperLink for iOS with ExecuTorch, notifications and a Live Activity (dev1); tvtop-max's mouse support and `ttop` (dev1); the V3 family stable under `brew new --arch` (dev4). Each pre-release's entry below has the details.
+
+
+
+### API
+
+- `HyperNix0xV4Model.forward` and `HyperNix0xV41Model.forward` take `inputs_embeds=`, which replaces the token embeddings; `input_ids` still feeds the Engram memory. Without it nothing changes.
+
+
+
+### Security
+
+- From 0.73.3.dev4: the Lab TUI's `lru` dependency moves from 0.12.5 to 0.18.5 (Dependabot alert), and a test keeps lm-eval's and llama-cpp-python's pickle caches off.
+
+
+
+### Fixes
+
+- `native/ggml-hnx/tools/patch_llamacpp.py` patches llama.cpp again after llama.cpp moved `create_memory` into the model classes: V4's memory hook is now an early return at the top of `create_memory`, which exists before and after that change. A tree patched the old way is converted, and revert removes either version.
+- The pre-releases fixed 19 bugs (11 in dev1, 3 in dev3, 5 in dev4); see their entries.
+
+
+
+### Documentation
+
+- New page [HNX0xV4xImage](HNX0xV4xImage.md); `image4` in [CLI](CLI.md), [Architectures](Architectures.md), Home and the roadmap.
+
+
+
+### Tests
+
+- `tests/models/test_hnx0xv4ximage.py`: download fetches only the encoder's tensors from sharded (Qwen) and single-file (LFM3) checkpoints, patches come in merge-block order, both tower families give one token per merged block, `inputs_embeds` matches the tokens with and without the cache on V4 and V4.1, a fused V4 and V4.1 model learns to tell two images apart and loads again, and the adapter stage leaves the encoder and the text model untouched.
+- Two T1 timing tests no longer depend on wall-clock budgets, so slow Windows runners pass them: `submit()` is checked against a handler that is still running, and job polling backs off on `RATE_LIMITED`.
+
+
+
+### Caveats
+
+- hyperNix0xv4ximage's towers were checked against each repo's tensor names and shapes and the models' published code, not against the original models' outputs on real images.
+
+
+
 ## 0.73.3.dev4 — 2026-12-17
 
 HyperNix0xV3, V3-2 and V3-3 are stable, built with `brew new --arch`, and

@@ -6,7 +6,7 @@ server decides what exists, what's available, and how much is left — see
 [Design principle](#design-principle).
 
 **Status: T1 v1.2.26.12.0.1** (long form `1.2.2026.12.0.1`) in
-`0.73.3.dev4` (pre-alpha 1): the 1.2 generation. It is new because
+`0.73.3` (pre-alpha 1): the 1.2 generation. It is new because
 `/web/v1` was removed (it answers `410` with its `/web/v2` successor),
 and it adds [ATC](#atc-api-traffic-control), with end-to-end encryption.
 Before it came the 1.1 generation, which began with T1 v1.1.26.9.0.0 in
@@ -1872,7 +1872,7 @@ and runs T1 v1.1.26.10.1.0 or newer sends one heartbeat an hour, unless
 `T1_PUBLIC_COUNTER=0`:
 
 ```json
-{"id": "<32 hex>", "t1_version": "1.2.26.12.0.1", "version": "0.73.3.dev4"}
+{"id": "<32 hex>", "t1_version": "1.2.26.12.0.1", "version": "0.73.3"}
 ```
 
 `id` is a SHA-256 of a random value the server made once and keeps in
