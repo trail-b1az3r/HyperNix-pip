@@ -269,9 +269,25 @@ cuda_setup() {
     fi
   fi
   echo "==> CUDA: $nvcc, ${arch:+sm_$arch, }host compiler $cxx"
-  CUDA_ARGS=(-DGGML_CUDA=ON "-DCMAKE_CUDA_COMPILER=$nvcc" "-DCMAKE_CUDA_HOST_COMPILER=$cxx"
-             "-DCMAKE_CUDA_FLAGS=-Wno-deprecated-gpu-targets")
+  # The toolkit's libraries, found and linked from its own folder. Only one
+  # CUDA is in ld.so.conf (usually the newest), so with an older toolkit
+  # beside it ld could not find libcudart.so.12 for the programs linked
+  # against libggml-cuda ("undefined reference to cudaLaunchKernel@libcudart.so.12")
+  # and llama-server would not have found it at run time either. An rpath
+  # fixes both: ld also searches it for a library's own dependencies.
+  local root libdir
+  root="$(cd "$(dirname "$nvcc")/.." && pwd)"
+  libdir="$root/lib64"
+  [ -d "$libdir" ] || libdir="$root/targets/$(uname -m)-linux/lib"
+  CUDA_ARGS=(-DGGML_CUDA=ON "-DCMAKE_CUDA_COMPILER=$nvcc" "-DCUDAToolkit_ROOT=$root"
+             "-DCMAKE_CUDA_HOST_COMPILER=$cxx" "-DCMAKE_CUDA_FLAGS=-Wno-deprecated-gpu-targets"
+             "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath,$libdir" "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-rpath,$libdir")
   [ -n "$arch" ] && CUDA_ARGS+=("-DCMAKE_CUDA_ARCHITECTURES=$arch")
+  if [ "$nvcc" != "${candidates[0]}" ]; then
+    # The system NCCL is built for the default CUDA, not this older one, and
+    # only helps with several GPUs: leave it out rather than load two CUDAs.
+    CUDA_ARGS+=(-DGGML_CUDA_NCCL=OFF)
+  fi
   return 0
 }
 [ "$CUDA_BUILD" = "1" ] && cuda_setup

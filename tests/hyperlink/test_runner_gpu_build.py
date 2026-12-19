@@ -148,6 +148,16 @@ class TestBuildShPicksACudaThatStillBuildsThisGpu:
         assert f"-DCMAKE_CUDA_HOST_COMPILER={tmp_path}/bin/g++-14" in out.stdout
         assert "-DCMAKE_CUDA_ARCHITECTURES=61" in out.stdout
         assert "-DCMAKE_CUDA_FLAGS=-Wno-deprecated-gpu-targets" in out.stdout
+        # Linked and loaded from the older toolkit's own folder, without the
+        # system NCCL that was built for the newer one.
+        assert f"-DCUDAToolkit_ROOT={tmp_path}/cuda-12.9" in out.stdout
+        assert f"-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath,{tmp_path}/cuda-12.9/" in out.stdout
+        assert "-DGGML_CUDA_NCCL=OFF" in out.stdout
+
+    def test_the_default_toolkit_keeps_nccl(self, tmp_path):
+        out = self._run(tmp_path, {"12.9": ["61", "75"]}, {"g++": True})
+        assert out.returncode == 0, out.stderr
+        assert "-DGGML_CUDA_NCCL=OFF" not in out.stdout
 
     def test_no_toolkit_for_the_gpu_says_what_to_install(self, tmp_path):
         out = self._run(tmp_path, {"14.0": ["75"]}, {"g++": True})
