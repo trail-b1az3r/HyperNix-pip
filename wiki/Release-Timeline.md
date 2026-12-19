@@ -1327,3 +1327,26 @@ timeline
         : 431772d6 - HyperLink- notifications for finished chat replies and new releases
 ```
 
+## Release v0.73.3 (2026-12-19)
+
+```mermaid
+timeline
+    title Release v0.73.3 Commits
+    0.73.3
+        : fd2907e3 - 0.73.3 changelog- the runner GPU and build.sh --cuda fixes
+        : 8ed31390 - build.sh --cuda- link and load an older toolkit from its own folder
+        : 3743dfaf - patch_llamacpp- keep the HyperNix model files out of llama.cpp's unity batches
+        : e8779725 - runner- refuse a GPU backend on a CPU-only llama.cpp; build.sh --cuda
+        : b3bc7d4b - chore- refresh generated docs data and release summaries
+        : 7b146fe7 - 0.73.3- prepare the release (version, changelog, BROKEN.md)
+        : 912a13f3 - chore- update JSON stats (scheduled)
+        : 9b7eb013 - Auto-update README header (hourly)
+        : 41995857 - hnx0xv4ximage- Qwen3.8, Qwen4 and LFM3 image encoders on V4.x models
+        : 14606962 - patch_llamacpp- hook V4 memory at the top of create_memory
+        : e2ff7c8e - chore- refresh generated docs data and release summaries
+        : 86efba2c - Make two T1 timing tests reliable on slow CI runners
+        : 1064ab9d - chore- refresh generated docs data and release summaries
+        : 1b1cb0c8 - chore- refresh generated docs data and release summaries
+        : 9bd5519c - chore- refresh generated docs data and release summaries
+```
+
