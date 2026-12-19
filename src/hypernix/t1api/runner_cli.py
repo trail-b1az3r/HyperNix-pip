@@ -38,6 +38,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -73,6 +74,7 @@ Examples:
   hypernix-t1 built-in-runner status
   hypernix-t1 built-in-runner plan qwen3-8b
   hypernix-t1 built-in-runner auto             # what this server usually runs
+  hypernix-t1 built-in-runner stream "Hello"   # the reply, token by token, with its timing
   hypernix-t1 built-in-runner stop
 
 `start` with no model named, on a terminal, lists the models this server
@@ -84,6 +86,12 @@ the list: one match is loaded, several are offered to choose from.
 `auto` loads the model loaded last (--most-used: loaded most often) that
 is still here, on the backend used most, with that model's last settings.
 With no history it starts the default model, as `start` does.
+
+`stream` sends one prompt to the model that is serving and prints the
+reply as it arrives, then the time to the first token and the rate. It
+is the model alone: no chat history, no HyperLink system prompt, no
+tools (`hypernix-t1 chat` is the conversation). Ctrl-C stops the reply,
+and the server stops generating it.
 
 `plan` says where a model's layers would go and changes nothing.
 Loading evicts whatever people are currently talking to, so seeing the
@@ -395,6 +403,27 @@ def build_parser() -> argparse.ArgumentParser:
     auto.add_argument("--dry-run", action="store_true",
                       help="say what would be loaded, and load nothing")
 
+    stream = sub.add_parser(
+        "stream", help="send a prompt to the model that is serving and print the reply "
+                       "as it arrives, with the time to the first token")
+    stream.add_argument("prompt", nargs="*", help="the prompt (default: read standard input)")
+    stream.add_argument("-s", "--system", default="", help="a system prompt (default: none)")
+    stream.add_argument("-m", "--model", default="",
+                        help="the model to ask (default: the one the runner is serving)")
+    stream.add_argument("-n", "--max-tokens", type=int, default=None,
+                        help="stop after this many tokens (default: the server's)")
+    stream.add_argument("-t", "--temperature", type=float, default=None,
+                        help="sampling temperature (default: the server's)")
+    stream.add_argument("--top-p", type=float, default=None, help="nucleus sampling (default: the server's)")
+    stream.add_argument("--stop", action="append", default=None, metavar="TEXT",
+                        help="stop when the reply would contain TEXT; may be given more than once")
+    stream.add_argument("--timeout", type=float, default=300.0, metavar="SECONDS",
+                        help="give up when nothing arrives for this long (default: 300)")
+    stream.add_argument("--events", action="store_true",
+                        help="print each streamed chunk as one JSON line instead of the text")
+    stream.add_argument("-q", "--quiet", action="store_true",
+                        help="print only the reply, without the model and timing lines")
+
     sub.add_parser("unload", help="stop serving; unloading nothing is a success")
     sub.add_parser("stop", help="the same as unload")
     return parser
@@ -440,6 +469,9 @@ def _run(parser: argparse.ArgumentParser, args: argparse.Namespace, url: str, ke
 
     if command == "backend":
         return _backend(url, key, args)
+
+    if command == "stream":
+        return _stream(url, key, args)
 
     if command == "status":
         status, body = _request("GET", f"{url}/runner/status", key)
@@ -670,6 +702,220 @@ def _backend(url: str, key: str, args: argparse.Namespace) -> int:
         return 0
     _print_status(body)
     return 0
+
+
+class _StreamRefused(Exception):
+    """The server answered the stream request with an HTTP error."""
+
+    def __init__(self, status: int, body: Any) -> None:
+        super().__init__(status)
+        self.status = status
+        self.body = body
+
+
+def _open_stream(url: str, key: str, payload: dict[str, Any], timeout: float):
+    """The open response of a ``text/event-stream`` POST.
+
+    *timeout* bounds every read, not the whole reply: a model that keeps
+    producing is never cut off, and one that goes quiet is reported.
+    """
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST")
+    request.add_header("Content-Type", "application/json")
+    request.add_header("Accept", "text/event-stream")
+    if key:
+        request.add_header("Authorization", f"Bearer {key}")
+    try:
+        return safe_urlopen(request, timeout=timeout)
+    except urllib.error.HTTPError as error:
+        body = error.read() or b"{}"
+        try:
+            parsed = json.loads(body)
+        except ValueError:
+            parsed = {"error": {"message": body.decode(errors="replace")}}
+        raise _StreamRefused(error.code, parsed) from None
+    except urllib.error.URLError as error:
+        if isinstance(error.reason, TimeoutError):
+            raise TimeoutError(str(error.reason)) from error
+        raise Unreachable(url, error.reason) from error
+
+
+def _stream_events(response):
+    """``(kind, value)`` for each server-sent event line, in order.
+
+    ``("open", dict)`` for the server's opening comment (which model and
+    backend answered), ``("chunk", dict)`` for each data frame, and
+    ``("done", None)`` at ``[DONE]``. Anything else is skipped: a
+    keep-alive comment is not part of the reply.
+    """
+    for raw in response:
+        line = raw.decode("utf-8", errors="replace").strip()
+        if line.startswith(": hypernix inference open "):
+            try:
+                yield "open", json.loads(line[len(": hypernix inference open "):])
+            except ValueError:
+                pass
+            continue
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if data == "[DONE]":
+            yield "done", None
+            return
+        try:
+            frame = json.loads(data)
+        except ValueError:
+            continue
+        if isinstance(frame, dict):
+            yield "chunk", frame
+
+
+def _stream_prompt(args: argparse.Namespace) -> str:
+    prompt = " ".join(args.prompt).strip()
+    if not prompt and not sys.stdin.isatty():
+        prompt = sys.stdin.read().strip()
+    return prompt
+
+
+def _stream(url: str, key: str, args: argparse.Namespace) -> int:
+    """``stream`` — one prompt to the served model, the reply as it arrives.
+
+    Through ``/inference/chat/stream``, the governed path: the same key
+    checks, quota and metering as any other client, and the server stops
+    the backend when this goes away, so Ctrl-C does not leave a reply
+    generating for nobody.
+    """
+    prompt = _stream_prompt(args)
+    if not prompt:
+        print("Nothing to send. Give a prompt, or pipe one in.", file=sys.stderr)
+        return 2
+
+    model = args.model
+    if not model:
+        status, body = _request("GET", f"{url}/runner/status", key)
+        if status >= 400:
+            return _fail(status, body)
+        if not (body or {}).get("loaded"):
+            print("Nothing is loaded, so there is nothing to stream from. "
+                  "`hypernix-t1 runner start` loads a model.", file=sys.stderr)
+            return 1
+        model = str(((body or {}).get("model") or {}).get("model_id") or "")
+        if not model:
+            print("The runner says a model is loaded but not which one; name it with --model.",
+                  file=sys.stderr)
+            return 1
+
+    messages = []
+    if args.system:
+        messages.append({"role": "system", "content": args.system})
+    messages.append({"role": "user", "content": prompt})
+    payload: dict[str, Any] = {"model": model, "messages": messages}
+    for field, value in (("max_tokens", args.max_tokens), ("temperature", args.temperature),
+                         ("top_p", args.top_p), ("stop", args.stop)):
+        if value is not None:
+            payload[field] = value
+
+    events = bool(args.events or args.json)
+    started = time.monotonic()
+    first: float | None = None
+    pieces = 0
+    usage_tokens: int | None = None
+    finish = ""
+    answered_by = model
+    wrote = False
+    trailing_newline = True
+    response = None
+    try:
+        response = _open_stream(f"{url}/inference/chat/stream", key, payload, args.timeout)
+        for kind, value in _stream_events(response):
+            if kind == "open":
+                answered_by = str(value.get("model") or model)
+                if not args.quiet and not events:
+                    backend = value.get("backend_name") or ""
+                    where = f" on {backend}" if backend else ""
+                    note = " (substituted)" if value.get("substituted") else ""
+                    print(f"→ {answered_by}{where}{note}", file=sys.stderr)
+                continue
+            if kind == "done":
+                break
+            if events:
+                print(json.dumps(value), flush=True)
+            error = value.get("error")
+            if error:
+                message = error.get("message") if isinstance(error, dict) else error
+                if wrote and not trailing_newline:
+                    sys.stdout.write("\n")
+                print(f"The stream failed: {message}", file=sys.stderr)
+                return 1
+            usage = value.get("usage")
+            if isinstance(usage, dict) and usage.get("completion_tokens") is not None:
+                usage_tokens = int(usage["completion_tokens"])
+            for choice in value.get("choices") or []:
+                choice = choice or {}
+                text = (choice.get("delta") or {}).get("content") or ""
+                if text:
+                    if first is None:
+                        first = time.monotonic()
+                    pieces += 1
+                    if not events:
+                        sys.stdout.write(text)
+                        sys.stdout.flush()
+                        wrote = True
+                        trailing_newline = text.endswith("\n")
+                if choice.get("finish_reason"):
+                    finish = str(choice["finish_reason"])
+    except _StreamRefused as refused:
+        return _fail(refused.status, refused.body)
+    except TimeoutError:
+        if wrote and not trailing_newline:
+            sys.stdout.write("\n")
+        waited = "the first token" if first is None else "the next token"
+        print(f"Nothing arrived from {answered_by} for {args.timeout:g}s while waiting for "
+              f"{waited}. The runner may be stuck; `hypernix-t1 logs` shows what it is doing, "
+              f"and --timeout waits longer.", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        if wrote and not trailing_newline:
+            sys.stdout.write("\n")
+        print("Stopped.", file=sys.stderr)
+        return 130
+    finally:
+        if response is not None:
+            try:
+                response.close()
+            except Exception:  # noqa: BLE001 -- closing is best effort
+                pass
+
+    ended = time.monotonic()
+    if wrote and not trailing_newline:
+        sys.stdout.write("\n")
+        sys.stdout.flush()
+    if not args.quiet and not events:
+        print(_stream_summary(answered_by, started, first, ended, pieces, usage_tokens, finish),
+              file=sys.stderr)
+    return 0
+
+
+def _stream_summary(model: str, started: float, first: float | None, ended: float,
+                    pieces: int, usage_tokens: int | None, finish: str) -> str:
+    """``— model · first token 0.42s · 128 tokens in 3.10s (41.3 tok/s)``.
+
+    The count is the server's own when it sent one; otherwise it is the
+    number of pieces that arrived, which llama.cpp sends one token at a
+    time, so it is marked as approximate.
+    """
+    parts = [f"— {model}"]
+    if first is None:
+        parts.append("no tokens")
+    else:
+        parts.append(f"first token {first - started:.2f}s")
+        count = usage_tokens if usage_tokens is not None else pieces
+        approx = "" if usage_tokens is not None else "~"
+        span = ended - first
+        rate = f" ({(count - 1) / span:.1f} tok/s)" if span > 0 and count > 1 else ""
+        parts.append(f"{approx}{count} tokens in {ended - started:.2f}s{rate}")
+    if finish and finish != "stop":
+        parts.append(finish)
+    return " · ".join(parts)
 
 
 def cli_main(argv: list[str] | None = None) -> int:

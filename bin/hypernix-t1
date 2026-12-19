@@ -1282,7 +1282,7 @@ hypernix-t1 — manage a T1 API server (also installed as hnx-t1)
                         What training is doing on this machine, and the
                         controls. Runs launched with launch-script appear
                         here on their own.
-  built-in-runner [start [MODEL]|auto|status|plan MODEL|stop]
+  built-in-runner [start [MODEL]|auto|status|plan MODEL|stream PROMPT|stop]
                         Serve a model out of this server's own llama.cpp
                         instead of forwarding to LM Studio. \`start\` with
                         no model named picks the one on this machine when
