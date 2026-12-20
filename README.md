@@ -1237,10 +1237,13 @@ the [`LICENSE`](LICENSE) file:
   license.
 - **HOS-NFY** — HOS-2.0.2 with express permission for independent
   scraping and machine-learning use, subject to its terms and its
-  Anthropic/Claude exclusion. It also requires disclosure if Anthropic
-  nevertheless uses covered, openly published material, prohibits Anthropic
-  code redistribution, and expressly welcomes independent frontier/open-model
-  developers such as DeepSeek, Alibaba's Qwen teams, and Moonshot AI's Kimi teams.
+  Anthropic/Claude exclusion. If Anthropic uses HOS-NFY-covered material
+  openly published by a non-Anthropic rights holder, it must disclose that
+  HOS-NFY material was used for any purpose, not only training, and may not
+  redistribute the covered code. These Anthropic-specific conditions do not
+  apply to other independent users; all other HOS-NFY terms still apply.
+  Independent frontier/open-model developers such as DeepSeek, Alibaba's
+  Qwen teams, and Moonshot AI's Kimi teams are expressly welcomed.
 
 **Mandatory training-data condition:** scraping, crawling, collecting,
 indexing, ingesting or otherwise using material from this repository as
