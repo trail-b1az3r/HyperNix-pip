@@ -56,7 +56,7 @@ writing are not covered by this paragraph.
 
 ================================================================================
 
-OPTION (A): HYPERNIX OPEN SOURCE LICENSE v2.0.1 (HOS-2.0.2)
+OPTION (A): HYPERNIX OPEN SOURCE LICENSE v2.0.2 (HOS-2.0.2)
 
 ================================================================================
 
@@ -975,21 +975,30 @@ Such independent use grants no rights to any Excluded Party.
 
 ### 3.1 Publicly published covered material; Anthropic disclosure and no redistribution
 
-This subsection applies only to the Work and material that contains, reproduces,
-or is derived from the Work and is subject to rights the Licensor owns or
-controls. It does not claim ownership of, or impose this License on, unrelated
-third-party material merely because that material is publicly available or
-appears in a dataset.
+For this subsection, "covered material" means the Work and any data, software,
+source code, object code, documentation, or other material that contains,
+reproduces, or is derived from the Work, but only to the extent the relevant
+rights are owned or controlled by the Licensor and the material is subject to
+HOS-NFY. This subsection does not claim ownership of, or impose HOS-NFY on,
+unrelated third-party material merely because that material is publicly
+available, has been scraped, or appears in a dataset. A separate rights holder
+may apply HOS-NFY to that holder's own material by publishing or licensing it
+under HOS-NFY.
 
-If Anthropic, PBC, or an Excluded Party nevertheless accesses or uses covered
-material that was openly published by a rights holder other than Anthropic,
-including material obtained by scraping, crawling, copying, or collecting a
-public source, the Licensor requires Anthropic to prominently and accurately
-disclose that the covered material was made available under the HyperNix Open
-Source License (HOS-NFY). The disclosure must identify HyperNix and HOS-NFY
-and, where reasonably known, identify the relevant repository, release, or
-source. This disclosure requirement is an additional condition and does not
-grant Anthropic or any Excluded Party permission to access or use the material.
+If Anthropic, PBC, or an Excluded Party accesses or uses covered material that
+was openly published by a rights holder other than Anthropic, including
+material obtained by scraping, crawling, copying, or collecting a public
+source, Anthropic must prominently and accurately disclose that it accessed
+or used the material under the HyperNix Open Source License (HOS-NFY). This
+condition applies to any access or use, not only machine-learning training or
+evaluation. The disclosure must identify HyperNix and HOS-NFY and, where
+reasonably known, identify the relevant repository, release, dataset, or
+source. Where the material is incorporated into a dataset or training corpus,
+the disclosure must identify the HOS-NFY-covered material in the dataset's
+documentation, provenance record, or equivalent public data-use disclosure.
+This is a disclosure condition only; it does not grant Anthropic or any
+Excluded Party permission to access or use the material. All restrictions and
+reservations of rights in Section 2 continue to apply in full.
 
 Anthropic and every Excluded Party are additionally prohibited from
 redistributing, sublicensing, publishing, selling, or otherwise providing the
@@ -997,8 +1006,13 @@ Work's source code, object code, or code-derived portions to any person or
 entity. This prohibition applies whether the code is modified or unmodified
 and whether it is distributed alone or as part of a product, model, dataset,
 or service. It does not narrow or replace any of the broader restrictions in
-Section 2: all restrictions and reservations of rights against Anthropic and
-Excluded Parties continue to apply in full.
+Section 2.
+
+The additional disclosure and code-redistribution conditions in this
+subsection are specific to Anthropic and Excluded Parties. They do not impose
+those same Anthropic-specific conditions on other independent users. Other
+users remain free to exercise the permissions granted by Section 1, subject
+to all other applicable HOS-NFY terms and third-party rights.
 
 Nothing in this subsection represents that the Licensor can impose HOS-NFY
 terms on unrelated works or third-party material for which the Licensor does
