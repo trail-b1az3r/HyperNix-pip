@@ -32,6 +32,15 @@ You may not combine, merge, or cherry-pick terms from the three license options.
 The choice applies to the recipient’s use of the Software and does not alter the
 license under which any separate component is provided.
 
+Notwithstanding the other options, any scraping, crawling, collection,
+indexing, ingestion, or use of material from this repository as machine-learning
+training or evaluation data is authorized only under Option (C), HOS-NFY.
+Options (A) and (B) do not grant permission to use repository material as
+training or evaluation data. Any such use must comply with all HOS-NFY terms,
+including its Anthropic/Claude exclusion. This requirement applies to
+previously published repository material only to the extent the Licensor owns
+or controls the relevant rights and may lawfully impose the requirement.
+
 This multi-license applies from version 2.0.1 of the Software. Releases
 published before it remain available under the licenses they were published
 with, unless the copyright holder expressly relicenses a specific release.
