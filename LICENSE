@@ -17,7 +17,7 @@ any one of the following licenses, at Your option:
       — the MIT-style license with an express exclusion for Anthropic and
         Claude-related systems, reproduced in full below; or
 
-  (C) HyperNix Open Source License — No Foundation/Anthropic Training (HOS-NFY)
+  (C) HyperNix Open Source License (HOS-NFY)
       — HOS-2.0.1 with express permission for independent scraping and
         machine-learning use, and an Anthropic/Claude exclusion.
 
@@ -556,7 +556,7 @@ is furnished to do so, subject to the following conditions:
 ================================================================================
 
 ================================================================================
-OPTION (C): HYPERNIX OPEN SOURCE LICENSE — NO FOUNDATION/ANTHROPIC TRAINING
+OPTION (C): HYPERNIX OPEN SOURCE LICENSE
 (HOS-NFY)
 ================================================================================
 
@@ -644,8 +644,7 @@ remain in effect.
 
 ### 5. License identity and selection
 
-The license name is HyperNix Open Source License — No Foundation/Anthropic
-Training (HOS-NFY). HOS-NFY consists of Option (A), HOS-2.0.1, together
+The license name is HyperNix Open Source License (HOS-NFY). HOS-NFY consists of Option (A), HOS-2.0.1, together
 with this Option (C). A notice selecting HOS-NFY must identify both
 "HOS-NFY" and "HOS-2.0.1". HOS-NFY does not change the default license:
 Option (A), HOS-2.0.1, remains the default unless HOS-NFY or another
@@ -669,7 +668,7 @@ replacing the bracketed fields with your own identifying information:
 
       (B) the MIT + No Claude License, Version 1.0 (MITNC-1.0); or
 
-      (C) the HyperNix Open Source License — No Foundation/Anthropic Training
+      (C) the HyperNix Open Source License
           (HOS-NFY), consisting of HOS-2.0.1 plus the additional terms in
           Option (C).
 
