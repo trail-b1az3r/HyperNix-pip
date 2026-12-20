@@ -1206,6 +1206,10 @@ three options below (see the full text in [`LICENSE`](LICENSE)):
   and machine-learning training, while excluding Anthropic and Claude-related
   systems from access, scraping, and training.
 
+**Scraping/training requirement:** any use of HyperNix repository material as
+machine-learning training or evaluation data must use HOS-NFY (Option C),
+regardless of which option is selected for ordinary software use.
+
 You must pick one license and follow its terms — you can't mix terms
 from them. Releases before 0.73.0 stay available under the licenses
 they shipped with (HOS-1.1 or Apache-2.0 from 0.72.8a1; LLU-0.1 or
