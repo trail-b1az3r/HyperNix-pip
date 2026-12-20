@@ -5,48 +5,77 @@
 
 <p align="center">
   <img alt="PyPI" src="https://img.shields.io/badge/PyPI-v0.73.3-ff2d55?style=for-the-badge&logo=pypi&logoColor=white" />
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.12--3.15-00c9ff?style=for-the-badge&logo=python&logoColor=white" />
-  <img alt="License" src="https://img.shields.io/badge/License-HOS--2.0.1%20/%20Apache--2.0%20/%20HOSUP--1.1-00c853?style=for-the-badge" />
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.11--3.15-00c9ff?style=for-the-badge&logo=python&logoColor=white" />
+  <img alt="License" src="https://img.shields.io/badge/License-HOS--2.0.1%20/%20MITNC--1.0%20/%20HOS--NFY-00c853?style=for-the-badge" />
   <a href="https://github.com/trail-b1az3r/HyperNix-pip/blob/main/wiki/T1-API.md#the-public-server-counter"><img alt="Public T1 servers" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftrail-b1az3r%2FHyperNix-pip%2Fmain%2Fdocs%2Fpublic%2Fv1%2Ft1-counter-badge.json&style=for-the-badge" /></a>
 </p>
 <!-- README_HEADER_END -->
 
 **End-to-end toolkit for training ai models on modern or old devices, originaly for converting hypernix.1 into gguf, now for all around training**
 
-## What's fixed in this update
+## What's new: 0.73.4.dev1 — streaming T1 runner
 
-The first section below covers 0.73.0 (published as `0.73.0a1`, then
-`0.73.0`; `0.73.0.dev1`, `.dev2` and `0.73.0a2` were development
-builds); the ones after it cover 0.72.8, 0.72.6 and 0.72.5. [`wiki/Changelog.md`](wiki/Changelog.md) is the canonical
-per-release history, and [`wiki/Roadmap.md`](wiki/Roadmap.md) says what
-is next.
+This is the current development pre-release. It adds a streaming command
+for the model already served by the built-in T1 runner:
 
-## What's new: 0.73.0 — Strife, Pressure Cooker V7, and ATC
+- **hnx-t1 runner stream** (also **hypernix-t1 built-in-runner stream**)
+  sends a prompt to the served model and prints its reply token by token.
+- The reply goes to stdout; model identity, time to first token and
+  generation rate go to stderr, so redirecting output captures only the
+  answer.
+- Supports a system prompt, model selection, generation controls,
+  reply-only output (-q), and newline-delimited JSON events (--events).
+  Prompts can be piped in.
+- A stalled stream times out with a useful first-token/next-token
+  explanation. Ctrl-C cancels generation on the server.
+- Uses the normal T1 streaming endpoint, so authentication, quota and
+  metering remain in effect. It is a single model prompt, not a
+  conversation: no chat history, HyperLink system prompt or tools.
 
-T1 is now **T1 v1.2.26.12.0.1**, a new generation because `/web/v1` is
-gone: every route under it answers `410 Gone` and names its `/web/v2`
-successor.
+See the [0.73.4.dev1 changelog](wiki/Changelog.md#0734dev1--2026-12-19)
+and [T1 runner CLI documentation](wiki/CLI.md#hypernix-t1-built-in-runner).
 
-- **Strife, HyperNix's own GGUF runtime.** `hnx strife inspect | run |
-  chat | diag | benchmark MODEL`: native quantized kernels
-  (`hnx strife kernels build`), GPU offload with `--gpu-layers`, and the
-  qwen35, qwen35moe, lfm3 and glm4moe architectures. It is a runner
-  backend on T1 and in HyperLink. See [Strife](wiki/Strife.md).
-- **Pressure Cooker V7 and Optimizer Framework V2.** Six V7 variants
-  (Balanced, V7V, Mini, Q, S, M), one call that creates any HyperNix
-  optimizer, auto-selection that says why, and `hnx optimizer benchmark`.
-  The measured results, including where AdamW still wins, are on the
-  [Pressure Cooker V7](wiki/Pressure-Cooker-V7.md) page.
-- **ATC, API traffic control**: the outermost layer of the T1 API, with
-  end-to-end encryption (`hypernix-atc/1`).
-- **`hnx sandbox DIR`** (`hnx sb`): a command, or your shell, shut inside
-  one folder.
-- **`hnx chat` never downloads a model on its own.** `-r HF_ID` downloads
-  one from Hugging Face; `-M PATH` runs a folder or a `.gguf` file.
-- **Relay continuations in HyperLink**: an answer the context cut off
-  carries on.
+## What's new: 0.73.3 — V4.1, stable V3, and full SLM training
 
-The HyperLink DMGs for the Mac are paused until 0.73.2.
+The 0.73.3 release starts the 0.73.3–0.73.5 stability series. It
+combines experimental V4.1 architectures, a stable V3 family, a new
+full-training API and major HyperLink improvements. There are no
+breaking changes.
+
+- **HyperNix0xV4.1 and V4.1-MoE (experimental).** V4.1 adds sliding-window
+  and Tidepool attention, Keel memory slots, a looped core and the
+  TurboQuant KV cache. It runs through GGUF, Strife and the HyperNix
+  llama.cpp fork.
+- **V3, V3-2 and V3-3 are stable.** Their checkpoint format and
+  interfaces are frozen; brew new --arch v3|v3-2|v3-3 builds them.
+- **hypernix.full.train** is a dedicated SLM training API. It streams
+  text, JSONL and CSV data and supports gradient accumulation, AdamW,
+  warmup and learning-rate schedules, FP16/BF16 autocast, validation,
+  early stopping, JSONL metrics, retained checkpoints and full
+  optimizer/scheduler/scaler/RNG-state resume. This release's entry
+  point is single-process and single-device; DDP, FSDP and multi-node
+  training are not claimed.
+- **FlashLegacy sliding-window attention** adds forward and backward
+  kernels for windowed attention, enabling V4/V4.1 sliding-window
+  layers to train through the verified FlashLegacy path.
+- **hnx cuda-cc61** restores a workable CUDA 13 toolchain route for
+  Pascal GPUs such as the GTX 1080 by routing older architectures to
+  an installed CUDA 12 toolkit while leaving newer targets on CUDA 13.
+- **HyperLink for iOS gains on-device ExecuTorch.** It can run .pte
+  language models and fine-tune supported trainable models from
+  .tokens files. HyperLink also gains notifications, a Live Activity,
+  server-version checks and a maintenance screen.
+- **Experimental V4.x image support.** hnx image4 adds a vision
+  encoder and adapter for V4, V4-MoE, V4.1 and V4.1-MoE, with staged
+  training and selective encoder downloads.
+- **T1 v1.2.26.12.0.1** adds maintenance, restart/update timers,
+  connection inspection and an in-memory debug log while remaining
+  compatible with T1 1.2 clients.
+- The release fixes 23 bugs and one security issue. It also adds
+  streaming SHA-256/SHA3-256 manifests for completed SafeTensors weights.
+
+See the [0.73.3 changelog](wiki/Changelog.md#0733--2026-12-19) for the
+complete feature, API, security, fix and test history.
 
 ## What's new: 0.72.8 — Claude Code, relays, image models, and Python 3.15
 
@@ -90,8 +119,8 @@ every route.
 
 ## Table of contents
 
-- [What's fixed in this update](#whats-fixed-in-this-update)
-- [What's new: 0.73.0 — Strife, Pressure Cooker V7, and ATC](#whats-new-0730--strife-pressure-cooker-v7-and-atc)
+- [What's new: 0.73.4.dev1 — streaming T1 runner](#whats-new-0734dev1--streaming-t1-runner)
+- [What's new: 0.73.3 — V4.1, stable V3, and full SLM training](#whats-new-0733--v41-stable-v3-and-full-slm-training)
 - [What's new: 0.72.8 — Claude Code, relays, image models, and Python 3.15](#whats-new-0728--claude-code-relays-image-models-and-python-315)
 - [What's new: 0.72.6 — daily keys, conceal, and a quicker waiter](#whats-new-0726--daily-keys-conceal-and-a-quicker-waiter)
 - [What's new: 0.72.5 — drafts, bundles, accounts, and a car](#whats-new-0725--drafts-bundles-accounts-and-a-car)
@@ -1195,25 +1224,32 @@ python scripts/measure_optimizer_memory.py  # exact optimizer-state bytes per pa
 
 ## License
 
-HyperNix is **multi-licensed** from 0.73.0 — recipients choose one of the
-three options below (see the full text in [`LICENSE`](LICENSE)):
+HyperNix is **multi-licensed** from version 2.0.1 of the license
+(the 0.73.0 release line onward). For ordinary software use, recipients
+may choose exactly one of these options; see the complete terms in
+the [`LICENSE`](LICENSE) file:
 
-- **HOS-2.0.1** — the HyperNix Open Source License, Version 2.0.1. This is
-  the **default** if you don't make an active choice.
-- **MITNC-1.0** — MIT + No Claude License, Version 1.0. Anthropic and
-  Claude-related systems are excluded; see the full license text.
-- **HOS-NFY** — HOS-2.0.1 with explicit permission for independent scraping
-  and machine-learning training, while excluding Anthropic and Claude-related
-  systems from access, scraping, and training.
+- **HOS-2.0.1** — the default if no other option is expressly selected.
+  This is a custom license derived from Apache-2.0; it is **not OSI-approved**.
+- **MITNC-1.0** — MIT + No Claude License. It excludes Anthropic, its
+  affiliates and Claude-related systems from the uses specified in the
+  license.
+- **HOS-NFY** — HOS-2.0.1 with express permission for independent
+  scraping and machine-learning use, subject to its terms and its
+  Anthropic/Claude exclusion.
 
-**Scraping/training requirement:** any use of HyperNix repository material as
-machine-learning training or evaluation data must use HOS-NFY (Option C),
-regardless of which option is selected for ordinary software use.
+**Mandatory training-data condition:** scraping, crawling, collecting,
+indexing, ingesting or otherwise using material from this repository as
+machine-learning training or evaluation data is permitted **only under
+HOS-NFY**, regardless of which option governs ordinary software use.
+HOS-2.0.1 and MITNC-1.0 do not grant training/evaluation-data permission.
+HOS-NFY's permission does not extend to Anthropic/Claude systems.
 
-You must pick one license and follow its terms — you can't mix terms
-from them. Releases before 0.73.0 stay available under the licenses
-they shipped with (HOS-1.1 or Apache-2.0 from 0.72.8a1; LLU-0.1 or
-HOS-1.0 before that).
+Choose one option for ordinary software use and follow it as written;
+do not combine or cherry-pick terms. The training-data condition is
+separate and always applies. This multi-license applies from version
+2.0.1; earlier releases remain under the licenses they were originally
+published with unless separately relicensed by the rights holder.
 
 
 Full detail in the [Changelog](wiki/Changelog.md).
