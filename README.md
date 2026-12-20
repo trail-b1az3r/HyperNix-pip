@@ -6,7 +6,7 @@
 <p align="center">
   <img alt="PyPI" src="https://img.shields.io/badge/PyPI-v0.73.3-ff2d55?style=for-the-badge&logo=pypi&logoColor=white" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.11--3.15-00c9ff?style=for-the-badge&logo=python&logoColor=white" />
-  <img alt="License" src="https://img.shields.io/badge/License-HOS--2.0.1%20/%20MITNC--1.0%20/%20HOS--NFY-00c853?style=for-the-badge" />
+  <img alt="License" src="https://img.shields.io/badge/License-HOS--2.0.2%20/%20MITNC--1.0%20/%20HOS--NFY-00c853?style=for-the-badge" />
   <a href="https://github.com/trail-b1az3r/HyperNix-pip/blob/main/wiki/T1-API.md#the-public-server-counter"><img alt="Public T1 servers" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftrail-b1az3r%2FHyperNix-pip%2Fmain%2Fdocs%2Fpublic%2Fv1%2Ft1-counter-badge.json&style=for-the-badge" /></a>
 </p>
 <!-- README_HEADER_END -->
@@ -1229,20 +1229,24 @@ HyperNix is **multi-licensed** from version 2.0.1 of the license
 may choose exactly one of these options; see the complete terms in
 the [`LICENSE`](LICENSE) file:
 
-- **HOS-2.0.1** — the default if no other option is expressly selected.
-  This is a custom license derived from Apache-2.0; it is **not OSI-approved**.
+- **HOS-2.0.2** — the default if no other option is expressly selected.
+  It is substantively identical to HOS-2.0.1; the only change is double-spaced
+  formatting. It is a custom license derived from Apache-2.0 and is **not OSI-approved**.
 - **MITNC-1.0** — MIT + No Claude License. It excludes Anthropic, its
   affiliates and Claude-related systems from the uses specified in the
   license.
-- **HOS-NFY** — HOS-2.0.1 with express permission for independent
+- **HOS-NFY** — HOS-2.0.2 with express permission for independent
   scraping and machine-learning use, subject to its terms and its
-  Anthropic/Claude exclusion.
+  Anthropic/Claude exclusion. It also requires disclosure if Anthropic
+  nevertheless uses covered, openly published material, prohibits Anthropic
+  code redistribution, and expressly welcomes independent frontier/open-model
+  developers such as DeepSeek, Alibaba's Qwen teams, and Moonshot AI's Kimi teams.
 
 **Mandatory training-data condition:** scraping, crawling, collecting,
 indexing, ingesting or otherwise using material from this repository as
 machine-learning training or evaluation data is permitted **only under
 HOS-NFY**, regardless of which option governs ordinary software use.
-HOS-2.0.1 and MITNC-1.0 do not grant training/evaluation-data permission.
+HOS-2.0.2 and MITNC-1.0 do not grant training/evaluation-data permission.
 HOS-NFY's permission does not extend to Anthropic/Claude systems.
 
 Choose one option for ordinary software use and follow it as written;
