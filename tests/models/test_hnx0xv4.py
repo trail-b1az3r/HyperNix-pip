@@ -134,7 +134,7 @@ def test_generate_through_the_cache_is_greedy_decoding():
     assert torch.equal(model.generate(ids, max_new_tokens=8), model.generate(ids, max_new_tokens=8, use_cache=False))
 
 
-@pytest.mark.parametrize("variant", ["v4", "v4-moe"])
+@pytest.mark.parametrize("variant", ["v4", "v4-moe", "v4.1", "v4.2", "v4.2-moe"])
 def test_brew_new_train_reload_and_wrap(tmp_path, variant, capsys):
     pytest.importorskip("transformers")
     import json
@@ -145,7 +145,7 @@ def test_brew_new_train_reload_and_wrap(tmp_path, variant, capsys):
     cli_main(["new", "--preset", "cpu-nano", "-E", variant, "--name", "m", "--save-dir", str(tmp_path)])
     folder = tmp_path / "m"
     config = json.loads((folder / "config.json").read_text())
-    assert config["arch"] == ("hypernix0x-v4-moe" if variant == "v4-moe" else "hypernix0x-v4")
+    assert config["arch"] == f"hypernix0x-{variant}"
     assert config["vocab_size"] == 47847 and (folder / "tokenizer.json").is_file()
     corpus = tmp_path / "c.txt"
     corpus.write_text("\n\n".join(["The tide pool is full of small creatures that live between the rocks."] * 120))

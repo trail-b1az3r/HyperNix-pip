@@ -1,7 +1,8 @@
 """hypernix.wrap — HyperNix's own models inside other libraries' APIs.
 
-HyperNix0xV3, V3-2 and V3-3 (``hnx brew new --arch v3``) are not architectures that
-released Transformers knows. This package puts them behind the interfaces
+HyperNix0xV3, V3-2 and V3-3 (``hnx brew new --arch v3``), and V4, V4.1 and V4.2 with
+their MoE forms (``-E v4``, ``v4.1``, ``v4.2``), are not architectures that released
+Transformers knows. This package puts them behind the interfaces
 those libraries take, so the tools built on them work unchanged:
 
 * **Transformers** (:mod:`hypernix.wrap.hf`): :class:`HyperNixForCausalLM`
