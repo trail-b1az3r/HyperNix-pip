@@ -1224,39 +1224,46 @@ python scripts/measure_optimizer_memory.py  # exact optimizer-state bytes per pa
 
 ## License
 
-HyperNix is **multi-licensed** from version 2.0.1 of the license
-(the 0.73.0 release line onward). For ordinary software use, recipients
-may choose exactly one of these options; see the complete terms in
-the [`LICENSE`](LICENSE) file:
+HyperNix is distributed under the **HyperNix Multi-License** in
+[`LICENSE`](LICENSE). It provides three independent options for ordinary
+software use. You may select exactly one option; if you do not expressly
+select one, **Option (A), HOS-2.0.2, is the default**. You may not combine
+or cherry-pick terms from different options.
 
-- **HOS-2.0.2** — the default if no other option is expressly selected.
-  It is substantively identical to HOS-2.0.1; the only change is double-spaced
-  formatting. It is a custom license derived from Apache-2.0 and is **not OSI-approved**.
-- **MITNC-1.0** — MIT + No Claude License. It excludes Anthropic, its
-  affiliates and Claude-related systems from the uses specified in the
-  license.
-- **HOS-NFY** — HOS-2.0.2 with express permission for independent
-  scraping and machine-learning use, subject to its terms and its
-  Anthropic/Claude exclusion. If Anthropic uses HOS-NFY-covered material
-  openly published by a non-Anthropic rights holder, it must disclose that
-  HOS-NFY material was used for any purpose, not only training, and may not
-  redistribute the covered code. These Anthropic-specific conditions do not
-  apply to other independent users; all other HOS-NFY terms still apply.
-  Independent frontier/open-model developers such as DeepSeek, Alibaba's
-  Qwen teams, and Moonshot AI's Kimi teams are expressly welcomed.
+- **Option (A) — HOS-2.0.2 (HyperNix Open Source License, Version 2.0.2).**
+  This is the default license. Version 2.0.2 changes the prior HOS-2.0.1
+  text only by making its formatting double-spaced; it does not grant
+  machine-learning training or evaluation-data permission.
+- **Option (B) — MITNC-1.0 (MIT + No Claude License, Version 1.0).**
+  An MIT-style license that expressly reserves all rights against
+  Anthropic, its affiliates, and Claude-related systems for the uses
+  described in the license. Independent users retain the permissions
+  granted by the license, subject to its terms.
+- **Option (C) — HOS-NFY (HyperNix Open Source License Not For You).**
+  HOS-NFY incorporates HOS-2.0.2 in full and adds its own terms. It
+  expressly permits independent scraping, collection, and machine-learning
+  training and evaluation use, subject to its conditions and its
+  Anthropic/Claude exclusion. Its additional terms require Anthropic to
+  disclose covered material openly published by non-Anthropic rights
+  holders if Anthropic accesses or uses it, and prohibit Anthropic and
+  other Excluded Parties from redistributing, sublicensing, publishing,
+  selling, or otherwise providing covered code. Those additional
+  Anthropic-specific conditions do not apply to independent users merely
+  because they develop frontier or open models. The license expressly
+  welcomes independent developers, including DeepSeek, Alibaba's Qwen
+  teams, and Moonshot AI's Kimi teams.
 
-**Mandatory training-data condition:** scraping, crawling, collecting,
-indexing, ingesting or otherwise using material from this repository as
-machine-learning training or evaluation data is permitted **only under
-HOS-NFY**, regardless of which option governs ordinary software use.
-HOS-2.0.2 and MITNC-1.0 do not grant training/evaluation-data permission.
-HOS-NFY's permission does not extend to Anthropic/Claude systems.
+**Mandatory training-data condition:** notwithstanding the ordinary-use
+license option selected, scraping, crawling, collecting, indexing, ingesting,
+or otherwise using material from this repository as machine-learning
+training or evaluation data is authorized **only under Option (C), HOS-NFY**.
+Options (A) and (B) do not grant that permission. HOS-NFY's permission does
+not extend to Anthropic or any other Excluded Party. This condition applies
+to earlier repository material only to the extent the Licensor owns or
+controls the relevant rights and may lawfully impose it; it does not claim
+rights over unrelated third-party material.
 
-Choose one option for ordinary software use and follow it as written;
-do not combine or cherry-pick terms. The training-data condition is
-separate and always applies. This multi-license applies from version
-2.0.1; earlier releases remain under the licenses they were originally
-published with unless separately relicensed by the rights holder.
-
-
-Full detail in the [Changelog](wiki/Changelog.md).
+The multi-license applies from version 2.0.1 of the Software. Earlier
+releases remain governed by the licenses under which they were originally
+published unless the relevant rights holder separately relicenses them.
+See the complete terms and application notice in [`LICENSE`](LICENSE).
