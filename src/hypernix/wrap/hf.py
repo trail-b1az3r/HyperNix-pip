@@ -1,4 +1,4 @@
-"""hypernix.wrap.hf — HyperNix0xV3, V3-2 and V3-3 as a Transformers model.
+"""hypernix.wrap.hf — HyperNix0xV3, V3-2, V3-3, V4, V4.1 and V4.2 as a Transformers model.
 
 :class:`HyperNixForCausalLM` is a ``PreTrainedModel`` whose only module is the
 native HyperNix model (``self.model``): the forward pass is HyperNix's own,
@@ -10,10 +10,11 @@ the ``Auto*`` classes (model type ``hypernix_native``).
 Two things differ from a stock Transformers decoder, both because of what
 the architectures are rather than the wrapper:
 
-* **The cache is V3-3's compact cache** (:class:`HyperNixCache`), not a
-  per-token KV cache: V3 and V3-2 decode through a lossless V3-3 view of
-  their own weights, so ``generate()`` gives exactly the uncached result;
-  V3-3 decodes at its configured ``kv_bits``. Beam search and contexts
+* **The cache is the native model's own** (:class:`HyperNixCache`), not a
+  per-token KV cache: V3-3 and the V4 family (V4, V4.1, V4.2 and their MoE
+  forms) decode through theirs, at their configured ``kv_bits``; V3 and V3-2
+  decode through a lossless V3-3 view of their own weights. With a lossless
+  cache ``generate()`` gives exactly the uncached result. Beam search and contexts
   past ``max_seq_len`` fall back to rerunning the sequence.
 * **Padding is removed, not masked**: a row with masked-out tokens is run on
   its real tokens alone (Tidepool pools whole chunks into summaries, so a
@@ -61,6 +62,11 @@ PLAIN_CHAT_TEMPLATE = ("{% for message in messages %}{{ message['role'] }}: {{ m
                        "{% endfor %}{% if add_generation_prompt %}assistant: {% endif %}")
 _V5 = int(transformers.__version__.split(".")[0]) >= 5
 
+#: The architectures with a looped core, which ``loops=`` re-runs.
+LOOPED_ARCHS = ("hypernix0x-v3-2", "hypernix0x-v3-3", "hypernix0x-v4.1", "hypernix0x-v4.1-moe",
+                "hypernix0x-v4.2", "hypernix0x-v4.2-moe")
+LOOPS_ERROR = "loops is for the looped models (HyperNix0xV3-2, V3-3, V4.1 and V4.2)"
+
 #: Written beside an exported model, so ``trust_remote_code=True`` finds the classes.
 REMOTE_CODE = '''"""HyperNix's Transformers wrapper: this folder needs `pip install hypernix`."""
 from hypernix.wrap.hf import HyperNixForCausalLM, HyperNixHFConfig  # noqa: F401
@@ -83,7 +89,8 @@ class HyperNixHFConfig(PretrainedConfig):
         if native:
             kwargs.setdefault("vocab_size", native.get("vocab_size"))
             kwargs.setdefault("hidden_size", native.get("d_model"))
-            kwargs.setdefault("num_attention_heads", native.get("n_heads"))
+            # V4's n_heads are DeltaNet heads; its attention heads are attn_heads.
+            kwargs.setdefault("num_attention_heads", native.get("attn_heads") or native.get("n_heads"))
             kwargs.setdefault("num_key_value_heads", native.get("n_kv_heads"))
             kwargs.setdefault("num_hidden_layers", native.get("n_layers"))
             kwargs.setdefault("max_position_embeddings", native.get("max_seq_len"))
@@ -164,7 +171,7 @@ class HyperNixCache(Cache):
 
 
 class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
-    """A native HyperNix0xV3 / V3-2 / V3-3 model behind ``PreTrainedModel``."""
+    """A native HyperNix0xV3 / V3-2 / V3-3 / V4 / V4.1 / V4.2 model behind ``PreTrainedModel``."""
 
     config_class = HyperNixHFConfig
     base_model_prefix = "hypernix"
@@ -172,14 +179,15 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
     supports_gradient_checkpointing = False
     _supports_cache_class = False
     _is_stateful = False
-    _no_split_modules = ["HyperNix0xV3Block", "HyperNix0xV32Block", "HyperNix0xV33Block"]
+    _no_split_modules = ["HyperNix0xV3Block", "HyperNix0xV32Block", "HyperNix0xV33Block", "HyperNix0xV4Block",
+                         "HyperNix0xV41Block", "HyperNix0xV42Block"]
     # The head shares the embedding when the native config says so.
     _tied_weights_keys = {"model.lm_head.weight": "model.embed.weight"} if _V5 else ["model.lm_head.weight"]
 
     def __init__(self, config: HyperNixHFConfig) -> None:
         super().__init__(config)
         if not is_v3_family(config.native):
-            raise ValueError(f"not a HyperNix0xV3-family config (arch {config.arch!r})")
+            raise ValueError(f"not a native HyperNix config (V3 or V4 family; arch {config.arch!r})")
         self.native_config = config_from_dict(config.native)
         self.model: Any = model_for(self.native_config)
         self.post_init()
@@ -208,20 +216,20 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
 
     @property
     def loops_supported(self) -> bool:
-        return self.config.arch in ("hypernix0x-v3-2", "hypernix0x-v3-3")
+        return self.config.arch in LOOPED_ARCHS
 
     def _logits(self, input_ids: torch.Tensor, loops: int | None) -> torch.Tensor:
         if loops is None:
             return self.model(input_ids)
         if not self.loops_supported:
-            # Refuse rather than drop it: a V3 model has no looped core to re-run.
-            raise ValueError(f"loops is for HyperNix0xV3-2 and V3-3; this model is {self.config.arch!r}")
+            # Refuse rather than drop it: a V3 or V4 model has no looped core to re-run.
+            raise ValueError(f"{LOOPS_ERROR}; this model is {self.config.arch!r}")
         return self.model(input_ids, loops=int(loops))
 
     def _cache_reader(self) -> Any:
-        """A V3-3 view of this model's weights for cached decoding (the model itself for V3-3)."""
+        """A V3-3 view of this model's weights for cached decoding (the model itself for V3-3 and V4.x)."""
         if callable(getattr(self.model, "new_cache", None)):
-            return self.model          # V3-3 and V4 decode through their own caches
+            return self.model          # V3-3, V4, V4.1 and V4.2 decode through their own caches
         from ..models.hnx0xv3_3 import HyperNix0xV33Model
         from ..models.v3convert import convert
 
@@ -265,7 +273,7 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
         if labels is not None and input_ids.shape[1] > limit:
             raise ValueError(f"{input_ids.shape[1]} tokens is longer than this model's {limit}")
         if loops is not None and not self.loops_supported:
-            raise ValueError(f"loops is for HyperNix0xV3-2 and V3-3; this model is {self.config.arch!r}")
+            raise ValueError(f"{LOOPS_ERROR}; this model is {self.config.arch!r}")
         unpadded = attention_mask is None or bool(attention_mask.bool().all())
         cache = past_key_values if isinstance(past_key_values, HyperNixCache) and past_key_values.valid else None
         longest = int(attention_mask.sum(-1).max()) if attention_mask is not None else input_ids.shape[1]
@@ -422,7 +430,7 @@ def load_model(source: str | Path, *, device: str | None = None, dtype: str | to
         if not is_v3_family(data):
             raise ValueError(
                 f"{folder} is a {data.get('arch') or 'HyperNix0xV2 / Brewer'} model; the wrapper takes "
-                "HyperNix0xV3, V3-2 and V3-3. (A HyperNix0xV2 checkpoint has Ministral's layout: "
+                "HyperNix0xV3, V3-2, V3-3, V4, V4.1 and V4.2 (and their MoE forms). (A HyperNix0xV2 checkpoint has Ministral's layout: "
                 "convert it to MinistralForCausalLM and load it with Transformers directly.)")
         weights = folder / "model.safetensors"
         if not weights.is_file():
@@ -449,7 +457,7 @@ def load_model(source: str | Path, *, device: str | None = None, dtype: str | to
 def from_pretrained(source: str | Path, *, device: str | None = None,
                     dtype: str | torch.dtype | None = None,
                     torch_dtype: str | torch.dtype | None = None) -> tuple[HyperNixForCausalLM, PreTrainedTokenizerFast]:
-    """``(model, tokenizer)`` for a HyperNix0xV3-family model: a folder, a brewed model's name or a Hub repo.
+    """``(model, tokenizer)`` for a native HyperNix model (V3 or V4 family): a folder, a brewed model's name or a Hub repo.
 
     ``torch_dtype`` is accepted as the Transformers spelling of ``dtype``.
     """

@@ -1,6 +1,8 @@
 # Wrap
 
-`hypernix.wrap` puts HyperNix0xV3, V3-2 and V3-3 (`hnx brew new --arch v3`) behind
+`hypernix.wrap` puts HyperNix0xV3, V3-2 and V3-3 (`hnx brew new --arch v3`), and
+HyperNix0xV4, [V4.1](HyperNix0xV4.1.md) and [V4.2](HyperNix0xV4.2.md) with their MoE
+forms (`-E v4`, `-E v4.1`, `-E v4.2`; V4.1 and V4.2 since 0.73.4.dev1), behind
 the interfaces other libraries take, so their tools work on these models
 without a conversion step or a patched library:
 
@@ -27,8 +29,9 @@ out = model.generate(**enc, max_new_tokens=20, do_sample=False)
 print(tokenizer.decode(out[0], skip_special_tokens=True))
 ```
 
-* **`loops=`** reaches V3-2 and V3-3's looped core, in `model(...)` and in
-  `model.generate(...)`.
+* **`loops=`** reaches the looped core of V3-2, V3-3, V4.1 and V4.2, in
+  `model(...)` and in `model.generate(...)`. On V3 and V4, which have no
+  looped core, it is an error.
 * **`labels=`** gives the shifted cross-entropy, so `Trainer` and PEFT train
   through the wrapper (V3's mixture-of-experts auxiliary loss is added while
   training).
@@ -98,7 +101,9 @@ items each):
   results, at the old speed). A V3-3 model decodes through its own cache
   at its `kv_bits` (3 by default), which is approximate by design; set
   `kv_bits` to 0 (`hnx-v3convert --to 3.3 --kv-bits 0`) for exact decoding,
-  or pass `use_cache=False`.
+  or pass `use_cache=False`. V4, V4.1 and V4.2 also decode through their own
+  caches: V4's is exact, and V4.1 and V4.2 keep attention in the TurboQuant
+  cache at their `kv_bits` (set it to 0 in `config.json` for exact decoding).
 * **The model type is `hypernix_native`, not `hypernix0x_v3`.** It stays
   usable alongside a Transformers release that adds the upstream port; a
   `hypernix0x_v3` checkpoint (for example `ray0rf1re/hyperNix.4-nano-hf`)

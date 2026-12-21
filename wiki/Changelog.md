@@ -80,6 +80,7 @@ Breaking changes: none.
   - ↑/↓ prompt history, `?` shortcuts, esc esc clears the prompt, and ctrl+c twice quits.
   - New commands `/status`, `/mode` (`/plan`), `/permissions`, `/memory` and `/shortcuts`.
 - ✨ The hyped-pro bridge's `chat` takes `permission_mode` (`default`, `acceptEdits`, `plan`). A client that sends none keeps the old behaviour. Edit tools' consent prompts now show the path and the `-`/`+` lines, not raw JSON.
+- ✨ **`hypernix.wrap` takes V4.1 and V4.2** (and V4.1-MoE and V4.2-MoE), alongside V3, V3-2, V3-3, V4 and V4-MoE. `from_pretrained`, `hnx-wrap generate` / `export` / `lm-eval` and `AutoModelForCausalLM` load them, and `generate()` decodes through their own caches. `loops=` reaches V4.1's and V4.2's looped cores. `num_attention_heads` mirrors V4's attention heads, not its DeltaNet heads. [Wrap](Wrap.md) has the details.
 - **`hnx-t1 runner stream`** (also `hypernix-t1 built-in-runner stream`) sends one prompt to the model the built-in runner is serving and prints the reply token by token, then who answered, the time to the first token and the rate on stderr, so `> file` keeps only the reply. It goes through `/inference/chat/stream`, so the key checks, quota and metering are the same as for any client, and it is the model alone: no chat history, no HyperLink system prompt and no tools (`hnx-t1 chat` is the conversation).
   - `-s` a system prompt, `-m` another registered model, `-n`, `-t`, `--top-p` and `--stop` (sent only when given), `-q` the reply alone, `--events` each chunk as one JSON line. The prompt can be piped in.
   - When nothing arrives for `--timeout` seconds (300) it says whether it was waiting for the first token or the next one and exits 1 instead of hanging. Ctrl-C stops the reply, and the server stops generating it.
@@ -97,6 +98,7 @@ Breaking changes: none.
 ### Tests
 
 - hyped-pro: `test/screen.test.ts` drives the whole screen in OpenTUI's test renderer against a fake bridge (the welcome box, replies, modes, the `/` and `@` menus, `!`, `#`, permission prompts, interrupting, history, quitting). `test/claude_style.test.ts` covers the new modules. `tests/interfaces/test_hyped_pro_modes.py` covers the bridge's modes.
+- `tests/wrap/test_wrap_hf.py` runs its whole battery on V4, V4.1, V4.2 and V4.2-MoE too: native logits, padding, greedy and sampled cached generation, labels, export through the Auto classes, and loops. `tests/models/test_hnx0xv4.py` brews, trains and wraps V4.1, V4.2 and V4.2-MoE.
 - `tests/models/test_hnx0xv4_2.py`: each switch, the zero-start of the new parts, the value residual, cache-exact decoding (with and without Tidepool, 1 and 2 loops), training with experts and quantization-aware steps, the config round trip and registry, the parameter overhead, and `ema_merge`.
 - `tests/t1api/test_runner_stream.py`: the request, the output split between stdout and stderr, refusals, a failure mid-stream, a stall, Ctrl-C, and a round trip through the real `/inference/chat/stream`.
 
