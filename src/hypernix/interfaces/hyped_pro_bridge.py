@@ -224,7 +224,7 @@ def _reply_consent(consent_id: Any, allow: bool) -> bool:
     return True
 
 
-def _tool_hooks(request_id: Any, cancel: threading.Event | None):
+def _tool_hooks(request_id: Any, cancel: threading.Event | None, mode: str = "acceptEdits"):
     """The hooks a chat runs its tools under, for this client."""
     from hypernix.interfaces import hyped_pro_tools as tools
 
@@ -240,7 +240,7 @@ def _tool_hooks(request_id: Any, cancel: threading.Event | None):
                 "detail": tools.describe_call(name, arguments)[:300],
                 "ok": error is None, "error": error,
             })
-    return tools.hooks(consent=consent, progress=progress)
+    return tools.hooks(consent=consent, progress=progress, mode=mode)
 
 
 def _err(id_: Any, code: codes.ErrorCode | str, message: str, legacy: str = "") -> dict[str, Any]:
@@ -534,7 +534,7 @@ def _run_background(req: dict[str, Any], event: threading.Event) -> None:
     id_ = req.get("id")
     try:
         if req.get("cmd") == "chat":
-            with _tool_hooks(id_, event):
+            with _tool_hooks(id_, event, str(req.get("permission_mode") or "acceptEdits")):
                 resp = dispatch(req, cancel=event)
         else:
             resp = dispatch(req, cancel=event)
