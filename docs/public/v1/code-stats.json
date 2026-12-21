@@ -46,7 +46,7 @@
     },
     {
       "area": "scripts",
-      "lines": 4747
+      "lines": 4835
     },
     {
       "area": "examples",
@@ -88,7 +88,7 @@
     },
     {
       "language": "TypeScript",
-      "lines": 14821
+      "lines": 14852
     },
     {
       "language": "C++",
@@ -154,7 +154,7 @@
     },
     {
       "path": "src/hypernix/models/neo_oven.py",
-      "lines": 1602
+      "lines": 1633
     },
     {
       "path": "src/hypernix/quant/hyprslug.py",
@@ -166,7 +166,7 @@
     },
     {
       "path": "src/hypernix/training/brewer.py",
-      "lines": 1497
+      "lines": 1508
     },
     {
       "path": "ios/HyperLink/Sources/Store/AppState.swift",
@@ -205,10 +205,6 @@
       "lines": 1154
     },
     {
-      "path": "src/hypernix/hyperlink/managed.py",
-      "lines": 1147
-    },
-    {
       "path": "src/hypernix/monitoring/map.py",
       "lines": 1122
     },
@@ -229,8 +225,8 @@
       "lines": 1080
     },
     {
-      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
-      "lines": 1079
+      "path": "src/hypernix/security/keymaster.py",
+      "lines": 1080
     },
     {
       "path": "tests/ios/test_hyperlink_ios_wiring.py",

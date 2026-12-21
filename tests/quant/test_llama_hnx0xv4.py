@@ -61,7 +61,7 @@ def test_an_older_patch_is_brought_up_to_date(tmp_path):
     rope = model.read_text()
     assert rope.count("case LLM_ARCH_HNX0XV3_2:") == 2          # the factory and the rope switch, once each
     assert "return LLAMA_ROPE_TYPE_NORM;   // V4 rotates adjacent pairs" in rope
-    assert "case LLM_ARCH_HNX0XV4:   // GGML_HNX_ARCH_MEMORY" in rope
+    assert "if (arch == LLM_ARCH_HNX0XV4) {   // GGML_HNX_ARCH_MEMORY" in rope
     assert "if (arch == LLM_ARCH_HNX0XV4) { return true; }" in (root / "src" / "llama-arch.cpp").read_text()
     assert (root / "src" / "models" / "hnx0xv4.cpp").is_file()
     # Patching again changes nothing.
