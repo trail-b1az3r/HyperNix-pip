@@ -38,8 +38,9 @@ Historical wording and technical detail are retained during format normalization
 ## 0.73.4.dev1 — 2026-12-19
 
 The first pre-release of 0.73.4: `hnx-t1 runner stream`, the served
-model's reply as it arrives, with its timing, and HyperNix0xV4.2, an
-experimental architecture built from research on small language models.
+model's reply as it arrives, with its timing; hyped-pro rebuilt to work
+like Claude Code; and HyperNix0xV4.2, an experimental architecture built
+from research on small language models.
 
 Breaking changes: none.
 
@@ -55,6 +56,17 @@ Breaking changes: none.
   - `ln_scaling`: LayerNorm scaling by depth.
   - A new model starts close to V4.1, and the changes add under 5% to the parameter count. The lossless cache decodes exactly what the full pass computes.
   - `ema_merge` averages saved checkpoints after training.
+- ๋࣭⭑ **hyped-pro, rebuilt to work like Claude Code.** [hyped-pro](Hyped-Pro.md) has the details.
+  - A welcome box. The transcript shows `>` for your messages, `⏺` for replies and tools (`Update(path)`, `Read(path)`, `Git commit(…)`), and `⎿` for what came back.
+  - A working line with a spinner, elapsed time, estimated tokens and "esc to interrupt".
+  - A status line with the mode, model and branch.
+  - **Modes, cycled with shift+tab**: default (edits ask first), accept edits, and plan (nothing may change).
+  - **Permission prompts**: 1 Yes, 2 Yes and don't ask again this session, 3 No (esc). `/permissions` lists the tools that no longer ask.
+  - A `/` command menu, `@file` completion (mentioned files are sent with the message), and `!command` shell mode (its output goes with the next message).
+  - `#note` and `/memory` keep `HYPERNIX.md`, which is sent with every conversation.
+  - ↑/↓ prompt history, `?` shortcuts, esc esc clears the prompt, and ctrl+c twice quits.
+  - New commands `/status`, `/mode` (`/plan`), `/permissions`, `/memory` and `/shortcuts`.
+- ✨ The hyped-pro bridge's `chat` takes `permission_mode` (`default`, `acceptEdits`, `plan`). A client that sends none keeps the old behaviour. Edit tools' consent prompts now show the path and the `-`/`+` lines, not raw JSON.
 - **`hnx-t1 runner stream`** (also `hypernix-t1 built-in-runner stream`) sends one prompt to the model the built-in runner is serving and prints the reply token by token, then who answered, the time to the first token and the rate on stderr, so `> file` keeps only the reply. It goes through `/inference/chat/stream`, so the key checks, quota and metering are the same as for any client, and it is the model alone: no chat history, no HyperLink system prompt and no tools (`hnx-t1 chat` is the conversation).
   - `-s` a system prompt, `-m` another registered model, `-n`, `-t`, `--top-p` and `--stop` (sent only when given), `-q` the reply alone, `--events` each chunk as one JSON line. The prompt can be piped in.
   - When nothing arrives for `--timeout` seconds (300) it says whether it was waiting for the first token or the next one and exits 1 instead of hanging. Ctrl-C stops the reply, and the server stops generating it.
@@ -65,11 +77,13 @@ Breaking changes: none.
 
 - [CLI](CLI.md#hypernix-t1-built-in-runner) covers `stream`.
 - New page [HyperNix0xV4.2](HyperNix0xV4.2.md); [Architectures](Architectures.md) lists it.
+- New page [hyped-pro](Hyped-Pro.md), linked from [CLI](CLI.md).
 
 
 
 ### Tests
 
+- hyped-pro: `test/screen.test.ts` drives the whole screen in OpenTUI's test renderer against a fake bridge (the welcome box, replies, modes, the `/` and `@` menus, `!`, `#`, permission prompts, interrupting, history, quitting). `test/claude_style.test.ts` covers the new modules. `tests/interfaces/test_hyped_pro_modes.py` covers the bridge's modes.
 - `tests/models/test_hnx0xv4_2.py`: each switch, the zero-start of the new parts, the value residual, cache-exact decoding (with and without Tidepool, 1 and 2 loops), training with experts and quantization-aware steps, the config round trip and registry, the parameter overhead, and `ema_merge`.
 - `tests/t1api/test_runner_stream.py`: the request, the output split between stdout and stderr, refusals, a failure mid-stream, a stall, Ctrl-C, and a round trip through the real `/inference/chat/stream`.
 

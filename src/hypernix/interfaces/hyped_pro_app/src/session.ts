@@ -1,14 +1,24 @@
 // One conversation: what is on screen and what is sent to the model.
 
-export type Role = "user" | "assistant" | "note" | "error"
+export type Role = "user" | "assistant" | "note" | "error" | "tool" | "shell"
 
 export interface Entry {
   id: number
   role: Role
   text: string
+  // What the model is sent for a user turn, when it is more than the text
+  // shown: attached @files, the output of ! commands run before it.
+  sent?: string
   thinking?: string | null
   model?: string
   cancelled?: boolean
+  // A tool the model ran, or a ! command: its name (or the command), and
+  // whether it worked.
+  tool?: string
+  ok?: boolean
+  output?: string
+  ms?: number
+  tokens?: number
 }
 
 export interface ModelInfo {
@@ -50,14 +60,15 @@ export class Session {
     this.entries = []
   }
 
-  // What the model sees: the user and assistant turns, in order. Notes
-  // and errors are for the person, not the model, and a reply that was
-  // cut off by a cancel is still something the model said.
+  // What the model sees: the user and assistant turns, in order. Notes,
+  // errors, tool lines and shell output are for the person (the model saw
+  // its own tools, and shell output rides on the next user turn), and a
+  // reply that was cut off by a cancel is still something the model said.
   history(): { role: "user" | "assistant"; content: string }[] {
     return this.entries
       .filter((e) => e.role === "user" || e.role === "assistant")
-      .filter((e) => e.text.length > 0)
-      .map((e) => ({ role: e.role as "user" | "assistant", content: e.text }))
+      .map((e) => ({ role: e.role as "user" | "assistant", content: e.sent ?? e.text }))
+      .filter((m) => m.content.length > 0)
   }
 
   // For /retry: drop everything after the last user turn and hand back
