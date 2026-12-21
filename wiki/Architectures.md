@@ -184,6 +184,7 @@ is read from the model code (built on PyTorch's `meta` device); run
 | HyperNix 0xV3-3 | `hypernix.models.hnx0xv3_3` | V3-2 with a TurboQuant compact KV cache | [HyperNix0xV3-3](HyperNix0xV3-3.md) |
 | HyperNix 0xV4 / 0xV4-MoE | `hypernix.models.hnx0xv4` | Gated DeltaNet-2, sliding-window attention every second layer, Engram n-gram memory; MoE variant | [HyperNix0xV4](HyperNix0xV4.md) |
 | HyperNix 0xV4.1 / 0xV4.1-MoE | `hypernix.models.hnx0xv4_1` | V4 with sliding-window and Tidepool attention in turn, Keel memory on the Tidepool layers, a looped core and a TurboQuant KV cache | [HyperNix0xV4.1](HyperNix0xV4.1.md) |
+| HyperNix 0xV4.2 / 0xV4.2-MoE | `hypernix.models.hnx0xv4_2` | V4.1 with value residuals, gated attention, QK-norm, Canon layers and LayerNorm scaling (experimental, 0.73.4.dev1) | [HyperNix0xV4.2](HyperNix0xV4.2.md) |
 | hyperNix0xv4ximage | `hypernix.models.hnx0xv4ximage` | images into V4.x: a Qwen3.8, Qwen4 or LFM3 vision encoder and an adapter in front of a V4 or V4.1 model | [HNX0xV4xImage](HNX0xV4xImage.md) |
 
 ### Brewer presets (`hnx brew`): hyperNix0x-v2

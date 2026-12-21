@@ -1078,6 +1078,10 @@ def _is_v41(config: object) -> bool:
     return str(getattr(config, "arch", "")) in ("hypernix0x-v4.1", "hypernix0x-v4.1-moe")
 
 
+def _is_v42(config: object) -> bool:
+    return str(getattr(config, "arch", "")) in ("hypernix0x-v4.2", "hypernix0x-v4.2-moe")
+
+
 def _model_for(config: object) -> nn.Module:
     """The model class a config describes: V2's :class:`BrewerModel`, or
     :class:`~hypernix.models.hnx0xv3.HyperNix0xV3Model` for a V3 config."""
@@ -1259,6 +1263,8 @@ class Brewer:
             out_path = self.save_dir / f"{self.name}.{ext}"
         out = Path(out_path)
 
+        if fmt_lower in ("hnxg", "gguf") and _is_v42(self.config):
+            raise ValueError("HyperNix0xV4.2 has no GGUF or HNXG form yet; export --format pt.")
         if fmt_lower == "hnxg" and _is_v41(self.config):
             raise ValueError("HyperNix0xV4.1 has no HNXG form; export --format gguf (hnx0xv4-1, which "
                              "Strife runs) or pt.")
@@ -1462,13 +1468,13 @@ def _open(args: argparse.Namespace) -> Brewer:
     return Brewer.from_dir(folder, name=getattr(args, "name", None))
 
 
-def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False) -> None:
-    """brew new -E v4 / v4-moe / v4.1 / v4.1-moe: the model, with the hnx47847 tokenizer beside it."""
-    from ..models import hnx0xv4, hnx0xv4_1
+def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False, v42: bool = False) -> None:
+    """brew new -E v4 / v4-moe / v4.1 / v4.1-moe / v4.2 / v4.2-moe: the model, with the hnx47847 tokenizer beside it."""
+    from ..models import hnx0xv4, hnx0xv4_1, hnx0xv4_2
 
-    module: Any = hnx0xv4_1 if v41 else hnx0xv4
+    module: Any = hnx0xv4_2 if v42 else hnx0xv4_1 if v41 else hnx0xv4
     presets = module.MOE_PRESETS if moe else module.PRESETS
-    label = ("HyperNix0xV4.1" if v41 else "HyperNix0xV4") + ("-MoE" if moe else "")
+    label = ("HyperNix0xV4.2" if v42 else "HyperNix0xV4.1" if v41 else "HyperNix0xV4") + ("-MoE" if moe else "")
     if args.preset.lower() not in presets:
         print(f"[brewer] Unknown {label} preset {args.preset!r}. Available: {', '.join(presets)}", file=sys.stderr)
         sys.exit(1)
@@ -1507,6 +1513,8 @@ def _cmd_new(args: argparse.Namespace) -> None:
             sys.exit(2)
         experimental = arch
     if experimental:
+        if experimental in ("v4.2", "v42", "4.2", "v4.2-moe", "v42-moe", "4.2-moe"):
+            return _new_v4(args, moe="moe" in experimental, v42=True)
         if experimental in ("v4.1", "v41", "4.1", "v4.1-moe", "v41-moe", "4.1-moe"):
             return _new_v4(args, moe="moe" in experimental, v41=True)
         if experimental in ("v4", "4", "v4-moe", "v4moe", "4-moe"):
@@ -1690,8 +1698,9 @@ def cli_main(argv: list[str] | None = None) -> None:
                             "stable since 0.73.3.dev4. Presets: cpu-nano, cpu-tiny, cpu-small, 33m, micro, "
                             "small, medium, large, xl; v3-2/v3-3 also gtx1080.")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
-                       choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe", "v4.1", "v4.1-moe"],
-                       help="An experimental architecture: v4, v4-moe, v4.1, v4.1-moe. (`-E`, `-E v3-2` "
+                       choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe", "v4.1", "v4.1-moe",
+                                "v4.2", "v4.2-moe"],
+                       help="An experimental architecture: v4, v4-moe, v4.1, v4.1-moe, v4.2, v4.2-moe. (`-E`, `-E v3-2` "
                             "and `-E v3-3` still build the V3 family, now the same as --arch.)")
     p_new.add_argument("--save-dir", default=None, help="Root directory to save model files.")
 
