@@ -11,7 +11,12 @@ export const COMMANDS: readonly Command[] = [
   { name: "help", usage: "/help", summary: "list commands and keys" },
   { name: "models", usage: "/models", summary: "pick a model (also ctrl+p)" },
   { name: "model", usage: "/model <name>", summary: "switch model by name" },
-  { name: "new", usage: "/new", summary: "start a new conversation (also ctrl+n)" },
+  { name: "new", usage: "/new", summary: "start a new conversation (also ctrl+n, /clear)" },
+  { name: "status", usage: "/status", summary: "model, mode, workspace, git and keys" },
+  { name: "mode", usage: "/mode [default|accept|plan]", summary: "how tools ask (also shift+tab)" },
+  { name: "permissions", usage: "/permissions [reset]", summary: "tools you said not to ask about again" },
+  { name: "memory", usage: "/memory [note]", summary: "show HYPERNIX.md, or add a note to it (also #)" },
+  { name: "shortcuts", usage: "/shortcuts", summary: "keyboard shortcuts (also ? on an empty prompt)" },
   { name: "system", usage: "/system [prompt]", summary: "set or clear the system prompt" },
   { name: "thinking", usage: "/thinking", summary: "show or hide model thinking" },
   { name: "tools", usage: "/tools", summary: "turn tool calling on or off" },
@@ -33,6 +38,8 @@ const ALIASES: Record<string, string> = {
   m: "model",
   "?": "help",
   open: "edit",
+  plan: "mode",
+  init: "memory",
 }
 
 export type Parsed =
@@ -95,10 +102,21 @@ export function editDistance(a: string, b: string): number {
   return row[b.length]
 }
 
-// Commands that start with what has been typed so far, for the hint line
-// under the prompt.
+// Commands for the menu under the prompt while a command name is being
+// typed: those that start with it, then those that contain it.
 export function completions(partial: string): Command[] {
-  if (!partial.startsWith("/") || /\s/.test(partial)) return []
+  if (!partial.startsWith("/") || partial.startsWith("//") || /\s/.test(partial)) return []
   const word = partial.slice(1).toLowerCase()
-  return COMMANDS.filter((c) => c.name.startsWith(word))
+  const starts = COMMANDS.filter((c) => c.name.startsWith(word))
+  const contains = word.length >= 2 ? COMMANDS.filter((c) => !c.name.startsWith(word) && c.name.includes(word)) : []
+  return [...starts, ...contains]
+}
+
+// "/mode plan" and friends: which mode a word names.
+export function modeFromWord(word: string): "default" | "acceptEdits" | "plan" | null {
+  const w = word.toLowerCase()
+  if (["default", "ask", "normal"].includes(w)) return "default"
+  if (["accept", "acceptedits", "accept-edits", "edits", "auto"].includes(w)) return "acceptEdits"
+  if (w === "plan") return "plan"
+  return null
 }

@@ -415,9 +415,13 @@ def test_ctrl_c_goes_through_quit() -> None:
     app = (APP / "src" / "app.ts").read_text(encoding="utf-8")
     assert "exitOnCtrlC: false" in index
     assert 'process.on("SIGINT", () => app.quit())' in index
-    assert re.search(r'key\.ctrl && key\.name === "c"\) \{\s*this\.quit\(\)', app)
+    # Since 0.73.4.dev1 the first Ctrl+C clears the prompt or arms, and the
+    # second quits (as in Claude Code); either way it ends in quit().
+    ctrl_c = app[app.index('if (key.ctrl && key.name === "c") {'):]
+    ctrl_c = ctrl_c[: ctrl_c.index("if (this.questions.length)")]
+    assert "this.quit()" in ctrl_c and "ctrlCArmedUntil" in ctrl_c
     quit_body = app[app.index("  quit(): void {") :]
-    assert "this.bridge.close()" in quit_body and "process.exit(0)" in quit_body
+    assert "this.bridge.close()" in quit_body and "process.exit(code)" in quit_body
 
 
 def test_the_release_workflow_bumps_and_commits_the_app_version() -> None:

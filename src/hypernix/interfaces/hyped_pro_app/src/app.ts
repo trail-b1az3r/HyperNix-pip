@@ -1,7 +1,9 @@
-// The hyped-pro screen, laid out the way opencode's is: a header, the
-// conversation filling the middle, a bordered prompt at the bottom and a
-// line of key hints under it. Colours come from theme.ts, which is the
-// site's palette.
+// The hyped-pro screen, laid out the way Claude Code's is: a welcome box,
+// the conversation as a transcript ("> " for the person, "⏺" for the model
+// and the tools it ran, "⎿" for what came back), a working line with a
+// spinner, elapsed time and tokens, a bordered prompt with menus for /
+// commands and @ files, permission prompts, and a status line with the
+// mode shift+tab cycles. Colours come from theme.ts, the site's palette.
 
 import {
   BoxRenderable,
@@ -22,9 +24,13 @@ import {
 } from "@opentui/core"
 
 import { Bridge, BridgeError } from "./bridge.ts"
-import { COMMANDS, completions, parseInput } from "./commands.ts"
+import { COMMANDS, completions, modeFromWord, parseInput, type Command } from "./commands.ts"
 import { EditorState, listingOptions, lineCount, type Listing } from "./files.ts"
 import { branchBadge, diffStats, GIT_USAGE, logLines, parseGit, splitDiff, statusLines, type RepoStatus } from "./git.ts"
+import { historyPath, PromptHistory } from "./history.ts"
+import { MEMORY_FILE, addNote, systemWithMemory } from "./memory.ts"
+import { applyCompletion, extractMentions, mentionAt, rankNames, splitQuery, withAttachments, type Attached, type Mention } from "./mentions.ts"
+import { Allowances, CHOICES, modeLabel, nextMode, systemFor, type Choice, type Mode } from "./modes.ts"
 import { loadPrefs, savePrefs, type Prefs } from "./prefs.ts"
 import {
   describeNoodleEvent,
@@ -37,19 +43,56 @@ import {
   type Entry,
   type ModelInfo,
 } from "./session.ts"
+import { clip, runShell, shellContext, type ShellResult } from "./shell.ts"
+import { doneLine, estimateTokens, pickVerb, shortcutsText, workingLine } from "./status.ts"
 import { theme } from "./theme.ts"
+import { BULLET, TIPS, hanging, tildify, toolTitle, welcomeLines } from "./transcript.ts"
 
 export const VERSION = "0.73.4-dev1"
 
-const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
-
-const LOGO = [
-  "█ █ █ █ █▀█ █▀▀ █▀▄   █▀█ █▀█ █▀█",
-  "█▀█  █  █▀▀ ██▄ █▄▀   █▀▀ █▀▄ █▄█",
-]
+const MENU_ROWS = 8
+const ARM_MS = 2000
 
 export interface AppOptions {
   model?: string
+  // For tests: where the workspace is, how to leave, how ! commands run,
+  // and whether prompt history is kept on disk.
+  cwd?: string
+  exit?: (code: number) => void
+  shell?: (command: string, cwd: string) => Promise<ShellResult>
+  historyFile?: string | null
+}
+
+interface MenuItem {
+  label: string
+  detail: string
+  value: string
+  dir?: boolean
+}
+
+interface Menu {
+  kind: "slash" | "mention"
+  items: MenuItem[]
+  selected: number
+  mention?: Mention
+}
+
+interface Question {
+  title: string
+  detail: string
+  prompt: string
+  options: { label: string; choice: Choice }[]
+  selected: number
+  resolve: (choice: Choice) => void
+}
+
+interface Busy {
+  verb: string
+  startedAt: number
+  tokens: number
+  requestId?: number
+  noodle?: string
+  interruptible: boolean
 }
 
 export class App {
@@ -57,40 +100,58 @@ export class App {
   private catalog: Catalog | null = null
   private model: ModelInfo | undefined
   private prefs: Prefs
-  private busy: { label: string; requestId?: number; noodle?: string } | null = null
-  private spinnerFrame = 0
-  private spinnerTimer: ReturnType<typeof setInterval> | null = null
+  private mode: Mode = "default"
+  private allowances = new Allowances()
+  private history: PromptHistory
+  private busy: Busy | null = null
+  private frame = 0
+  private ticker: ReturnType<typeof setInterval> | null = null
   private showThinking = false
   private enableTools = true
   private lastLog = ""
   private git: RepoStatus | null = null
+  private memory: string | null = null
+  private pendingShell: string[] = []
+  private menu: Menu | null = null
+  private menuToken = 0
+  private listings = new Map<string, Listing>()
+  private questions: Question[] = []
+  private ctrlCArmedUntil = 0
+  private escArmedUntil = 0
   private pickerMode: "models" | "files" = "models"
   private editor: { state: EditorState; box: BoxRenderable; area: TextareaRenderable; status: TextRenderable; armed: boolean } | null = null
-  private questions: { text: string; detail: string; answer: (allow: boolean) => void }[] = []
-  private consentBox!: BoxRenderable
-  private consentText!: TextRenderable
-  private headerGit!: TextRenderable
   private quitting = false
+  private ids = 0
+  private readonly cwd: string
 
   private readonly markdownStyle: SyntaxStyle
-  private header!: TextRenderable
-  private headerModel!: TextRenderable
+  private root!: BoxRenderable
   private transcript!: ScrollBoxRenderable
-  private promptBox!: BoxRenderable
-  private input!: InputRenderable
-  private hint!: TextRenderable
-  private footerRight!: TextRenderable
+  private working!: TextRenderable
+  private consentBox!: BoxRenderable
+  private consentText!: TextRenderable
   private pickerBox!: BoxRenderable
   private picker!: SelectRenderable
+  private promptBox!: BoxRenderable
+  private promptMark!: TextRenderable
+  private input!: InputRenderable
+  private menuBox!: BoxRenderable
+  private menuRows: TextRenderable[] = []
+  private shortcuts!: TextRenderable
+  private footerLeft!: TextRenderable
+  private footerRight!: TextRenderable
 
   constructor(
     private renderer: CliRenderer,
     private bridge: Bridge,
     private options: AppOptions = {},
   ) {
+    this.cwd = options.cwd ?? process.env.HYPED_PRO_WORKSPACE ?? process.cwd()
     this.prefs = loadPrefs()
     this.showThinking = this.prefs.showThinking ?? false
     this.enableTools = this.prefs.enableTools ?? true
+    const file = options.historyFile === undefined ? historyPath() : options.historyFile
+    this.history = file ? PromptHistory.load(file) : new PromptHistory()
     this.markdownStyle = SyntaxStyle.fromStyles({
       default: { fg: theme.text },
       "markup.heading": { fg: theme.accentText, bold: true },
@@ -115,6 +176,20 @@ export class App {
     this.bridge.onEvent = (event) => this.onBridgeEvent(event)
   }
 
+  // For tests: what the app holds, without reaching into the screen.
+  get state(): { mode: Mode; busy: boolean; menu: Menu | null; questions: number; entries: Entry[]; input: string; memory: string | null; allowed: string[] } {
+    return {
+      mode: this.mode,
+      busy: this.busy !== null,
+      menu: this.menu,
+      questions: this.questions.length,
+      entries: this.session.entries,
+      input: this.input?.value ?? "",
+      memory: this.memory,
+      allowed: this.allowances.list,
+    }
+  }
+
   async start(): Promise<void> {
     this.renderer.setBackgroundColor(theme.background)
     this.build()
@@ -130,49 +205,54 @@ export class App {
     } catch {
       // older bridge
     }
-    await this.refreshGit()
+    await Promise.all([this.refreshGit(), this.loadMemory()])
+    this.refreshFooter()
+  }
+
+  private nextId(prefix: string): string {
+    return `${prefix}-${++this.ids}`
   }
 
   // -- layout -------------------------------------------------------------
 
   private build(): void {
     const r = this.renderer
-    const root = new BoxRenderable(r, {
+    this.root = new BoxRenderable(r, {
       id: "root",
       flexDirection: "column",
       width: "100%",
       height: "100%",
       backgroundColor: theme.background,
-      paddingLeft: 2,
-      paddingRight: 2,
+      paddingLeft: 1,
+      paddingRight: 1,
       paddingTop: 1,
     })
-
-    const header = new BoxRenderable(r, { id: "header", flexDirection: "row", height: 1, flexShrink: 0 })
-    this.header = new TextRenderable(r, {
-      id: "header-title",
-      content: "hyped-pro",
-      fg: theme.accentText,
-      attributes: TextAttributes.BOLD,
-    })
-    const spacer = new BoxRenderable(r, { id: "header-spacer", flexGrow: 1 })
-    this.headerModel = new TextRenderable(r, { id: "header-model", content: "", fg: theme.textDim })
-    header.add(this.header)
-    header.add(new TextRenderable(r, { id: "header-version", content: `  v${VERSION}`, fg: theme.hint }))
-    header.add(spacer)
-    this.headerGit = new TextRenderable(r, { id: "header-git", content: "", fg: theme.accentText })
-    header.add(this.headerGit)
-    header.add(this.headerModel)
 
     this.transcript = new ScrollBoxRenderable(r, {
       id: "transcript",
       flexGrow: 1,
       stickyScroll: true,
       stickyStart: "bottom",
-      marginTop: 1,
       contentOptions: { flexDirection: "column", gap: 1, paddingRight: 1 },
       scrollbarOptions: { trackOptions: { foregroundColor: theme.borderFocused, backgroundColor: theme.panel } },
     })
+
+    this.working = new TextRenderable(r, { id: "working", content: "", fg: theme.accentText, height: 1, flexShrink: 0, marginTop: 1, visible: false })
+
+    this.consentBox = new BoxRenderable(r, {
+      id: "consent",
+      border: true,
+      borderStyle: "rounded",
+      borderColor: theme.accent,
+      backgroundColor: theme.background,
+      flexShrink: 0,
+      marginTop: 1,
+      paddingLeft: 1,
+      paddingRight: 1,
+      visible: false,
+    })
+    this.consentText = new TextRenderable(r, { id: "consent-text", content: "", fg: theme.text, wrapMode: "word" })
+    this.consentBox.add(this.consentText)
 
     this.pickerBox = new BoxRenderable(r, {
       id: "picker",
@@ -184,6 +264,7 @@ export class App {
       backgroundColor: theme.panel,
       height: 14,
       flexShrink: 0,
+      marginTop: 1,
       visible: false,
     })
     this.picker = new SelectRenderable(r, {
@@ -219,106 +300,99 @@ export class App {
 
     this.promptBox = new BoxRenderable(r, {
       id: "prompt",
+      flexDirection: "row",
       border: true,
       borderStyle: "rounded",
-      borderColor: theme.borderFocused,
-      backgroundColor: theme.panel,
+      borderColor: theme.promptBorder,
+      backgroundColor: theme.background,
       height: 3,
       flexShrink: 0,
       marginTop: 1,
       paddingLeft: 1,
       paddingRight: 1,
-      title: "",
-      titleColor: theme.textDim,
     })
+    this.promptMark = new TextRenderable(r, { id: "prompt-mark", content: "> ", fg: theme.text, width: 2, flexShrink: 0 })
     this.input = new InputRenderable(r, {
       id: "prompt-input",
       flexGrow: 1,
-      placeholder: "Ask anything — / for commands",
-      backgroundColor: theme.panel,
-      focusedBackgroundColor: theme.panel,
+      placeholder: 'Try "explain @src/app.ts" — ? for shortcuts',
+      backgroundColor: theme.background,
+      focusedBackgroundColor: theme.background,
       textColor: theme.text,
       focusedTextColor: theme.text,
       placeholderColor: theme.hint,
     })
     this.input.on(InputRenderableEvents.ENTER, () => this.submit())
-    this.input.on(InputRenderableEvents.INPUT, () => this.refreshHint())
+    this.input.on(InputRenderableEvents.INPUT, () => this.onInput())
+    this.promptBox.add(this.promptMark)
     this.promptBox.add(this.input)
 
-    this.hint = new TextRenderable(r, { id: "hint", content: "", fg: theme.hint, height: 1, flexShrink: 0 })
+    this.menuBox = new BoxRenderable(r, { id: "menu", flexDirection: "column", flexShrink: 0, paddingLeft: 2, visible: false })
+    for (let i = 0; i < MENU_ROWS; i++) {
+      const row = new TextRenderable(r, { id: `menu-${i}`, content: "", fg: theme.textDim, height: 1, visible: false })
+      this.menuRows.push(row)
+      this.menuBox.add(row)
+    }
 
-    const footer = new BoxRenderable(r, { id: "footer", flexDirection: "row", height: 1, flexShrink: 0 })
-    const keys = new TextRenderable(r, {
-      id: "footer-keys",
-      content: "enter send · esc stop · ctrl+p models · ctrl+n new · /help",
-      fg: theme.hint,
-    })
+    this.shortcuts = new TextRenderable(r, { id: "shortcuts", content: shortcutsText(), fg: theme.textDim, flexShrink: 0, paddingLeft: 2, visible: false })
+
+    const footer = new BoxRenderable(r, { id: "footer", flexDirection: "row", height: 1, flexShrink: 0, paddingLeft: 2 })
+    this.footerLeft = new TextRenderable(r, { id: "footer-left", content: "? for shortcuts", fg: theme.hint })
     this.footerRight = new TextRenderable(r, { id: "footer-right", content: "", fg: theme.hint, flexShrink: 0 })
-    footer.add(keys)
+    footer.add(this.footerLeft)
     footer.add(new BoxRenderable(r, { id: "footer-spacer", flexGrow: 1 }))
     footer.add(this.footerRight)
 
-    root.add(header)
-    this.consentBox = new BoxRenderable(r, {
-      id: "consent",
-      border: true,
-      borderStyle: "rounded",
-      borderColor: theme.accent,
-      title: " allow? ",
-      titleColor: theme.accentText,
-      backgroundColor: theme.panel,
-      flexShrink: 0,
-      marginTop: 1,
-      paddingLeft: 1,
-      paddingRight: 1,
-      visible: false,
-    })
-    this.consentText = new TextRenderable(r, { id: "consent-text", content: "", fg: theme.text, wrapMode: "word" })
-    this.consentBox.add(this.consentText)
-
-    root.add(this.transcript)
-    root.add(this.pickerBox)
-    root.add(this.consentBox)
-    root.add(this.promptBox)
-    root.add(this.hint)
-    root.add(footer)
-    r.root.add(root)
-    this.refreshHeader()
+    this.root.add(this.transcript)
+    this.root.add(this.working)
+    this.root.add(this.consentBox)
+    this.root.add(this.pickerBox)
+    this.root.add(this.promptBox)
+    this.root.add(this.menuBox)
+    this.root.add(this.shortcuts)
+    this.root.add(footer)
+    r.root.add(this.root)
+    this.refreshFooter()
   }
 
   // -- transcript -----------------------------------------------------------
 
   private welcome(): void {
     const r = this.renderer
-    const box = new BoxRenderable(r, { id: `welcome-${Date.now()}`, flexDirection: "column", paddingTop: 1 })
-    for (const [i, line] of LOGO.entries()) {
-      box.add(new TextRenderable(r, { id: `logo-${i}-${Date.now()}`, content: line, fg: i === 0 ? theme.accentText : theme.accent }))
+    const outer = new BoxRenderable(r, { id: this.nextId("welcome"), flexDirection: "column" })
+    const box = new BoxRenderable(r, {
+      id: this.nextId("welcome-box"),
+      border: true,
+      borderStyle: "rounded",
+      borderColor: theme.accent,
+      flexDirection: "column",
+      paddingLeft: 1,
+      paddingRight: 1,
+      alignSelf: "flex-start",
+    })
+    const lines = welcomeLines({
+      version: VERSION,
+      cwd: tildify(this.cwd),
+      model: this.model ? modelLabel(this.model) : undefined,
+    })
+    for (const [i, line] of lines.entries()) {
+      box.add(new TextRenderable(r, {
+        id: this.nextId("welcome-line"),
+        content: line,
+        fg: i === 0 ? theme.text : theme.textDim,
+        attributes: i === 0 ? TextAttributes.BOLD : 0,
+      }))
     }
-    box.add(
-      new TextRenderable(r, {
-        id: `welcome-text-${Date.now()}`,
-        content: "\nThe HyperNix terminal client. Type a message, or /help for commands.",
-        fg: theme.textDim,
-      }),
-    )
-    this.transcript.add(box)
+    outer.add(box)
+    outer.add(new TextRenderable(r, { id: this.nextId("tips"), content: "\n" + TIPS.join("\n"), fg: theme.textDim, paddingLeft: 1 }))
+    this.transcript.add(outer)
   }
 
   private renderEntry(entry: Entry): Renderable {
     const r = this.renderer
     const id = `entry-${entry.id}`
     if (entry.role === "user") {
-      const box = new BoxRenderable(r, {
-        id,
-        border: ["left"],
-        borderColor: theme.accent,
-        backgroundColor: theme.userMessage,
-        paddingLeft: 1,
-        paddingTop: 0,
-        paddingBottom: 0,
-      })
-      box.add(new TextRenderable(r, { id: `${id}-text`, content: entry.text, fg: theme.text, wrapMode: "word" }))
-      return box
+      return new TextRenderable(r, { id, content: `> ${entry.text}`, fg: theme.textDim, wrapMode: "word" })
     }
     if (entry.role === "note" || entry.role === "error") {
       return new TextRenderable(r, {
@@ -329,35 +403,47 @@ export class App {
         paddingLeft: 2,
       })
     }
-
-    const box = new BoxRenderable(r, { id, flexDirection: "column", paddingLeft: 2 })
-    if (entry.thinking && this.showThinking) {
-      box.add(
-        new TextRenderable(r, {
-          id: `${id}-thinking`,
-          content: entry.thinking.trim(),
-          fg: theme.textMuted,
-          attributes: TextAttributes.ITALIC,
-          wrapMode: "word",
-          marginBottom: 1,
-        }),
-      )
+    if (entry.role === "tool" || entry.role === "shell") {
+      const box = new BoxRenderable(r, { id, flexDirection: "column" })
+      const head = new BoxRenderable(r, { id: `${id}-head`, flexDirection: "row" })
+      const color = entry.ok === false ? theme.error : entry.ok ? theme.ok : theme.textDim
+      head.add(new TextRenderable(r, { id: `${id}-bullet`, content: entry.role === "shell" ? "! " : `${BULLET} `, fg: entry.role === "shell" ? theme.accentText : color, width: 2, flexShrink: 0 }))
+      head.add(new TextRenderable(r, { id: `${id}-title`, content: entry.text, fg: theme.text, attributes: TextAttributes.BOLD, wrapMode: "word" }))
+      box.add(head)
+      if (entry.output !== undefined) {
+        const { lines, hidden } = clip(entry.output, entry.role === "shell" ? 12 : 6)
+        box.add(new TextRenderable(r, { id: `${id}-out`, content: hanging(lines, hidden), fg: entry.ok === false ? theme.error : theme.textDim, wrapMode: "char" }))
+      }
+      return box
     }
-    box.add(this.markdown(`${id}-body`, entry.text))
-    const meta = [entry.model ? displayName(entry.model) : "", entry.cancelled ? "stopped" : ""].filter(Boolean).join(" · ")
-    if (meta) box.add(new TextRenderable(r, { id: `${id}-meta`, content: meta, fg: theme.hint, marginTop: 1 }))
-    return box
+
+    const row = new BoxRenderable(r, { id, flexDirection: "row" })
+    row.add(new TextRenderable(r, { id: `${id}-bullet`, content: `${BULLET} `, fg: theme.text, width: 2, flexShrink: 0 }))
+    const body = new BoxRenderable(r, { id: `${id}-body-box`, flexDirection: "column", flexGrow: 1, flexShrink: 1 })
+    if (entry.thinking && this.showThinking) {
+      body.add(new TextRenderable(r, {
+        id: `${id}-thinking`,
+        content: `✻ Thinking…\n${entry.thinking.trim()}`,
+        fg: theme.textMuted,
+        attributes: TextAttributes.ITALIC,
+        wrapMode: "word",
+        marginBottom: 1,
+      }))
+    }
+    body.add(this.markdown(`${id}-body`, entry.text || "(no reply)"))
+    const meta = [
+      entry.model ? displayName(entry.model) : "",
+      entry.ms !== undefined ? doneLine(entry.ms, entry.tokens ?? 0) : "",
+      entry.cancelled ? "interrupted" : "",
+    ].filter(Boolean).join(" · ")
+    if (meta) body.add(new TextRenderable(r, { id: `${id}-meta`, content: meta, fg: theme.hint }))
+    row.add(body)
+    return row
   }
 
   private markdown(id: string, text: string): Renderable {
     try {
-      return new MarkdownRenderable(this.renderer, {
-        id,
-        content: text,
-        syntaxStyle: this.markdownStyle,
-        fg: theme.text,
-        conceal: true,
-      })
+      return new MarkdownRenderable(this.renderer, { id, content: text, syntaxStyle: this.markdownStyle, fg: theme.text, conceal: true })
     } catch {
       return new TextRenderable(this.renderer, { id, content: text, fg: theme.text, wrapMode: "word" })
     }
@@ -384,79 +470,215 @@ export class App {
 
   private redrawTranscript(): void {
     this.clearTranscript()
-    if (this.session.entries.length === 0) this.welcome()
+    this.welcome()
     for (const entry of this.session.entries) this.show(entry)
   }
 
   // -- status -----------------------------------------------------------------
 
-  private refreshHeader(): void {
-    const vendor = this.model ? this.catalog?.providers[this.model.vendor]?.label ?? this.model.vendor : ""
-    this.headerModel.content = this.model ? `${modelLabel(this.model)}  ${vendor}` : "loading models…"
-    this.promptBox.title = this.model ? ` ${displayName(this.model.short)} ` : ""
+  private refreshFooter(): void {
+    if (this.quitting) return
+    const now = Date.now()
+    let left = "? for shortcuts"
+    let color: string = theme.hint
+    if (now < this.ctrlCArmedUntil) left = "Press Ctrl-C again to exit"
+    else if (now < this.escArmedUntil) left = "Esc again to clear"
+    else if (this.input?.value.startsWith("!")) {
+      left = "! shell mode — runs in the workspace"
+      color = theme.accentText
+    } else if (this.input?.value.startsWith("#")) {
+      left = `# adds a note to ${MEMORY_FILE}`
+      color = theme.textDim
+    } else if (modeLabel(this.mode)) {
+      left = modeLabel(this.mode)
+      color = this.mode === "plan" ? theme.textDim : theme.accentText
+    }
+    this.footerLeft.content = left
+    this.footerLeft.fg = color
+    const model = this.model ? modelLabel(this.model) : this.catalog ? "no model" : "loading models…"
     this.footerRight.content = [
-      this.enableTools ? "tools on" : "tools off",
-      this.showThinking ? "thinking shown" : "",
-    ]
-      .filter(Boolean)
-      .join(" · ")
+      model,
+      this.git ? branchBadge(this.git, 24) : "",
+      this.enableTools ? "" : "tools off",
+    ].filter(Boolean).join(" · ")
   }
 
-  private refreshHint(): void {
-    if (this.busy) {
-      const frame = SPINNER[this.spinnerFrame % SPINNER.length]
-      const log = this.lastLog ? `  ${this.lastLog}` : ""
-      this.hint.content = `${frame} ${this.busy.label}${log}`
-      this.hint.fg = theme.accentText
+  private refreshPromptMark(): void {
+    if (this.quitting) return
+    const value = this.input.value
+    const shell = value.startsWith("!")
+    const memo = value.startsWith("#")
+    this.promptMark.content = shell ? "! " : memo ? "# " : "> "
+    this.promptMark.fg = shell ? theme.accentText : memo ? theme.textDim : theme.text
+    this.promptBox.borderColor = shell ? theme.accent : this.busy ? theme.border : theme.promptBorder
+  }
+
+  private refreshWorking(): void {
+    if (this.quitting) return
+    const busy = this.busy
+    if (!busy) {
+      this.working.visible = false
       return
     }
-    const typed = this.input?.value ?? ""
-    const matches = completions(typed)
-    this.hint.fg = theme.hint
-    if (matches.length > 0) {
-      this.hint.content = matches.map((c) => `${c.usage}  ${c.summary}`).slice(0, 3).join("   ")
-    } else {
-      this.hint.content = ""
-    }
+    this.working.visible = true
+    this.working.content = workingLine({
+      frame: this.frame,
+      verb: busy.verb,
+      startedAt: busy.startedAt,
+      now: Date.now(),
+      tokens: busy.tokens,
+      detail: this.lastLog,
+      interruptible: busy.interruptible,
+    })
   }
 
-  private setBusy(label: string | null, requestId?: number): void {
-    if (label === null) {
+  private setBusy(verb: string | null, extra: Partial<Busy> = {}): void {
+    if (verb === null) {
       this.busy = null
-      if (this.spinnerTimer) clearInterval(this.spinnerTimer)
-      this.spinnerTimer = null
-      this.promptBox.borderColor = theme.borderFocused
+      if (this.ticker) clearInterval(this.ticker)
+      this.ticker = null
       this.lastLog = ""
     } else {
-      this.busy = { label, requestId }
-      this.promptBox.borderColor = theme.border
-      if (!this.spinnerTimer) {
-        this.spinnerTimer = setInterval(() => {
-          this.spinnerFrame++
-          this.refreshHint()
-        }, 90)
+      this.busy = { verb, startedAt: Date.now(), tokens: 0, interruptible: true, ...extra }
+      if (!this.ticker) {
+        this.ticker = setInterval(() => {
+          this.frame++
+          this.refreshWorking()
+          if (this.ctrlCArmedUntil || this.escArmedUntil) this.refreshFooter()
+        }, 120)
       }
     }
-    this.refreshHint()
+    this.refreshWorking()
+    this.refreshPromptMark()
   }
 
   private onBridgeLog(line: string): void {
-    // Keep the bridge's own prefix out of the status line.
-    this.lastLog = line.replace(/^\[hyped-pro-bridge\]\s*/, "").slice(0, 100)
-    if (this.busy) this.refreshHint()
+    this.lastLog = line.replace(/^\[hyped-pro-bridge\]\s*/, "").slice(0, 80)
+    if (this.busy) this.refreshWorking()
+  }
+
+  // -- the prompt's menus ---------------------------------------------------
+
+  private onInput(): void {
+    this.shortcuts.visible = false
+    this.escArmedUntil = 0
+    this.refreshPromptMark()
+    this.refreshFooter()
+    void this.refreshMenu()
+  }
+
+  private async refreshMenu(): Promise<void> {
+    const value = this.input.value
+    const token = ++this.menuToken
+    const slash = completions(value)
+    if (slash.length) {
+      this.setMenu({
+        kind: "slash",
+        selected: 0,
+        items: slash.slice(0, MENU_ROWS).map((c: Command) => ({ label: c.usage, detail: c.summary, value: c.name })),
+      })
+      return
+    }
+    const cursor = Math.min(this.input.cursorOffset ?? value.length, value.length)
+    const mention = value.startsWith("!") ? null : mentionAt(value, cursor)
+    if (!mention) {
+      this.setMenu(null)
+      return
+    }
+    const { dir, name } = splitQuery(mention.query)
+    let listing = this.listings.get(dir)
+    if (!listing) {
+      try {
+        listing = await this.bridge.call<Listing>("files_list", { path: dir })
+        this.listings.set(dir, listing)
+      } catch {
+        if (token === this.menuToken) this.setMenu(null)
+        return
+      }
+    }
+    if (token !== this.menuToken) return // typed on meanwhile
+    const byName = new Map(listing.entries.map((e) => [e.name, e]))
+    const names = rankNames(listing.entries.map((e) => e.name), name, MENU_ROWS)
+    const prefix = dir === "." ? "" : `${dir.replace(/\/+$/, "")}/`
+    const items = names.map((n) => {
+      const e = byName.get(n)!
+      return { label: `@${prefix}${n}${e.dir ? "/" : ""}`, detail: e.dir ? "folder" : "", value: `${prefix}${n}`, dir: e.dir }
+    })
+    this.setMenu(items.length ? { kind: "mention", items, selected: 0, mention } : null)
+  }
+
+  private setMenu(menu: Menu | null): void {
+    this.menu = menu && menu.items.length ? menu : null
+    this.drawMenu()
+  }
+
+  private drawMenu(): void {
+    if (this.quitting) return
+    const menu = this.menu
+    this.menuBox.visible = menu !== null
+    const width = menu ? Math.max(...menu.items.map((i) => i.label.length)) + 2 : 0
+    for (const [i, row] of this.menuRows.entries()) {
+      const item = menu?.items[i]
+      row.visible = Boolean(item)
+      if (!item || !menu) continue
+      const selected = i === menu.selected
+      row.content = `${selected ? "❯ " : "  "}${item.label.padEnd(width)}${item.detail}`
+      row.fg = selected ? theme.accentText : theme.textDim
+    }
+  }
+
+  // Tab, or enter on a highlighted row: fill it in. A command that takes
+  // no arguments runs at once on enter.
+  private acceptMenu(run: boolean): void {
+    const menu = this.menu
+    if (!menu) return
+    const item = menu.items[menu.selected]
+    if (!item) return
+    if (menu.kind === "slash") {
+      const command = COMMANDS.find((c) => c.name === item.value)
+      const takesArgs = Boolean(command && /[<[]/.test(command.usage))
+      this.input.value = `/${item.value}${takesArgs ? " " : ""}`
+      this.input.cursorOffset = this.input.value.length
+      this.setMenu(null)
+      if (run && !takesArgs) this.submit()
+      return
+    }
+    if (menu.mention) {
+      const { text, cursor } = applyCompletion(this.input.value, menu.mention, item.value, Boolean(item.dir))
+      this.input.value = text
+      this.input.cursorOffset = cursor
+      if (item.dir) void this.refreshMenu()
+      else this.setMenu(null)
+    }
   }
 
   // -- keys -------------------------------------------------------------------
 
   private onKey(key: KeyEvent): void {
+    const now = Date.now()
     if (key.ctrl && key.name === "c") {
-      this.quit()
+      key.preventDefault()
+      if (this.editor) {
+        this.closeEditor()
+        return
+      }
+      if (this.input.value) {
+        this.input.value = ""
+        this.onInput()
+        return
+      }
+      if (now < this.ctrlCArmedUntil) {
+        this.quit()
+        return
+      }
+      this.ctrlCArmedUntil = now + ARM_MS
+      this.refreshFooter()
+      setTimeout(() => this.refreshFooter(), ARM_MS + 50)
       return
     }
     if (this.questions.length) {
-      // Only y answers yes. Anything else that could be an answer is a no.
-      if (key.name === "y") this.answer(true)
-      else if (key.name === "n" || key.name === "escape" || key.name === "return") this.answer(false)
+      key.preventDefault()
+      this.answerKey(key)
       return
     }
     if (this.editor) {
@@ -468,27 +690,125 @@ export class App {
         this.closeEditor()
         return
       }
-      if (this.editor.armed && key.name !== "escape") {
+      if (this.editor.armed) {
         this.editor.armed = false
         this.refreshEditorStatus()
       }
       return
     }
+    if (this.pickerBox.visible) {
+      if (key.name === "escape" || (key.ctrl && key.name === "p")) {
+        key.preventDefault()
+        this.closePicker()
+      }
+      return
+    }
+    if ((key.name === "tab" && key.shift) || key.name === "backtab") {
+      key.preventDefault()
+      this.setMode(nextMode(this.mode))
+      return
+    }
+    if (this.menu) {
+      const n = this.menu.items.length
+      if (key.name === "up" || (key.ctrl && key.name === "p")) {
+        key.preventDefault()
+        this.menu.selected = (this.menu.selected + n - 1) % n
+        this.drawMenu()
+        return
+      }
+      if (key.name === "down" || (key.ctrl && key.name === "n")) {
+        key.preventDefault()
+        this.menu.selected = (this.menu.selected + 1) % n
+        this.drawMenu()
+        return
+      }
+      if (key.name === "tab") {
+        key.preventDefault()
+        this.acceptMenu(false)
+        return
+      }
+      if (key.name === "return" || key.name === "enter") {
+        // A command typed in full runs as typed; otherwise take the row.
+        const exact = this.menu.kind === "slash" && this.input.value.slice(1).toLowerCase() === this.menu.items[this.menu.selected]?.value
+        if (!exact) {
+          key.preventDefault()
+          this.acceptMenu(true)
+        }
+        return
+      }
+      if (key.name === "escape") {
+        key.preventDefault()
+        this.setMenu(null)
+        return
+      }
+    }
     if (key.ctrl && key.name === "p") {
-      this.pickerBox.visible ? this.closePicker() : this.openPicker()
+      key.preventDefault()
+      this.openPicker()
       return
     }
     if (key.ctrl && key.name === "n") {
+      key.preventDefault()
       this.newSession()
       return
     }
+    if (key.ctrl && key.name === "o") {
+      key.preventDefault()
+      void this.command("thinking", [], "")
+      return
+    }
     if (key.name === "escape") {
-      if (this.pickerBox.visible) this.closePicker()
+      key.preventDefault()
+      if (this.shortcuts.visible) this.shortcuts.visible = false
       else if (this.busy) void this.stop()
+      else if (this.input.value) {
+        if (now < this.escArmedUntil) {
+          this.input.value = ""
+          this.onInput()
+        } else {
+          this.escArmedUntil = now + ARM_MS
+          this.refreshFooter()
+          setTimeout(() => this.refreshFooter(), ARM_MS + 50)
+        }
+      }
+      return
+    }
+    if ((key.sequence === "?" || key.name === "?") && !this.input.value && !key.ctrl && !key.meta) {
+      key.preventDefault()
+      this.shortcuts.visible = !this.shortcuts.visible
+      return
+    }
+    if (key.name === "up" && !key.ctrl) {
+      const older = this.history.up(this.input.value)
+      if (older !== null) {
+        key.preventDefault()
+        this.setInput(older)
+      }
+      return
+    }
+    if (key.name === "down" && !key.ctrl) {
+      const newer = this.history.down()
+      if (newer !== null) {
+        key.preventDefault()
+        this.setInput(newer)
+      }
       return
     }
     if (key.name === "pageup") this.transcript.scrollBy(-10)
     if (key.name === "pagedown") this.transcript.scrollBy(10)
+  }
+
+  private setInput(text: string): void {
+    this.input.value = text
+    this.input.cursorOffset = text.length
+    this.refreshPromptMark()
+    this.refreshFooter()
+    this.setMenu(null)
+  }
+
+  private setMode(mode: Mode): void {
+    this.mode = mode
+    this.refreshFooter()
   }
 
   private openPicker(): void {
@@ -504,6 +824,7 @@ export class App {
     const current = models.findIndex((m) => m.short === this.model?.short)
     if (current >= 0) this.picker.setSelectedIndex(current)
     this.pickerBox.visible = true
+    this.setMenu(null)
     this.picker.focus()
   }
 
@@ -520,7 +841,6 @@ export class App {
     } catch (e) {
       const err = e as BridgeError
       this.error(`could not reach the Python side of hyped-pro: ${err.message}`, err.code)
-      this.headerModel.content = "offline"
       return
     }
     const wanted = this.options.model ?? process.env.HYPED_PRO_MODEL ?? this.prefs.model
@@ -528,7 +848,17 @@ export class App {
     if (wanted && !found) found = await this.resolveModel(wanted, false)
     if (wanted && !found) this.note(`No model called "${wanted}" — using ${this.catalog.models[0]?.short}.`)
     this.model = found ?? this.catalog.models[0]
-    this.refreshHeader()
+    this.refreshFooter()
+    if (!this.session.entries.length) this.redrawTranscript()
+  }
+
+  private async loadMemory(): Promise<void> {
+    try {
+      const file = await this.bridge.call<{ content: string; exists: boolean }>("file_read", { path: MEMORY_FILE })
+      this.memory = file.exists ? file.content : null
+    } catch {
+      this.memory = null
+    }
   }
 
   // A model the catalog does not list: a path to a .gguf or a model
@@ -554,25 +884,35 @@ export class App {
     this.model = model
     this.prefs.model = model.short
     savePrefs(this.prefs)
-    this.refreshHeader()
+    this.refreshFooter()
     this.note(`Model: ${modelLabel(model)}`)
   }
 
   private newSession(): void {
     if (this.busy) return
     this.session.clear()
+    this.pendingShell = []
     this.redrawTranscript()
   }
 
   private submit(): void {
+    if (this.busy) return // esc stops the running reply first
     const raw = this.input.value
-    if (this.busy) {
-      // Enter while a reply is coming does nothing rather than queueing
-      // a second one behind it; esc stops the first.
+    this.input.value = ""
+    this.setMenu(null)
+    this.shortcuts.visible = false
+    this.refreshPromptMark()
+    this.refreshFooter()
+    if (raw.trim()) this.history.push(raw)
+    const text = raw.trim()
+    if (text.startsWith("!")) {
+      void this.shell(text.slice(1).trim())
       return
     }
-    this.input.value = ""
-    this.refreshHint()
+    if (text.startsWith("#") && !text.startsWith("##")) {
+      void this.remember(text.slice(1))
+      return
+    }
     const parsed = parseInput(raw)
     switch (parsed.kind) {
       case "empty":
@@ -600,10 +940,44 @@ export class App {
         const width = Math.max(...COMMANDS.map((c) => c.usage.length))
         this.note(
           COMMANDS.map((c) => `${c.usage.padEnd(width)}  ${c.summary}`).join("\n") +
-            "\n\nesc stops a reply · pgup/pgdn scroll · // sends a message starting with /",
+            "\n\n! runs a shell command · @path sends a file · # adds a note · // sends a message starting with /" +
+            "\nshift+tab cycles modes · esc interrupts · ? shows shortcuts",
         )
         return
       }
+      case "shortcuts":
+        this.note(shortcutsText())
+        return
+      case "status":
+        await this.status()
+        return
+      case "mode": {
+        if (!rest) {
+          this.note(`Mode: ${this.mode} — /mode default | accept | plan, or shift+tab`)
+          return
+        }
+        const mode = modeFromWord(rest)
+        if (!mode) this.error(`No mode "${rest}". Modes: default, accept, plan.`)
+        else {
+          this.setMode(mode)
+          this.note(`Mode: ${mode}`)
+        }
+        return
+      }
+      case "permissions":
+        if (args[0] === "reset") {
+          this.allowances.clear()
+          this.note("Every tool asks again.")
+        } else {
+          const list = this.allowances.list
+          this.note(list.length ? `Not asking again this session: ${list.join(", ")}\n/permissions reset to ask again` : "Every tool that changes something asks first.")
+        }
+        return
+      case "memory":
+        if (rest) await this.remember(rest)
+        else if (this.memory) this.show(this.session.add("tool", `Read(${MEMORY_FILE})`, { ok: true, output: this.memory }))
+        else this.note(`No ${MEMORY_FILE} here yet. Start a prompt with # (or /memory <note>) to add a note.`)
+        return
       case "models":
         this.openPicker()
         return
@@ -639,14 +1013,14 @@ export class App {
         this.showThinking = !this.showThinking
         this.prefs.showThinking = this.showThinking
         savePrefs(this.prefs)
-        this.refreshHeader()
         this.redrawTranscript()
+        this.note(this.showThinking ? "Thinking shown." : "Thinking hidden.")
         return
       case "tools":
         this.enableTools = !this.enableTools
         this.prefs.enableTools = this.enableTools
         savePrefs(this.prefs)
-        this.refreshHeader()
+        this.refreshFooter()
         this.note(this.enableTools ? "Tool calling on." : "Tool calling off.")
         return
       case "key":
@@ -689,6 +1063,61 @@ export class App {
     }
   }
 
+  private async status(): Promise<void> {
+    const vendor = this.model ? this.catalog?.providers[this.model.vendor]?.label ?? this.model.vendor : ""
+    const lines = [
+      `hyped-pro ${VERSION}`,
+      `  model      ${modelLabel(this.model)}${vendor ? `  (${vendor})` : ""}`,
+      `  mode       ${this.mode}`,
+      `  workspace  ${this.cwd}`,
+      `  git        ${this.git ? branchBadge(this.git) : "not a repository"}`,
+      `  tools      ${this.enableTools ? "on" : "off"}${this.allowances.list.length ? ` · not asking: ${this.allowances.list.join(", ")}` : ""}`,
+      `  thinking   ${this.showThinking ? "shown" : "hidden"}`,
+      `  memory     ${this.memory ? `${MEMORY_FILE} (${lineCount(this.memory)} lines)` : "none"}`,
+      `  T1 API     ${this.catalog?.t1_api_url ?? "unknown"}`,
+    ]
+    this.note(lines.join("\n"))
+  }
+
+  private async remember(note: string): Promise<void> {
+    if (!note.trim()) {
+      this.note(`# <note> adds a line to ${MEMORY_FILE}`)
+      return
+    }
+    try {
+      const file = await this.bridge.call<{ content: string; hash: string; exists: boolean }>("file_read", { path: MEMORY_FILE })
+      const content = addNote(file.exists ? file.content : "", note)
+      await this.bridge.call("file_write", { path: MEMORY_FILE, content, expected_hash: file.exists ? file.hash : undefined })
+      this.memory = content
+      this.show(this.session.add("tool", `Update(${MEMORY_FILE})`, { ok: true, output: `+ ${note.trim()}` }))
+    } catch (e) {
+      const err = e as BridgeError
+      this.error(`could not save the note: ${err.message}`, err.code)
+    }
+  }
+
+  private async shell(command: string): Promise<void> {
+    if (!command) {
+      this.note("! <command> runs a shell command in the workspace, and its output goes with your next message.")
+      return
+    }
+    const run = this.options.shell ?? ((cmd: string, cwd: string) => runShell(cmd, { cwd }))
+    this.setBusy("Running", { interruptible: false })
+    try {
+      const result = await run(command, this.cwd)
+      const output = (result.stdout + (result.stderr ? (result.stdout ? "\n" : "") + result.stderr : "")).trimEnd()
+      const ok = !result.timedOut && result.code === 0
+      const status = result.timedOut ? "timed out" : result.code === 0 ? "" : `exit code ${result.code}`
+      this.show(this.session.add("shell", command, { ok, output: [output, status].filter(Boolean).join("\n") || "(no output)", ms: result.ms }))
+      this.pendingShell.push(shellContext(result))
+    } catch (e) {
+      this.error(`could not run: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      this.setBusy(null)
+      void this.refreshGit().then(() => this.refreshFooter())
+    }
+  }
+
   private async keyCommand(args: string[]): Promise<void> {
     const [vendor, value] = args
     if (!vendor) {
@@ -718,7 +1147,7 @@ export class App {
         await this.bridge.call("t1api_set_url", { url })
         if (this.catalog) this.catalog.t1_api_url = url
       }
-      this.setBusy("checking the T1 API")
+      this.setBusy("Checking the T1 API", { interruptible: false })
       const status = await this.bridge.call<Record<string, any>>("t1api_status")
       const lines = Object.entries(status).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`)
       this.note(lines.join("\n"))
@@ -730,24 +1159,45 @@ export class App {
     }
   }
 
+  // @path mentions: read each and send it with the message. A mention that
+  // cannot be read is said so and left as text.
+  private async attachments(text: string): Promise<Attached[]> {
+    const files: Attached[] = []
+    for (const path of extractMentions(text)) {
+      try {
+        const file = await this.bridge.call<{ path: string; content: string; exists: boolean }>("file_read", { path })
+        if (!file.exists) continue
+        files.push({ path: file.path, content: file.content })
+        this.show(this.session.add("tool", `Read(${file.path})`, { ok: true, output: `${lineCount(file.content)} lines` }))
+      } catch {
+        // not a readable file (a folder, outside the workspace): the text stays as typed
+      }
+    }
+    return files
+  }
+
   private async send(text: string): Promise<void> {
     if (!this.model) {
       this.error("No model yet — the catalog has not loaded.")
       return
     }
-    this.show(this.session.add("user", text))
+    const user = this.session.add("user", text)
+    this.show(user)
+    const files = await this.attachments(text)
+    const shell = this.pendingShell.splice(0)
+    const sent = [...shell, withAttachments(text, files)].join("\n\n")
+    if (sent !== text) user.sent = sent
     await this.reply()
   }
 
-  private async ensureDownloaded(model: ModelInfo): Promise<boolean> {
-    if (!needsDownload(model)) return true
+  private async ensureDownloaded(model: ModelInfo): Promise<void> {
+    if (!needsDownload(model)) return
     const state = await this.bridge.call<{ downloaded: boolean }>("is_downloaded", { model: model.short })
-    if (state.downloaded) return true
+    if (state.downloaded) return
     const request = this.bridge.request("download", { model: model.short })
-    this.setBusy(`downloading ${displayName(model.short)}`, request.id)
+    this.setBusy(`Downloading ${displayName(model.short)}`, { requestId: request.id })
     await request.done
     this.note(`${displayName(model.short)} downloaded.`)
-    return true
   }
 
   private async reply(): Promise<void> {
@@ -755,20 +1205,27 @@ export class App {
     if (!model) return
     try {
       await this.ensureDownloaded(model)
+      const messages = this.session.history()
+      const system = systemFor(this.mode, systemWithMemory(this.session.system, this.memory))
       const request = this.bridge.request<{ reply: string; thinking: string | null; cancelled: boolean }>("chat", {
         model: model.short,
-        messages: this.session.history(),
-        system: this.session.system,
+        messages,
+        system,
         hide_thinking: !this.showThinking,
         enable_tools: this.enableTools,
+        permission_mode: this.mode,
       })
-      this.setBusy(`${displayName(model.short)} is thinking`, request.id)
+      const tokens = estimateTokens(messages.map((m) => m.content).join("\n") + (system ?? ""))
+      this.setBusy(pickVerb(), { requestId: request.id, tokens })
+      const started = this.busy?.startedAt ?? Date.now()
       const result = await request.done
       this.show(
         this.session.add("assistant", result.reply ?? "", {
           thinking: result.thinking,
           model: model.short,
           cancelled: result.cancelled,
+          ms: Date.now() - started,
+          tokens: estimateTokens((result.reply ?? "") + (result.thinking ?? "")),
         }),
       )
     } catch (e) {
@@ -776,7 +1233,7 @@ export class App {
       this.error(err.message, err.code)
     } finally {
       this.setBusy(null)
-      void this.refreshGit()
+      void this.refreshGit().then(() => this.refreshFooter())
     }
   }
 
@@ -798,8 +1255,7 @@ export class App {
         allow_execute: process.env.HYPED_NOODLE_EXEC === "1",
       })
       const session = String(started.session_id)
-      this.setBusy("noodle running")
-      if (this.busy) this.busy.noodle = session
+      this.setBusy("Noodling", { noodle: session })
       this.note(`Noodle ${session} · roster ${(started.roster ?? []).join(", ")} · root ${started.root}`)
       let running = true
       while (running) {
@@ -828,12 +1284,12 @@ export class App {
 
   private async stop(): Promise<void> {
     const busy = this.busy
-    if (!busy) return
+    if (!busy || !busy.interruptible) return
     try {
       if (busy.noodle) await this.bridge.call("noodle_stop", { session: busy.noodle })
       else if (busy.requestId !== undefined) await this.bridge.cancel(busy.requestId)
-      this.lastLog = "stopping…"
-      this.refreshHint()
+      this.lastLog = "interrupting…"
+      this.refreshWorking()
     } catch (e) {
       const err = e as BridgeError
       this.error(err.message, err.code)
@@ -844,51 +1300,95 @@ export class App {
 
   private onBridgeEvent(event: Record<string, any>): void {
     if (event.event === "tool") {
-      const mark = event.ok ? "✎" : "✗"
-      const detail = String(event.detail ?? "").split("\n")[0].slice(0, 100)
-      this.note(`${mark} ${event.tool}  ${detail}${event.ok ? "" : `\n  ${event.error ?? ""}`}`)
+      const detail = String(event.detail ?? "")
+      const rest = detail.split("\n").slice(1).join("\n")
+      const output = event.ok ? rest || "Done" : String(event.error ?? "failed")
+      this.show(this.session.add("tool", toolTitle(String(event.tool), detail), { ok: Boolean(event.ok), tool: String(event.tool), output }))
+      if (this.busy) this.busy.tokens += estimateTokens(detail)
       return
     }
     if (event.event === "consent") {
-      const consentId = event.consent_id
-      this.ask(`The model wants to run ${event.tool}`, String(event.detail ?? ""), (allow) => {
-        void this.bridge.call("consent_reply", { consent_id: consentId, allow }).catch(() => {})
-        this.note(`${allow ? "Allowed" : "Refused"}: ${event.tool}`)
+      const tool = String(event.tool)
+      const reply = (allow: boolean) => void this.bridge.call("consent_reply", { consent_id: event.consent_id, allow }).catch(() => {})
+      if (this.allowances.allows(tool)) {
+        reply(true)
+        return
+      }
+      this.ask({
+        title: toolTitle(tool, String(event.detail ?? "")),
+        detail: String(event.detail ?? "").split("\n").slice(1).join("\n"),
+        prompt: "Do you want to proceed?",
+        options: CHOICES.map((c) => ({ label: c.label(tool), choice: c.choice })),
+        resolve: (choice) => {
+          if (choice === "always") this.allowances.allow(tool)
+          reply(choice !== "no")
+          if (choice === "no") this.note(`Refused ${tool}. Tell the model what to do instead.`)
+        },
       })
     }
   }
 
-  // A yes/no question in the box above the prompt. Questions queue, so a
-  // model asking twice in a row gets two answers, in order.
-  private ask(text: string, detail: string, answer: (allow: boolean) => void): void {
-    this.questions.push({ text, detail, answer })
+  // A permission prompt above the input. Questions queue, so a model
+  // asking twice in a row gets two answers, in order.
+  private ask(q: Omit<Question, "selected">): void {
+    this.questions.push({ ...q, selected: 0 })
     if (this.questions.length === 1) this.showQuestion()
   }
 
-  private confirm(text: string, detail = ""): Promise<boolean> {
-    return new Promise((resolve) => this.ask(text, detail, resolve))
+  private confirm(title: string, detail = ""): Promise<boolean> {
+    return new Promise((resolve) =>
+      this.ask({
+        title,
+        detail,
+        prompt: "Are you sure?",
+        options: [
+          { label: "Yes", choice: "yes" },
+          { label: "No (esc)", choice: "no" },
+        ],
+        resolve: (choice) => resolve(choice === "yes"),
+      }),
+    )
   }
 
   private showQuestion(): void {
-    const next = this.questions[0]
-    if (!next) {
+    const q = this.questions[0]
+    if (!q) {
       this.consentBox.visible = false
       if (this.editor) this.editor.area.focus()
       else this.input.focus()
       return
     }
-    const detail = next.detail.length > 1200 ? next.detail.slice(0, 1200) + "…" : next.detail
-    this.consentText.content = `${next.text}\n\n${detail}\n\ny allow · n refuse`
+    const detail = q.detail.length > 1200 ? q.detail.slice(0, 1200) + "…" : q.detail
+    const options = q.options.map((o, i) => `${i === q.selected ? "❯" : " "} ${i + 1}. ${o.label}`).join("\n")
+    this.consentBox.title = " Tool use "
+    this.consentBox.titleColor = theme.accentText
+    this.consentText.content = [q.title, detail ? detail.split("\n").map((l) => `  ${l}`).join("\n") : "", "", q.prompt, options]
+      .filter((part, i) => i !== 1 || part)
+      .join("\n")
     this.consentBox.visible = true
+    this.setMenu(null)
     // Nothing else takes keys while a question is open: a "y" typed into
     // the prompt must not be read as consent, or the other way round.
     this.input.blur()
     this.editor?.area.blur()
   }
 
-  private answer(allow: boolean): void {
-    const current = this.questions.shift()
-    current?.answer(allow)
+  private answerKey(key: KeyEvent): void {
+    const q = this.questions[0]
+    if (!q) return
+    const name = key.sequence && /^[0-9yn]$/.test(key.sequence) ? key.sequence : key.name
+    const n = q.options.length
+    let choice: Choice | undefined
+    if (/^[1-9]$/.test(name) && Number(name) <= n) choice = q.options[Number(name) - 1].choice
+    else if (name === "y") choice = q.options[0].choice
+    else if (name === "n" || name === "escape") choice = "no"
+    else if (name === "return" || name === "enter") choice = q.options[q.selected].choice
+    else if (name === "up" || name === "k") q.selected = (q.selected + n - 1) % n
+    else if (name === "down" || name === "j" || name === "tab") q.selected = (q.selected + 1) % n
+    if (choice) {
+      this.questions.shift()
+      q.resolve(choice)
+    }
     this.showQuestion()
   }
 
@@ -901,7 +1401,6 @@ export class App {
     } catch {
       this.git = null
     }
-    this.headerGit.content = this.git ? `  ${branchBadge(this.git, 28)}   ` : ""
   }
 
   private async gitCommand(rest: string): Promise<void> {
@@ -952,7 +1451,7 @@ export class App {
             set_upstream: command.kind === "push" ? command.setUpstream : undefined,
             rebase: command.kind === "pull" ? command.rebase : undefined,
           })
-          this.setBusy(`git ${command.kind}`, request.id)
+          this.setBusy(`Git ${command.kind}`, { requestId: request.id })
           try {
             this.note((await request.done).message)
           } finally {
@@ -974,6 +1473,7 @@ export class App {
       this.error(err.message, err.code)
     }
     await this.refreshGit()
+    this.refreshFooter()
   }
 
   private showDiff(diff: string, staged: boolean): void {
@@ -984,8 +1484,8 @@ export class App {
     const stats = diffStats(diff)
     this.note(`${stats.files} file(s), +${stats.added} −${stats.removed}${staged ? " (staged)" : ""}`)
     const r = this.renderer
-    for (const [i, file] of splitDiff(diff).entries()) {
-      const id = `diff-${Date.now()}-${i}`
+    for (const file of splitDiff(diff)) {
+      const id = this.nextId("diff")
       const box = new BoxRenderable(r, {
         id,
         border: true,
@@ -1026,6 +1526,7 @@ export class App {
       this.picker.options = listingOptions(listing)
       this.picker.setSelectedIndex(0)
       this.pickerBox.visible = true
+      this.setMenu(null)
       this.picker.focus()
     } catch (e) {
       const err = e as BridgeError
@@ -1047,7 +1548,7 @@ export class App {
     const state = new EditorState(file.path, file.content, file.hash, file.exists)
     state.current = file.content
     const box = new BoxRenderable(r, {
-      id: `editor-${Date.now()}`,
+      id: this.nextId("editor"),
       border: true,
       borderStyle: "rounded",
       borderColor: theme.accent,
@@ -1056,7 +1557,6 @@ export class App {
       backgroundColor: theme.panel,
       flexGrow: 1,
       flexDirection: "column",
-      marginTop: 1,
       paddingLeft: 1,
       paddingRight: 1,
     })
@@ -1081,8 +1581,7 @@ export class App {
     box.add(status)
     this.transcript.visible = false
     this.pickerBox.visible = false
-    const root = this.transcript.parent
-    root?.add(box, root.getChildren().indexOf(this.transcript) + 1)
+    this.root.add(box, this.root.getChildren().indexOf(this.transcript) + 1)
     this.editor = { state, box, area, status, armed: false }
     this.refreshEditorStatus()
     area.focus()
@@ -1114,7 +1613,8 @@ export class App {
       editor.armed = false
       this.refreshEditorStatus()
       editor.status.content = `saved · ${got.message}`
-      void this.refreshGit()
+      if (editor.state.path === MEMORY_FILE) this.memory = text
+      void this.refreshGit().then(() => this.refreshFooter())
     } catch (e) {
       const err = e as BridgeError
       editor.status.content = `not saved: ${err.message}`
@@ -1139,12 +1639,18 @@ export class App {
     this.input.focus()
   }
 
+  // Stop every timer and redraw; the screen is about to go away.
+  dispose(): void {
+    this.quitting = true
+    if (this.ticker) clearInterval(this.ticker)
+    this.ticker = null
+  }
+
   quit(): void {
     if (this.quitting) return
-    this.quitting = true
-    if (this.spinnerTimer) clearInterval(this.spinnerTimer)
+    this.dispose()
     this.bridge.close()
     this.renderer.destroy()
-    process.exit(0)
+    ;(this.options.exit ?? ((code: number) => process.exit(code)))(0)
   }
 }

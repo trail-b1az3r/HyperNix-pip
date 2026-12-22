@@ -32,6 +32,7 @@ export const theme = {
   selection: palette.surface3,
   border: palette.border,
   borderFocused: palette.accent,
+  promptBorder: palette.textFaint,
   text: palette.text,
   textDim: palette.textDim,
   textMuted: palette.textMuted,

@@ -1,4 +1,4 @@
-"""hypernix.wrap: HyperNix0xV3, V3-2 and V3-3 behind Transformers and lm-eval."""
+"""hypernix.wrap: HyperNix0xV3, V3-2, V3-3, V4, V4.1 and V4.2 behind Transformers and lm-eval."""
 from __future__ import annotations
 
 import json
@@ -16,6 +16,11 @@ from transformers import AutoModelForCausalLM  # noqa: E402
 from hypernix.models.hnx0xv3 import HyperNix0xV3Config  # noqa: E402
 from hypernix.models.hnx0xv3_2 import HyperNix0xV32Config, model_for  # noqa: E402
 from hypernix.models.hnx0xv3_3 import HyperNix0xV33Config  # noqa: E402
+from hypernix.models.hnx0xv4 import HyperNix0xV4Config  # noqa: E402
+from hypernix.models.hnx0xv4_1 import HyperNix0xV41Config  # noqa: E402
+from hypernix.models.hnx0xv4_2 import HyperNix0xV42Config, HyperNix0xV42MoEConfig  # noqa: E402
+from hypernix.models.hnx0xv4_2_5 import HyperNix0xV425Config, HyperNix0xV425MoEConfig  # noqa: E402
+from hypernix.models.hnx0xv5 import HyperNix0xV5Config  # noqa: E402
 from hypernix.wrap import hf  # noqa: E402
 
 CHARS = list(" abcdefghijklmnopqrstuvwxyz.,")
@@ -28,6 +33,29 @@ ARCHS = {
     "v3-2": lambda: HyperNix0xV32Config(**BASE, **LOOPED, name="t"),
     "v3-3": lambda: HyperNix0xV33Config(**BASE, **LOOPED, kv_bits=3, name="t"),
 }
+V4_BASE = dict(vocab_size=len(CHARS) + 1, d_model=32, n_layers=4, n_heads=2, attn_heads=4, n_kv_heads=2,
+               max_seq_len=64, window=8, chunk_size=8, ngram_heads=2, ngram_table=101, ngram_compress=False)
+V41_EXTRA = dict(tide_chunk=4, n_slots=2, n_prelude=1, n_coda=1, n_loops=2, kv_bits=3.0, kv_recent=4)
+ARCHS.update({
+    "v4": lambda: HyperNix0xV4Config(**V4_BASE, name="t"),
+    "v4.1": lambda: HyperNix0xV41Config(**V4_BASE, **V41_EXTRA, name="t"),
+    "v4.2": lambda: HyperNix0xV42Config(**V4_BASE, **V41_EXTRA, name="t"),
+    "v4.2-moe": lambda: HyperNix0xV42MoEConfig(**V4_BASE, **V41_EXTRA, n_experts=4, name="t"),
+    "v4.2.5": lambda: HyperNix0xV425Config(**V4_BASE, **V41_EXTRA, name="t"),
+    "v4.2.5-moe": lambda: HyperNix0xV425MoEConfig(**V4_BASE, **V41_EXTRA, n_experts=4, name="t"),
+    "v5": lambda: HyperNix0xV5Config(**V4_BASE, **V41_EXTRA, name="t"),
+})
+LOSSY = {"hypernix0x-v3-3", "hypernix0x-v4.1", "hypernix0x-v4.2", "hypernix0x-v4.2-moe", "hypernix0x-v4.2.5",
+         "hypernix0x-v4.2.5-moe", "hypernix0x-v5"}
+
+
+def _wake(model: torch.nn.Module) -> None:
+    """V4.x's zero-initialised parts (Canon, the n-gram convolutions, the loop
+    embedding) given values, so a test can tell them apart from missing ones."""
+    with torch.no_grad():
+        for name, p in model.named_parameters():
+            if any(k in name for k in ("canon", "engram.conv", "loop_embed", "v_mix")):
+                p.normal_(0, 0.2)
 
 
 def _tokenizer_json(path: Path) -> None:
@@ -45,6 +73,7 @@ def _native(folder: Path, arch: str, seed: int = 0) -> tuple[Path, torch.nn.Modu
     torch.manual_seed(seed)
     config = ARCHS[arch]()
     model = model_for(config).eval()
+    _wake(model)
     folder.mkdir(parents=True)
     (folder / "config.json").write_text(json.dumps(config.to_dict()))
     state = {k: v.contiguous() for k, v in model.state_dict().items() if k != "lm_head.weight"}
@@ -90,9 +119,17 @@ def test_padding_gives_each_row_its_own_logits(native):
 
 def test_generate_is_native_greedy_decoding(native):
     folder, ref = native
+    _lossless(folder)
     model, tokenizer = hf.from_pretrained(folder)
     ids = _ids(tokenizer, "the sea")
-    expected = ref.generate(ids, max_new_tokens=12)
+    # The native model's own greedy decoding, full pass each step, with end-of-text
+    # banned as min_new_tokens bans it (a tiny random model can pick it early).
+    expected = ids
+    with torch.no_grad():
+        for _ in range(12):
+            logits = ref(expected)[:, -1]
+            logits[:, tokenizer.eos_token_id] = float("-inf")
+            expected = torch.cat([expected, logits.argmax(-1, keepdim=True)], 1)
     out = model.generate(ids, attention_mask=torch.ones_like(ids), max_new_tokens=12, min_new_tokens=12,
                          do_sample=False)
     assert torch.equal(out, expected)
@@ -122,12 +159,31 @@ def test_loops_reach_the_looped_core(tmp_path):
     assert out.shape[1] == ids.shape[1] + 4
 
 
+@pytest.mark.parametrize("arch", ["v4.1", "v4.2", "v4.2-moe", "v4.2.5", "v4.2.5-moe", "v5"])
+def test_loops_reach_v4_x_looped_cores(tmp_path, arch):
+    folder, ref = _native(tmp_path / arch, arch)
+    model, tokenizer = hf.from_pretrained(folder)
+    ids = _ids(tokenizer, "around and around")
+    with torch.no_grad():
+        assert torch.equal(model(ids, loops=3).logits, ref(ids, loops=3))
+        assert not torch.equal(model(ids, loops=3).logits, model(ids).logits)
+
+
+def test_v4_x_mirrors_its_attention_heads_and_decodes_through_its_own_cache(tmp_path):
+    folder, ref = _native(tmp_path / "v42", "v4.2")
+    model, tokenizer = hf.from_pretrained(folder)
+    assert model.config.num_attention_heads == 4 and model.config.num_hidden_layers == 4
+    assert model._cache_reader() is model.model
+    out = model(**tokenizer("the tide", return_tensors="pt"), use_cache=True)
+    assert isinstance(out.past_key_values, hf.HyperNixCache) and out.past_key_values.tokens() == 8
+
+
 def test_loops_on_a_v3_model_is_an_error(tmp_path):
     # V3 has no looped core: loops= must fail loudly, not be silently ignored.
     folder, _ = _native(tmp_path / "v3", "v3")
     model, tokenizer = hf.from_pretrained(folder)
     ids = _ids(tokenizer, "around and around")
-    with pytest.raises(ValueError, match="loops is for HyperNix0xV3-2 and V3-3"):
+    with pytest.raises(ValueError, match="loops is for the looped models"):
         model(ids, loops=2)
     with pytest.raises(ValueError, match="loops is for"):
         model.generate(ids, max_new_tokens=2, do_sample=False, loops=2)
@@ -221,7 +277,7 @@ def test_a_tokenizer_without_a_chat_template_gets_the_native_plain_format(tmp_pa
 def _lossless(folder: Path) -> None:
     """A V3-3 folder's cache made lossless, so cached decoding must equal a full pass."""
     config = json.loads((folder / "config.json").read_text())
-    if config["arch"] == "hypernix0x-v3-3":
+    if config["arch"] in LOSSY:
         config["kv_bits"] = 0
         (folder / "config.json").write_text(json.dumps(config))
 
@@ -268,8 +324,10 @@ def test_cached_generation_shares_the_weights_and_falls_back_where_it_cannot_fol
     assert cached.shape[1] == 80 and torch.equal(cached, full)
 
 
-def test_cached_generation_with_loops(tmp_path):
-    folder, _ = _native(tmp_path / "v32", "v3-2")
+@pytest.mark.parametrize("arch", ["v3-2", "v4.1", "v4.2", "v4.2.5", "v5"])
+def test_cached_generation_with_loops(tmp_path, arch):
+    folder, _ = _native(tmp_path / arch, arch)
+    _lossless(folder)
     model, tokenizer = hf.from_pretrained(folder)
     enc = tokenizer("around and around", return_tensors="pt")
     cached, full = _both(model, **enc, max_new_tokens=10, min_new_tokens=10, do_sample=False, loops=3)

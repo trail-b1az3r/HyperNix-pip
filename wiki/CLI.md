@@ -319,8 +319,8 @@ instead of copying them.
 
 `hnx tvtopmax` is `tvtop-max` and `hnx hypedpro` is `hyped-pro` (both
 OpenTUI on Bun), listed in the main menu since 0.72.8a3; the arguments
-are theirs. See [TvTopMax](TvTopMax.md) and the `hyped-pro` section
-below.
+are theirs. See [TvTopMax](TvTopMax.md), [hyped-pro](Hyped-Pro.md) and the
+`hyped-pro` section below.
 
 ## `download`
 

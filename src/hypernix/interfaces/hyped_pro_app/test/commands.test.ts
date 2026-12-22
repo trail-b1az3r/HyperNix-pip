@@ -34,7 +34,7 @@ describe("parseInput", () => {
   })
 
   test("an ambiguous prefix lists the candidates", () => {
-    expect(parseInput("/mo")).toEqual({ kind: "ambiguous", name: "mo", matches: ["models", "model"] })
+    expect(parseInput("/mo")).toEqual({ kind: "ambiguous", name: "mo", matches: ["models", "model", "mode"] })
   })
 
   test("aliases", () => {

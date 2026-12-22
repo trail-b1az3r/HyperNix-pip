@@ -451,6 +451,16 @@ _TOOLS_BY_NAME: dict[str, ToolDef] = {t.name: t for t in TOOLS}
 #: model and every one of them shows up in `git diff`.
 GATED_TOOLS: frozenset[str] = frozenset({"delete_file"}) | _git.GATED_TOOLS
 
+#: Tools that change files or the index but show up in ``git diff``. They
+#: run without asking unless the client chose the "default" permission mode
+#: (0.73.4.dev1), where the person approves each one, as in Claude Code.
+EDIT_TOOLS: frozenset[str] = frozenset({"create_file", "edit_file", "write_file", "move_file", "git_add"})
+
+#: A client's permission modes: "default" asks before edits and gated tools,
+#: "acceptEdits" asks before gated tools only (what every client had before
+#: 0.73.4.dev1), "plan" refuses everything that changes anything.
+PERMISSION_MODES: tuple[str, ...] = ("default", "acceptEdits", "plan")
+
 #: (tool name, arguments) -> (allowed, reason when refused)
 ConsentFn = Callable[[str, dict[str, Any]], tuple[bool, str]]
 #: (tool name, arguments, result or None, error or None)
@@ -460,19 +470,23 @@ _hooks = threading.local()
 
 
 @contextlib.contextmanager
-def hooks(consent: ConsentFn | None = None, progress: ProgressFn | None = None) -> Iterator[None]:
+def hooks(consent: ConsentFn | None = None, progress: ProgressFn | None = None,
+          mode: str = "acceptEdits") -> Iterator[None]:
     """Route consent questions and progress for tool calls made on this thread.
 
     The bridge wraps each chat in this, so a tool the model calls during
     that chat asks the person in the TUI rather than a terminal nobody is
-    reading.
+    reading. *mode* is one of :data:`PERMISSION_MODES`; anything else
+    counts as "acceptEdits".
     """
-    previous = (getattr(_hooks, "consent", None), getattr(_hooks, "progress", None))
+    previous = (getattr(_hooks, "consent", None), getattr(_hooks, "progress", None),
+                getattr(_hooks, "mode", "acceptEdits"))
     _hooks.consent, _hooks.progress = consent, progress
+    _hooks.mode = mode if mode in PERMISSION_MODES else "acceptEdits"
     try:
         yield
     finally:
-        _hooks.consent, _hooks.progress = previous
+        _hooks.consent, _hooks.progress, _hooks.mode = previous
 
 
 def consent_policy() -> str:
@@ -492,6 +506,21 @@ def describe_call(name: str, arguments: dict[str, Any]) -> str:
         return "discard changes to: " + (", ".join(paths) if isinstance(paths, list) else str(paths))
     if name == "git_switch":
         return ("create and switch to " if arguments.get("create") else "switch to ") + str(arguments.get("branch", ""))
+    if name in ("create_file", "write_file"):
+        content = str(arguments.get("content", ""))
+        lines = content.splitlines()
+        shown = "\n".join("+ " + line for line in lines[:20])
+        more = f"\n… {len(lines) - 20} more lines" if len(lines) > 20 else ""
+        return f"{arguments.get('path', '')} ({len(lines)} lines)\n{shown}{more}"
+    if name == "edit_file":
+        old = "\n".join("- " + line for line in str(arguments.get("old_str", "")).splitlines()[:15])
+        new = "\n".join("+ " + line for line in str(arguments.get("new_str", "")).splitlines()[:15])
+        return f"{arguments.get('path', '')}\n{old}\n{new}"
+    if name == "move_file":
+        return f"{arguments.get('source', '')} → {arguments.get('destination', '')}"
+    if name == "git_add":
+        paths = arguments.get("paths", [])
+        return "stage: " + (", ".join(map(str, paths)) if isinstance(paths, list) else str(paths))
     return json.dumps(arguments, default=str)
 
 
@@ -530,7 +559,15 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> str:
         raise ToolError(codes.HYPED_TOOL_BAD_ARGS, f"arguments for {name} must be an object, not {type(arguments).__name__}.")
     progress = getattr(_hooks, "progress", None)
     try:
-        if name in GATED_TOOLS:
+        mode = getattr(_hooks, "mode", "acceptEdits")
+        if mode == "plan" and name in GATED_TOOLS | EDIT_TOOLS:
+            raise ToolError(codes.HYPED_TOOL_CONSENT,
+                            "refused: hyped-pro is in plan mode, so nothing may be changed yet. "
+                            "Put this change in your plan instead.")
+        # "default" asks before an edit only when someone can answer: with no
+        # consent hook, edits run as they always have.
+        asks_for_edits = mode == "default" and getattr(_hooks, "consent", None) is not None
+        if name in GATED_TOOLS or (asks_for_edits and name in EDIT_TOOLS):
             allowed, reason = _ask(name, arguments)
             if not allowed:
                 raise ToolError(codes.HYPED_TOOL_CONSENT, reason or "refused by the person.")
