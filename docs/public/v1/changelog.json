@@ -13,7 +13,7 @@
       "heading": "0.73.4.dev1 \u2014 2026-12-19",
       "date": "2026-12-19",
       "title": "",
-      "summary": "The first pre-release of 0.73.4: hnx-t1 runner stream, the served model's reply as it arrives, with its timing, and HyperNix0xV4.2, an experimental architecture built from research on small language models.",
+      "summary": "The first pre-release of 0.73.4: hnx-t1 runner stream, the served model's reply as it arrives, with its timing; hyped-pro rebuilt to work like Claude Code; and HyperNix0xV4.2, an experimental architecture built from research on small language models.",
       "patch": null,
       "headline": "",
       "highlights": [
@@ -94,6 +94,37 @@
           "symbol": "",
           "label": "feature",
           "category": "Features",
+          "text": "\u0e4b\u08ed\u2b51 hyped-pro, rebuilt to work like Claude Code. [hyped-pro](Hyped-Pro.md) has the details.",
+          "details": [
+            "A welcome box. The transcript shows > for your messages, \u23fa for replies and tools (Update(path), Read(path), Git commit(\u2026)), and \u23bf for what came back.",
+            "A working line with a spinner, elapsed time, estimated tokens and \"esc to interrupt\".",
+            "A status line with the mode, model and branch.",
+            "Modes, cycled with shift+tab: default (edits ask first), accept edits, and plan (nothing may change).",
+            "Permission prompts: 1 Yes, 2 Yes and don't ask again this session, 3 No (esc). /permissions lists the tools that no longer ask.",
+            "A / command menu, @file completion (mentioned files are sent with the message), and !command shell mode (its output goes with the next message).",
+            "#note and /memory keep HYPERNIX.md, which is sent with every conversation.",
+            "\u2191/\u2193 prompt history, ? shortcuts, esc esc clears the prompt, and ctrl+c twice quits.",
+            "New commands /status, /mode (/plan), /permissions, /memory and /shortcuts."
+          ]
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "\u2728 The hyped-pro bridge's chat takes permission_mode (default, acceptEdits, plan). A client that sends none keeps the old behaviour. Edit tools' consent prompts now show the path and the -/+ lines, not raw JSON.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "\u2728 hypernix.wrap takes V4.1, V4.2, V4.2.5 and V5 (and the MoE forms of the first three), alongside V3, V3-2, V3-3, V4 and V4-MoE. from_pretrained, hnx-wrap generate / export / lm-eval and AutoModelForCausalLM load them, and generate() decodes through their own caches. loops=\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
           "text": "hnx-t1 runner stream (also hypernix-t1 built-in-runner stream) sends one prompt to the model the built-in runner is serving and prints the reply token by token, then who answered, the time to the first token and the rate on stderr, so > file keeps only the reply. It goes\u2026",
           "details": [
             "-s a system prompt, -m another registered model, -n, -t, --top-p and --stop (sent only when given), -q the reply alone, --events each chunk as one JSON line. The prompt can be piped in.",
@@ -112,6 +143,27 @@
           "label": "docs",
           "category": "Documentation",
           "text": "New page [HyperNix0xV4.2](HyperNix0xV4.2.md); [Architectures](Architectures.md) lists it.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "New page [hyped-pro](Hyped-Pro.md), linked from [CLI](CLI.md).",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "hyped-pro: test/screen.test.ts drives the whole screen in OpenTUI's test renderer against a fake bridge (the welcome box, replies, modes, the / and @ menus, !, #, permission prompts, interrupting, history, quitting). test/claude_style.test.ts covers the new modules\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/wrap/test_wrap_hf.py runs its whole battery on V4, V4.1, V4.2, V4.2-MoE, V4.2.5, V4.2.5-MoE and V5 too: native logits, padding, greedy and sampled cached generation, labels, export through the Auto classes, and loops. tests/models/test_hnx0xv4.py brews, trains and wraps\u2026",
           "details": []
         },
         {

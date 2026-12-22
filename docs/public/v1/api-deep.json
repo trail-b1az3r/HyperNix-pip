@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "5499c0a35b7a6e846c676ee43d185b2017e41ccf",
+  "commit": "178489c16e2fe984345b6331b5c1e8487ac86339",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -22173,6 +22173,22 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "2586ce02",
+          "date": "2026-12-21",
+          "author": "Claude",
+          "subject": "Rebuild hyped-pro to work like Claude Code",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def _tool_hooks(request_id: Any, cancel: threading.Event | None):"
+            },
+            {
+              "kind": "added",
+              "text": "def _tool_hooks(request_id: Any, cancel: threading.Event | None, mode: str = \"acceptEdits\"):"
+            }
+          ]
+        },
+        {
           "sha": "da36f8dc",
           "date": "2026-10-21",
           "author": "Claude",
@@ -22261,13 +22277,6 @@
           "date": "2026-09-15",
           "author": "Mason",
           "subject": "noodle: actually put it inside hyped-pro",
-          "api_changes": []
-        },
-        {
-          "sha": "370119db",
-          "date": "2026-08-26",
-          "author": "Claude",
-          "subject": "T1 v1.0.26.8.1.0: T2 recognition, auth undo/redo, and backups",
           "api_changes": []
         }
       ]
@@ -23367,7 +23376,7 @@
     {
       "module": "hypernix.interfaces.hyped_pro_tools",
       "source": "src/hypernix/interfaces/hyped_pro_tools.py",
-      "line_count": 482,
+      "line_count": 517,
       "summary": "hypernix.hyped_pro_tools \u2014 real file creation/editing/search tools for hyped-pro's agentic chat loop.",
       "api": [
         {
@@ -23466,43 +23475,43 @@
         {
           "kind": "function",
           "name": "hooks",
-          "signature": "def hooksconsent: ConsentFn | None=None, progress: ProgressFn | None=None -> Iterator[None]",
-          "line": 463,
+          "signature": "def hooksconsent: ConsentFn | None=None, progress: ProgressFn | None=None, mode: str='acceptEdits' -> Iterator[None]",
+          "line": 473,
           "doc": "Route consent questions and progress for tool calls made on this thread."
         },
         {
           "kind": "function",
           "name": "consent_policy",
           "signature": "def consent_policy -> str",
-          "line": 478,
+          "line": 492,
           "doc": "HYPERNIX_TOOL_POLICY, as hyped uses it: ask (default), deny, allow."
         },
         {
           "kind": "function",
           "name": "describe_call",
           "signature": "def describe_callname: str, arguments: dict[str, Any] -> str",
-          "line": 484,
+          "line": 498,
           "doc": "The call as the person has to see it to decide: the real arguments."
         },
         {
           "kind": "function",
           "name": "execute_tool",
           "signature": "def execute_toolname: str, arguments: dict[str, Any] -> str",
-          "line": 518,
+          "line": 547,
           "doc": "Run a tool by name with the given arguments, returning its result as a string (always \u2014 this is what gets fed back to the model as the tool result message). Raises ToolError on failure; callers should catch it and feed .message back to the model as an error result rather than aborting the whole turn, so the model can see what went wrong and adjust \u2014 same as how a real coding agent would surface a failed edit."
         },
         {
           "kind": "function",
           "name": "anthropic_tools_schema",
           "signature": "def anthropic_tools_schema -> list[dict[str, Any]]",
-          "line": 557,
+          "line": 594,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "openai_tools_schema",
           "signature": "def openai_tools_schema -> list[dict[str, Any]]",
-          "line": 561,
+          "line": 598,
           "doc": ""
         }
       ],
@@ -23512,6 +23521,22 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "2586ce02",
+          "date": "2026-12-21",
+          "author": "Claude",
+          "subject": "Rebuild hyped-pro to work like Claude Code",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def hooks(consent: ConsentFn | None = None, progress: ProgressFn | None = None) -> Iterator[None]:"
+            },
+            {
+              "kind": "added",
+              "text": "def hooks(consent: ConsentFn | None = None, progress: ProgressFn | None = None,"
+            }
+          ]
+        },
         {
           "sha": "da36f8dc",
           "date": "2026-10-21",
@@ -90663,7 +90688,7 @@
     {
       "module": "hypernix.wrap",
       "source": "src/hypernix/wrap/__init__.py",
-      "line_count": 35,
+      "line_count": 36,
       "summary": "hypernix.wrap \u2014 HyperNix's own models inside other libraries' APIs.",
       "api": [],
       "errors": [
@@ -90672,6 +90697,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "d1f6d09a",
+          "date": "2026-12-21",
+          "author": "Claude",
+          "subject": "Wrap V4.1 and V4.2 (and their MoE forms) for Transformers",
+          "api_changes": []
+        },
         {
           "sha": "a769712b",
           "date": "2026-12-17",
@@ -90743,20 +90775,20 @@
     {
       "module": "hypernix.wrap.hf",
       "source": "src/hypernix/wrap/hf.py",
-      "line_count": 417,
-      "summary": "hypernix.wrap.hf \u2014 HyperNix0xV3, V3-2 and V3-3 as a Transformers model.",
+      "line_count": 425,
+      "summary": "hypernix.wrap.hf \u2014 HyperNix0xV3, V3-2, V3-3 and the V4 family to V5 as a Transformers model.",
       "api": [
         {
           "kind": "class",
           "name": "HyperNixHFConfig",
           "signature": "class HyperNixHFConfig",
-          "line": 70,
+          "line": 77,
           "doc": "A HyperNix ``config.json`` (``native``) with the fields Transformers reads.",
           "methods": [
             {
               "name": "arch",
               "signature": "def archself -> str",
-              "line": 95,
+              "line": 103,
               "doc": ""
             }
           ]
@@ -90765,37 +90797,37 @@
           "kind": "class",
           "name": "HyperNixCache",
           "signature": "class HyperNixCache",
-          "line": 99,
+          "line": 107,
           "doc": "``generate()``'s cache: V3-3 compact caches, and the model that reads them.",
           "methods": [
             {
               "name": "get_seq_length",
               "signature": "def get_seq_lengthself, layer_idx: int | None=0 -> int",
-              "line": 127,
+              "line": 135,
               "doc": ""
             },
             {
               "name": "tokens",
               "signature": "def tokensself, row: int=0 -> int",
-              "line": 130,
+              "line": 138,
               "doc": "Real tokens the cache holds for *row*."
             },
             {
               "name": "read",
               "signature": "def readself, input_ids: torch.Tensor, mask: torch.Tensor | None, loops: int | None -> torch.Tensor",
-              "line": 134,
+              "line": 142,
               "doc": "Logits for the columns *input_ids*, which follow those already read."
             },
             {
               "name": "reorder_cache",
               "signature": "def reorder_cacheself, beam_idx: torch.LongTensor -> None",
-              "line": 158,
+              "line": 166,
               "doc": ""
             },
             {
               "name": "crop",
               "signature": "def cropself, max_length: int -> None",
-              "line": 162,
+              "line": 170,
               "doc": ""
             }
           ]
@@ -90804,55 +90836,55 @@
           "kind": "class",
           "name": "HyperNixForCausalLM",
           "signature": "class HyperNixForCausalLM",
-          "line": 166,
-          "doc": "A native HyperNix0xV3 / V3-2 / V3-3 model behind ``PreTrainedModel``.",
+          "line": 174,
+          "doc": "A native HyperNix0xV3 / V3-2 / V3-3 / V4 / V4.1 / V4.2 / V4.2.5 / V5 model behind ``PreTrainedModel``.",
           "methods": [
             {
               "name": "get_input_embeddings",
               "signature": "def get_input_embeddingsself -> torch.nn.Module",
-              "line": 197,
+              "line": 206,
               "doc": ""
             },
             {
               "name": "set_input_embeddings",
               "signature": "def set_input_embeddingsself, value: torch.nn.Module -> None",
-              "line": 200,
+              "line": 209,
               "doc": ""
             },
             {
               "name": "get_output_embeddings",
               "signature": "def get_output_embeddingsself -> torch.nn.Module",
-              "line": 203,
+              "line": 212,
               "doc": ""
             },
             {
               "name": "set_output_embeddings",
               "signature": "def set_output_embeddingsself, value: torch.nn.Module -> None",
-              "line": 206,
+              "line": 215,
               "doc": ""
             },
             {
               "name": "loops_supported",
               "signature": "def loops_supportedself -> bool",
-              "line": 210,
+              "line": 219,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.LongTensor | None=None, attention_mask: torch.Tensor | None=None, labels: torch.LongTensor | None=None, loops: int | None=None, past_key_values: HyperNixCache | None=None, use_cache: bool | None=None, return_dict: bool | None=None, **kwargs: Any -> CausalLMOutputWithPast | tuple",
-              "line": 258,
+              "line": 267,
               "doc": ""
             },
             {
               "name": "prepare_inputs_for_generation",
               "signature": "def prepare_inputs_for_generationself, input_ids: torch.Tensor, past_key_values: Any=None, attention_mask: torch.Tensor | None=None, loops: int | None=None, use_cache: bool | None=None, **kwargs: Any -> dict[str, Any]",
-              "line": 298,
+              "line": 307,
               "doc": ""
             },
             {
               "name": "load_native_state",
               "signature": "def load_native_stateself, state: dict[str, torch.Tensor] -> None",
-              "line": 321,
+              "line": 330,
               "doc": "Load a native ``model.safetensors`` state dict (HyperNix's tensor names)."
             }
           ]
@@ -90861,42 +90893,42 @@
           "kind": "function",
           "name": "register",
           "signature": "def register -> None",
-          "line": 332,
+          "line": 341,
           "doc": "Make ``AutoConfig`` / ``AutoModelForCausalLM`` know ``hypernix_native``."
         },
         {
           "kind": "function",
           "name": "native_folder",
           "signature": "def native_foldersource: str | Path -> Path",
-          "line": 345,
+          "line": 354,
           "doc": "A local folder for *source*: a path, a brewed model's name or a Hub repo (downloaded)."
         },
         {
           "kind": "function",
           "name": "load_tokenizer",
           "signature": "def load_tokenizersource: str | Path -> PreTrainedTokenizerFast",
-          "line": 369,
+          "line": 378,
           "doc": "The model's ``tokenizer.json`` as a Transformers fast tokenizer."
         },
         {
           "kind": "function",
           "name": "load_model",
           "signature": "def load_modelsource: str | Path, *, device: str | None=None, dtype: str | torch.dtype | None=None, tokenizer: PreTrainedTokenizerFast | None=None -> HyperNixForCausalLM",
-          "line": 412,
+          "line": 421,
           "doc": "A :class:`HyperNixForCausalLM` from a native folder, name or Hub repo, or an exported one."
         },
         {
           "kind": "function",
           "name": "from_pretrained",
           "signature": "def from_pretrainedsource: str | Path, *, device: str | None=None, dtype: str | torch.dtype | None=None, torch_dtype: str | torch.dtype | None=None -> tuple[HyperNixForCausalLM, PreTrainedTokenizerFast]",
-          "line": 449,
-          "doc": "``(model, tokenizer)`` for a HyperNix0xV3-family model: a folder, a brewed model's name or a Hub repo."
+          "line": 458,
+          "doc": "``(model, tokenizer)`` for a native HyperNix model (V3 or V4 family): a folder, a brewed model's name or a Hub repo."
         },
         {
           "kind": "function",
           "name": "export",
           "signature": "def exportsource: str | Path, out_dir: str | Path, *, push_to: str | None=None, private: bool=False -> Path",
-          "line": 468,
+          "line": 477,
           "doc": "Write *source* as a Transformers folder; optionally upload it to the Hub repo *push_to*."
         }
       ],
@@ -90918,6 +90950,20 @@
         }
       ],
       "changes": [
+        {
+          "sha": "bd9765e3",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Wrap V4.2.5, V4.2.5-MoE and V5 too",
+          "api_changes": []
+        },
+        {
+          "sha": "d1f6d09a",
+          "date": "2026-12-21",
+          "author": "Claude",
+          "subject": "Wrap V4.1 and V4.2 (and their MoE forms) for Transformers",
+          "api_changes": []
+        },
         {
           "sha": "49296d95",
           "date": "2026-12-08",

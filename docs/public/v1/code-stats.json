@@ -13,16 +13,16 @@
       "vendors"
     ]
   },
-  "total_lines": 349755,
-  "code_files": 1310,
+  "total_lines": 351316,
+  "code_files": 1320,
   "by_area": [
     {
       "area": "src",
-      "lines": 193569
+      "lines": 194994
     },
     {
       "area": "tests",
-      "lines": 93085
+      "lines": 93221
     },
     {
       "area": "ios",
@@ -80,7 +80,7 @@
   "by_language": [
     {
       "language": "Python",
-      "lines": 284945
+      "lines": 285125
     },
     {
       "language": "Swift",
@@ -88,7 +88,7 @@
     },
     {
       "language": "TypeScript",
-      "lines": 14871
+      "lines": 16252
     },
     {
       "language": "C++",
@@ -157,6 +157,10 @@
       "lines": 1633
     },
     {
+      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
+      "lines": 1565
+    },
+    {
       "path": "src/hypernix/quant/hyprslug.py",
       "lines": 1561
     },
@@ -221,10 +225,6 @@
       "lines": 1105
     },
     {
-      "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
-      "lines": 1080
-    },
-    {
       "path": "src/hypernix/security/keymaster.py",
       "lines": 1080
     },
@@ -248,12 +248,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 583622,
-      "deletions": 28580,
-      "net": 555042,
-      "changes": 612202,
-      "commits": 471,
-      "files": 2023
+      "additions": 585657,
+      "deletions": 28877,
+      "net": 556780,
+      "changes": 614534,
+      "commits": 474,
+      "files": 2033
     },
     {
       "author": "minerofthesoal",
@@ -329,6 +329,6 @@
     }
   ],
   "history_available": true,
-  "commit": "5499c0a35b7a6e846c676ee43d185b2017e41ccf",
+  "commit": "178489c16e2fe984345b6331b5c1e8487ac86339",
   "generated_at": null
 }
