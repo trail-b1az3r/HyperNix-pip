@@ -392,7 +392,8 @@ class MVASWA(GatedSWA):
 
         # The keys: anchors (outside the window), the cached window, this call's tokens.
         kpos = positions
-        Ks, Vs, kind = [K], [V], [torch.zeros_like(positions, dtype=torch.bool)]
+        # Where each key came from: 0 this call, 1 the cached window, 2 the stored prompt anchors.
+        Ks, Vs, kind = [K], [V], [torch.zeros_like(positions)]
         extra: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = [mva[:3]] if mva is not None else []
         if cache is not None and cache.window_len():
             kp, vp = cache.window()
@@ -402,7 +403,7 @@ class MVASWA(GatedSWA):
             Ks.insert(0, kp.to(K.dtype))
             Vs.insert(0, vp.to(V.dtype))
             kpos = torch.cat([torch.arange(start - n, start, device=x.device), kpos])
-            kind.insert(0, torch.zeros(n, dtype=torch.bool, device=x.device))
+            kind.insert(0, torch.ones(n, dtype=positions.dtype, device=x.device))
             if mva is not None:
                 extra.insert(0, (st["u"][:, :, -n:], st["s"][:, :, -n:], st["P"][:, :, -n:]))
         anchor = getattr(cache, "anchor", None) if cache is not None else None
@@ -411,18 +412,17 @@ class MVASWA(GatedSWA):
             Vs.insert(0, anchor["v"].to(V.dtype))
             n = anchor["k"].shape[2]
             kpos = torch.cat([torch.arange(n, device=x.device), kpos])
-            kind.insert(0, torch.ones(n, dtype=torch.bool, device=x.device))
+            kind.insert(0, torch.full((n,), 2, dtype=positions.dtype, device=x.device))
             if mva is not None:
                 extra.insert(0, (anchor["u"], anchor["s"], anchor["P"]))
         K_all, V_all = torch.cat(Ks, 2), torch.cat(Vs, 2)
-        is_anchor = torch.cat(kind)
+        source = torch.cat(kind)[None, :]
         causal = kpos[None, :] <= positions[:, None]
         in_window = kpos[None, :] > positions[:, None] - win
-        if cache is None:
-            mask = causal & (in_window | (kpos[None, :] < A))
-        else:
-            # A stored anchor is read only where the window no longer holds it: no key twice.
-            mask = causal & torch.where(is_anchor[None, :], ~in_window, in_window | (kpos[None, :] < A))
+        # Every key is read once: an anchor from the anchor store only once it has left the window,
+        # a cached window key only inside the window, a key of this call as in the full pass.
+        mask = causal & torch.where(source == 2, ~in_window,
+                                    torch.where(source == 1, in_window, in_window | (kpos[None, :] < A)))
         Kr, Vr = K_all.repeat_interleave(rep, dim=1), V_all.repeat_interleave(rep, dim=1)
         if mva is None:
             y = F.scaled_dot_product_attention(q, Kr, Vr, attn_mask=mask)
@@ -582,12 +582,18 @@ class HyperNix0xV425Model(HyperNix0xV42Model):
             for i in range(P, P + K):
                 h = run(i, h, f"{i}.{p}")
         mid = h
-        for i in range(P + K, cfg.n_layers):
-            h = run(i, h, str(i))
+        h = self._coda(h, positions, cache, run)
         if cache is not None:
             cache.seen = start + T
         self.last_run = {"loops": loops}
         return h, mid
+
+    def _coda(self, h: torch.Tensor, positions: torch.Tensor, cache: Any, run: Any) -> torch.Tensor:
+        """The layers after the looped core (HyperNix0xV5 replaces them)."""
+        cfg = self.cfg
+        for i in range(cfg.n_layers - cfg.n_coda, cfg.n_layers):
+            h = run(i, h, str(i))
+        return h
 
     def forward(self, input_ids: torch.Tensor, attn_mask: torch.Tensor | None = None,  # type: ignore[override]
                 loops: int | None = None, cache: Any = None, inputs_embeds: torch.Tensor | None = None,

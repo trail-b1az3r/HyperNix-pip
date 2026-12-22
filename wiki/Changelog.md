@@ -47,6 +47,19 @@ Breaking changes: none.
 
 ### Features
 
+- ๋࣭⭑ **HyperNix0xV4.2.5** (`hnx brew new -E v4.2.5`, `-E v4.2.5-moe`; experimental): [HyperNix0xV4.2](HyperNix0xV4.2.md) for models under 15M parameters, trained on a GTX 1080. Every preset (`mini-3m`, `mini-8m`, `mini-14m`, `gtx1080`) is under 15M parameters on the new hnx-mini tokenizer. [HyperNix0xV4.2.5](HyperNix0xV4.2.5.md) has the details and the papers.
+  - `mixer: "kda+"`: KDA+'s symmetric erase replaces Gated DeltaNet-2, so the recurrent state cannot grow by itself.
+  - `decay_group_size`: one decay gate per 16 key channels (Solar Delta Attention).
+  - `mva_topics`: Millennium Vector Attention in the sliding-window layers (per-topic forgetting and query-time waking).
+  - `anchor_tokens`: the prompt's first tokens stay visible to every sliding-window query.
+  - `loop_renorm`: the residual is RMS-normalised between passes of the looped core.
+  - `training_loss`: a chunked LM head with z-loss, plus a LightMTP head used only in training. `hnx brew train` uses it, and `forward(ids, labels=)` returns it, for `hypernix.full.train`.
+  - The lossless cache decodes exactly what the full pass computes.
+- ๋࣭⭑ **HyperNix0xV5** (`hnx brew new -E v5`; experimental): HyperNix0xV4.2.5 whose coda is the MVA paper's weight-shared dual-stream Retcon layers. Each chunk of 4 tokens is revised once with one chunk of lookahead, and later tokens read the revised keys, while the model stays exactly causal (`hnx0xv5.leakage` checks it). Decoding settles each chunk through every Retcon layer as soon as the next one is complete, and matches the full pass. Presets `mini-3m` to `gtx1080` are all under 15M parameters. [HyperNix0xV5](HyperNix0xV5.md).
+- ✨ **hnx-mini**, a 7,498-token tokenizer for small models: hnx47847's first 7,498 tokens, so every id means the same token in both. `hypernix.vocab.load_tokenizer("hnx-mini")`; `python -m hypernix.vocab.train --mini` rebuilds it; `hypernix.vocab.train.truncate` cuts any byte-level BPE the same way.
+- ✨ **tvtop-max follows runs that write no log**: when the run prints to a Linux text console (tty0–tty3), tvtop-max reads the console's screen (`/dev/vcsN`) and mirrors what scrolls by into a private log file, so steps, loss, ETA and warnings work as usual. `--tty N` names any console. [tvtop-max](TvTopMax.md#a-run-with-no-log-on-a-text-console).
+- ⚡ **`hypernix.pascalfuse`**: fused fp32 kernels for Pascal GPUs (GTX 1080, sm_61), compiled by NVRTC and checked against PyTorch in float64 on the GPU before use: RMSNorm and SwiGLU forward and backward, a cross-entropy that writes its gradient in place for the chunked LM head, and a KDA+ decoding step. `python -m hypernix.pascalfuse build`. Until it is built, every op uses PyTorch.
+- 𖥔 `hypernix.full.train` gains `scheduler: "wsd"` (warmup, flat, then a 1 − √t decay over `decay_fraction`, default 0.2).
 - ๋࣭⭑ **HyperNix0xV4.2** (`hnx brew new -E v4.2`, `-E v4.2-moe`; experimental): [HyperNix0xV4.1](HyperNix0xV4.1.md) plus five changes from research on small models, each with its own `config.json` switch and all on by default. [HyperNix0xV4.2](HyperNix0xV4.2.md) has the details.
   - `value_residual`: the later sliding-window layers mix in the first one's values (ResFormer).
   - `attn_gate`: a sigmoid gate per attention head (Gated Attention).

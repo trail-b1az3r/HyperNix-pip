@@ -6,10 +6,9 @@ import ctypes
 
 import pytest
 import torch
+from _pk_emu import pk_emu_fixture  # noqa: F401 - the fixture, by name
 
 from hypernix.pascalfuse import abi, kernels, launch, ops
-
-from _pk_emu import pk_emu_fixture  # noqa: F401 - the fixture, by name
 
 
 def test_params_layout_matches_the_cuda_struct(pk_emu):

@@ -1088,7 +1088,7 @@ def _is_v42(config: object) -> bool:
 
 
 def _is_v425(config: object) -> bool:
-    return str(getattr(config, "arch", "")) in ("hypernix0x-v4.2.5", "hypernix0x-v4.2.5-moe")
+    return str(getattr(config, "arch", "")) in ("hypernix0x-v4.2.5", "hypernix0x-v4.2.5-moe", "hypernix0x-v5")
 
 
 def _model_for(config: object) -> nn.Module:
@@ -1275,7 +1275,7 @@ class Brewer:
         if fmt_lower in ("hnxg", "gguf") and _is_v42(self.config):
             raise ValueError("HyperNix0xV4.2 has no GGUF or HNXG form yet; export --format pt.")
         if fmt_lower in ("hnxg", "gguf") and _is_v425(self.config):
-            raise ValueError("HyperNix0xV4.2.5 has no GGUF or HNXG form yet; export --format pt.")
+            raise ValueError("HyperNix0xV4.2.5 and V5 have no GGUF or HNXG form yet; export --format pt.")
         if fmt_lower == "hnxg" and _is_v41(self.config):
             raise ValueError("HyperNix0xV4.1 has no HNXG form; export --format gguf (hnx0xv4-1, which "
                              "Strife runs) or pt.")
@@ -1480,15 +1480,19 @@ def _open(args: argparse.Namespace) -> Brewer:
 
 
 def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False, v42: bool = False,
-            v425: bool = False) -> None:
+            v425: bool = False, v5: bool = False) -> None:
     """brew new -E v4 / v4-moe / v4.1 / v4.1-moe / v4.2 / v4.2-moe / v4.2.5 / v4.2.5-moe: the model, with its
     tokenizer beside it (hnx47847; hnx-mini for V4.2.5)."""
-    from ..models import hnx0xv4, hnx0xv4_1, hnx0xv4_2, hnx0xv4_2_5
+    from ..models import hnx0xv4, hnx0xv4_1, hnx0xv4_2, hnx0xv4_2_5, hnx0xv5
 
-    module: Any = hnx0xv4_2_5 if v425 else hnx0xv4_2 if v42 else hnx0xv4_1 if v41 else hnx0xv4
+    module: Any = (hnx0xv5 if v5 else hnx0xv4_2_5 if v425 else hnx0xv4_2 if v42 else hnx0xv4_1 if v41
+                   else hnx0xv4)
+    if v5 and moe:
+        print("[brewer] HyperNix0xV5 has no mixture-of-experts form yet.", file=sys.stderr)
+        sys.exit(1)
     presets = module.MOE_PRESETS if moe else module.PRESETS
-    label = ("HyperNix0xV4.2.5" if v425 else "HyperNix0xV4.2" if v42 else "HyperNix0xV4.1" if v41
-             else "HyperNix0xV4") + ("-MoE" if moe else "")
+    label = ("HyperNix0xV5" if v5 else "HyperNix0xV4.2.5" if v425 else "HyperNix0xV4.2" if v42
+             else "HyperNix0xV4.1" if v41 else "HyperNix0xV4") + ("-MoE" if moe else "")
     if args.preset.lower() not in presets:
         print(f"[brewer] Unknown {label} preset {args.preset!r}. Available: {', '.join(presets)}", file=sys.stderr)
         sys.exit(1)
@@ -1528,6 +1532,8 @@ def _cmd_new(args: argparse.Namespace) -> None:
             sys.exit(2)
         experimental = arch
     if experimental:
+        if experimental in ("v5", "5"):
+            return _new_v4(args, moe=False, v5=True)
         if experimental in ("v4.2.5", "v425", "4.2.5", "v4.2.5-moe", "v425-moe", "4.2.5-moe"):
             return _new_v4(args, moe="moe" in experimental, v425=True)
         if experimental in ("v4.2", "v42", "4.2", "v4.2-moe", "v42-moe", "4.2-moe"):
@@ -1705,7 +1711,7 @@ def cli_main(argv: list[str] | None = None) -> None:
         "--preset", required=True,
         choices=sorted({*_PRESET_MAP, "xl", "gtx1080", "mini-3m", "mini-8m", "mini-14m"}),
         help="Size preset: cpu-nano | cpu-tiny | cpu-small | 33m | micro | small | medium | large "
-             "(xl: V3 only, with --arch v3; mini-3m | mini-8m | mini-14m | gtx1080: -E v4.2.5, "
+             "(xl: V3 only, with --arch v3; mini-3m | mini-8m | mini-14m | gtx1080: -E v4.2.5 or -E v5, "
              "all under 15M parameters on the hnx-mini tokenizer)",
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
@@ -1717,9 +1723,9 @@ def cli_main(argv: list[str] | None = None) -> None:
                             "small, medium, large, xl; v3-2/v3-3 also gtx1080.")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
                        choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe", "v4.1", "v4.1-moe",
-                                "v4.2", "v4.2-moe", "v4.2.5", "v4.2.5-moe"],
+                                "v4.2", "v4.2-moe", "v4.2.5", "v4.2.5-moe", "v5"],
                        help="An experimental architecture: v4, v4-moe, v4.1, v4.1-moe, v4.2, v4.2-moe, v4.2.5 "
-                            "(tiny models on hnx-mini), v4.2.5-moe. (`-E`, `-E v3-2` "
+                            "(tiny models on hnx-mini), v4.2.5-moe, v5 (V4.2.5 with Retcon layers). (`-E`, `-E v3-2` "
                             "and `-E v3-3` still build the V3 family, now the same as --arch.)")
     p_new.add_argument("--save-dir", default=None, help="Root directory to save model files.")
 

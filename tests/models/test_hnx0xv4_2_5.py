@@ -180,7 +180,22 @@ def test_the_cache_decodes_what_the_full_pass_computes(kw):
         parts = [model(ids[:, :13], cache=cache)]
         parts.append(model(ids[:, 13:15], cache=cache))
         parts += [model(ids[:, t:t + 1], cache=cache) for t in range(15, 33)]
-    torch.testing.assert_close(torch.cat(parts, 1), full, rtol=1e-4, atol=1e-4)
+    torch.testing.assert_close(torch.cat(parts, 1), full, rtol=1e-5, atol=1e-5)
+
+
+@pytest.mark.parametrize("split", [[5, 28], [3, 1, 29], [9, 24], [1] * 33])
+def test_a_prompt_anchor_leaving_the_window_mid_call_is_read_once(split):
+    """A cached window key below anchor_tokens that leaves the window during a long call was once read
+    twice (from the window and from the anchor store)."""
+    model = _model(anchor_tokens=3, n_prelude=1, n_coda=2)
+    ids = torch.randint(1, 97, (2, 33))
+    with torch.no_grad():
+        full = model(ids)
+        cache, parts, at = model.new_cache(), [], 0
+        for n in split:
+            parts.append(model(ids[:, at:at + n], cache=cache))
+            at += n
+    torch.testing.assert_close(torch.cat(parts, 1), full, rtol=1e-5, atol=1e-5)
 
 
 def test_generate_runs_and_extends():
