@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "1aa367b33a01b0e6fbb31d3cc987041183aaa692",
+  "commit": "8d2565da9d6c17e3fe5a93b0186b5e4271457582",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -13601,7 +13601,7 @@
     {
       "module": "hypernix.full.train",
       "source": "src/hypernix/full/train.py",
-      "line_count": 454,
+      "line_count": 463,
       "summary": "Full small-language-model trainer.",
       "api": [
         {
@@ -13614,7 +13614,7 @@
             {
               "name": "validate",
               "signature": "def validateself -> None",
-              "line": 59,
+              "line": 61,
               "doc": ""
             }
           ]
@@ -13623,7 +13623,7 @@
           "kind": "class",
           "name": "FullTrainResult",
           "signature": "class FullTrainResult",
-          "line": 95,
+          "line": 99,
           "doc": "",
           "methods": []
         },
@@ -13631,7 +13631,7 @@
           "kind": "function",
           "name": "train",
           "signature": "def trainconfig: FullTrainConfig | None=None, **kwargs: Any -> FullTrainResult",
-          "line": 317,
+          "line": 326,
           "doc": "Train an SLM. Steps count optimizer updates, not micro-batches."
         }
       ],
@@ -13652,6 +13652,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "d85db2bf",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2.5 and the hnx-mini tokenizer for models under 15M parameters",
+          "api_changes": []
+        },
         {
           "sha": "4fb4a223",
           "date": "2026-12-12",
@@ -13699,13 +13706,6 @@
           "date": "2026-12-10",
           "author": "Rayla",
           "subject": "Sort full trainer standard-library imports",
-          "api_changes": []
-        },
-        {
-          "sha": "ddcce951",
-          "date": "2026-12-10",
-          "author": "Rayla",
-          "subject": "Apply no-op autocast to all FP32 training paths",
           "api_changes": []
         }
       ]
@@ -27531,7 +27531,7 @@
     {
       "module": "hypernix.models.hnx0xv3_2",
       "source": "src/hypernix/models/hnx0xv3_2.py",
-      "line_count": 422,
+      "line_count": 446,
       "summary": "hypernix.models.hnx0xv3_2 \u2014 HyperNix0xV3-2 (0.73.1; stable since 0.73.3.dev4).",
       "api": [
         {
@@ -27584,97 +27584,97 @@
           "kind": "function",
           "name": "is_native_family",
           "signature": "def is_native_familydata_or_config: Any -> bool",
-          "line": 170,
-          "doc": "V3, V3-2, V3-3, V4, V4-MoE, V4.1 or V4.1-MoE: a config object or a ``config.json`` dict."
+          "line": 176,
+          "doc": "V3, V3-2, V3-3, V4, V4-MoE, V4.1, V4.1-MoE, V4.2 or V4.2-MoE: a config object or a ``config.json`` dict."
         },
         {
           "kind": "function",
           "name": "is_v33_config",
           "signature": "def is_v33_configdata: dict[str, Any] -> bool",
-          "line": 177,
+          "line": 183,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "is_v3_family",
           "signature": "def is_v3_familydata_or_config: Any -> bool",
-          "line": 181,
+          "line": 187,
           "doc": "V3, V3-2 or V3-3: a config object or a ``config.json`` dict."
         },
         {
           "kind": "function",
           "name": "config_from_dict",
           "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV3Config",
-          "line": 188,
-          "doc": "The V3, V3-2, V3-3 (or V4 / V4.1, and their MoE) config a ``config.json`` describes."
+          "line": 194,
+          "doc": "The V3, V3-2, V3-3 (or V4 / V4.1 / V4.2 / V4.2.5, and their MoE) config a ``config.json`` describes."
         },
         {
           "kind": "function",
           "name": "model_for",
           "signature": "def model_forconfig: HyperNix0xV3Config -> nn.Module",
-          "line": 205,
+          "line": 223,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "tool_mask",
           "signature": "def tool_maskinput_ids: torch.Tensor, start: int, end: int -> torch.Tensor",
-          "line": 225,
+          "line": 255,
           "doc": "1.0 from each *start* token through its *end* token, 0.0 elsewhere."
         },
         {
           "kind": "class",
           "name": "HyperNix0xV32Model",
           "signature": "class HyperNix0xV32Model",
-          "line": 248,
+          "line": 278,
           "doc": "``forward(input_ids)`` returns logits ``(B, T, V)``, like V3 and V2.",
           "methods": [
             {
               "name": "tie_weights",
               "signature": "def tie_weightsself -> None",
-              "line": 307,
+              "line": 337,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None -> torch.Tensor",
-              "line": 329,
+              "line": 359,
               "doc": ""
             },
             {
               "name": "auxiliary_loss",
               "signature": "def auxiliary_lossself, targets: torch.Tensor -> torch.Tensor",
-              "line": 390,
+              "line": 420,
               "doc": "The losses forward() set up in training: early exits, gates, the tool gate."
             },
             {
               "name": "aux_loss",
               "signature": "def aux_lossself -> torch.Tensor",
-              "line": 422,
+              "line": 452,
               "doc": ""
             },
             {
               "name": "tool_parameters",
               "signature": "def tool_parametersself -> list[nn.Parameter]",
-              "line": 428,
+              "line": 458,
               "doc": ""
             },
             {
               "name": "freeze_all_but_tool_layer",
               "signature": "def freeze_all_but_tool_layerself -> int",
-              "line": 433,
+              "line": 463,
               "doc": "Train only the tool layer and its gate; returns their parameter count."
             },
             {
               "name": "num_params",
               "signature": "def num_paramsself, trainable_only: bool=False -> int",
-              "line": 444,
+              "line": 474,
               "doc": ""
             },
             {
               "name": "generate",
               "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None -> torch.Tensor",
-              "line": 454,
+              "line": 484,
               "doc": ""
             }
           ]
@@ -27683,7 +27683,7 @@
           "kind": "function",
           "name": "preset",
           "signature": "def presetname: str -> HyperNix0xV32Config",
-          "line": 488,
+          "line": 518,
           "doc": ""
         }
       ],
@@ -27700,6 +27700,27 @@
         }
       ],
       "changes": [
+        {
+          "sha": "41eabcc7",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV5: V4.2.5 with weight-shared dual-stream Retcon layers",
+          "api_changes": []
+        },
+        {
+          "sha": "d85db2bf",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2.5 and the hnx-mini tokenizer for models under 15M parameters",
+          "api_changes": []
+        },
+        {
+          "sha": "0d699cfd",
+          "date": "2026-12-21",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2: value residuals, gated attention, QK-norm, Canon layers, LN scaling",
+          "api_changes": []
+        },
         {
           "sha": "350c08e6",
           "date": "2026-12-17",
@@ -27738,45 +27759,6 @@
           "date": "2026-12-08",
           "author": "Claude",
           "subject": "hypernix.wrap: HyperNix0xV3-family models in Transformers and lm-eval",
-          "api_changes": []
-        },
-        {
-          "sha": "1c7816f1",
-          "date": "2026-12-08",
-          "author": "Claude",
-          "subject": "Merge main: one HyperNix0xV3-3, served by llama.cpp as hnx0xv3-3",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def is_v33_config(data: dict[str, Any]) -> bool:"
-            }
-          ]
-        },
-        {
-          "sha": "a8cd7140",
-          "date": "2026-12-07",
-          "author": "Rayla",
-          "subject": "Add V3-3 config compatibility as a V3-2 weight-compatible variant",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "class HyperNix0xV33Config(HyperNix0xV32Config):"
-            },
-            {
-              "kind": "added",
-              "text": "def __post_init__(self) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def is_v33_config(data: dict[str, Any]) -> bool:"
-            }
-          ]
-        },
-        {
-          "sha": "cef25574",
-          "date": "2026-12-03",
-          "author": "Claude",
-          "subject": "0.73.2.dev1: HyperNix0xV3-3, a compact TurboQuant KV cache",
           "api_changes": []
         }
       ]
@@ -28722,7 +28704,7 @@
     {
       "module": "hypernix.models.hnx0xv4_1",
       "source": "src/hypernix/models/hnx0xv4_1.py",
-      "line_count": 481,
+      "line_count": 485,
       "summary": "hypernix.models.hnx0xv4_1 \u2014 HyperNix0xV4.1: V4 with memory, looping and both attention types.",
       "api": [
         {
@@ -28901,31 +28883,31 @@
             {
               "name": "tie_weights",
               "signature": "def tie_weightsself -> None",
-              "line": 442,
+              "line": 447,
               "doc": ""
             },
             {
               "name": "aux_loss",
               "signature": "def aux_lossself -> torch.Tensor",
-              "line": 452,
+              "line": 457,
               "doc": ""
             },
             {
               "name": "new_cache",
               "signature": "def new_cacheself, loops: int | None=None -> V41Cache",
-              "line": 458,
+              "line": 463,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None, cache: V41Cache | None=None, inputs_embeds: torch.Tensor | None=None -> torch.Tensor",
-              "line": 464,
+              "line": 469,
               "doc": "*inputs_embeds* replaces the token embeddings, as in V4's ``forward``."
             },
             {
               "name": "generate",
               "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None, use_cache: bool=True -> torch.Tensor",
-              "line": 516,
+              "line": 521,
               "doc": "Greedy or sampled continuation, decoding one token at a time from the cache."
             }
           ]
@@ -28934,14 +28916,14 @@
           "kind": "function",
           "name": "preset",
           "signature": "def presetname: str -> HyperNix0xV41Config",
-          "line": 551,
+          "line": 556,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "preset_moe",
           "signature": "def preset_moename: str -> HyperNix0xV41MoEConfig",
-          "line": 558,
+          "line": 563,
           "doc": ""
         }
       ],
@@ -28957,6 +28939,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "0d699cfd",
+          "date": "2026-12-21",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2: value residuals, gated attention, QK-norm, Canon layers, LN scaling",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _block(self, cfg: HyperNix0xV41Config, index: int, kind: str, engram: Engram | None) -> nn.Module:"
+            }
+          ]
+        },
         {
           "sha": "41995857",
           "date": "2026-12-18",
@@ -29175,6 +29169,613 @@
             {
               "kind": "added",
               "text": "def export_v41_folder(folder: str | Path, out_path: str | Path, *, outtype: str = \"f16\") -> ExportReport:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.models.hnx0xv4_2",
+      "source": "src/hypernix/models/hnx0xv4_2.py",
+      "line_count": 272,
+      "summary": "hypernix.models.hnx0xv4_2 \u2014 HyperNix0xV4.2: V4.1 with five changes small models gain from.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "HyperNix0xV42Config",
+          "signature": "class HyperNix0xV42Config",
+          "line": 73,
+          "doc": "",
+          "methods": [
+            {
+              "name": "backbone_params",
+              "signature": "def backbone_paramsself -> int",
+              "line": 88,
+              "doc": ""
+            },
+            {
+              "name": "approx_params",
+              "signature": "def approx_paramsself -> int",
+              "line": 94,
+              "doc": ""
+            },
+            {
+              "name": "estimates",
+              "signature": "def estimatesself -> dict[str, Any]",
+              "line": 99,
+              "doc": ""
+            },
+            {
+              "name": "from_dict",
+              "signature": "def from_dictcls, data: dict[str, Any] -> HyperNix0xV42Config",
+              "line": 108,
+              "doc": ""
+            },
+            {
+              "name": "load",
+              "signature": "def loadcls, path: str | Path -> HyperNix0xV42Config",
+              "line": 115,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV42MoEConfig",
+          "signature": "class HyperNix0xV42MoEConfig",
+          "line": 120,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "is_v42_config",
+          "signature": "def is_v42_configdata: Any -> bool",
+          "line": 125,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "config_from_dict",
+          "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV42Config",
+          "line": 130,
+          "doc": ""
+        },
+        {
+          "kind": "class",
+          "name": "GatedSWA",
+          "signature": "class GatedSWA",
+          "line": 138,
+          "doc": "V4.1's TurboQuant sliding-window attention, plus V4.2's three attention changes.",
+          "methods": [
+            {
+              "name": "forward",
+              "signature": "def forwardself, x: torch.Tensor, positions: torch.Tensor, cache: TidepoolCache | None=None -> torch.Tensor",
+              "line": 153,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV42Block",
+          "signature": "class HyperNix0xV42Block",
+          "line": 199,
+          "doc": "[Engram] \u2192 norm \u2192 [Canon] \u2192 mixer \u2192 [Keel memory] \u2192 norm \u2192 [Canon] \u2192 SwiGLU / experts.",
+          "methods": [
+            {
+              "name": "forward",
+              "signature": "def forwardself, x: torch.Tensor, tokens: torch.Tensor, positions: torch.Tensor, pad: int, cache: dict[str, Any] | None=None -> torch.Tensor",
+              "line": 238,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV42Model",
+          "signature": "class HyperNix0xV42Model",
+          "line": 256,
+          "doc": "V4.1's model with V4.2's blocks: ``forward(input_ids)`` returns logits ``(B, T, V)``; ``new_cache()`` and ``forward(ids, cache=)`` decode, ``generate`` continues.",
+          "methods": [
+            {
+              "name": "forward",
+              "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None, cache: Any=None, inputs_embeds: torch.Tensor | None=None -> torch.Tensor",
+              "line": 273,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "ema_merge",
+          "signature": "def ema_mergestate_dicts: Iterable[Mapping[str, torch.Tensor]], decay: float=0.8 -> dict[str, torch.Tensor]",
+          "line": 287,
+          "doc": "An exponential moving average of saved checkpoints, oldest first."
+        },
+        {
+          "kind": "function",
+          "name": "preset",
+          "signature": "def presetname: str -> HyperNix0xV42Config",
+          "line": 318,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "preset_moe",
+          "signature": "def preset_moename: str -> HyperNix0xV42MoEConfig",
+          "line": 325,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "RuntimeError",
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "b6e7e7ba",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Address code-scanning findings on the new models, brewer and kernel dirs",
+          "api_changes": []
+        },
+        {
+          "sha": "0d699cfd",
+          "date": "2026-12-21",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2: value residuals, gated attention, QK-norm, Canon layers, LN scaling",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV42Config(HyperNix0xV41Config):"
+            },
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def backbone_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def approx_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def estimates(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def from_dict(cls, data: dict[str, Any]) -> HyperNix0xV42Config:"
+            },
+            {
+              "kind": "added",
+              "text": "def load(cls, path: str | Path) -> HyperNix0xV42Config:"
+            },
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV42MoEConfig(HyperNix0xV42Config):"
+            },
+            {
+              "kind": "added",
+              "text": "def is_v42_config(data: Any) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def config_from_dict(data: dict[str, Any]) -> HyperNix0xV42Config:"
+            },
+            {
+              "kind": "added",
+              "text": "class GatedSWA(TurboSWA):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV42Config, ctx: dict[str, Any]) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(self, x: torch.Tensor, positions: torch.Tensor,  # type: ignore[override]"
+            },
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV42Block(nn.Module):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV42Config, kind: str, engram: Engram | None, index: int,"
+            },
+            {
+              "kind": "added",
+              "text": "def _canon(conv: CausalConv | None, h: torch.Tensor, cache: dict[str, Any] | None, key: str) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(self, x: torch.Tensor, tokens: torch.Tensor, positions: torch.Tensor, pad: int,"
+            },
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV42Model(HyperNix0xV41Model):"
+            },
+            {
+              "kind": "added",
+              "text": "def _block(self, cfg: Any, index: int, kind: str, engram: Engram | None) -> nn.Module:"
+            },
+            {
+              "kind": "added",
+              "text": "def _init_weights(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(self, input_ids: torch.Tensor, attn_mask: torch.Tensor | None = None,"
+            },
+            {
+              "kind": "added",
+              "text": "def ema_merge(state_dicts: Iterable[Mapping[str, torch.Tensor]], decay: float = 0.8) -> dict[str, torch.Tensor]:"
+            },
+            {
+              "kind": "added",
+              "text": "def preset(name: str) -> HyperNix0xV42Config:"
+            },
+            {
+              "kind": "added",
+              "text": "def preset_moe(name: str) -> HyperNix0xV42MoEConfig:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.models.hnx0xv4_2_5",
+      "source": "src/hypernix/models/hnx0xv4_2_5.py",
+      "line_count": 603,
+      "summary": "hypernix.models.hnx0xv4_2_5 \u2014 HyperNix0xV4.2.5: V4.2 for tiny models (under 15M parameters) and the GTX 1080.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "HyperNix0xV425Config",
+          "signature": "class HyperNix0xV425Config",
+          "line": 97,
+          "doc": "",
+          "methods": [
+            {
+              "name": "decay_width",
+              "signature": "def decay_widthself -> int",
+              "line": 128,
+              "doc": "Decay gates per recurrent head."
+            },
+            {
+              "name": "backbone_params",
+              "signature": "def backbone_paramsself -> int",
+              "line": 132,
+              "doc": ""
+            },
+            {
+              "name": "approx_params",
+              "signature": "def approx_paramsself -> int",
+              "line": 138,
+              "doc": ""
+            },
+            {
+              "name": "inference_params",
+              "signature": "def inference_paramsself -> int",
+              "line": 143,
+              "doc": "Parameters a generating model uses (the LightMTP head is training-only)."
+            },
+            {
+              "name": "estimates",
+              "signature": "def estimatesself -> dict[str, Any]",
+              "line": 150,
+              "doc": ""
+            },
+            {
+              "name": "from_dict",
+              "signature": "def from_dictcls, data: dict[str, Any] -> HyperNix0xV425Config",
+              "line": 165,
+              "doc": ""
+            },
+            {
+              "name": "load",
+              "signature": "def loadcls, path: str | Path -> HyperNix0xV425Config",
+              "line": 172,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV425MoEConfig",
+          "signature": "class HyperNix0xV425MoEConfig",
+          "line": 177,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "is_v425_config",
+          "signature": "def is_v425_configdata: Any -> bool",
+          "line": 182,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "config_from_dict",
+          "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV425Config",
+          "line": 187,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "kda_plus_recurrent",
+          "signature": "def kda_plus_recurrentq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, state: torch.Tensor | None=None -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 204,
+          "doc": "Token by token (Eq. 14). q, k, g, b: (B, H, T, d_k); v, w: (B, H, T, d_v). Float32 state."
+        },
+        {
+          "kind": "function",
+          "name": "kda_plus_chunked",
+          "signature": "def kda_plus_chunkedq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, state: torch.Tensor | None=None, chunk: int=64 -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 221,
+          "doc": "The chunkwise-parallel form (Eqs. 19\u201324): a unit-triangular solve inside a chunk, the state across."
+        },
+        {
+          "kind": "class",
+          "name": "KDAPlus",
+          "signature": "class KDAPlus",
+          "line": 271,
+          "doc": "V4's Gated DeltaNet-2 layer with KDA+'s update and channel-grouped decay gates.",
+          "methods": [
+            {
+              "name": "forward",
+              "signature": "def forwardself, x: torch.Tensor, cache: dict[str, Any] | None=None -> torch.Tensor",
+              "line": 282,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "MVASWA",
+          "signature": "class MVASWA",
+          "line": 327,
+          "doc": "V4.2's gated sliding-window attention plus Millennium Vector Attention and prompt anchors.",
+          "methods": [
+            {
+              "name": "reset_mva_bias",
+              "signature": "def reset_mva_biasself -> None",
+              "line": 346,
+              "doc": "Retention starts at sigmoid(1.5..5.0) over the topics (half-lives of ~3.5 to ~100 tokens)."
+            },
+            {
+              "name": "forward",
+              "signature": "def forwardself, x: torch.Tensor, positions: torch.Tensor, cache: TidepoolCache | None=None -> torch.Tensor",
+              "line": 366,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "FusedRMSNorm",
+          "signature": "class FusedRMSNorm",
+          "line": 477,
+          "doc": "",
+          "methods": [
+            {
+              "name": "forward",
+              "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
+              "line": 478,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "FusedSwiGLU",
+          "signature": "class FusedSwiGLU",
+          "line": 484,
+          "doc": "",
+          "methods": [
+            {
+              "name": "forward",
+              "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
+              "line": 485,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV425Block",
+          "signature": "class HyperNix0xV425Block",
+          "line": 495,
+          "doc": "V4.2's block with KDA+ as the recurrent mixer and MVA in the sliding-window layers.",
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV425Model",
+          "signature": "class HyperNix0xV425Model",
+          "line": 507,
+          "doc": "``forward(input_ids)`` returns logits ``(B, T, V)``; ``forward(input_ids, labels=)`` returns ``{\"loss\": ...}``; ``training_loss(x, y)`` is the training objective; ``new_cache()`` and ``forward(ids, cache=)`` decode, ``generate`` continues.",
+          "methods": [
+            {
+              "name": "forward",
+              "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None, cache: Any=None, inputs_embeds: torch.Tensor | None=None, labels: torch.Tensor | None=None -> Any",
+              "line": 599,
+              "doc": ""
+            },
+            {
+              "name": "training_loss",
+              "signature": "def training_lossself, input_ids: torch.Tensor, labels: torch.Tensor, loops: int | None=None -> torch.Tensor",
+              "line": 611,
+              "doc": "Next-token cross-entropy (+ z-loss) through the chunked LM head, plus LightMTP and the router balance. *labels* is *input_ids* shifted by one (``-100`` is ignored)."
+            },
+            {
+              "name": "auxiliary_loss",
+              "signature": "def auxiliary_lossself, labels: torch.Tensor -> torch.Tensor",
+              "line": 643,
+              "doc": "For trainers that compute the cross-entropy themselves: the router balance only."
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "preset",
+          "signature": "def presetname: str -> HyperNix0xV425Config",
+          "line": 686,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "preset_moe",
+          "signature": "def preset_moename: str -> HyperNix0xV425MoEConfig",
+          "line": 693,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "RuntimeError",
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "b6e7e7ba",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Address code-scanning findings on the new models, brewer and kernel dirs",
+          "api_changes": []
+        },
+        {
+          "sha": "41eabcc7",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV5: V4.2.5 with weight-shared dual-stream Retcon layers",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _coda(self, h: torch.Tensor, positions: torch.Tensor, cache: Any, run: Any) -> torch.Tensor:"
+            }
+          ]
+        },
+        {
+          "sha": "d85db2bf",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2.5 and the hnx-mini tokenizer for models under 15M parameters",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV425Config(HyperNix0xV42Config):"
+            },
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def decay_width(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def backbone_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def approx_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def inference_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def estimates(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def from_dict(cls, data: dict[str, Any]) -> HyperNix0xV425Config:"
+            },
+            {
+              "kind": "added",
+              "text": "def load(cls, path: str | Path) -> HyperNix0xV425Config:"
+            },
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV425MoEConfig(HyperNix0xV425Config):"
+            },
+            {
+              "kind": "added",
+              "text": "def is_v425_config(data: Any) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def config_from_dict(data: dict[str, Any]) -> HyperNix0xV425Config:"
+            },
+            {
+              "kind": "added",
+              "text": "def _kda_terms(k: torch.Tensor, g: torch.Tensor, b: torch.Tensor, v: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def kda_plus_recurrent(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def kda_plus_chunked(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "class KDAPlus(GatedDeltaNet2):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV425Config) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(self, x: torch.Tensor, cache: dict[str, Any] | None = None) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def heads(t: torch.Tensor, width: int = dh) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _cat(a: torch.Tensor | None, b: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "class MVASWA(GatedSWA):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV425Config, ctx: dict[str, Any]) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def reset_mva_bias(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _mva(self, x: torch.Tensor, P0: torch.Tensor | None) -> tuple[torch.Tensor, ...]:"
             }
           ]
         }
@@ -29838,6 +30439,293 @@
             {
               "kind": "added",
               "text": "def _conv(self, x: torch.Tensor, grid: tuple[int, int]) -> torch.Tensor:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.models.hnx0xv5",
+      "source": "src/hypernix/models/hnx0xv5.py",
+      "line_count": 483,
+      "summary": "hypernix.models.hnx0xv5 \u2014 HyperNix0xV5: V4.2.5 with weight-shared dual-stream Retcon layers.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "HyperNix0xV5Config",
+          "signature": "class HyperNix0xV5Config",
+          "line": 79,
+          "doc": "",
+          "methods": [
+            {
+              "name": "layer_kinds",
+              "signature": "def layer_kindsself -> list[str]",
+              "line": 96,
+              "doc": ""
+            },
+            {
+              "name": "estimates",
+              "signature": "def estimatesself -> dict[str, Any]",
+              "line": 100,
+              "doc": ""
+            },
+            {
+              "name": "backbone_params",
+              "signature": "def backbone_paramsself -> int",
+              "line": 109,
+              "doc": ""
+            },
+            {
+              "name": "approx_params",
+              "signature": "def approx_paramsself -> int",
+              "line": 115,
+              "doc": ""
+            },
+            {
+              "name": "inference_params",
+              "signature": "def inference_paramsself -> int",
+              "line": 120,
+              "doc": ""
+            },
+            {
+              "name": "from_dict",
+              "signature": "def from_dictcls, data: dict[str, Any] -> HyperNix0xV5Config",
+              "line": 127,
+              "doc": ""
+            },
+            {
+              "name": "load",
+              "signature": "def loadcls, path: str | Path -> HyperNix0xV5Config",
+              "line": 131,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "is_v5_config",
+          "signature": "def is_v5_configdata: Any -> bool",
+          "line": 135,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "config_from_dict",
+          "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV5Config",
+          "line": 140,
+          "doc": ""
+        },
+        {
+          "kind": "class",
+          "name": "V5Cache",
+          "signature": "class V5Cache",
+          "line": 186,
+          "doc": "V4.1's cache for the prelude and the looped core, plus the Retcon layers' key stores and the retcon stream's input for the chunks not settled yet.",
+          "methods": [
+            {
+              "name": "nbytes",
+              "signature": "def nbytesself -> int",
+              "line": 197,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "RetconBlock",
+          "signature": "class RetconBlock",
+          "line": 240,
+          "doc": "One weight-shared dual-stream Retcon layer (Retcon-First): encoder pass, then live pass.",
+          "methods": [
+            {
+              "name": "mixer",
+              "signature": "def mixerself -> RetconBlock",
+              "line": 274,
+              "doc": "V4.1's initialisation reaches the output projection as ``block.mixer.o_proj``."
+            },
+            {
+              "name": "reset_parameters",
+              "signature": "def reset_parametersself -> None",
+              "line": 278,
+              "doc": ""
+            },
+            {
+              "name": "forward_full",
+              "signature": "def forward_fullself, h_live: torch.Tensor, h_ret: torch.Tensor, positions: torch.Tensor -> tuple[torch.Tensor, torch.Tensor]",
+              "line": 330,
+              "doc": "Both passes over a whole sequence (training, or a forward with no cache)."
+            },
+            {
+              "name": "live_step",
+              "signature": "def live_stepself, h: torch.Tensor, positions: torch.Tensor, lc: _RetconLayerCache -> torch.Tensor",
+              "line": 363,
+              "doc": "The live pass for new tokens of one chunk, reading the cache; their live keys are stored."
+            },
+            {
+              "name": "settle",
+              "signature": "def settleself, h_ret: torch.Tensor, positions: torch.Tensor, lc: _RetconLayerCache -> torch.Tensor",
+              "line": 404,
+              "doc": "The encoder pass for one chunk once the next is complete; stores its retcon and settled keys."
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "HyperNix0xV5Model",
+          "signature": "class HyperNix0xV5Model",
+          "line": 437,
+          "doc": "V4.2.5 whose coda is Retcon layers. ``forward(input_ids)`` returns the live stream's logits.",
+          "methods": [
+            {
+              "name": "aux_loss",
+              "signature": "def aux_lossself -> torch.Tensor",
+              "line": 461,
+              "doc": ""
+            },
+            {
+              "name": "new_cache",
+              "signature": "def new_cacheself, loops: int | None=None -> V5Cache",
+              "line": 465,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "leakage",
+          "signature": "def leakagemodel: HyperNix0xV5Model, length: int=24, seed: int=0 -> float",
+          "line": 527,
+          "doc": "The largest change at positions before t when the token at t changes, over every t: 0 for a causal model."
+        },
+        {
+          "kind": "function",
+          "name": "preset",
+          "signature": "def presetname: str -> HyperNix0xV5Config",
+          "line": 560,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "RuntimeError",
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "b6e7e7ba",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Address code-scanning findings on the new models, brewer and kernel dirs",
+          "api_changes": []
+        },
+        {
+          "sha": "41eabcc7",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV5: V4.2.5 with weight-shared dual-stream Retcon layers",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class HyperNix0xV5Config(HyperNix0xV425Config):"
+            },
+            {
+              "kind": "added",
+              "text": "def __post_init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def layer_kinds(self) -> list[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def estimates(self) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def backbone_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def approx_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def inference_params(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def from_dict(cls, data: dict[str, Any]) -> HyperNix0xV5Config:"
+            },
+            {
+              "kind": "added",
+              "text": "def load(cls, path: str | Path) -> HyperNix0xV5Config:"
+            },
+            {
+              "kind": "added",
+              "text": "def is_v5_config(data: Any) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "def config_from_dict(data: dict[str, Any]) -> HyperNix0xV5Config:"
+            },
+            {
+              "kind": "added",
+              "text": "class _Keys:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def add(self, pos: torch.Tensor, **tensors: torch.Tensor) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def trim(self, keep_from: int, anchors: int) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def __len__(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "class _RetconLayerCache:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "class V5Cache(V41Cache):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV5Config, kinds: list[str], loops: int) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def nbytes(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def _attend(q: torch.Tensor, K: torch.Tensor, V: torch.Tensor, mask: torch.Tensor, rep: int,"
+            },
+            {
+              "kind": "added",
+              "text": "class RetconBlock(nn.Module):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, cfg: HyperNix0xV5Config, index: int) -> None:"
             }
           ]
         }
@@ -33012,6 +33900,135 @@
       ]
     },
     {
+      "module": "hypernix.monitoring.console_capture",
+      "source": "src/hypernix/monitoring/console_capture.py",
+      "line_count": 136,
+      "summary": "Read a run that writes no log, from the Linux virtual console it prints to.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "console_of",
+          "signature": "def console_ofpid: int, consoles: tuple[int, ...]=CONSOLES -> int | None",
+          "line": 45,
+          "doc": "The virtual console *pid* prints to (its stdout, stderr or stdin is ``/dev/ttyN``), or None."
+        },
+        {
+          "kind": "function",
+          "name": "screen_size",
+          "signature": "def screen_sizen: int -> tuple[int, int]",
+          "line": 78,
+          "doc": "``(rows, columns)`` of console *n*, from ``/dev/vcsaN``'s header, else the tty's window size."
+        },
+        {
+          "kind": "function",
+          "name": "read_screen",
+          "signature": "def read_screenn: int -> list[str]",
+          "line": 97,
+          "doc": "Console *n*'s screen, top to bottom, trailing spaces and blank bottom rows removed."
+        },
+        {
+          "kind": "function",
+          "name": "new_lines",
+          "signature": "def new_linesbefore: list[str], after: list[str] -> list[str]",
+          "line": 114,
+          "doc": "The lines of *after* not already in *before*, when *after* is *before* scrolled up and added to."
+        },
+        {
+          "kind": "function",
+          "name": "mirror_dir",
+          "signature": "def mirror_dir -> Path",
+          "line": 128,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "permission_hint",
+          "signature": "def permission_hintn: int -> str",
+          "line": 132,
+          "doc": ""
+        },
+        {
+          "kind": "class",
+          "name": "ConsoleMirror",
+          "signature": "class ConsoleMirror",
+          "line": 138,
+          "doc": "Console *n*'s output, appended to a private file as it scrolls by.",
+          "methods": [
+            {
+              "name": "poll",
+              "signature": "def pollself -> int",
+              "line": 157,
+              "doc": "Read the screen once; append the lines that settled since the last poll. Returns how many."
+            }
+          ]
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "b6e7e7ba",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Address code-scanning findings on the new models, brewer and kernel dirs",
+          "api_changes": []
+        },
+        {
+          "sha": "d080a2e7",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "tvtop-max: follow a run with no log from the Linux console it prints to",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _device(kind: str, n: int) -> list[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def console_of(pid: int, consoles: tuple[int, ...] = CONSOLES) -> int | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _read(paths: list[str]) -> bytes:"
+            },
+            {
+              "kind": "added",
+              "text": "def screen_size(n: int) -> tuple[int, int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def read_screen(n: int) -> list[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def new_lines(before: list[str], after: list[str]) -> list[str]:"
+            },
+            {
+              "kind": "added",
+              "text": "def mirror_dir() -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def permission_hint(n: int) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "class ConsoleMirror:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, n: int, path: str | Path | None = None,"
+            },
+            {
+              "kind": "added",
+              "text": "def poll(self) -> int:"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "hypernix.monitoring.energy_price",
       "source": "src/hypernix/monitoring/energy_price.py",
       "line_count": 230,
@@ -35768,14 +36785,14 @@
     {
       "module": "hypernix.monitoring.tvtop_max",
       "source": "src/hypernix/monitoring/tvtop_max.py",
-      "line_count": 68,
+      "line_count": 69,
       "summary": "tvtop-max \u2014 tvtop-pro on OpenTUI, with the run itself on screen.",
       "api": [
         {
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> int",
-          "line": 43,
+          "line": 44,
           "doc": ""
         }
       ],
@@ -35783,6 +36800,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "d080a2e7",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "tvtop-max: follow a run with no log from the Linux console it prints to",
+          "api_changes": []
+        },
         {
           "sha": "59b60201",
           "date": "2026-12-09",
@@ -35814,50 +36838,50 @@
     {
       "module": "hypernix.monitoring.tvtop_max_bridge",
       "source": "src/hypernix/monitoring/tvtop_max_bridge.py",
-      "line_count": 411,
+      "line_count": 469,
       "summary": "The Python side of tvtop-max.",
       "api": [
         {
           "kind": "class",
           "name": "Monitor",
           "signature": "class Monitor",
-          "line": 107,
+          "line": 112,
           "doc": "The run being watched, and the answers to the bridge's commands.",
           "methods": [
             {
               "name": "rescan",
               "signature": "def rescanself -> dict[str, Any]",
-              "line": 152,
+              "line": 162,
               "doc": ""
             },
             {
               "name": "describe",
               "signature": "def describeself -> dict[str, Any]",
-              "line": 228,
+              "line": 271,
               "doc": ""
             },
             {
               "name": "info",
               "signature": "def infoself -> dict[str, Any]",
-              "line": 240,
+              "line": 284,
               "doc": ""
             },
             {
               "name": "frame",
               "signature": "def frameself -> dict[str, Any]",
-              "line": 281,
+              "line": 325,
               "doc": ""
             },
             {
               "name": "kill",
               "signature": "def killself, pid: Any -> dict[str, Any]",
-              "line": 356,
+              "line": 417,
               "doc": "End a process the processes panel shows. Raises ValueError for anything else, which the reply carries as its error."
             },
             {
               "name": "handle",
               "signature": "def handleself, message: dict[str, Any] -> dict[str, Any]",
-              "line": 392,
+              "line": 453,
               "doc": "One reply for one request. Never raises."
             }
           ]
@@ -35866,14 +36890,14 @@
           "kind": "function",
           "name": "serve",
           "signature": "def servemonitor: Monitor, stdin=None, stdout=None -> int",
-          "line": 416,
+          "line": 477,
           "doc": "Answer requests from *stdin* until it closes. Each on its own thread."
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 449,
+          "line": 510,
           "doc": ""
         }
       ],
@@ -35884,6 +36908,22 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "d080a2e7",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "tvtop-max: follow a run with no log from the Linux console it prints to",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _console_log(self) -> Path | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _poll_console(self) -> str:"
+            }
+          ]
+        },
         {
           "sha": "c4d6d5c4",
           "date": "2026-12-13",
@@ -41052,6 +42092,614 @@
             {
               "kind": "added",
               "text": "def ema_weights(optimizer: Any) -> Iterator[None]:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.pascalfuse",
+      "source": "src/hypernix/pascalfuse/__init__.py",
+      "line_count": 13,
+      "summary": "hypernix.pascalfuse \u2014 fused kernels for training HyperNix0xV4.2.5 on Pascal GPUs (GTX 1080, sm_61).",
+      "api": [],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "7cc04c0a",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add pascalfuse: fused fp32 kernels for Pascal GPUs (GTX 1080)",
+          "api_changes": []
+        }
+      ]
+    },
+    {
+      "module": "hypernix.pascalfuse.__main__",
+      "source": "src/hypernix/pascalfuse/__main__.py",
+      "line_count": 27,
+      "summary": "python -m hypernix.pascalfuse build | status | verify | remove",
+      "api": [
+        {
+          "kind": "function",
+          "name": "main",
+          "signature": "def mainargv: list[str] | None=None -> int",
+          "line": 9,
+          "doc": ""
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "7cc04c0a",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add pascalfuse: fused fp32 kernels for Pascal GPUs (GTX 1080)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def main(argv: list[str] | None = None) -> int:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.pascalfuse.abi",
+      "source": "src/hypernix/pascalfuse/abi.py",
+      "line_count": 31,
+      "summary": "hypernix.pascalfuse.abi \u2014 what the host and the kernels agree on.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "PkParams",
+          "signature": "class PkParams",
+          "line": 20,
+          "doc": "",
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "params",
+          "signature": "def paramspointers: list[int | None], floats: list[float]=(), ints: list[int]=() -> PkParams",
+          "line": 24,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "block_threads",
+          "signature": "def block_threadswidth: int, cap: int=256 -> int",
+          "line": 37,
+          "doc": "Threads for a one-row-per-block kernel: a multiple of 32, at most *cap*."
+        },
+        {
+          "kind": "function",
+          "name": "source_text",
+          "signature": "def source_text -> str",
+          "line": 42,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [],
+      "changes": [
+        {
+          "sha": "7cc04c0a",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add pascalfuse: fused fp32 kernels for Pascal GPUs (GTX 1080)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class PkParams(ctypes.Structure):"
+            },
+            {
+              "kind": "added",
+              "text": "def params(pointers: list[int | None], floats: list[float] = (), ints: list[int] = ()) -> PkParams:  # type: ignore[assignment]"
+            },
+            {
+              "kind": "added",
+              "text": "def block_threads(width: int, cap: int = 256) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def source_text() -> str:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.pascalfuse.kernels",
+      "source": "src/hypernix/pascalfuse/kernels.py",
+      "line_count": 220,
+      "summary": "hypernix.pascalfuse.kernels \u2014 build, verify, then use (the FlashLegacy way).",
+      "api": [
+        {
+          "kind": "function",
+          "name": "kernels_dir",
+          "signature": "def kernels_dir -> Path",
+          "line": 46,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "verify_launcher",
+          "signature": "def verify_launcherlauncher: Any, device: torch.device | str, seed: int=0 -> dict[str, dict[str, Any]]",
+          "line": 67,
+          "doc": "Run every kernel through *launcher* and compare it with PyTorch in float64."
+        },
+        {
+          "kind": "class",
+          "name": "Loaded",
+          "signature": "class Loaded",
+          "line": 138,
+          "doc": "A verified module on one device: the launcher, and what it may run.",
+          "methods": [
+            {
+              "name": "launch",
+              "signature": "def launchself, name: str, grid: tuple[int, int], threads: int, smem: int, params: object -> None",
+              "line": 146,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "reset",
+          "signature": "def reset -> None",
+          "line": 155,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "build",
+          "signature": "def builddevice: int | None=None, *, force: bool=False -> dict[str, Any]",
+          "line": 171,
+          "doc": "Compile for *device*'s GPU, verify every kernel on it, write the manifest."
+        },
+        {
+          "kind": "function",
+          "name": "load",
+          "signature": "def loaddevice: int | None=None -> Loaded | None",
+          "line": 206,
+          "doc": "The verified module for *device*, or None (not built, turned off, no CUDA, or refused)."
+        },
+        {
+          "kind": "function",
+          "name": "available",
+          "signature": "def availablename: str, device: torch.device -> Loaded | None",
+          "line": 234,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "verify",
+          "signature": "def verifydevice: int | None=None -> dict[str, Any]",
+          "line": 241,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "status",
+          "signature": "def status -> dict[str, Any]",
+          "line": 248,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "remove",
+          "signature": "def remove -> int",
+          "line": 272,
+          "doc": ""
+        }
+      ],
+      "errors": [
+        "RuntimeError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "b6e7e7ba",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Address code-scanning findings on the new models, brewer and kernel dirs",
+          "api_changes": []
+        },
+        {
+          "sha": "7cc04c0a",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add pascalfuse: fused fp32 kernels for Pascal GPUs (GTX 1080)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def kernels_dir() -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def _arch(device: int) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def _key(arch: int, nvrtc: str) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _rel(a: torch.Tensor, b: torch.Tensor) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def verify_launcher(launcher: Any, device: torch.device | str, seed: int = 0) -> dict[str, dict[str, Any]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def rnd(*shape: int, scale: float = 1.0) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def record(name: str, error: float) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def attempt(names: tuple[str, ...], fn: Any) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def rms() -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def swi() -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def ce() -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def kda() -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "class Loaded:"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, module: Any, manifest: dict[str, Any]) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def launch(self, name: str, grid: tuple[int, int], threads: int, smem: int, params: object) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def reset() -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _check_owner(path: Path) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _directory(device: int) -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def build(device: int | None = None, *, force: bool = False) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def load(device: int | None = None) -> Loaded | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def available(name: str, device: torch.device) -> Loaded | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def verify(device: int | None = None) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def status() -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def remove() -> int:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.pascalfuse.launch",
+      "source": "src/hypernix/pascalfuse/launch.py",
+      "line_count": 116,
+      "summary": "hypernix.pascalfuse.launch \u2014 the host side of each kernel call.",
+      "api": [
+        {
+          "kind": "class",
+          "name": "Launcher",
+          "signature": "class Launcher",
+          "line": 22,
+          "doc": "",
+          "methods": [
+            {
+              "name": "launch",
+              "signature": "def launchself, name: str, grid: tuple[int, int], threads: int, smem: int, params: object -> None",
+              "line": 23,
+              "doc": ""
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "rmsnorm_fwd",
+          "signature": "def rmsnorm_fwdlauncher: Launcher, x: torch.Tensor, weight: torch.Tensor, eps: float, scale: float=1.0 -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 40,
+          "doc": "``(y, rstd)`` for x of shape ``(rows, D)``."
+        },
+        {
+          "kind": "function",
+          "name": "rmsnorm_bwd",
+          "signature": "def rmsnorm_bwdlauncher: Launcher, x: torch.Tensor, weight: torch.Tensor, dy: torch.Tensor, rstd: torch.Tensor, scale: float=1.0 -> torch.Tensor",
+          "line": 58,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "swiglu_fwd",
+          "signature": "def swiglu_fwdlauncher: Launcher, gate: torch.Tensor, up: torch.Tensor, blocks: int | None=None, threads: int=256 -> torch.Tensor",
+          "line": 79,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "swiglu_bwd",
+          "signature": "def swiglu_bwdlauncher: Launcher, gate: torch.Tensor, up: torch.Tensor, dy: torch.Tensor, blocks: int | None=None, threads: int=256 -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 93,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "ce_rows",
+          "signature": "def ce_rowslauncher: Launcher, logits: torch.Tensor, targets: torch.Tensor, grad_scale: float, z_loss: float=0.0, ignore_index: int=-100 -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 107,
+          "doc": "``(loss per row, lse per row)``; *logits* (float32, contiguous) is overwritten by d(loss)/d(logits)."
+        },
+        {
+          "kind": "function",
+          "name": "kda_step",
+          "signature": "def kda_steplauncher: Launcher, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, S: torch.Tensor -> torch.Tensor",
+          "line": 128,
+          "doc": "One KDA+ step. q, k, g, b: ``(BH, dk)``; v, w: ``(BH, dv)``; S ``(BH, dk, dv)`` is updated in place. Returns o ``(BH, dv)``."
+        }
+      ],
+      "errors": [
+        "ValueError"
+      ],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "7cc04c0a",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add pascalfuse: fused fp32 kernels for Pascal GPUs (GTX 1080)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class Launcher(Protocol):"
+            },
+            {
+              "kind": "added",
+              "text": "def launch(self, name: str, grid: tuple[int, int], threads: int, smem: int,"
+            },
+            {
+              "kind": "added",
+              "text": "def _f32(t: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _rows(n: int, launcher: Launcher, name: str, threads: int, smem: int, make) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def rmsnorm_fwd(launcher: Launcher, x: torch.Tensor, weight: torch.Tensor, eps: float,"
+            },
+            {
+              "kind": "added",
+              "text": "def make(start: int, count: int) -> abi.PkParams:"
+            },
+            {
+              "kind": "added",
+              "text": "def rmsnorm_bwd(launcher: Launcher, x: torch.Tensor, weight: torch.Tensor, dy: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def make(start: int, count: int) -> abi.PkParams:"
+            },
+            {
+              "kind": "added",
+              "text": "def _grid(n: int, threads: int = 256) -> tuple[int, int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def swiglu_fwd(launcher: Launcher, gate: torch.Tensor, up: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def swiglu_bwd(launcher: Launcher, gate: torch.Tensor, up: torch.Tensor, dy: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def ce_rows(launcher: Launcher, logits: torch.Tensor, targets: torch.Tensor, grad_scale: float,"
+            },
+            {
+              "kind": "added",
+              "text": "def make(start: int, count: int) -> abi.PkParams:"
+            },
+            {
+              "kind": "added",
+              "text": "def kda_step(launcher: Launcher, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.pascalfuse.ops",
+      "source": "src/hypernix/pascalfuse/ops.py",
+      "line_count": 168,
+      "summary": "hypernix.pascalfuse.ops \u2014 the fused ops, with PyTorch's answer wherever there is no kernel.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "kernel_for",
+          "signature": "def kernel_forname: str, *tensors: torch.Tensor -> Any",
+          "line": 30,
+          "doc": "The verified module that runs *name* on these tensors' GPU, or None."
+        },
+        {
+          "kind": "function",
+          "name": "rms_norm",
+          "signature": "def rms_normx: torch.Tensor, weight: torch.Tensor, eps: float=1e-06, scale: float=1.0 -> torch.Tensor",
+          "line": 73,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "swiglu",
+          "signature": "def swiglugate: torch.Tensor, up: torch.Tensor -> torch.Tensor",
+          "line": 99,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "linear_cross_entropy",
+          "signature": "def linear_cross_entropyh: torch.Tensor, weight: torch.Tensor, targets: torch.Tensor, *, chunk: int=2048, z_loss: float=0.0, ignore_index: int=-100 -> torch.Tensor",
+          "line": 164,
+          "doc": "Mean cross-entropy of ``h @ weight.T`` against *targets*, never holding all the logits."
+        },
+        {
+          "kind": "function",
+          "name": "reference_kda_step",
+          "signature": "def reference_kda_stepq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, S: torch.Tensor -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 180,
+          "doc": "``(o, S_new)`` for one token; q, k, g, b ``(..., dk)``, v, w ``(..., dv)``, S ``(..., dk, dv)``."
+        },
+        {
+          "kind": "function",
+          "name": "kda_step",
+          "signature": "def kda_stepq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, S: torch.Tensor -> tuple[torch.Tensor, torch.Tensor]",
+          "line": 193,
+          "doc": "One decoding step without autograd. On a verified GPU the state is updated in place."
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "torch",
+          "extra": "base",
+          "requirement": "torch>=1.13,<3"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "7cc04c0a",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add pascalfuse: fused fp32 kernels for Pascal GPUs (GTX 1080)",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def kernel_for(name: str, *tensors: torch.Tensor) -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "class _RMSNorm(torch.autograd.Function):"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(ctx: Any, x: torch.Tensor, weight: torch.Tensor, eps: float, scale: float, mod: Any) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def backward(ctx: Any, dy: torch.Tensor):  # type: ignore[override]"
+            },
+            {
+              "kind": "added",
+              "text": "def _rms_torch(x: torch.Tensor, weight: torch.Tensor, eps: float, scale: float) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def rms_norm(x: torch.Tensor, weight: torch.Tensor, eps: float = 1e-6, scale: float = 1.0) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "class _SwiGLU(torch.autograd.Function):"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(ctx: Any, gate: torch.Tensor, up: torch.Tensor, mod: Any) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def backward(ctx: Any, dy: torch.Tensor):  # type: ignore[override]"
+            },
+            {
+              "kind": "added",
+              "text": "def swiglu(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def _ce_chunk_torch(logits: torch.Tensor, targets: torch.Tensor, scale: float, z_loss: float,"
+            },
+            {
+              "kind": "added",
+              "text": "class _LinearCE(torch.autograd.Function):"
+            },
+            {
+              "kind": "added",
+              "text": "def forward(ctx: Any, h: torch.Tensor, weight: torch.Tensor, targets: torch.Tensor, chunk: int,"
+            },
+            {
+              "kind": "added",
+              "text": "def backward(ctx: Any, grad_out: torch.Tensor):  # type: ignore[override]"
+            },
+            {
+              "kind": "added",
+              "text": "def linear_cross_entropy(h: torch.Tensor, weight: torch.Tensor, targets: torch.Tensor, *, chunk: int = 2048,"
+            },
+            {
+              "kind": "added",
+              "text": "def reference_kda_step(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor,"
+            },
+            {
+              "kind": "added",
+              "text": "def kda_step(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor,"
             }
           ]
         }
@@ -83944,7 +85592,7 @@
     {
       "module": "hypernix.training.brewer",
       "source": "src/hypernix/training/brewer.py",
-      "line_count": 1508,
+      "line_count": 1538,
       "summary": "HyperNix Brewer \u2014 train custom models from scratch with no base architecture.",
       "api": [
         {
@@ -84163,62 +85811,62 @@
           "kind": "function",
           "name": "load_config",
           "signature": "def load_configpath: str | Path -> object",
-          "line": 1091,
+          "line": 1104,
           "doc": "A ``config.json`` as the config class its ``arch`` names."
         },
         {
           "kind": "class",
           "name": "Brewer",
           "signature": "class Brewer",
-          "line": 1107,
+          "line": 1120,
           "doc": "High-level API for building, training, and exporting ``hyperNix0x-v2`` models.",
           "methods": [
             {
               "name": "build",
               "signature": "def buildself, device: str='cpu' -> BrewerModel",
-              "line": 1159,
+              "line": 1172,
               "doc": "Instantiate and return the :class:`BrewerModel`."
             },
             {
               "name": "model",
               "signature": "def modelself -> BrewerModel",
-              "line": 1186,
+              "line": 1199,
               "doc": ""
             },
             {
               "name": "train",
               "signature": "def trainself, data_path: str | Path, steps: int=1000, lr: float=0.0003, batch_size: int=4, device: str='auto', log_callback: Callable[[int, float], None] | None=None -> None",
-              "line": 1193,
+              "line": 1206,
               "doc": "Train the model on a text corpus. Builds if not yet built."
             },
             {
               "name": "export",
               "signature": "def exportself, out_path: str | Path | None=None, fmt: str='pt', *, outtype: str='f16', tokenizer: str | Path | None=None, context: str | int='auto', arch: str='llama' -> Path",
-              "line": 1228,
+              "line": 1241,
               "doc": "Export the model to a file."
             },
             {
               "name": "save",
               "signature": "def saveself, directory: str | Path | None=None -> Path",
-              "line": 1321,
+              "line": 1338,
               "doc": "Write the model folder every HyperNix loader reads."
             },
             {
               "name": "from_dir",
               "signature": "def from_dircls, directory: str | Path, name: str | None=None -> Brewer",
-              "line": 1348,
+              "line": 1365,
               "doc": "A :class:`Brewer` from a model folder, weights and vocabulary included."
             },
             {
               "name": "save_config",
               "signature": "def save_configself -> Path",
-              "line": 1377,
+              "line": 1394,
               "doc": "Persist the :class:`BrewerConfig` to ``<save_dir>/config.json``."
             },
             {
               "name": "from_checkpoint",
               "signature": "def from_checkpointcls, ckpt_path: str | Path, name: str | None=None -> Brewer",
-              "line": 1388,
+              "line": 1405,
               "doc": "Restore a :class:`Brewer` (with built model) from a ``.pt`` checkpoint."
             }
           ]
@@ -84227,7 +85875,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> None",
-          "line": 1664,
+          "line": 1695,
           "doc": "Entry point for the ``brew`` sub-command family."
         }
       ],
@@ -84244,6 +85892,60 @@
         }
       ],
       "changes": [
+        {
+          "sha": "b6e7e7ba",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Address code-scanning findings on the new models, brewer and kernel dirs",
+          "api_changes": []
+        },
+        {
+          "sha": "41eabcc7",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV5: V4.2.5 with weight-shared dual-stream Retcon layers",
+          "api_changes": []
+        },
+        {
+          "sha": "d85db2bf",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2.5 and the hnx-mini tokenizer for models under 15M parameters",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _is_v425(config: object) -> bool:"
+            },
+            {
+              "kind": "removed",
+              "text": "def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False, v42: bool = False) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False, v42: bool = False,"
+            }
+          ]
+        },
+        {
+          "sha": "0d699cfd",
+          "date": "2026-12-21",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2: value residuals, gated attention, QK-norm, Canon layers, LN scaling",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _is_v42(config: object) -> bool:"
+            },
+            {
+              "kind": "removed",
+              "text": "def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False, v42: bool = False) -> None:"
+            }
+          ]
+        },
         {
           "sha": "350c08e6",
           "date": "2026-12-17",
@@ -84284,56 +85986,6 @@
               "text": "def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False) -> None:"
             }
           ]
-        },
-        {
-          "sha": "8b610e01",
-          "date": "2026-12-08",
-          "author": "Claude",
-          "subject": "HyperNix0xV4 as GGUF (hnx0xv4) and on Strife",
-          "api_changes": []
-        },
-        {
-          "sha": "49296d95",
-          "date": "2026-12-08",
-          "author": "Claude",
-          "subject": "HyperNix0xV4 and V4-MoE: Gated DeltaNet-2, sliding-window attention, Engram n-gram memory; hnx47847",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def _is_v4(config: object) -> bool:"
-            },
-            {
-              "kind": "added",
-              "text": "def _new_v4(args: argparse.Namespace, *, moe: bool) -> None:"
-            }
-          ]
-        },
-        {
-          "sha": "ff36e67e",
-          "date": "2026-12-08",
-          "author": "Claude",
-          "subject": "brew train fine-tunes a model that has its own tokenizer, on its tokens",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "class _TokenTextDataset(_SimpleTextDataset):"
-            },
-            {
-              "kind": "added",
-              "text": "def __init__(self, path: str | Path, seq_len: int, tokenizer: str | Path) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def model_tokenizer(folder: str | Path) -> Path | None:"
-            }
-          ]
-        },
-        {
-          "sha": "2abeb910",
-          "date": "2026-12-08",
-          "author": "Claude",
-          "subject": "Merge brew V3-family fixes: refuse BPE folders, V3-2 docs command",
-          "api_changes": []
         }
       ]
     },
@@ -86642,44 +88294,102 @@
     {
       "module": "hypernix.vocab",
       "source": "src/hypernix/vocab/__init__.py",
-      "line_count": 53,
+      "line_count": 82,
       "summary": "hypernix.vocab \u2014 HyperNix's own tokenizers.",
       "api": [
         {
           "kind": "function",
           "name": "hnx47847_path",
           "signature": "def hnx47847_path -> Path",
-          "line": 44,
+          "line": 59,
           "doc": "The shipped ``tokenizer.json``."
         },
         {
           "kind": "function",
           "name": "load_hnx47847",
           "signature": "def load_hnx47847 -> Any",
-          "line": 49,
+          "line": 64,
           "doc": "The hnx47847 tokenizer as a ``tokenizers.Tokenizer``."
         },
         {
           "kind": "function",
+          "name": "tokenizer_path",
+          "signature": "def tokenizer_pathname: str=HNX47847 -> Path",
+          "line": 74,
+          "doc": "The shipped ``tokenizer.json`` of *name* (``hnx47847`` or ``hnx-mini``)."
+        },
+        {
+          "kind": "function",
+          "name": "load_tokenizer",
+          "signature": "def load_tokenizername: str=HNX47847 -> Any",
+          "line": 81,
+          "doc": "A shipped tokenizer as a ``tokenizers.Tokenizer``."
+        },
+        {
+          "kind": "function",
+          "name": "load_hnx_mini",
+          "signature": "def load_hnx_mini -> Any",
+          "line": 92,
+          "doc": "The hnx-mini tokenizer (7,498 tokens) as a ``tokenizers.Tokenizer``."
+        },
+        {
+          "kind": "function",
           "name": "hf_tokenizer",
-          "signature": "def hf_tokenizer -> Any",
-          "line": 59,
-          "doc": "hnx47847 as a Transformers ``PreTrainedTokenizerFast`` (EOS/pad and the ChatML template set)."
+          "signature": "def hf_tokenizername: str=HNX47847 -> Any",
+          "line": 97,
+          "doc": "A shipped tokenizer as a Transformers ``PreTrainedTokenizerFast`` (EOS/pad and the ChatML template set)."
         },
         {
           "kind": "function",
           "name": "write_tokenizer_files",
-          "signature": "def write_tokenizer_filesfolder: str | Path -> None",
-          "line": 69,
-          "doc": "Put hnx47847 (``tokenizer.json`` and ``tokenizer_config.json``) into a model folder."
+          "signature": "def write_tokenizer_filesfolder: str | Path, name: str=HNX47847 -> None",
+          "line": 107,
+          "doc": "Put a shipped tokenizer (``tokenizer.json`` and ``tokenizer_config.json``) into a model folder."
         }
       ],
       "errors": [
-        "FileNotFoundError"
+        "FileNotFoundError",
+        "ValueError"
       ],
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "d85db2bf",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2.5 and the hnx-mini tokenizer for models under 15M parameters",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def hf_tokenizer() -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "def tokenizer_path(name: str = HNX47847) -> Path:"
+            },
+            {
+              "kind": "added",
+              "text": "def load_tokenizer(name: str = HNX47847) -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "def load_hnx_mini() -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "def hf_tokenizer(name: str = HNX47847) -> Any:"
+            },
+            {
+              "kind": "removed",
+              "text": "def write_tokenizer_files(folder: str | Path) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def write_tokenizer_files(folder: str | Path, name: str = HNX47847) -> None:"
+            }
+          ]
+        },
         {
           "sha": "49296d95",
           "date": "2026-12-08",
@@ -86709,42 +88419,63 @@
     {
       "module": "hypernix.vocab.train",
       "source": "src/hypernix/vocab/train.py",
-      "line_count": 90,
-      "summary": "Build the hnx47847 tokenizer.",
+      "line_count": 128,
+      "summary": "Build the hnx47847 tokenizer (and hnx-mini, its first 7,498 tokens).",
       "api": [
         {
           "kind": "function",
           "name": "build",
           "signature": "def buildvocab_size: int=HNX47847_SIZE -> tuple[Any, Any]",
-          "line": 42,
+          "line": 50,
           "doc": "An untrained tokenizer and its trainer."
         },
         {
           "kind": "function",
           "name": "train_on",
           "signature": "def train_ontexts: Iterable[str], vocab_size: int=HNX47847_SIZE -> Any",
-          "line": 59,
+          "line": 67,
           "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "truncate",
+          "signature": "def truncatetokenizer: Any, size: int -> Any",
+          "line": 73,
+          "doc": "The first *size* tokens of a byte-level BPE tokenizer, ids unchanged (see the module docstring)."
         },
         {
           "kind": "function",
           "name": "corpus",
           "signature": "def corpusweb: int, code: int, other: int -> Iterator[str]",
-          "line": 76,
+          "line": 109,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 92,
+          "line": 125,
           "doc": ""
         }
       ],
-      "errors": [],
+      "errors": [
+        "ValueError"
+      ],
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "d85db2bf",
+          "date": "2026-12-22",
+          "author": "Claude",
+          "subject": "Add HyperNix0xV4.2.5 and the hnx-mini tokenizer for models under 15M parameters",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def truncate(tokenizer: Any, size: int) -> Any:"
+            }
+          ]
+        },
         {
           "sha": "49296d95",
           "date": "2026-12-08",

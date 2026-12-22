@@ -13,16 +13,16 @@
       "vendors"
     ]
   },
-  "total_lines": 346558,
-  "code_files": 1292,
+  "total_lines": 349755,
+  "code_files": 1310,
   "by_area": [
     {
       "area": "src",
-      "lines": 191065
+      "lines": 193569
     },
     {
       "area": "tests",
-      "lines": 92392
+      "lines": 93085
     },
     {
       "area": "ios",
@@ -80,7 +80,7 @@
   "by_language": [
     {
       "language": "Python",
-      "lines": 282074
+      "lines": 284945
     },
     {
       "language": "Swift",
@@ -88,11 +88,11 @@
     },
     {
       "language": "TypeScript",
-      "lines": 14852
+      "lines": 14871
     },
     {
       "language": "C++",
-      "lines": 10891
+      "lines": 10975
     },
     {
       "language": "QML",
@@ -120,7 +120,7 @@
     },
     {
       "language": "CUDA",
-      "lines": 942
+      "lines": 1165
     }
   ],
   "top_files": [
@@ -161,12 +161,12 @@
       "lines": 1561
     },
     {
-      "path": "install-t1.sh",
-      "lines": 1522
+      "path": "src/hypernix/training/brewer.py",
+      "lines": 1538
     },
     {
-      "path": "src/hypernix/training/brewer.py",
-      "lines": 1508
+      "path": "install-t1.sh",
+      "lines": 1522
     },
     {
       "path": "ios/HyperLink/Sources/Store/AppState.swift",
@@ -248,12 +248,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 543035,
-      "deletions": 28487,
-      "net": 514548,
-      "changes": 571522,
-      "commits": 465,
-      "files": 2004
+      "additions": 583622,
+      "deletions": 28580,
+      "net": 555042,
+      "changes": 612202,
+      "commits": 471,
+      "files": 2023
     },
     {
       "author": "minerofthesoal",
@@ -329,6 +329,6 @@
     }
   ],
   "history_available": true,
-  "commit": "1aa367b33a01b0e6fbb31d3cc987041183aaa692",
+  "commit": "8d2565da9d6c17e3fe5a93b0186b5e4271457582",
   "generated_at": null
 }
