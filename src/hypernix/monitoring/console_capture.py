@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 import struct
 from collections.abc import Callable
 from pathlib import Path
@@ -144,7 +145,7 @@ class ConsoleMirror:
         if path is None:
             folder = mirror_dir()
             folder.mkdir(parents=True, exist_ok=True)
-            os.chmod(folder, 0o700)
+            os.chmod(folder, stat.S_IRWXU)     # owner only: the mirror holds what the console showed
             path = folder / f"tty{n}.log"
         self.path = Path(path)
         fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

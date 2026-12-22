@@ -381,7 +381,8 @@ class RetconBlock(nn.Module):
         for store, rule in ((lc.settled, "settled"), (lc.live, "live")):
             if not len(store):
                 continue
-            assert store.pos is not None
+            if store.pos is None:
+                raise RuntimeError("a Retcon key store holds keys but no positions")
             kp, kc = store.pos, store.pos // C
             win = self._window(positions, kp)
             if rule == "settled":
@@ -409,7 +410,8 @@ class RetconBlock(nn.Module):
         xr = self.norm_ret(hr) * self.scale
         q, k, v = self._qkv(xr, positions)
         lc.ret.add(positions, k=k, v=v)
-        assert lc.ret.pos is not None and lc.live.pos is not None
+        if lc.ret.pos is None or lc.live.pos is None:
+            raise RuntimeError("a chunk is being settled before the next chunk's live keys exist")
         c = positions // C
         rp, lp = lc.ret.pos, lc.live.pos
         m_ret = (rp[None, :] // C <= c[:, None]) & self._window(positions, rp)
@@ -501,7 +503,8 @@ class HyperNix0xV5Model(HyperNix0xV425Model):
         C = cfg.retcon_chunk
         if chunk < 0 or chunk <= cache.settled_upto:
             return
-        assert cache.h0 is not None and cache.h0_pos is not None
+        if cache.h0 is None or cache.h0_pos is None:
+            raise RuntimeError("a chunk is being settled with no retcon-stream input buffered")
         sel = ((cache.h0_pos // C) == chunk).nonzero().squeeze(-1)
         pos = cache.h0_pos[sel]
         x = cache.h0.index_select(1, sel)

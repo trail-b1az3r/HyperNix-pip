@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import time
 from pathlib import Path
 from typing import Any
@@ -183,8 +184,8 @@ def build(device: int | None = None, *, force: bool = False) -> dict[str, Any]:
     started = time.time()
     image, kind, log = compile_source(abi.source_text(), arch, name="pascalfuse.cu")
     directory.mkdir(parents=True, exist_ok=True)
-    os.chmod(kernels_dir(), 0o700)
-    os.chmod(directory, 0o700)
+    os.chmod(kernels_dir(), stat.S_IRWXU)      # owner only: this directory holds code the process loads
+    os.chmod(directory, stat.S_IRWXU)
     image_path = directory / _IMAGE[kind]
     image_path.write_bytes(image)
     os.chmod(image_path, 0o600)

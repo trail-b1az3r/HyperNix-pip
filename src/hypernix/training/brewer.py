@@ -938,10 +938,10 @@ def train_model(
                 logits.view(-1, config.vocab_size),
                 y.view(-1),
             )
-            extra = getattr(model, "auxiliary_loss", None)
-            if callable(extra):
+            auxiliary = getattr(model, "auxiliary_loss", None)
+            if callable(auxiliary):
                 # V3-2: early exits, skip gates, the tool gate (and its experts).
-                loss = loss + extra(y)
+                loss = loss + auxiliary(y)
             else:
                 aux = getattr(model, "aux_loss", None)  # V3 mixture of experts: keep the experts balanced
                 if isinstance(aux, torch.Tensor) and aux.requires_grad:

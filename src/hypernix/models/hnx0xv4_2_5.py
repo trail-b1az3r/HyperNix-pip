@@ -397,7 +397,8 @@ class MVASWA(GatedSWA):
         extra: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = [mva[:3]] if mva is not None else []
         if cache is not None and cache.window_len():
             kp, vp = cache.window()
-            assert kp is not None and vp is not None
+            if kp is None or vp is None:
+                raise RuntimeError("the attention cache reports a window but holds no keys")
             start = int(positions[0])
             n = kp.shape[2]
             Ks.insert(0, kp.to(K.dtype))

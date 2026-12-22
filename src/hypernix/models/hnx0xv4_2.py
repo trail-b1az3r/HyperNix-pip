@@ -175,7 +175,8 @@ class GatedSWA(TurboSWA):
         kpos = positions
         if cache is not None and cache.window_len():
             kp, vp = cache.window()
-            assert kp is not None and vp is not None
+            if kp is None or vp is None:
+                raise RuntimeError("the attention cache reports a window but holds no keys")
             start = int(positions[0])
             K, V = torch.cat([kp.to(K.dtype), K], 2), torch.cat([vp.to(V.dtype), V], 2)
             kpos = torch.cat([torch.arange(start - kp.shape[2], start, device=x.device), positions])
