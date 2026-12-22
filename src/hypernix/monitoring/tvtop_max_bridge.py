@@ -22,6 +22,11 @@ Commands:
     in it.
 ``rescan``
     Look for the script and log again, as at start.
+
+A run that writes no log but prints to a Linux text console (tty0–tty3, or
+any console named with ``--tty N``) is followed from the console's screen:
+:mod:`hypernix.monitoring.console_capture` mirrors what scrolls by into a
+private file, and that file is the log.
 ``kill``
     End one of the processes the processes panel lists (``{"pid": N}``),
     with SIGTERM, then SIGKILL if it is still there after a few seconds.
@@ -110,8 +115,13 @@ class Monitor:
     def __init__(self, *, log: str | None = None, script: str | None = None,
                  pid: int | None = None, discover: bool = True,
                  background: bool = False, price: float | None = None,
-                 currency: str | None = None, region: str | None = None) -> None:
+                 currency: str | None = None, region: str | None = None,
+                 tty: int | None = None, screen_reader: Any = None) -> None:
         self.price = (price, currency, region)
+        self.explicit_tty = tty
+        self._screen_reader = screen_reader     # tests: a stand-in for console_capture.read_screen
+        self.console: int | None = None
+        self.mirror: Any = None
         self.explicit_log = Path(log).expanduser() if log else None
         self.explicit_script = Path(script).expanduser() if script else None
         self.explicit_pid = pid
@@ -172,8 +182,13 @@ class Monitor:
             self.notes.append("no Python process is running; pass --script to read one")
 
         self.log = self.explicit_log
-        if self.log is None and self.discover:
+        self.console, self.mirror = None, None
+        if self.log is None and self.discover and self.explicit_tty is None:
             self.log = self._find_log(cwd)
+        if self.log is None and (self.discover or self.explicit_tty is not None):
+            self.log = self._console_log()
+        if self.log is None and self.discover:
+            self.notes.append("no training log found (pass --log to name one, or --tty N for a console)")
         with self._lock:
             self._stats = None
             self._info = None
@@ -195,6 +210,12 @@ class Monitor:
             ranked = [c for c in rank_python_processes(limit=20) if c.pid not in family]
         except Exception:  # noqa: BLE001 - discovery is best-effort
             return None
+        if self.explicit_script is None and self.explicit_tty is not None:
+            # --tty N: the run on that console, not the busiest Python elsewhere.
+            from .console_capture import console_of
+
+            consoles = (self.explicit_tty,)
+            return next((c for c in ranked if console_of(c.pid, consoles) is not None), None)
         if self.explicit_script is None:
             return ranked[0] if ranked else None
         wanted = _resolved(self.explicit_script)
@@ -222,13 +243,36 @@ class Monitor:
             logs = _open_logs(self.pid, self.notes)
             if logs:
                 return logs[0]
-        self.notes.append("no training log found (pass --log to name one)")
         return None
+
+    def _console_log(self) -> Path | None:
+        """A mirror of the console the run prints to (``--tty N``, or found from its file descriptors)."""
+        from . import console_capture
+
+        n = self.explicit_tty
+        if n is None and self.pid:
+            n = console_capture.console_of(self.pid)
+        if n is None:
+            return None
+        try:
+            kwargs = {"reader": self._screen_reader} if self._screen_reader is not None else {}
+            mirror = console_capture.ConsoleMirror(n, **kwargs)
+            mirror.poll()
+        except PermissionError:
+            self.notes.append(console_capture.permission_hint(n))
+            return None
+        except OSError as exc:
+            self.notes.append(f"cannot read tty{n}'s screen: {exc}")
+            return None
+        self.console, self.mirror = n, mirror
+        self.notes.append(f"no log file: following tty{n}'s screen (mirrored to {mirror.path})")
+        return mirror.path
 
     def describe(self) -> dict[str, Any]:
         return {
             "script": str(self.script) if self.script else "",
             "log": str(self.log) if self.log else "",
+            "console": f"tty{self.console}" if self.console is not None else "",
             "pid": self.pid,
             "process": self.process,
             "notes": list(self.notes),
@@ -286,9 +330,12 @@ class Monitor:
                 price, currency, region = self.price
                 self._stats = TVTopPlusPlus(log_path=self.log, price_per_kwh=price, currency=currency, region=region)
             stats = self._stats
+        pending = self._poll_console()
         data = dataclasses.asdict(stats.latest_frame())
         data.pop("log_tail", None)  # the frame's own tail is 8 lines; the logs panel wants more
         lines = _tail_lines(self.log) if self.log else []
+        if pending:
+            lines = [*lines, pending]  # the console line still being written
         data["log_lines"] = lines[-LOG_LINES:]
         data["log_findings"] = self._findings_for(lines)
         data["log_age_seconds"] = self._log_age()
@@ -297,6 +344,20 @@ class Monitor:
         data["time"] = time.time()
         data["discovering"] = not self._ready.is_set()
         return data
+
+    def _poll_console(self) -> str:
+        """Bring the console mirror up to date; the line under the cursor, not yet in the file."""
+        mirror = self.mirror
+        if mirror is None:
+            return ""
+        try:
+            mirror.poll()
+        except OSError as exc:
+            note = f"lost tty{mirror.n}'s screen: {exc}"
+            if note not in self.notes:
+                self.notes.append(note)
+            return ""
+        return str(mirror.pending)
 
     def _machine(self, cores: int) -> dict[str, Any]:
         """Temperatures, sound, disks, network and the memory users
@@ -454,6 +515,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--log")
     parser.add_argument("--script")
     parser.add_argument("--pid", type=int)
+    parser.add_argument("--tty", type=int, help="follow the screen of Linux console N (tty0-tty3 are found by "
+                                                 "themselves when the run writes no log)")
     parser.add_argument("--price", type=float, help="electricity price per kWh")
     parser.add_argument("--currency")
     parser.add_argument("--region", help="a price table entry: US-CA, DE, GB, ...")
@@ -462,7 +525,7 @@ def main(argv: list[str] | None = None) -> int:
     real_stdout = sys.stdout
     sys.stdout = sys.stderr
     monitor = Monitor(log=args.log, script=args.script, pid=args.pid, background=True,
-                      price=args.price, currency=args.currency, region=args.region)
+                      price=args.price, currency=args.currency, region=args.region, tty=args.tty)
     return serve(monitor, stdout=real_stdout)
 
 

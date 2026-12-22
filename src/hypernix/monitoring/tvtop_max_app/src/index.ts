@@ -16,6 +16,7 @@ export interface Args {
   log?: string
   script?: string
   pid?: number
+  tty?: number
   refreshMs: number
   mouse: boolean
   hidden: PanelId[]
@@ -34,6 +35,8 @@ Usage: tvtop-max [options]
   -l, --log FILE        the training log to follow (found automatically)
   -S, --script FILE     the training script to read (found from the run)
   -P, --pid PID         the process to watch (the busiest Python by default)
+      --tty N           follow Linux console N's screen (a run on tty0-tty3 that
+                        writes no log is found by itself)
   -r, --refresh SECS    seconds between samples (default 1)
       --price N         electricity price per kWh (default: from the time zone)
       --currency CODE   its currency, e.g. USD, EUR, GBP (with --price)
@@ -81,6 +84,12 @@ export function parseArgs(argv: string[]): Args {
         else out.error = "--pid needs a process id"
         break
       }
+      case "--tty": {
+        const n = Number(take())
+        if (Number.isInteger(n) && n >= 0 && n <= 63) out.tty = n
+        else out.error = "--tty needs a console number, like 2 for tty2"
+        break
+      }
       case "-r": case "--refresh": {
         const secs = Number(take())
         if (Number.isFinite(secs) && secs >= 0.2) out.refreshMs = Math.round(secs * 1000)
@@ -124,7 +133,7 @@ async function main(): Promise<void> {
     console.error(`tvtop-max: ${args.error}\n\n${USAGE}`)
     process.exit(2)
   }
-  const bridge = spawnBridge(pythonCommand({ log: args.log, script: args.script, pid: args.pid,
+  const bridge = spawnBridge(pythonCommand({ log: args.log, script: args.script, pid: args.pid, tty: args.tty,
     price: args.price, currency: args.currency, region: args.region }))
   const renderer = await createCliRenderer({ exitOnCtrlC: false, targetFps: 15, useMouse: args.mouse })
   const app = new App(renderer, bridge, { mode: args.mode, refreshMs: args.refreshMs, hidden: args.hidden, shown: args.shown })

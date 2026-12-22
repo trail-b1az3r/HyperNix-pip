@@ -80,6 +80,13 @@ describe("bridge", () => {
       "--log", "a.log", "--script", "t.py", "--pid", "7",
     ])
     expect(pythonCommand({}, {})[0]).toBe("python3")
+    expect(pythonCommand({ tty: 2 }, {}).slice(-2)).toEqual(["--tty", "2"])
+  })
+
+  test("--tty takes a console number", () => {
+    expect(parseArgs(["--tty", "2"]).tty).toBe(2)
+    expect(parseArgs(["--tty=0"]).tty).toBe(0)
+    expect(parseArgs(["--tty", "x"]).error).toContain("console number")
   })
 
   test("replies are matched by id, in any order", async () => {
