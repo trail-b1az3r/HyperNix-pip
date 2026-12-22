@@ -19,6 +19,8 @@ from hypernix.models.hnx0xv3_3 import HyperNix0xV33Config  # noqa: E402
 from hypernix.models.hnx0xv4 import HyperNix0xV4Config  # noqa: E402
 from hypernix.models.hnx0xv4_1 import HyperNix0xV41Config  # noqa: E402
 from hypernix.models.hnx0xv4_2 import HyperNix0xV42Config, HyperNix0xV42MoEConfig  # noqa: E402
+from hypernix.models.hnx0xv4_2_5 import HyperNix0xV425Config, HyperNix0xV425MoEConfig  # noqa: E402
+from hypernix.models.hnx0xv5 import HyperNix0xV5Config  # noqa: E402
 from hypernix.wrap import hf  # noqa: E402
 
 CHARS = list(" abcdefghijklmnopqrstuvwxyz.,")
@@ -39,8 +41,12 @@ ARCHS.update({
     "v4.1": lambda: HyperNix0xV41Config(**V4_BASE, **V41_EXTRA, name="t"),
     "v4.2": lambda: HyperNix0xV42Config(**V4_BASE, **V41_EXTRA, name="t"),
     "v4.2-moe": lambda: HyperNix0xV42MoEConfig(**V4_BASE, **V41_EXTRA, n_experts=4, name="t"),
+    "v4.2.5": lambda: HyperNix0xV425Config(**V4_BASE, **V41_EXTRA, name="t"),
+    "v4.2.5-moe": lambda: HyperNix0xV425MoEConfig(**V4_BASE, **V41_EXTRA, n_experts=4, name="t"),
+    "v5": lambda: HyperNix0xV5Config(**V4_BASE, **V41_EXTRA, name="t"),
 })
-LOSSY = {"hypernix0x-v3-3", "hypernix0x-v4.1", "hypernix0x-v4.2", "hypernix0x-v4.2-moe"}
+LOSSY = {"hypernix0x-v3-3", "hypernix0x-v4.1", "hypernix0x-v4.2", "hypernix0x-v4.2-moe", "hypernix0x-v4.2.5",
+         "hypernix0x-v4.2.5-moe", "hypernix0x-v5"}
 
 
 def _wake(model: torch.nn.Module) -> None:
@@ -153,7 +159,7 @@ def test_loops_reach_the_looped_core(tmp_path):
     assert out.shape[1] == ids.shape[1] + 4
 
 
-@pytest.mark.parametrize("arch", ["v4.1", "v4.2", "v4.2-moe"])
+@pytest.mark.parametrize("arch", ["v4.1", "v4.2", "v4.2-moe", "v4.2.5", "v4.2.5-moe", "v5"])
 def test_loops_reach_v4_x_looped_cores(tmp_path, arch):
     folder, ref = _native(tmp_path / arch, arch)
     model, tokenizer = hf.from_pretrained(folder)
@@ -318,7 +324,7 @@ def test_cached_generation_shares_the_weights_and_falls_back_where_it_cannot_fol
     assert cached.shape[1] == 80 and torch.equal(cached, full)
 
 
-@pytest.mark.parametrize("arch", ["v3-2", "v4.1", "v4.2"])
+@pytest.mark.parametrize("arch", ["v3-2", "v4.1", "v4.2", "v4.2.5", "v5"])
 def test_cached_generation_with_loops(tmp_path, arch):
     folder, _ = _native(tmp_path / arch, arch)
     _lossless(folder)

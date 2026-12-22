@@ -1,4 +1,4 @@
-"""hypernix.wrap.hf — HyperNix0xV3, V3-2, V3-3, V4, V4.1 and V4.2 as a Transformers model.
+"""hypernix.wrap.hf — HyperNix0xV3, V3-2, V3-3 and the V4 family to V5 as a Transformers model.
 
 :class:`HyperNixForCausalLM` is a ``PreTrainedModel`` whose only module is the
 native HyperNix model (``self.model``): the forward pass is HyperNix's own,
@@ -11,8 +11,8 @@ Two things differ from a stock Transformers decoder, both because of what
 the architectures are rather than the wrapper:
 
 * **The cache is the native model's own** (:class:`HyperNixCache`), not a
-  per-token KV cache: V3-3 and the V4 family (V4, V4.1, V4.2 and their MoE
-  forms) decode through theirs, at their configured ``kv_bits``; V3 and V3-2
+  per-token KV cache: V3-3 and the V4 family (V4, V4.1, V4.2, V4.2.5, their
+  MoE forms, and V5) decode through theirs, at their configured ``kv_bits``; V3 and V3-2
   decode through a lossless V3-3 view of their own weights. With a lossless
   cache ``generate()`` gives exactly the uncached result. Beam search and contexts
   past ``max_seq_len`` fall back to rerunning the sequence.
@@ -64,8 +64,9 @@ _V5 = int(transformers.__version__.split(".")[0]) >= 5
 
 #: The architectures with a looped core, which ``loops=`` re-runs.
 LOOPED_ARCHS = ("hypernix0x-v3-2", "hypernix0x-v3-3", "hypernix0x-v4.1", "hypernix0x-v4.1-moe",
-                "hypernix0x-v4.2", "hypernix0x-v4.2-moe")
-LOOPS_ERROR = "loops is for the looped models (HyperNix0xV3-2, V3-3, V4.1 and V4.2)"
+                "hypernix0x-v4.2", "hypernix0x-v4.2-moe", "hypernix0x-v4.2.5", "hypernix0x-v4.2.5-moe",
+                "hypernix0x-v5")
+LOOPS_ERROR = "loops is for the looped models (HyperNix0xV3-2, V3-3, V4.1, V4.2, V4.2.5 and V5)"
 
 #: Written beside an exported model, so ``trust_remote_code=True`` finds the classes.
 REMOTE_CODE = '''"""HyperNix's Transformers wrapper: this folder needs `pip install hypernix`."""
@@ -171,7 +172,7 @@ class HyperNixCache(Cache):
 
 
 class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
-    """A native HyperNix0xV3 / V3-2 / V3-3 / V4 / V4.1 / V4.2 model behind ``PreTrainedModel``."""
+    """A native HyperNix0xV3 / V3-2 / V3-3 / V4 / V4.1 / V4.2 / V4.2.5 / V5 model behind ``PreTrainedModel``."""
 
     config_class = HyperNixHFConfig
     base_model_prefix = "hypernix"
@@ -180,7 +181,7 @@ class HyperNixForCausalLM(PreTrainedModel, GenerationMixin):
     _supports_cache_class = False
     _is_stateful = False
     _no_split_modules = ["HyperNix0xV3Block", "HyperNix0xV32Block", "HyperNix0xV33Block", "HyperNix0xV4Block",
-                         "HyperNix0xV41Block", "HyperNix0xV42Block"]
+                         "HyperNix0xV41Block", "HyperNix0xV42Block", "HyperNix0xV425Block", "RetconBlock"]
     # The head shares the embedding when the native config says so.
     _tied_weights_keys = {"model.lm_head.weight": "model.embed.weight"} if _V5 else ["model.lm_head.weight"]
 
@@ -430,7 +431,7 @@ def load_model(source: str | Path, *, device: str | None = None, dtype: str | to
         if not is_v3_family(data):
             raise ValueError(
                 f"{folder} is a {data.get('arch') or 'HyperNix0xV2 / Brewer'} model; the wrapper takes "
-                "HyperNix0xV3, V3-2, V3-3, V4, V4.1 and V4.2 (and their MoE forms). (A HyperNix0xV2 checkpoint has Ministral's layout: "
+                "HyperNix0xV3, V3-2, V3-3, V4, V4.1, V4.2, V4.2.5 (and their MoE forms) and V5. (A HyperNix0xV2 checkpoint has Ministral's layout: "
                 "convert it to MinistralForCausalLM and load it with Transformers directly.)")
         weights = folder / "model.safetensors"
         if not weights.is_file():
