@@ -47,3 +47,38 @@ def test_the_trainer_hits_its_vocabulary_size_exactly():
     corpus = [" ".join(rng.choice(words) for _ in range(40)) for _ in range(300)]
     tok = train.train_on(corpus, vocab_size=400)
     assert tok.get_vocab_size() == 400 and tok.token_to_id("<|endoftext|>") == 0
+
+
+# -- hnx-mini --------------------------------------------------------------------
+
+
+def test_hnx_mini_is_the_first_7498_tokens_of_hnx47847():
+    big, mini = vocab.load_hnx47847(), vocab.load_hnx_mini()
+    assert mini.get_vocab_size() == vocab.HNX_MINI_SIZE == 7498
+    assert all(big.id_to_token(i) == mini.id_to_token(i) for i in range(vocab.HNX_MINI_SIZE))
+    for i, special in enumerate(vocab.SPECIAL_TOKENS):
+        assert mini.token_to_id(special) == i
+
+
+@pytest.mark.parametrize("text", ["Hello, world!", "def f(x):\n    return x ** 2\n", "naïve café 日本語 🙂", "12345"])
+def test_hnx_mini_round_trips_and_stays_in_range(text):
+    tok = vocab.load_tokenizer("hnx-mini")
+    ids = tok.encode(text).ids
+    assert tok.decode(ids) == text
+    assert max(ids) < vocab.HNX_MINI_SIZE
+
+
+def test_the_shipped_hnx_mini_is_what_truncate_builds():
+    rebuilt = train.truncate(vocab.load_hnx47847(), vocab.HNX_MINI_SIZE)
+    assert rebuilt.to_str() == vocab.load_hnx_mini().to_str()
+
+
+def test_truncate_keeps_merges_in_order_and_refuses_bad_sizes():
+    tok = train.train_on(["the cat sat on the mat"] * 50, vocab_size=320)
+    small = train.truncate(tok, 300)
+    assert small.get_vocab_size() == 300
+    assert small.decode(small.encode("the cat").ids) == "the cat"
+    with pytest.raises(ValueError):
+        train.truncate(tok, 10)
+    with pytest.raises(ValueError):
+        vocab.tokenizer_path("hnx-nope")

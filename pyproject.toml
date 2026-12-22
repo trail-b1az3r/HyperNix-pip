@@ -271,6 +271,7 @@ hypernix = [
     "py.typed", "webui_static/*", "*.js", "t1api/data/*.json",
     # 0.73.2: hnx47847, HyperNix0xV4's tokenizer.
     "vocab/hnx47847/tokenizer.json",
+    "vocab/hnx-mini/tokenizer.json",
     # Strife's native kernels: one C file, compiled on the user's machine by
     # `hnx strife kernels build`.
     "strife/native/*.c",

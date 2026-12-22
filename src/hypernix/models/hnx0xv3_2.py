@@ -166,7 +166,9 @@ V4_FAMILY = ("hypernix0x-v4", "hypernix0x-v4-moe")
 V41_FAMILY = ("hypernix0x-v4.1", "hypernix0x-v4.1-moe")
 #: V4.2 / V4.2-MoE (hypernix.models.hnx0xv4_2), new in 0.73.4.dev1.
 V42_FAMILY = ("hypernix0x-v4.2", "hypernix0x-v4.2-moe")
-NATIVE_FAMILY = (*V3_FAMILY, *V4_FAMILY, *V41_FAMILY, *V42_FAMILY)
+#: V4.2.5 / V4.2.5-MoE (hypernix.models.hnx0xv4_2_5), new in 0.73.4.dev1.
+V425_FAMILY = ("hypernix0x-v4.2.5", "hypernix0x-v4.2.5-moe")
+NATIVE_FAMILY = (*V3_FAMILY, *V4_FAMILY, *V41_FAMILY, *V42_FAMILY, *V425_FAMILY)
 
 
 def is_native_family(data_or_config: Any) -> bool:
@@ -188,7 +190,11 @@ def is_v3_family(data_or_config: Any) -> bool:
 
 
 def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:
-    """The V3, V3-2, V3-3 (or V4 / V4.1, and their MoE) config a ``config.json`` describes."""
+    """The V3, V3-2, V3-3 (or V4 / V4.1 / V4.2 / V4.2.5, and their MoE) config a ``config.json`` describes."""
+    if str(data.get("arch") or "").lower() in V425_FAMILY:
+        from .hnx0xv4_2_5 import config_from_dict as v425_config
+
+        return v425_config(data)  # type: ignore[return-value]
     if str(data.get("arch") or "").lower() in V42_FAMILY:
         from .hnx0xv4_2 import config_from_dict as v42_config
 
@@ -209,6 +215,10 @@ def config_from_dict(data: dict[str, Any]) -> HyperNix0xV3Config:
 
 
 def model_for(config: HyperNix0xV3Config) -> nn.Module:
+    if str(getattr(config, "arch", "")) in V425_FAMILY:
+        from .hnx0xv4_2_5 import HyperNix0xV425Model
+
+        return HyperNix0xV425Model(config)  # type: ignore[arg-type]
     if str(getattr(config, "arch", "")) in V42_FAMILY:
         from .hnx0xv4_2 import HyperNix0xV42Model
 

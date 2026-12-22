@@ -928,19 +928,24 @@ def train_model(
         x, y = dataset.random_batch(batch_size, _device)
 
         optimizer.zero_grad(set_to_none=True)
-        logits = model(x)                     # (B, T, vocab_size)
-        loss = F.cross_entropy(
-            logits.view(-1, config.vocab_size),
-            y.view(-1),
-        )
-        extra = getattr(model, "auxiliary_loss", None)
-        if callable(extra):
-            # V3-2: early exits, skip gates, the tool gate (and its experts).
-            loss = loss + extra(y)
+        objective = getattr(model, "training_loss", None)
+        if callable(objective):
+            # V4.2.5: its own objective (chunked LM head, z-loss, LightMTP, router balance).
+            loss = objective(x, y)
         else:
-            aux = getattr(model, "aux_loss", None)  # V3 mixture of experts: keep the experts balanced
-            if isinstance(aux, torch.Tensor) and aux.requires_grad:
-                loss = loss + 0.01 * aux
+            logits = model(x)                 # (B, T, vocab_size)
+            loss = F.cross_entropy(
+                logits.view(-1, config.vocab_size),
+                y.view(-1),
+            )
+            extra = getattr(model, "auxiliary_loss", None)
+            if callable(extra):
+                # V3-2: early exits, skip gates, the tool gate (and its experts).
+                loss = loss + extra(y)
+            else:
+                aux = getattr(model, "aux_loss", None)  # V3 mixture of experts: keep the experts balanced
+                if isinstance(aux, torch.Tensor) and aux.requires_grad:
+                    loss = loss + 0.01 * aux
         loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
@@ -1080,6 +1085,10 @@ def _is_v41(config: object) -> bool:
 
 def _is_v42(config: object) -> bool:
     return str(getattr(config, "arch", "")) in ("hypernix0x-v4.2", "hypernix0x-v4.2-moe")
+
+
+def _is_v425(config: object) -> bool:
+    return str(getattr(config, "arch", "")) in ("hypernix0x-v4.2.5", "hypernix0x-v4.2.5-moe")
 
 
 def _model_for(config: object) -> nn.Module:
@@ -1265,6 +1274,8 @@ class Brewer:
 
         if fmt_lower in ("hnxg", "gguf") and _is_v42(self.config):
             raise ValueError("HyperNix0xV4.2 has no GGUF or HNXG form yet; export --format pt.")
+        if fmt_lower in ("hnxg", "gguf") and _is_v425(self.config):
+            raise ValueError("HyperNix0xV4.2.5 has no GGUF or HNXG form yet; export --format pt.")
         if fmt_lower == "hnxg" and _is_v41(self.config):
             raise ValueError("HyperNix0xV4.1 has no HNXG form; export --format gguf (hnx0xv4-1, which "
                              "Strife runs) or pt.")
@@ -1468,13 +1479,16 @@ def _open(args: argparse.Namespace) -> Brewer:
     return Brewer.from_dir(folder, name=getattr(args, "name", None))
 
 
-def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False, v42: bool = False) -> None:
-    """brew new -E v4 / v4-moe / v4.1 / v4.1-moe / v4.2 / v4.2-moe: the model, with the hnx47847 tokenizer beside it."""
-    from ..models import hnx0xv4, hnx0xv4_1, hnx0xv4_2
+def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False, v42: bool = False,
+            v425: bool = False) -> None:
+    """brew new -E v4 / v4-moe / v4.1 / v4.1-moe / v4.2 / v4.2-moe / v4.2.5 / v4.2.5-moe: the model, with its
+    tokenizer beside it (hnx47847; hnx-mini for V4.2.5)."""
+    from ..models import hnx0xv4, hnx0xv4_1, hnx0xv4_2, hnx0xv4_2_5
 
-    module: Any = hnx0xv4_2 if v42 else hnx0xv4_1 if v41 else hnx0xv4
+    module: Any = hnx0xv4_2_5 if v425 else hnx0xv4_2 if v42 else hnx0xv4_1 if v41 else hnx0xv4
     presets = module.MOE_PRESETS if moe else module.PRESETS
-    label = ("HyperNix0xV4.2" if v42 else "HyperNix0xV4.1" if v41 else "HyperNix0xV4") + ("-MoE" if moe else "")
+    label = ("HyperNix0xV4.2.5" if v425 else "HyperNix0xV4.2" if v42 else "HyperNix0xV4.1" if v41
+             else "HyperNix0xV4") + ("-MoE" if moe else "")
     if args.preset.lower() not in presets:
         print(f"[brewer] Unknown {label} preset {args.preset!r}. Available: {', '.join(presets)}", file=sys.stderr)
         sys.exit(1)
@@ -1484,22 +1498,23 @@ def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False, v42: bool
     save_dir = Path(args.save_dir) / cfg.name if args.save_dir else None
     brewer = Brewer(cfg, name=cfg.name, save_dir=save_dir)  # type: ignore[arg-type]
     brewer.save_dir.mkdir(parents=True, exist_ok=True)
+    tokenizer_name = str(getattr(cfg, "tokenizer", "hnx47847"))
     try:
-        from ..vocab import hnx47847_path, write_tokenizer_files
+        from ..vocab import tokenizer_path, write_tokenizer_files
 
-        if hnx47847_path().is_file():
-            write_tokenizer_files(brewer.save_dir)
+        if tokenizer_path(tokenizer_name).is_file():
+            write_tokenizer_files(brewer.save_dir, tokenizer_name)
     except ImportError:          # transformers missing: the plain tokenizer.json still trains
-        from ..vocab import hnx47847_path
+        from ..vocab import tokenizer_path
 
-        shutil.copy(hnx47847_path(), brewer.save_dir / "tokenizer.json")
+        shutil.copy(tokenizer_path(tokenizer_name), brewer.save_dir / "tokenizer.json")
     brewer.build()
     brewer.save()
     e = cfg.estimates()
     print(f"[brewer] {label} (experimental) '{cfg.name}' created at {brewer.save_dir}")
     print(f"[brewer]   {e['layers']}; {e['params'] / 1e6:.1f} M params, {e['active_params'] / 1e6:.1f} M per token")
     print(f"[brewer]   n-gram memory: {e['ngram_tables']} tables x {e['ngram_rows_per_table']:,} rows "
-          f"at layers {e['ngram_layers']}; tokenizer hnx47847 ({cfg.vocab_size:,} tokens)")
+          f"at layers {e['ngram_layers']}; tokenizer {tokenizer_name} ({cfg.vocab_size:,} tokens)")
 
 
 def _cmd_new(args: argparse.Namespace) -> None:
@@ -1513,6 +1528,8 @@ def _cmd_new(args: argparse.Namespace) -> None:
             sys.exit(2)
         experimental = arch
     if experimental:
+        if experimental in ("v4.2.5", "v425", "4.2.5", "v4.2.5-moe", "v425-moe", "4.2.5-moe"):
+            return _new_v4(args, moe="moe" in experimental, v425=True)
         if experimental in ("v4.2", "v42", "4.2", "v4.2-moe", "v42-moe", "4.2-moe"):
             return _new_v4(args, moe="moe" in experimental, v42=True)
         if experimental in ("v4.1", "v41", "4.1", "v4.1-moe", "v41-moe", "4.1-moe"):
@@ -1686,9 +1703,10 @@ def cli_main(argv: list[str] | None = None) -> None:
     p_new = sub.add_parser("new", help="Scaffold a new model from a preset.")
     p_new.add_argument(
         "--preset", required=True,
-        choices=sorted({*_PRESET_MAP, "xl"}),
+        choices=sorted({*_PRESET_MAP, "xl", "gtx1080", "mini-3m", "mini-8m", "mini-14m"}),
         help="Size preset: cpu-nano | cpu-tiny | cpu-small | 33m | micro | small | medium | large "
-             "(xl: V3 only, with --arch v3)",
+             "(xl: V3 only, with --arch v3; mini-3m | mini-8m | mini-14m | gtx1080: -E v4.2.5, "
+             "all under 15M parameters on the hnx-mini tokenizer)",
     )
     p_new.add_argument("--name", default=None, help="Model name (overrides preset name).")
     p_new.add_argument("--arch", default=None, choices=["v2", "v3", "v3-2", "v3-3"],
@@ -1699,8 +1717,9 @@ def cli_main(argv: list[str] | None = None) -> None:
                             "small, medium, large, xl; v3-2/v3-3 also gtx1080.")
     p_new.add_argument("-E", "--experimental", nargs="?", const="v3", default=None,
                        choices=["v3", "v3-2", "v32", "v3-3", "v33", "v4", "v4-moe", "v4.1", "v4.1-moe",
-                                "v4.2", "v4.2-moe"],
-                       help="An experimental architecture: v4, v4-moe, v4.1, v4.1-moe, v4.2, v4.2-moe. (`-E`, `-E v3-2` "
+                                "v4.2", "v4.2-moe", "v4.2.5", "v4.2.5-moe"],
+                       help="An experimental architecture: v4, v4-moe, v4.1, v4.1-moe, v4.2, v4.2-moe, v4.2.5 "
+                            "(tiny models on hnx-mini), v4.2.5-moe. (`-E`, `-E v3-2` "
                             "and `-E v3-3` still build the V3 family, now the same as --arch.)")
     p_new.add_argument("--save-dir", default=None, help="Root directory to save model files.")
 
