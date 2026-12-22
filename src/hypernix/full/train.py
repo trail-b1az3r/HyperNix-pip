@@ -42,6 +42,8 @@ class FullTrainConfig:
     grad_clip: float = 1.0
     optimizer: str = "adamw"
     scheduler: str = "cosine"
+    #: wsd only: the share of the steps after warmup spent decaying (1 - sqrt), after a flat phase.
+    decay_fraction: float = 0.2
     dtype: str = "float32"
     device: str | None = None
     seed: int = 42
@@ -85,8 +87,10 @@ class FullTrainConfig:
             raise ValueError("text_column must be non-empty")
         if self.optimizer != "adamw":
             raise ValueError("optimizer currently supports only adamw")
-        if self.scheduler not in {"cosine", "linear", "constant"}:
-            raise ValueError("scheduler must be cosine, linear, or constant")
+        if self.scheduler not in {"cosine", "linear", "constant", "wsd"}:
+            raise ValueError("scheduler must be cosine, linear, constant, or wsd")
+        if not 0 < self.decay_fraction <= 1:
+            raise ValueError("decay_fraction must be in (0, 1]")
         if self.dtype not in {"float32", "float16", "bfloat16"}:
             raise ValueError("dtype must be float32, float16, or bfloat16")
 
@@ -246,6 +250,11 @@ def _make_scheduler(optimizer: torch.optim.Optimizer, cfg: FullTrainConfig):
             factor = 1.0 - progress
         elif cfg.scheduler == "cosine":
             factor = 0.5 * (1.0 + math.cos(math.pi * progress))
+        elif cfg.scheduler == "wsd":
+            # Warmup-stable-decay with IMU-1's 1 - sqrt(t) decay over the last decay_fraction
+            # (arXiv:2602.02522: 20% matched cosine at 70M; the MVA paper's 8M models decay 20%).
+            start = 1.0 - cfg.decay_fraction
+            factor = 1.0 if progress < start else 1.0 - math.sqrt((progress - start) / cfg.decay_fraction)
         else:
             factor = 1.0
         return cfg.min_learning_rate / cfg.learning_rate + (

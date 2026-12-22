@@ -363,7 +363,7 @@ export class App {
     if (this.quitting) return
     const width = this.renderer.width
     const script = this.info?.script ? this.info.script.split("/").pop() : "no script"
-    const log = this.info?.log ? this.info.log.split("/").pop() : "no log"
+    const log = this.info?.console ? `${this.info.console} screen` : this.info?.log ? this.info.log.split("/").pop() : "no log"
     const where = this.info
       ? `${script} · ${log}${this.info.pid ? ` · pid ${this.info.pid}` : ""}`
       : "looking for the run…"

@@ -82,3 +82,23 @@ def test_full_train_config_rejects_non_finite_hyperparameters(tmp_path):
                           learning_rate=float("nan"))
     with pytest.raises(ValueError, match="finite"):
         cfg.validate()
+
+
+def test_wsd_schedule_is_flat_then_decays_as_one_minus_sqrt(tmp_path):
+    from hypernix.full.train import _make_scheduler
+
+    cfg = FullTrainConfig(tmp_path, tmp_path / "data.txt", tmp_path / "out", steps=110, warmup_steps=10,
+                          learning_rate=1.0, min_learning_rate=0.0, scheduler="wsd", decay_fraction=0.2)
+    cfg.validate()
+    opt = torch.optim.SGD([torch.nn.Parameter(torch.zeros(1))], lr=1.0)
+    sched = _make_scheduler(opt, cfg)
+    lrs = []
+    for _ in range(110):
+        lrs.append(opt.param_groups[0]["lr"])
+        opt.step()
+        sched.step()
+    assert lrs[0] == pytest.approx(0.1) and lrs[9] == pytest.approx(1.0)      # warmup
+    assert all(lr == pytest.approx(1.0) for lr in lrs[10:90])                 # stable for 80%
+    assert lrs[95] == pytest.approx(1 - (5 / 20) ** 0.5)                     # 1 - sqrt(t) decay
+    with pytest.raises(ValueError, match="decay_fraction"):
+        FullTrainConfig(tmp_path, tmp_path / "d", tmp_path / "o", scheduler="wsd", decay_fraction=0).validate()

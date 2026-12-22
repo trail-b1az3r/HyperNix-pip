@@ -392,6 +392,8 @@ class HyperNix0xV41Model(nn.Module):
     """``forward(input_ids)`` returns logits ``(B, T, V)``, like V4 and the V3 family."""
 
     compress: torch.Tensor
+    #: The block each layer is built from (V4.2 builds its own).
+    Block: Any = HyperNix0xV41Block
 
     def __init__(self, cfg: HyperNix0xV41Config) -> None:
         super().__init__()
@@ -403,7 +405,7 @@ class HyperNix0xV41Model(nn.Module):
         taken: set[int] = set()
         engram_at = set(cfg.engram_layers())
         self.blocks = nn.ModuleList(
-            HyperNix0xV41Block(cfg, kind, Engram(cfg, i, rows, taken) if i in engram_at else None)
+            self._block(cfg, i, kind, Engram(cfg, i, rows, taken) if i in engram_at else None)
             for i, kind in enumerate(self.kinds))
         self.inject_norm = RMSNorm(d, cfg.norm_eps)
         self.inject_scale = nn.Parameter(torch.full((d,), 0.1))
@@ -418,6 +420,9 @@ class HyperNix0xV41Model(nn.Module):
         self.tie_weights()
 
     # -- setup ---------------------------------------------------------------
+
+    def _block(self, cfg: HyperNix0xV41Config, index: int, kind: str, engram: Engram | None) -> nn.Module:
+        return self.Block(cfg, kind, engram)
 
     def _init_weights(self) -> None:
         std = 0.02

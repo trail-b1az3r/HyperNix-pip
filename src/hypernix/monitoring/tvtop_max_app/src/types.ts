@@ -134,6 +134,8 @@ export interface MemUser {
 export interface Info {
   script?: string
   log?: string
+  // "tty2" when the log is a mirror of that console's screen.
+  console?: string
   pid?: number | null
   process?: ProcessRow | null
   notes?: string[]

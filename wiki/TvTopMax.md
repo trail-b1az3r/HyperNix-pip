@@ -172,6 +172,35 @@ imports torch once, in the background, and the panels fill in when it
 finishes. On a machine with no torch the model panel still shows what
 the script passed.
 
+### A run with no log, on a text console
+
+Some runs write nothing to a file: their output is only on the screen of
+a Linux text console, such as a headless box's login console or
+Ctrl+Alt+F2. When no log is found and the watched process prints to
+`/dev/tty0`, `/dev/tty1`, `/dev/tty2` or `/dev/tty3`, tvtop-max reads
+that console's screen from `/dev/vcsN` (Linux keeps every virtual
+console's text there). `--tty N` names a console instead, including ones
+above 3, and then watches the Python process on that console.
+
+Each refresh, the lines that scrolled onto the screen are appended to a
+private file, `~/.hypernix/tvtop-max/ttyN.log` (mode 0600). That file is
+then the log, so steps, loss, the ETA and warnings work as they do for
+any other log. The line under the cursor, which a progress bar may still
+be redrawing, is shown at the bottom of the logs panel but only written
+to the file once it moves up. The header shows `ttyN screen` as the log.
+
+```bash
+tvtop-max            # a run on tty0-tty3 with no log is found by itself
+tvtop-max --tty 2    # the run on tty2
+```
+
+Reading `/dev/vcs*` needs root or the `tty` group on most distributions.
+Without it, the footer says so: run `sudo usermod -aG tty $USER` and log
+in again, or run tvtop-max with sudo. Only what is on the screen can be
+read, so output that scrolls past a full screen between two refreshes is
+lost; a refresh of one second (the default) keeps up with most training
+loops.
+
 ## Phone layout (`-s`)
 
 `-s` stacks the panels in one scrolling column, sized for a phone's SSH

@@ -3,6 +3,7 @@
     tvtop-max                      # find the busiest Python run, its script and log
     tvtop-max -s                   # phone layout: one column, 40-56 columns wide
     tvtop-max -l train.log -S train.py
+    tvtop-max --tty 2                # a run on Linux console tty2 that writes no log
     tvtop-max --hide procs,modules
     tvtop-max --price 0.31 --currency USD    # electricity price (default: the time zone's average)
 
