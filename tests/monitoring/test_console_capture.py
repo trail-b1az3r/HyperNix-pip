@@ -27,7 +27,8 @@ class FakeConsole:
 def test_the_mirror_appends_settled_lines_and_holds_the_cursor_line(tmp_path):
     screen = FakeConsole()
     mirror = console_capture.ConsoleMirror(2, tmp_path / "tty2.log", reader=screen)
-    assert oct(os.stat(mirror.path).st_mode & 0o777) == "0o600"
+    if os.name != "nt":                 # Windows keeps no owner-only mode bits; os.stat reports 0o666
+        assert oct(os.stat(mirror.path).st_mode & 0o777) == "0o600"
     screen.screen = ["loading", "step 1/10 loss=3.0", "step 2/1"]       # the last line is still being written
     assert mirror.poll() == 2 and mirror.pending == "step 2/1"
     screen.screen = ["step 1/10 loss=3.0", "step 2/10 loss=2.5", "step 3/10 loss=2.1", "epoch"]
