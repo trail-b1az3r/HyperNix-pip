@@ -772,6 +772,9 @@ class _TokenTextDataset(_SimpleTextDataset):
     """
 
     def __init__(self, path: str | Path, seq_len: int, tokenizer: str | Path) -> None:
+        from hypernix.system.deps import require_tokenizers
+
+        require_tokenizers()
         from tokenizers import Tokenizer
 
         tok = Tokenizer.from_file(str(tokenizer))
@@ -1179,6 +1182,9 @@ class Brewer:
         setter = getattr(self._model, "set_compression", None)
         tok_file = model_tokenizer(self.save_dir) if callable(setter) else None
         if tok_file is not None:
+            from hypernix.system.deps import require_tokenizers
+
+            require_tokenizers()
             from tokenizers import Tokenizer
 
             setter(Tokenizer.from_file(str(tok_file)))  # type: ignore[misc]   # V4's n-gram ids

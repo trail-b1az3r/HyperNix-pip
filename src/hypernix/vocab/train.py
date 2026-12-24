@@ -49,6 +49,9 @@ OTHER_LANGUAGES = ("20231101.de", "20231101.fr", "20231101.es", "20231101.ja", "
 
 def build(vocab_size: int = HNX47847_SIZE) -> tuple[Any, Any]:
     """An untrained tokenizer and its trainer."""
+    from hypernix.system.deps import require_tokenizers
+
+    require_tokenizers()
     from tokenizers import Regex, Tokenizer, decoders, models, normalizers, pre_tokenizers, trainers
 
     tok = Tokenizer(models.BPE(byte_fallback=False))
@@ -74,6 +77,9 @@ def truncate(tokenizer: Any, size: int) -> Any:
     """The first *size* tokens of a byte-level BPE tokenizer, ids unchanged (see the module docstring)."""
     import json
 
+    from hypernix.system.deps import require_tokenizers
+
+    require_tokenizers()
     from tokenizers import Tokenizer
 
     data = json.loads(tokenizer.to_str())
@@ -132,6 +138,9 @@ def main(argv: list[str] | None = None) -> int:
                         help=f"build {HNX_MINI} ({HNX_MINI_SIZE} tokens) from the shipped {HNX47847}, no download")
     args = parser.parse_args(argv)
     if args.mini:
+        from hypernix.system.deps import require_tokenizers
+
+        require_tokenizers()
         from tokenizers import Tokenizer
 
         out = Path(args.out if args.out != parser.get_default("out") else Path(__file__).with_name(HNX_MINI))

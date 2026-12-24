@@ -87,6 +87,12 @@ Breaking changes: none.
 
 
 
+### Fixes
+
+- tokenizers 1.0.0 removed the API HyperNix uses (`Tokenizer.encode`, `decode` and `get_vocab_size`, the `trainers` module, `pre_tokenizers.ByteLevel`), so a fresh environment that installed it (`pip install hypernix tokenizers`) failed every vocab, Strife and Brewer path that reads a `tokenizer.json`. HyperNix now keeps tokenizers below 1: the `train` and `wrap` extras name `tokenizers>=0.20,<1`, as do `hnx doctor --fix` and every automatic install (`hypernix.system.deps.TOKENIZERS_SPEC`). When 1.x is already installed, `hnx doctor` says so, and the vocab and Brewer paths stop with an ImportError that gives the command to fix it, instead of an AttributeError.
+
+
+
 ### Documentation
 
 - [CLI](CLI.md#hypernix-t1-built-in-runner) covers `stream`.
@@ -100,6 +106,7 @@ Breaking changes: none.
 - hyped-pro: `test/screen.test.ts` drives the whole screen in OpenTUI's test renderer against a fake bridge (the welcome box, replies, modes, the `/` and `@` menus, `!`, `#`, permission prompts, interrupting, history, quitting). `test/claude_style.test.ts` covers the new modules. `tests/interfaces/test_hyped_pro_modes.py` covers the bridge's modes.
 - `tests/wrap/test_wrap_hf.py` runs its whole battery on V4, V4.1, V4.2, V4.2-MoE, V4.2.5, V4.2.5-MoE and V5 too: native logits, padding, greedy and sampled cached generation, labels, export through the Auto classes, and loops. `tests/models/test_hnx0xv4.py` brews, trains and wraps V4.1, V4.2 and V4.2-MoE.
 - `tests/models/test_hnx0xv4_2.py`: each switch, the zero-start of the new parts, the value residual, cache-exact decoding (with and without Tidepool, 1 and 2 loops), training with experts and quantization-aware steps, the config round trip and registry, the parameter overhead, and `ema_merge`.
+- `tests/system/test_tokenizers_pin.py`: the extras, `doctor --fix` and every tokenizers spec in the source stay below 1, and a 1.x install is reported with the fix. `tests/monitoring/test_console_capture.py` checks the mirror's owner-only mode only where the OS keeps one, so it passes on Windows.
 - `tests/t1api/test_runner_stream.py`: the request, the output split between stdout and stderr, refusals, a failure mid-stream, a stall, Ctrl-C, and a round trip through the real `/inference/chat/stream`.
 
 

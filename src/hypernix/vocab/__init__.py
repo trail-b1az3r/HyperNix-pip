@@ -63,6 +63,9 @@ def hnx47847_path() -> Path:
 
 def load_hnx47847() -> Any:
     """The hnx47847 tokenizer as a ``tokenizers.Tokenizer``."""
+    from hypernix.system.deps import require_tokenizers
+
+    require_tokenizers()
     from tokenizers import Tokenizer
 
     path = hnx47847_path()
@@ -80,6 +83,9 @@ def tokenizer_path(name: str = HNX47847) -> Path:
 
 def load_tokenizer(name: str = HNX47847) -> Any:
     """A shipped tokenizer as a ``tokenizers.Tokenizer``."""
+    from hypernix.system.deps import require_tokenizers
+
+    require_tokenizers()
     from tokenizers import Tokenizer
 
     path = tokenizer_path(name)

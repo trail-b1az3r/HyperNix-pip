@@ -46,7 +46,7 @@ _RUNTIME_DEPS: tuple[str, ...] = (
 #: The ``train`` extra, plus the tokenizers it pulls in: needed for HF
 #: tokenizers and training, and installed by ``--fix`` as well.
 _OPTIONAL_DEPS: tuple[str, ...] = (
-    "tokenizers>=0.20",
+    deps.TOKENIZERS_SPEC,
     "transformers>=5.10",
     "accelerate>=0.33",
 )
@@ -299,6 +299,16 @@ def _check_extras() -> tuple[bool, str]:
                   f"not installed: {', '.join(missing) or 'none'}")
 
 
+def _check_tokenizers() -> tuple[bool, str]:
+    """tokenizers is optional, but 1.0 and newer break every path that uses it."""
+    problem = deps.tokenizers_problem()
+    if problem is not None:
+        return False, problem
+    if find_spec("tokenizers") is None:
+        return True, f"not installed (optional; `pip install '{deps.TOKENIZERS_SPEC}'` for HF tokenizers)"
+    return _check_import("tokenizers")
+
+
 def _check_required(mod: str) -> tuple[bool, str]:
     """:func:`_check_import`, except for what Python 3.15+ does not install
     (see the markers in pyproject.toml)."""
@@ -344,6 +354,7 @@ def run(*, fix: bool = False) -> int:
         ("auto-fetch cache", _check_fetch_cache()),
         ("patched llama.cpp", _check_patched_llamacpp()),
         ("models folder", _check_models_dir()),
+        ("tokenizers (optional)", _check_tokenizers()),
         ("extras", _check_extras()),
         ("console scripts on PATH", _check_scripts_on_path()),
         *optional_tools,
