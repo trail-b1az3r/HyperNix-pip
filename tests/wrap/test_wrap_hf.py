@@ -272,6 +272,53 @@ def test_a_tokenizer_without_a_chat_template_gets_the_native_plain_format(tmp_pa
     assert list(oven._format_chat(messages)) == tokenizer(text, add_special_tokens=False).input_ids
 
 
+def _chatml_tokenizer_json(path: Path) -> None:
+    """The test tokenizer with ChatML's turn markers, as a hypernix401 chat model's has (ids 1 and 2)."""
+    from tokenizers import Tokenizer
+
+    _tokenizer_json(path)
+    tok = Tokenizer.from_file(str(path))
+    tok.add_special_tokens(["<|im_start|>", "<|im_end|>"])
+    tok.save(str(path))
+
+
+def test_a_chatml_tokenizer_without_a_template_is_prompted_in_chatml(tmp_path):
+    from hypernix.models.neo_oven import preheat_brewed
+
+    folder, _ = _native(tmp_path / "v3", "v3")
+    _chatml_tokenizer_json(folder / "tokenizer.json")
+    tokenizer = hf.load_tokenizer(folder)
+    messages = [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi there"}]
+    text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    assert text == ("<|im_start|>system\nbe brief<|im_end|>\n<|im_start|>user\nhi there<|im_end|>\n"
+                    "<|im_start|>assistant\n")
+    oven = preheat_brewed(folder, device="cpu")
+    assert list(oven._format_chat(messages)) == tokenizer(text, add_special_tokens=False).input_ids
+
+
+def test_a_chatml_model_stops_at_im_end_and_its_export_keeps_that(tmp_path):
+    folder, _ = _native(tmp_path / "v3", "v3")
+    _chatml_tokenizer_json(folder / "tokenizer.json")
+    tokenizer = hf.load_tokenizer(folder)
+    end, eos = tokenizer.convert_tokens_to_ids("<|im_end|>"), tokenizer.eos_token_id
+    assert tokenizer.eos_token == EOS                       # padding and plain text still end at <|endoftext|>
+    assert hf.load_model(folder).generation_config.eos_token_id == [end, eos]
+    out = hf.export(folder, tmp_path / "out")
+    template = out / "chat_template.jinja"           # Transformers 5 writes it beside tokenizer_config.json
+    saved = template.read_text() if template.is_file() else \
+        json.loads((out / "tokenizer_config.json").read_text())["chat_template"]
+    assert saved == hf.CHATML_CHAT_TEMPLATE
+    assert json.loads((out / "generation_config.json").read_text())["eos_token_id"] == [end, eos]
+    reloaded = hf.load_tokenizer(out)
+    assert reloaded.apply_chat_template([{"role": "user", "content": "hi"}], tokenize=False,
+                                        add_generation_prompt=True) == "<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n"
+
+
+def test_a_tokenizer_without_chatml_markers_stops_at_eos_alone(tmp_path):
+    folder, _ = _native(tmp_path / "v3", "v3")
+    assert hf.load_model(folder).generation_config.eos_token_id == hf.load_tokenizer(folder).eos_token_id
+
+
 # -- generate() through the compact cache ------------------------------------------------
 
 def _lossless(folder: Path) -> None:

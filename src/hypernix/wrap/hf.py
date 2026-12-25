@@ -50,7 +50,8 @@ from ..models.hnx0xv3_2 import config_from_dict, model_for
 from ..models.hnx0xv3_2 import is_native_family as is_v3_family
 
 __all__ = ["MODEL_TYPE", "HyperNixHFConfig", "HyperNixForCausalLM", "register", "load_model",
-           "load_tokenizer", "from_pretrained", "export", "native_folder"]
+           "load_tokenizer", "from_pretrained", "export", "native_folder", "default_chat_template",
+           "stop_token_ids"]
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +61,32 @@ END_OF_TEXT = ("<|endoftext|>", "</s>", "<eos>", "<|end_of_text|>")
 #: Benchie's native runner) prompts it: ``role: content`` lines, then ``assistant: `` (the cookbook's plain format).
 PLAIN_CHAT_TEMPLATE = ("{% for message in messages %}{{ message['role'] }}: {{ message['content'] }}\n"
                        "{% endfor %}{% if add_generation_prompt %}assistant: {% endif %}")
+#: A tokenizer with ChatML's turn markers but no template of its own belongs to a
+#: model trained on ChatML (hypernix401's chat tunes, HyperNix0xV3 and later), so it
+#: is prompted in ChatML: the plain format above is text that model never saw.
+CHATML_CHAT_TEMPLATE = ("{% for message in messages %}<|im_start|>{{ message['role'] }}\n"
+                        "{{ message['content'] }}<|im_end|>\n{% endfor %}"
+                        "{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}")
+CHATML_MARKERS = ("<|im_start|>", "<|im_end|>")
 _V5 = int(transformers.__version__.split(".")[0]) >= 5
+
+
+def default_chat_template(vocab: dict[str, int]) -> str:
+    """ChatML when *vocab* has both of ChatML's turn markers, else the plain ``role: content`` format."""
+    return CHATML_CHAT_TEMPLATE if all(t in vocab for t in CHATML_MARKERS) else PLAIN_CHAT_TEMPLATE
+
+
+def stop_token_ids(tokenizer: PreTrainedTokenizerFast) -> int | list[int] | None:
+    """Where generation stops: EOS, and ``<|im_end|>`` too when the tokenizer has it.
+
+    A ChatML model ends every reply with ``<|im_end|>``; stopping only at
+    ``<|endoftext|>`` let it write the next turn into this one.
+    """
+    eos = tokenizer.eos_token_id
+    end = tokenizer.get_vocab().get("<|im_end|>")
+    if end is None or end == eos:
+        return eos
+    return [end] if eos is None else [end, eos]
 
 #: The architectures with a looped core, which ``loops=`` re-runs.
 LOOPED_ARCHS = ("hypernix0x-v3-2", "hypernix0x-v3-3", "hypernix0x-v4.1", "hypernix0x-v4.1-moe",
@@ -398,7 +424,7 @@ def load_tokenizer(source: str | Path) -> PreTrainedTokenizerFast:
     if tokenizer.pad_token is None and tokenizer.eos_token is not None:
         tokenizer.pad_token = tokenizer.eos_token
     if not getattr(tokenizer, "chat_template", None):
-        tokenizer.chat_template = PLAIN_CHAT_TEMPLATE
+        tokenizer.chat_template = default_chat_template(tokenizer.get_vocab())
     try:
         limit = int(_read_config(folder).get("max_seq_len") or 0)
     except ValueError:
@@ -445,7 +471,7 @@ def load_model(source: str | Path, *, device: str | None = None, dtype: str | to
 
         model.load_native_state(load_file(str(weights), device="cpu"))
         if getattr(model, "generation_config", None) is not None and tokenizer is not None:
-            model.generation_config.eos_token_id = tokenizer.eos_token_id
+            model.generation_config.eos_token_id = stop_token_ids(tokenizer)
             model.generation_config.pad_token_id = tokenizer.pad_token_id
     torch_dtype = _dtype(dtype)
     if torch_dtype is not None:
