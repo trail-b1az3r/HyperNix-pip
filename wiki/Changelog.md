@@ -101,6 +101,7 @@ Breaking changes: none.
 ### Fixes
 
 - tokenizers 1.0.0 removed the API HyperNix uses (`Tokenizer.encode`, `decode` and `get_vocab_size`, the `trainers` module, `pre_tokenizers.ByteLevel`), so a fresh environment that installed it (`pip install hypernix tokenizers`) failed every vocab, Strife and Brewer path that reads a `tokenizer.json`. HyperNix now keeps tokenizers below 1: the `train` and `wrap` extras name `tokenizers>=0.20,<1`, as do `hnx doctor --fix` and every automatic install (`hypernix.system.deps.TOKENIZERS_SPEC`). When 1.x is already installed, `hnx doctor` says so, and the vocab and Brewer paths stop with an ImportError that gives the command to fix it, instead of an AttributeError.
+- **The Transformers export prompts a ChatML model in ChatML.** A tokenizer with no chat template of its own got the plain `role: content` layout, even when it had `<|im_start|>` and `<|im_end|>` and the model was trained on ChatML (hypernix401's chat tunes, such as hyperNix.4.0.1-nano), so `apply_chat_template` built a prompt that model never saw, and `generate` stopped only at `<|endoftext|>`. `hypernix.wrap` and `hnx wrap export` now use ChatML for such a tokenizer and stop at `<|im_end|>` as well as EOS (`generation_config.eos_token_id` is `[im_end, eos]`); NeoOven's chat does the same. `eos_token` and padding stay `<|endoftext|>`, and a tokenizer without both markers keeps the plain layout. `hypernix.wrap.hf.default_chat_template(vocab)` and `stop_token_ids(tokenizer)` give the choice.
 
 
 

@@ -943,6 +943,13 @@ class NeoOven:
                         return coerced
                 except Exception:
                     pass
+        if self.tokenizer_kind == "hf" and hasattr(self.tokenizer, "get_vocab"):
+            vocab = self.tokenizer.get_vocab()
+            if "<|im_start|>" in vocab and "<|im_end|>" in vocab:
+                # ChatML's markers and no template: a model trained on ChatML
+                # (the Transformers export picks the same layout).
+                parts = [f"<|im_start|>{m['role']}\n{m['content']}<|im_end|>\n" for m in messages]
+                return self._encode("".join(parts) + "<|im_start|>assistant\n")
         if self.repo_id:
             try:
                 from hypernix.chat import cookbook as _cb
