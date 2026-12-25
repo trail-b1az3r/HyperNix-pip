@@ -175,6 +175,13 @@
         },
         {
           "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "tokenizers 1.0.0 removed the API HyperNix uses (Tokenizer.encode, decode and get_vocab_size, the trainers module, pre_tokenizers.ByteLevel), so a fresh environment that installed it (pip install hypernix tokenizers) failed every vocab, Strife and Brewer path that reads a\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
           "label": "docs",
           "category": "Documentation",
           "text": "[T1 API](T1-API.md#openai-api-aiv1) covers /ai/v1, [/authme](T1-API.md#authme) and [running T1 behind a Cloudflare tunnel](T1-API.md#behind-a-cloudflare-tunnel).",
@@ -234,6 +241,13 @@
           "label": "tests",
           "category": "Tests",
           "text": "tests/models/test_hnx0xv4_2.py: each switch, the zero-start of the new parts, the value residual, cache-exact decoding (with and without Tidepool, 1 and 2 loops), training with experts and quantization-aware steps, the config round trip and registry, the parameter overhead, and\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/system/test_tokenizers_pin.py: the extras, doctor --fix and every tokenizers spec in the source stay below 1, and a 1.x install is reported with the fix. tests/monitoring/test_console_capture.py checks the mirror's owner-only mode only where the OS keeps one, so it passes\u2026",
           "details": []
         },
         {

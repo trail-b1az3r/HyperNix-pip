@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "fd23295d1a0fc7674f53401c6a265e76602db647",
+  "commit": "abe9911b183867cbb2f99cf6909a0863c09d10b6",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -26335,6 +26335,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "b42e0fb6",
+          "date": "2026-12-24",
+          "author": "Claude",
+          "subject": "Keep tokenizers below 1: 1.0 removed the API HyperNix uses",
+          "api_changes": []
+        },
         {
           "sha": "1f71cc6f",
           "date": "2026-10-27",
@@ -58537,49 +58544,81 @@
     {
       "module": "hypernix.system.deps",
       "source": "src/hypernix/system/deps.py",
-      "line_count": 118,
+      "line_count": 146,
       "summary": "Runtime auto-install / auto-upgrade for hypernix's optional deps.",
       "api": [
         {
           "kind": "function",
+          "name": "tokenizers_problem",
+          "signature": "def tokenizers_problem -> str | None",
+          "line": 39,
+          "doc": "Why the installed ``tokenizers`` can't work with HyperNix, or None."
+        },
+        {
+          "kind": "function",
+          "name": "require_tokenizers",
+          "signature": "def require_tokenizers -> None",
+          "line": 57,
+          "doc": "Raise a clear ImportError when the installed tokenizers is 1.0 or newer."
+        },
+        {
+          "kind": "function",
           "name": "disabled",
           "signature": "def disabled -> bool",
-          "line": 33,
+          "line": 68,
           "doc": "Return True when env says not to touch pip (HYPERNIX_AUTO_INSTALL=0)."
         },
         {
           "kind": "function",
           "name": "current_version",
           "signature": "def current_versionpkg: str -> str | None",
-          "line": 44,
+          "line": 79,
           "doc": "Return the installed version of ``pkg`` (PyPI name), or ``None``."
         },
         {
           "kind": "function",
           "name": "pip_install",
           "signature": "def pip_installspecs: list[str], *, upgrade: bool=True, quiet: bool=False -> bool",
-          "line": 78,
+          "line": 113,
           "doc": "Install / upgrade ``specs`` via pip. Tries a normal install, then ``--user``."
         },
         {
           "kind": "function",
           "name": "reload_modules",
           "signature": "def reload_modulesnames: list[str] -> None",
-          "line": 117,
+          "line": 152,
           "doc": "Best-effort ``importlib.reload`` for already-imported modules."
         },
         {
           "kind": "function",
           "name": "ensure",
           "signature": "def ensurespecs: list[str], *, reimport: list[str] | None=None, upgrade: bool=True, quiet: bool=False -> bool",
-          "line": 129,
+          "line": 164,
           "doc": "Ensure ``specs`` are installed (and at the pinned versions). Reload on success."
         }
       ],
-      "errors": [],
+      "errors": [
+        "ImportError"
+      ],
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "b42e0fb6",
+          "date": "2026-12-24",
+          "author": "Claude",
+          "subject": "Keep tokenizers below 1: 1.0 removed the API HyperNix uses",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def tokenizers_problem() -> str | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def require_tokenizers() -> None:"
+            }
+          ]
+        },
         {
           "sha": "1f71cc6f",
           "date": "2026-10-27",
@@ -58808,14 +58847,14 @@
     {
       "module": "hypernix.system.doctor",
       "source": "src/hypernix/system/doctor.py",
-      "line_count": 334,
+      "line_count": 343,
       "summary": "Environment diagnostic for the hypernix package.",
       "api": [
         {
           "kind": "function",
           "name": "run",
           "signature": "def run*, fix: bool=False -> int",
-          "line": 312,
+          "line": 322,
           "doc": "Run the environment check. If ``fix`` is True, pip-install missing deps."
         }
       ],
@@ -58823,6 +58862,18 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "b42e0fb6",
+          "date": "2026-12-24",
+          "author": "Claude",
+          "subject": "Keep tokenizers below 1: 1.0 removed the API HyperNix uses",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _check_tokenizers() -> tuple[bool, str]:"
+            }
+          ]
+        },
         {
           "sha": "587c0a14",
           "date": "2026-12-16",
@@ -58904,46 +58955,6 @@
             {
               "kind": "added",
               "text": "def _check_scripts_on_path() -> tuple[bool, str]:"
-            }
-          ]
-        },
-        {
-          "sha": "8c25846c",
-          "date": "2026-08-21",
-          "author": "Claude",
-          "subject": "Group hypernix modules into category packages",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def _check_python() -> tuple[bool, str]:"
-            },
-            {
-              "kind": "added",
-              "text": "def _check_os() -> tuple[bool, str]:"
-            },
-            {
-              "kind": "added",
-              "text": "def _check_import(mod: str, minver: str | None = None) -> tuple[bool, str]:"
-            },
-            {
-              "kind": "added",
-              "text": "def _check_torch_version() -> tuple[bool, str]:"
-            },
-            {
-              "kind": "added",
-              "text": "def _check_llama_quantize() -> tuple[bool, str]:"
-            },
-            {
-              "kind": "added",
-              "text": "def _check_fetch_cache() -> tuple[bool, str]:"
-            },
-            {
-              "kind": "added",
-              "text": "def _check_tool(name: str) -> tuple[bool, str]:"
-            },
-            {
-              "kind": "added",
-              "text": "def run(*, fix: bool = False) -> int:"
             }
           ]
         }
@@ -72911,6 +72922,13 @@
       "required_modules": [],
       "changes": [
         {
+          "sha": "8d828ad1",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "t1api routers: sort the authme import (ruff I001)",
+          "api_changes": []
+        },
+        {
           "sha": "c4ac6363",
           "date": "2026-12-25",
           "author": "Claude",
@@ -72957,13 +72975,6 @@
           "date": "2026-10-14",
           "author": "t",
           "subject": "HyperLink: hypercompress, tool choice, memories only when told, documents",
-          "api_changes": []
-        },
-        {
-          "sha": "0364ead4",
-          "date": "2026-10-14",
-          "author": "t",
-          "subject": "HyperLink chats per account/key, signed prompts, ping; web v2 search",
           "api_changes": []
         }
       ]
@@ -77298,6 +77309,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "741ebd0b",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1 /ai/v1: generic stream error, drop unused exc (ruff F841), no-leak test",
+          "api_changes": []
+        },
         {
           "sha": "77d9e77e",
           "date": "2026-12-24",
@@ -85882,7 +85900,7 @@
     {
       "module": "hypernix.training.brewer",
       "source": "src/hypernix/training/brewer.py",
-      "line_count": 1574,
+      "line_count": 1578,
       "summary": "HyperNix Brewer \u2014 train custom models from scratch with no base architecture.",
       "api": [
         {
@@ -86087,76 +86105,76 @@
           "kind": "function",
           "name": "model_tokenizer",
           "signature": "def model_tokenizerfolder: str | Path -> Path | None",
-          "line": 801,
+          "line": 804,
           "doc": "The ``tokenizer.json`` a model folder carries (beside its weights, or in ``tokenizer/``)."
         },
         {
           "kind": "function",
           "name": "train_model",
           "signature": "def train_modelmodel: BrewerModel, config: BrewerConfig, data_path: str | Path, steps: int, lr: float | None=None, batch_size: int=4, device: str='auto', checkpoint_dir: str | Path | None=None, log_callback: Callable[[int, float], None] | None=None, char_vocab: list[str] | None=None, tokenizer: str | Path | None=None -> list[str]",
-          "line": 836,
+          "line": 839,
           "doc": "Train *model* in-place on a plain-text corpus."
         },
         {
           "kind": "function",
           "name": "load_config",
           "signature": "def load_configpath: str | Path -> object",
-          "line": 1147,
+          "line": 1150,
           "doc": "A ``config.json`` as the config class its ``arch`` names."
         },
         {
           "kind": "class",
           "name": "Brewer",
           "signature": "class Brewer",
-          "line": 1163,
+          "line": 1166,
           "doc": "High-level API for building, training, and exporting ``hyperNix0x-v2`` models.",
           "methods": [
             {
               "name": "build",
               "signature": "def buildself, device: str='cpu' -> BrewerModel",
-              "line": 1215,
+              "line": 1218,
               "doc": "Instantiate and return the :class:`BrewerModel`."
             },
             {
               "name": "model",
               "signature": "def modelself -> BrewerModel",
-              "line": 1242,
+              "line": 1248,
               "doc": ""
             },
             {
               "name": "train",
               "signature": "def trainself, data_path: str | Path, steps: int=1000, lr: float | None=None, batch_size: int=4, device: str='auto', log_callback: Callable[[int, float], None] | None=None -> None",
-              "line": 1249,
+              "line": 1255,
               "doc": "Train the model on a text corpus. Builds if not yet built."
             },
             {
               "name": "export",
               "signature": "def exportself, out_path: str | Path | None=None, fmt: str='pt', *, outtype: str='f16', tokenizer: str | Path | None=None, context: str | int='auto', arch: str='llama' -> Path",
-              "line": 1284,
+              "line": 1290,
               "doc": "Export the model to a file."
             },
             {
               "name": "save",
               "signature": "def saveself, directory: str | Path | None=None -> Path",
-              "line": 1381,
+              "line": 1387,
               "doc": "Write the model folder every HyperNix loader reads."
             },
             {
               "name": "from_dir",
               "signature": "def from_dircls, directory: str | Path, name: str | None=None -> Brewer",
-              "line": 1408,
+              "line": 1414,
               "doc": "A :class:`Brewer` from a model folder, weights and vocabulary included."
             },
             {
               "name": "save_config",
               "signature": "def save_configself -> Path",
-              "line": 1437,
+              "line": 1443,
               "doc": "Persist the :class:`BrewerConfig` to ``<save_dir>/config.json``."
             },
             {
               "name": "from_checkpoint",
               "signature": "def from_checkpointcls, ckpt_path: str | Path, name: str | None=None -> Brewer",
-              "line": 1448,
+              "line": 1454,
               "doc": "Restore a :class:`Brewer` (with built model) from a ``.pt`` checkpoint."
             }
           ]
@@ -86165,7 +86183,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> None",
-          "line": 1738,
+          "line": 1744,
           "doc": "Entry point for the ``brew`` sub-command family."
         }
       ],
@@ -86182,6 +86200,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "abe9911b",
+          "date": "2026-12-25",
+          "author": "Rayla",
+          "subject": "Merge pull request #235 from trail-b1az3r/claude/pin-tokenizers-below-1",
+          "api_changes": []
+        },
         {
           "sha": "3fbbae59",
           "date": "2026-12-25",
@@ -86209,6 +86234,13 @@
               "text": "def _cosine(step: int) -> float:"
             }
           ]
+        },
+        {
+          "sha": "b42e0fb6",
+          "date": "2026-12-24",
+          "author": "Claude",
+          "subject": "Keep tokenizers below 1: 1.0 removed the API HyperNix uses",
+          "api_changes": []
         },
         {
           "sha": "b6e7e7ba",
@@ -86269,20 +86301,6 @@
           "date": "2026-12-17",
           "author": "Claude",
           "subject": "Release prep: 0.73.3.dev4",
-          "api_changes": []
-        },
-        {
-          "sha": "a769712b",
-          "date": "2026-12-17",
-          "author": "Claude",
-          "subject": "HyperNix0xV3, V3-2 and V3-3 are stable",
-          "api_changes": []
-        },
-        {
-          "sha": "fee05730",
-          "date": "2026-12-15",
-          "author": "Claude",
-          "subject": "HyperNix0xV4.1 in the llama.cpp fork",
           "api_changes": []
         }
       ]
@@ -88502,6 +88520,13 @@
       ],
       "changes": [
         {
+          "sha": "b42e0fb6",
+          "date": "2026-12-24",
+          "author": "Claude",
+          "subject": "Keep tokenizers below 1: 1.0 removed the API HyperNix uses",
+          "api_changes": []
+        },
+        {
           "sha": "50d8ce45",
           "date": "2026-12-14",
           "author": "Claude",
@@ -88579,20 +88604,13 @@
           "author": "Claude",
           "subject": "Security pass: pinned Hub downloads, pinned actions, quoted peer commands",
           "api_changes": []
-        },
-        {
-          "sha": "316780e9",
-          "date": "2026-10-06",
-          "author": "Claude",
-          "subject": "0.72.7 step 2: Windows CI -- real bugs fixed, tests made platform-honest",
-          "api_changes": []
         }
       ]
     },
     {
       "module": "hypernix.vocab",
       "source": "src/hypernix/vocab/__init__.py",
-      "line_count": 82,
+      "line_count": 86,
       "summary": "hypernix.vocab \u2014 HyperNix's own tokenizers.",
       "api": [
         {
@@ -88613,35 +88631,35 @@
           "kind": "function",
           "name": "tokenizer_path",
           "signature": "def tokenizer_pathname: str=HNX47847 -> Path",
-          "line": 74,
+          "line": 77,
           "doc": "The shipped ``tokenizer.json`` of *name* (``hnx47847`` or ``hnx-mini``)."
         },
         {
           "kind": "function",
           "name": "load_tokenizer",
           "signature": "def load_tokenizername: str=HNX47847 -> Any",
-          "line": 81,
+          "line": 84,
           "doc": "A shipped tokenizer as a ``tokenizers.Tokenizer``."
         },
         {
           "kind": "function",
           "name": "load_hnx_mini",
           "signature": "def load_hnx_mini -> Any",
-          "line": 92,
+          "line": 98,
           "doc": "The hnx-mini tokenizer (7,498 tokens) as a ``tokenizers.Tokenizer``."
         },
         {
           "kind": "function",
           "name": "hf_tokenizer",
           "signature": "def hf_tokenizername: str=HNX47847 -> Any",
-          "line": 97,
+          "line": 103,
           "doc": "A shipped tokenizer as a Transformers ``PreTrainedTokenizerFast`` (EOS/pad and the ChatML template set)."
         },
         {
           "kind": "function",
           "name": "write_tokenizer_files",
           "signature": "def write_tokenizer_filesfolder: str | Path, name: str=HNX47847 -> None",
-          "line": 107,
+          "line": 113,
           "doc": "Put a shipped tokenizer (``tokenizer.json`` and ``tokenizer_config.json``) into a model folder."
         }
       ],
@@ -88652,6 +88670,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "b42e0fb6",
+          "date": "2026-12-24",
+          "author": "Claude",
+          "subject": "Keep tokenizers below 1: 1.0 removed the API HyperNix uses",
+          "api_changes": []
+        },
         {
           "sha": "d85db2bf",
           "date": "2026-12-22",
@@ -88717,7 +88742,7 @@
     {
       "module": "hypernix.vocab.train",
       "source": "src/hypernix/vocab/train.py",
-      "line_count": 128,
+      "line_count": 134,
       "summary": "Build the hnx47847 tokenizer (and hnx-mini, its first 7,498 tokens).",
       "api": [
         {
@@ -88731,28 +88756,28 @@
           "kind": "function",
           "name": "train_on",
           "signature": "def train_ontexts: Iterable[str], vocab_size: int=HNX47847_SIZE -> Any",
-          "line": 67,
+          "line": 70,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "truncate",
           "signature": "def truncatetokenizer: Any, size: int -> Any",
-          "line": 73,
+          "line": 76,
           "doc": "The first *size* tokens of a byte-level BPE tokenizer, ids unchanged (see the module docstring)."
         },
         {
           "kind": "function",
           "name": "corpus",
           "signature": "def corpusweb: int, code: int, other: int -> Iterator[str]",
-          "line": 109,
+          "line": 115,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 125,
+          "line": 131,
           "doc": ""
         }
       ],
@@ -88762,6 +88787,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "b42e0fb6",
+          "date": "2026-12-24",
+          "author": "Claude",
+          "subject": "Keep tokenizers below 1: 1.0 removed the API HyperNix uses",
+          "api_changes": []
+        },
         {
           "sha": "d85db2bf",
           "date": "2026-12-22",

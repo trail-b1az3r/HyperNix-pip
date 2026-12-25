@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "fd23295d1a0fc7674f53401c6a265e76602db647",
+  "commit": "abe9911b183867cbb2f99cf6909a0863c09d10b6",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -8769,6 +8769,13 @@
       ],
       "changes": [
         {
+          "sha": "8d828ad1",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "t1api routers: sort the authme import (ruff I001)",
+          "api_changes": []
+        },
+        {
           "sha": "c4ac6363",
           "date": "2026-12-25",
           "author": "Claude",
@@ -8815,13 +8822,6 @@
           "date": "2026-10-14",
           "author": "t",
           "subject": "HyperLink: hypercompress, tool choice, memories only when told, documents",
-          "api_changes": []
-        },
-        {
-          "sha": "0364ead4",
-          "date": "2026-10-14",
-          "author": "t",
-          "subject": "HyperLink chats per account/key, signed prompts, ping; web v2 search",
           "api_changes": []
         }
       ]
@@ -13156,6 +13156,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "741ebd0b",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1 /ai/v1: generic stream error, drop unused exc (ruff F841), no-leak test",
+          "api_changes": []
+        },
         {
           "sha": "77d9e77e",
           "date": "2026-12-24",
