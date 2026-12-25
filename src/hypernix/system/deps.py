@@ -29,6 +29,41 @@ PROTECTED: frozenset[str] = frozenset({"torch", "torchvision", "torchaudio"})
 
 _SPEC_RE = re.compile(r"^\s*([A-Za-z0-9_.\-]+)")
 
+#: tokenizers 1.0 rewrote its Python API: ``Tokenizer.encode``, ``decode``
+#: and ``get_vocab_size``, the ``trainers`` module and
+#: ``pre_tokenizers.ByteLevel`` are gone. HyperNix is written against 0.x,
+#: so every tokenizers it installs, or asks people to install, stays below 1.
+TOKENIZERS_SPEC = "tokenizers>=0.20,<1"
+
+
+def tokenizers_problem() -> str | None:
+    """Why the installed ``tokenizers`` can't work with HyperNix, or None.
+
+    None also when it isn't installed: it is optional, and the code that
+    needs it says so when the import fails.
+    """
+    try:
+        ver = _pkg_version("tokenizers")
+    except PackageNotFoundError:
+        return None
+    m = re.match(r"\s*(\d+)", ver)
+    if m is None or int(m.group(1)) < 1:
+        return None
+    return (f"tokenizers {ver} is installed, but HyperNix needs tokenizers 0.x "
+            "(1.0 removed Tokenizer.encode/decode and the trainers module). "
+            f"Run: pip install '{TOKENIZERS_SPEC}'")
+
+
+def require_tokenizers() -> None:
+    """Raise a clear ImportError when the installed tokenizers is 1.0 or newer.
+
+    Without it, tokenizers 1.x fails later with an AttributeError such as
+    "'tokenizers.Tokenizer' object has no attribute 'encode'".
+    """
+    problem = tokenizers_problem()
+    if problem is not None:
+        raise ImportError(problem)
+
 
 def disabled() -> bool:
     """Return True when env says not to touch pip (HYPERNIX_AUTO_INSTALL=0)."""
@@ -137,7 +172,7 @@ def ensure(
 
     Example::
 
-        ensure(["tokenizers>=0.20", "transformers>=5.10"],
+        ensure([TOKENIZERS_SPEC, "transformers>=5.10"],
                reimport=["tokenizers", "transformers"])
     """
     ok = pip_install(specs, upgrade=upgrade, quiet=quiet)

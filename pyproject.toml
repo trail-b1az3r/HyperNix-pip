@@ -74,10 +74,12 @@ dependencies = [
 
 [project.optional-dependencies]
 llama-cpp = ["llama-cpp-python>=0.2.90"]
-train = ["transformers>=5.10", "accelerate>=0.33"]
+# tokenizers is named so it stays below 1: 1.0 removed the API HyperNix uses
+# (Tokenizer.encode/decode, trainers). See hypernix.system.deps.TOKENIZERS_SPEC.
+train = ["transformers>=5.10", "tokenizers>=0.20,<1", "accelerate>=0.33"]
 # 0.73.2: `benchie lm-eval` (EleutherAI's lm-evaluation-harness on HyperNix models).
 lmeval = ["lm-eval>=0.4.5"]
-wrap = ["transformers>=5.10", "safetensors>=0.4"]
+wrap = ["transformers>=5.10", "tokenizers>=0.20,<1", "safetensors>=0.4"]
 dev = ["pytest>=9.0.3", "ruff>=0.5", "mypy>=1.11", "build>=1.2", "twine>=5", "psutil>=5.9"]
 # 0.72.5.post16: magnesium reads and renices other processes through
 # psutil. Every other psutil use in HyperNix is optional and degrades;
