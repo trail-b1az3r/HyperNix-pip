@@ -92,11 +92,6 @@ Breaking changes: none.
 ### Fixes
 
 - 🔒 A bootstrap key is refused when its request came through a tunnel or reverse proxy on the server's own machine (cloudflared, caddy). Such a request arrives from 127.0.0.1, which the bootstrap key's "this machine only" check took for a local one. It now also needs nettrust to call the origin loopback, which it doesn't when an unvouched forwarded header comes with it.
-
-
-
-### Fixes
-
 - **HyperNix0xV4.2.5 and V5 no longer loop when decoded greedily.** `generate()` penalises the tokens it has just written (CTRL's repetition penalty, as in Transformers): `repetition_penalty` 1.1 over the last `repetition_window` 256 tokens, both new `config.json` fields, and `no_repeat_ngram` (0, off) bans a repeated n-gram. `generate(..., repetition_penalty=1.0)` is plain greedy decoding; `top_k` and `top_p` apply when sampling. A config written before these fields loads with the new defaults. hyperNix.4.0.1-nano-core, a 3.5M model, fell into loops such as "the water cycle … the water cycle" without one. `hypernix.wrap` is unchanged: pass `repetition_penalty` to Transformers' `generate`.
 - **`hnx brew train` on V4.2.5 and V5 follows their recipe.** `TRAINING_RECIPE` was written down but never used, so these models trained at V2's 3e-4 with cosine decay on 512-token windows. With no `--lr` they now train at 3e-3 (scaled by 1/√size above 15M parameters, to 6e-4 at the least), with 1% warmup, a flat phase and a 1 − √t decay over the last 20%, at their full `max_seq_len`, so a 1664-token model has seen every position it is used at. `hypernix.models.hnx0xv4_2_5.training_recipe(cfg)` gives the numbers. Other architectures, and any run given `--lr`, train as before.
 - **`hypernix.full.train` stops on a corpus file it can read nothing from.** A JSONL or CSV file whose records all lack `text_column` used to add nothing and let the run go on with the other files; it now raises an error that names the file and lists its columns. Files with only some empty records are fine.
