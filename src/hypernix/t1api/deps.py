@@ -481,7 +481,13 @@ def _enforce_local_only(request: Request, ctx: AuthContext) -> None:
     if not is_bootstrap_key(ctx.key_meta):
         return
     address = get_client_ip(request)
-    if is_loopback(address):
+    # Loopback by address is not enough: a tunnel or reverse proxy on
+    # this machine (cloudflared, caddy) makes the whole internet arrive
+    # from 127.0.0.1. nettrust already collapses such a request to public
+    # when its forwarded header can't be vouched for (0.73.4).
+    from ..system.nettrust import Trust
+
+    if is_loopback(address) and get_origin(request).trust is Trust.LOOPBACK:
         return
     raise T1APIError(
         T1ErrorCode.AUTH_INVALID_KEY,
