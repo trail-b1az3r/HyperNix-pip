@@ -105,7 +105,11 @@ class FullTrainResult:
 
 
 def _iter_text_files(path: Path, text_column: str) -> Iterator[str]:
-    """Read supported corpora one record at a time."""
+    """Read supported corpora one record at a time.
+
+    A JSONL or CSV file whose records all lack a usable *text_column* stops the run with an
+    error naming the file and the columns it has, instead of quietly adding nothing (a dataset
+    keeping its text under another name, ``quote`` say, once fed a run 0 of its tokens)."""
     paths = sorted(p for p in path.iterdir() if p.is_file()) if path.is_dir() else [path]
     paths = [p for p in paths if p.suffix.lower() in {".txt", ".text", ".md", ".jsonl", ".csv"}]
     if not paths:
@@ -118,7 +122,10 @@ def _iter_text_files(path: Path, text_column: str) -> Iterator[str]:
                     value = line.strip()
                     if value:
                         yield value
-        elif suffix == ".jsonl":
+            continue
+        records = used = 0
+        columns: list[str] = []
+        if suffix == ".jsonl":
             with file.open("r", encoding="utf-8") as stream:
                 for number, line in enumerate(stream, 1):
                     if not line.strip():
@@ -127,15 +134,27 @@ def _iter_text_files(path: Path, text_column: str) -> Iterator[str]:
                         record = json.loads(line)
                     except json.JSONDecodeError as exc:
                         raise ValueError(f"{file}:{number}: invalid JSONL: {exc}") from exc
+                    records += 1
+                    if not columns and isinstance(record, dict):
+                        columns = list(record)
                     value = record.get(text_column) if isinstance(record, dict) else None
                     if isinstance(value, str) and value.strip():
+                        used += 1
                         yield value.strip()
         else:
             with file.open("r", encoding="utf-8", newline="") as stream:
-                for row in csv.DictReader(stream):
+                reader = csv.DictReader(stream)
+                columns = list(reader.fieldnames or [])
+                for row in reader:
+                    records += 1
                     value = row.get(text_column)
                     if value and value.strip():
+                        used += 1
                         yield value.strip()
+        if records and not used:
+            raise ValueError(
+                f"{file}: none of its {records:,} records has text in column {text_column!r}; "
+                f"its columns are {columns}. Set text_column, or convert the file.")
 
 
 def _iter_token_blocks(path: Path, tokenizer: Any, context_length: int,
