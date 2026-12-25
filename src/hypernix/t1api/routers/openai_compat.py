@@ -218,7 +218,7 @@ async def _chat(request: Request, *, legacy: bool):
 
             envelope = await anyio.to_thread.run_sync(
                 lambda: bridge.chat(messages, extra=extra or None, **arguments))
-        except LMStudioError as exc:
+        except LMStudioError:
             logger.exception("Chat completion backend failure for %s", dispatch.name)
             return _error(503, f"{dispatch.name} could not answer.", request_id)
         text = _reply_text(envelope)
@@ -269,7 +269,7 @@ async def _chat(request: Request, *, legacy: bool):
                 yield _sse(out)
         except LMStudioError as exc:
             logger.warning("t1api.openai: stream failed against %s: %s", bridge.base_url, exc)
-            yield _sse({"error": {"message": f"{dispatch.name} stopped answering: {exc}",
+            yield _sse({"error": {"message": f"{dispatch.name} stopped answering. The server log has the reason.",
                                   "type": "server_error", "param": None, "code": None}})
         finally:
             text = "".join(produced)
@@ -331,7 +331,7 @@ async def embeddings(request: Request):
         import anyio
 
         envelope = await anyio.to_thread.run_sync(lambda: dispatch.client.embeddings(inputs, model=model))
-    except LMStudioError as exc:
+    except LMStudioError:
         logger.exception("Embeddings backend failure for %s", dispatch.name)
         return _error(503, f"{dispatch.name} could not answer.", request_id)
     data = [{"object": "embedding", "index": i, "embedding": [float(x) for x in (item or {}).get("embedding") or []]}
