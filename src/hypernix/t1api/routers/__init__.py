@@ -55,6 +55,7 @@ from . import (
     accounts,
     anthropic,
     atc,
+    authme,
     audit,
     auth,
     authundo,
@@ -79,6 +80,7 @@ from . import (
     modules,
     net,
     noodle,
+    openai_compat,
     privacy,
     runner,
     security,
@@ -141,6 +143,9 @@ ALL_ROUTERS = (
     # T1 v1.1.26.10.2.0 -- the Anthropic Messages API, so Claude Code
     # runs on this server's models (`hnx claude`).
     anthropic.router,
+    # 0.73.4 -- the OpenAI API at /ai/v1, and /authme to check a key.
+    openai_compat.router,
+    authme.router,
     # 0.72.8a3 -- what `hnx net` did, as the API. Admin only.
     net.router,
     # 0.72.8a3 -- the public-server counter. Off unless T1_COUNTER_HOST.
