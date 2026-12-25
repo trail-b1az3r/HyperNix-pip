@@ -214,4 +214,4 @@ def test_a_backend_failure_does_not_leak_its_details(km, tmp_path, key):
         bridge.return_value = backend
         r = client.post("/ai/v1/chat/completions", json=BODY, headers=_auth(key))
     assert r.status_code == 503
-    assert "/home/ceo" not in r.text and "server log" in r.json()["error"]["message"]
+    assert "/home/ceo" not in r.text and "could not answer" in r.json()["error"]["message"]

@@ -218,9 +218,9 @@ async def _chat(request: Request, *, legacy: bool):
 
             envelope = await anyio.to_thread.run_sync(
                 lambda: bridge.chat(messages, extra=extra or None, **arguments))
-        except LMStudioError as exc:
-            logger.warning("t1api.openai: %s could not answer: %s", dispatch.name, exc)
-            return _error(503, f"{dispatch.name} could not answer. The server log has the reason.", request_id)
+        except LMStudioError:
+            logger.exception("Chat completion backend failure for %s", dispatch.name)
+            return _error(503, f"{dispatch.name} could not answer.", request_id)
         text = _reply_text(envelope)
         prompt_tokens, completion_tokens = _usage(envelope, estimate, text)
         _meter(request, ctx, model, governed, prompt_tokens, completion_tokens, endpoint)
@@ -331,9 +331,9 @@ async def embeddings(request: Request):
         import anyio
 
         envelope = await anyio.to_thread.run_sync(lambda: dispatch.client.embeddings(inputs, model=model))
-    except LMStudioError as exc:
-        logger.warning("t1api.openai: %s could not answer embeddings: %s", dispatch.name, exc)
-        return _error(503, f"{dispatch.name} could not answer. The server log has the reason.", request_id)
+    except LMStudioError:
+        logger.exception("Embeddings backend failure for %s", dispatch.name)
+        return _error(503, f"{dispatch.name} could not answer.", request_id)
     data = [{"object": "embedding", "index": i, "embedding": [float(x) for x in (item or {}).get("embedding") or []]}
             for i, item in enumerate(envelope.get("data") or [])]
     prompt = int((envelope.get("usage") or {}).get("prompt_tokens") or 0) or _estimate_tokens("\n".join(inputs))
