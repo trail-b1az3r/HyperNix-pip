@@ -133,6 +133,55 @@
         },
         {
           "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "\u2728 The OpenAI API at /ai/v1: GET /ai/v1/models, POST /ai/v1/chat/completions (with \"stream\": true as server-sent events, and stream_options.include_usage), POST /ai/v1/completions and POST /ai/v1/embeddings. Point any OpenAI client at https://<server>/ai/v1 with a T1 key as its\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "\u2728 /authme: a page where you paste a T1 key and see its type, scopes, expiry and models, the /ai/v1 base URL with curl and Python examples, and a button that makes a short-lived token (POST /auth/token). The key stays in the page. GET /authme/whoami is the same as JSON for\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "\ud83d\udd12 A bootstrap key is refused when its request came through a tunnel or reverse proxy on the server's own machine (cloudflared, caddy). Such a request arrives from 127.0.0.1, which the bootstrap key's \"this machine only\" check took for a local one. It now also needs nettrust to\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "HyperNix0xV4.2.5 and V5 no longer loop when decoded greedily. generate() penalises the tokens it has just written (CTRL's repetition penalty, as in Transformers): repetition_penalty 1.1 over the last repetition_window 256 tokens, both new config.json fields, and no_repeat_ngram\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "hnx brew train on V4.2.5 and V5 follows their recipe. TRAINING_RECIPE was written down but never used, so these models trained at V2's 3e-4 with cosine decay on 512-token windows. With no --lr they now train at 3e-3 (scaled by 1/\u221asize above 15M parameters, to 6e-4 at the\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "hypernix.full.train stops on a corpus file it can read nothing from. A JSONL or CSV file whose records all lack text_column used to add nothing and let the run go on with the other files; it now raises an error that names the file and lists its columns. Files with only some\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "[T1 API](T1-API.md#openai-api-aiv1) covers /ai/v1, [/authme](T1-API.md#authme) and [running T1 behind a Cloudflare tunnel](T1-API.md#behind-a-cloudflare-tunnel).",
+          "details": []
+        },
+        {
+          "symbol": "",
           "label": "docs",
           "category": "Documentation",
           "text": "[CLI](CLI.md#hypernix-t1-built-in-runner) covers stream.",
@@ -150,6 +199,20 @@
           "label": "docs",
           "category": "Documentation",
           "text": "New page [hyped-pro](Hyped-Pro.md), linked from [CLI](CLI.md).",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/models/test_hnx0xv4_2_5.py: the repetition penalty and its window, no_repeat_ngram, greedy and penalised decoding against the full pass (cached and not), top_k/top_p, configs from before the new fields, and training_recipe. tests/training/test_brewer_v425_recipe.py\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/t1api/test_openai_authme.py: /ai/v1 chat, streaming, legacy completions, embeddings, models, default-model names, passed-through options, bad requests and the off switch; /authme and /authme/whoami; and through a same-machine proxy, that keyless mode and a bootstrap key\u2026",
           "details": []
         },
         {

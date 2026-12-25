@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "c4ee53a51893d6bf648268cd1826dd90e71a42a6",
+  "commit": "fd23295d1a0fc7674f53401c6a265e76602db647",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -13601,7 +13601,7 @@
     {
       "module": "hypernix.full.train",
       "source": "src/hypernix/full/train.py",
-      "line_count": 463,
+      "line_count": 481,
       "summary": "Full small-language-model trainer.",
       "api": [
         {
@@ -13631,7 +13631,7 @@
           "kind": "function",
           "name": "train",
           "signature": "def trainconfig: FullTrainConfig | None=None, **kwargs: Any -> FullTrainResult",
-          "line": 326,
+          "line": 345,
           "doc": "Train an SLM. Steps count optimizer updates, not micro-batches."
         }
       ],
@@ -13652,6 +13652,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "3fbbae59",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "V4.2.5: repetition-aware generate, brew trains on the recipe, loud empty corpus files",
+          "api_changes": []
+        },
         {
           "sha": "d85db2bf",
           "date": "2026-12-22",
@@ -13699,13 +13706,6 @@
           "date": "2026-12-10",
           "author": "Rayla",
           "subject": "Resume from checkpoint-contained tokenizer when source is unavailable",
-          "api_changes": []
-        },
-        {
-          "sha": "f81ce0c0",
-          "date": "2026-12-10",
-          "author": "Rayla",
-          "subject": "Sort full trainer standard-library imports",
           "api_changes": []
         }
       ]
@@ -29462,56 +29462,56 @@
     {
       "module": "hypernix.models.hnx0xv4_2_5",
       "source": "src/hypernix/models/hnx0xv4_2_5.py",
-      "line_count": 603,
+      "line_count": 697,
       "summary": "hypernix.models.hnx0xv4_2_5 \u2014 HyperNix0xV4.2.5: V4.2 for tiny models (under 15M parameters) and the GTX 1080.",
       "api": [
         {
           "kind": "class",
           "name": "HyperNix0xV425Config",
           "signature": "class HyperNix0xV425Config",
-          "line": 97,
+          "line": 98,
           "doc": "",
           "methods": [
             {
               "name": "decay_width",
               "signature": "def decay_widthself -> int",
-              "line": 128,
+              "line": 136,
               "doc": "Decay gates per recurrent head."
             },
             {
               "name": "backbone_params",
               "signature": "def backbone_paramsself -> int",
-              "line": 132,
+              "line": 140,
               "doc": ""
             },
             {
               "name": "approx_params",
               "signature": "def approx_paramsself -> int",
-              "line": 138,
+              "line": 146,
               "doc": ""
             },
             {
               "name": "inference_params",
               "signature": "def inference_paramsself -> int",
-              "line": 143,
+              "line": 151,
               "doc": "Parameters a generating model uses (the LightMTP head is training-only)."
             },
             {
               "name": "estimates",
               "signature": "def estimatesself -> dict[str, Any]",
-              "line": 150,
+              "line": 158,
               "doc": ""
             },
             {
               "name": "from_dict",
               "signature": "def from_dictcls, data: dict[str, Any] -> HyperNix0xV425Config",
-              "line": 165,
+              "line": 173,
               "doc": ""
             },
             {
               "name": "load",
               "signature": "def loadcls, path: str | Path -> HyperNix0xV425Config",
-              "line": 172,
+              "line": 180,
               "doc": ""
             }
           ]
@@ -29520,7 +29520,7 @@
           "kind": "class",
           "name": "HyperNix0xV425MoEConfig",
           "signature": "class HyperNix0xV425MoEConfig",
-          "line": 177,
+          "line": 185,
           "doc": "",
           "methods": []
         },
@@ -29528,41 +29528,41 @@
           "kind": "function",
           "name": "is_v425_config",
           "signature": "def is_v425_configdata: Any -> bool",
-          "line": 182,
+          "line": 190,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "config_from_dict",
           "signature": "def config_from_dictdata: dict[str, Any] -> HyperNix0xV425Config",
-          "line": 187,
+          "line": 195,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "kda_plus_recurrent",
           "signature": "def kda_plus_recurrentq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, state: torch.Tensor | None=None -> tuple[torch.Tensor, torch.Tensor]",
-          "line": 204,
+          "line": 212,
           "doc": "Token by token (Eq. 14). q, k, g, b: (B, H, T, d_k); v, w: (B, H, T, d_v). Float32 state."
         },
         {
           "kind": "function",
           "name": "kda_plus_chunked",
           "signature": "def kda_plus_chunkedq: torch.Tensor, k: torch.Tensor, v: torch.Tensor, g: torch.Tensor, b: torch.Tensor, w: torch.Tensor, state: torch.Tensor | None=None, chunk: int=64 -> tuple[torch.Tensor, torch.Tensor]",
-          "line": 221,
+          "line": 229,
           "doc": "The chunkwise-parallel form (Eqs. 19\u201324): a unit-triangular solve inside a chunk, the state across."
         },
         {
           "kind": "class",
           "name": "KDAPlus",
           "signature": "class KDAPlus",
-          "line": 271,
+          "line": 279,
           "doc": "V4's Gated DeltaNet-2 layer with KDA+'s update and channel-grouped decay gates.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, cache: dict[str, Any] | None=None -> torch.Tensor",
-              "line": 282,
+              "line": 290,
               "doc": ""
             }
           ]
@@ -29571,19 +29571,19 @@
           "kind": "class",
           "name": "MVASWA",
           "signature": "class MVASWA",
-          "line": 327,
+          "line": 335,
           "doc": "V4.2's gated sliding-window attention plus Millennium Vector Attention and prompt anchors.",
           "methods": [
             {
               "name": "reset_mva_bias",
               "signature": "def reset_mva_biasself -> None",
-              "line": 346,
+              "line": 354,
               "doc": "Retention starts at sigmoid(1.5..5.0) over the topics (half-lives of ~3.5 to ~100 tokens)."
             },
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, positions: torch.Tensor, cache: TidepoolCache | None=None -> torch.Tensor",
-              "line": 366,
+              "line": 374,
               "doc": ""
             }
           ]
@@ -29592,13 +29592,13 @@
           "kind": "class",
           "name": "FusedRMSNorm",
           "signature": "class FusedRMSNorm",
-          "line": 477,
+          "line": 485,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
-              "line": 478,
+              "line": 486,
               "doc": ""
             }
           ]
@@ -29607,13 +29607,13 @@
           "kind": "class",
           "name": "FusedSwiGLU",
           "signature": "class FusedSwiGLU",
-          "line": 484,
+          "line": 492,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor -> torch.Tensor",
-              "line": 485,
+              "line": 493,
               "doc": ""
             }
           ]
@@ -29622,7 +29622,7 @@
           "kind": "class",
           "name": "HyperNix0xV425Block",
           "signature": "class HyperNix0xV425Block",
-          "line": 495,
+          "line": 503,
           "doc": "V4.2's block with KDA+ as the recurrent mixer and MVA in the sliding-window layers.",
           "methods": []
         },
@@ -29630,41 +29630,61 @@
           "kind": "class",
           "name": "HyperNix0xV425Model",
           "signature": "class HyperNix0xV425Model",
-          "line": 507,
+          "line": 515,
           "doc": "``forward(input_ids)`` returns logits ``(B, T, V)``; ``forward(input_ids, labels=)`` returns ``{\"loss\": ...}``; ``training_loss(x, y)`` is the training objective; ``new_cache()`` and ``forward(ids, cache=)`` decode, ``generate`` continues.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.Tensor, attn_mask: torch.Tensor | None=None, loops: int | None=None, cache: Any=None, inputs_embeds: torch.Tensor | None=None, labels: torch.Tensor | None=None -> Any",
-              "line": 599,
+              "line": 607,
               "doc": ""
             },
             {
               "name": "training_loss",
               "signature": "def training_lossself, input_ids: torch.Tensor, labels: torch.Tensor, loops: int | None=None -> torch.Tensor",
-              "line": 611,
+              "line": 619,
               "doc": "Next-token cross-entropy (+ z-loss) through the chunked LM head, plus LightMTP and the router balance. *labels* is *input_ids* shifted by one (``-100`` is ignored)."
             },
             {
               "name": "auxiliary_loss",
               "signature": "def auxiliary_lossself, labels: torch.Tensor -> torch.Tensor",
-              "line": 643,
+              "line": 651,
               "doc": "For trainers that compute the cross-entropy themselves: the router balance only."
+            },
+            {
+              "name": "generate",
+              "signature": "def generateself, input_ids: torch.Tensor, max_new_tokens: int=64, temperature: float=0.0, loops: int | None=None, use_cache: bool=True, *, top_k: int=0, top_p: float=1.0, repetition_penalty: float | None=None, repetition_window: int | None=None, no_repeat_ngram: int | None=None -> torch.Tensor",
+              "line": 658,
+              "doc": "Greedy or sampled continuation from the cache, with the config's repetition defaults."
             }
           ]
         },
         {
           "kind": "function",
+          "name": "penalise_repeats",
+          "signature": "def penalise_repeatslogits: torch.Tensor, ids: torch.Tensor, penalty: float=1.1, window: int=256, no_repeat_ngram: int=0 -> torch.Tensor",
+          "line": 690,
+          "doc": "*logits* (B, V) for the next token after *ids* (B, T), with recent tokens penalised."
+        },
+        {
+          "kind": "function",
+          "name": "training_recipe",
+          "signature": "def training_recipecfg: HyperNix0xV425Config -> dict[str, Any]",
+          "line": 775,
+          "doc": ":data:`TRAINING_RECIPE` for *cfg*: ``seq_len`` filled in, the learning rate scaled by size."
+        },
+        {
+          "kind": "function",
           "name": "preset",
           "signature": "def presetname: str -> HyperNix0xV425Config",
-          "line": 686,
+          "line": 792,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "preset_moe",
           "signature": "def preset_moename: str -> HyperNix0xV425MoEConfig",
-          "line": 693,
+          "line": 799,
           "doc": ""
         }
       ],
@@ -29681,6 +29701,30 @@
         }
       ],
       "changes": [
+        {
+          "sha": "3fbbae59",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "V4.2.5: repetition-aware generate, brew trains on the recipe, loud empty corpus files",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def generate(self, input_ids: torch.Tensor, max_new_tokens: int = 64, temperature: float = 0.0,  # type: ignore[override]"
+            },
+            {
+              "kind": "added",
+              "text": "def penalise_repeats(logits: torch.Tensor, ids: torch.Tensor, penalty: float = 1.1, window: int = 256,"
+            },
+            {
+              "kind": "added",
+              "text": "def _pick(logits: torch.Tensor, temperature: float, top_k: int, top_p: float) -> torch.Tensor:"
+            },
+            {
+              "kind": "added",
+              "text": "def training_recipe(cfg: HyperNix0xV425Config) -> dict[str, Any]:"
+            }
+          ]
+        },
         {
           "sha": "b6e7e7ba",
           "date": "2026-12-22",
@@ -66977,7 +67021,7 @@
     {
       "module": "hypernix.t1api.config",
       "source": "src/hypernix/t1api/config.py",
-      "line_count": 787,
+      "line_count": 795,
       "summary": "t1api.config \u2014 environment-variable configuration for the T1 API.",
       "api": [
         {
@@ -66990,61 +67034,61 @@
             {
               "name": "from_env",
               "signature": "def from_envcls, *, load_dotenv: bool=True, dotenv_path: str | Path='.env' -> T1APIConfig",
-              "line": 610,
+              "line": 616,
               "doc": ""
             },
             {
               "name": "is_production",
               "signature": "def is_productionself -> bool",
-              "line": 620,
+              "line": 626,
               "doc": ""
             },
             {
               "name": "storage_backend",
               "signature": "def storage_backendself -> str",
-              "line": 624,
+              "line": 630,
               "doc": ""
             },
             {
               "name": "tls_settings",
               "signature": "def tls_settingsself -> TLSSettings",
-              "line": 627,
+              "line": 633,
               "doc": ""
             },
             {
               "name": "rate_limit_rules",
               "signature": "def rate_limit_rulesself -> Any",
-              "line": 639,
+              "line": 645,
               "doc": "Parsed rate-limit rules, or None to use the defaults."
             },
             {
               "name": "feature_prices",
               "signature": "def feature_pricesself -> dict[str, float]",
-              "line": 657,
+              "line": 663,
               "doc": "``T1_FEATURE_PRICES``, parsed. Malformed JSON or a price that is not a number is dropped with a warning: an unpriced unit shows on the statement as unpriced, which is the honest failure."
             },
             {
               "name": "describe_secrets",
               "signature": "def describe_secretsself -> dict[str, bool]",
-              "line": 679,
+              "line": 685,
               "doc": "Which secrets are set. Values never included \u2014 this is what ``GET /status`` uses to tell an operator what's missing without telling anyone what it is."
             },
             {
               "name": "public_dict",
               "signature": "def public_dictself -> dict[str, object]",
-              "line": 693,
+              "line": 699,
               "doc": "Explicit allowlist of config surfaced by GET /config. Never includes ``token_secret``, ``deploy_secret``, ``database_url``, or any future secret field."
             },
             {
               "name": "production_problems",
               "signature": "def production_problemsself -> list[str]",
-              "line": 750,
+              "line": 758,
               "doc": "Every reason this config is unsafe for production, as text."
             },
             {
               "name": "validate_for_production",
               "signature": "def validate_for_productionself, *, strict: bool | None=None -> None",
-              "line": 842,
+              "line": 850,
               "doc": "Raise ``CONFIG_INVALID`` if this config is unsafe for production."
             }
           ]
@@ -67056,6 +67100,13 @@
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": []
+        },
         {
           "sha": "431772d6",
           "date": "2026-12-15",
@@ -67103,13 +67154,6 @@
           "date": "2026-10-20",
           "author": "Claude",
           "subject": "0.72.8 pt3 (part 2): MCP both ways, /net in the T1 API, public-server counter",
-          "api_changes": []
-        },
-        {
-          "sha": "e89afd46",
-          "date": "2026-10-20",
-          "author": "Claude",
-          "subject": "0.72.8 pt3 (part 1): Claude Code on T1, hnx0xv2image, hnx auto/extra, fixed commands",
           "api_changes": []
         }
       ]
@@ -67863,7 +67907,7 @@
     {
       "module": "hypernix.t1api.deps",
       "source": "src/hypernix/t1api/deps.py",
-      "line_count": 717,
+      "line_count": 722,
       "summary": "t1api.deps \u2014 FastAPI ``Depends()`` wiring.",
       "api": [
         {
@@ -68066,96 +68110,96 @@
           "kind": "function",
           "name": "require_admin",
           "signature": "def require_adminctx: AuthContext -> AuthContext",
-          "line": 502,
+          "line": 508,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_device_registry",
           "signature": "def get_device_registryrequest: Request",
-          "line": 545,
+          "line": 551,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_session_store",
           "signature": "def get_session_storerequest: Request",
-          "line": 549,
+          "line": 555,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_attachment_store",
           "signature": "def get_attachment_storerequest: Request",
-          "line": 553,
+          "line": 559,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_sync_store",
           "signature": "def get_sync_storerequest: Request",
-          "line": 557,
+          "line": 563,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_notification_store",
           "signature": "def get_notification_storerequest: Request",
-          "line": 561,
+          "line": 567,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_search_index",
           "signature": "def get_search_indexrequest: Request",
-          "line": 565,
+          "line": 571,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_runner",
           "signature": "def get_runnerrequest: Request",
-          "line": 569,
+          "line": 575,
           "doc": "The llama.cpp process this server owns, if any."
         },
         {
           "kind": "function",
           "name": "get_memory_store",
           "signature": "def get_memory_storerequest: Request",
-          "line": 574,
+          "line": 580,
           "doc": "Durable per-owner facts, outside any session."
         },
         {
           "kind": "function",
           "name": "get_preference_store",
           "signature": "def get_preference_storerequest: Request",
-          "line": 579,
+          "line": 585,
           "doc": "Per-person settings: profile, system prompt, effort, bounds."
         },
         {
           "kind": "function",
           "name": "get_generation_registry",
           "signature": "def get_generation_registryrequest: Request",
-          "line": 590,
+          "line": 596,
           "doc": "In-flight streamed generations, so Stop has something to stop."
         },
         {
           "kind": "class",
           "name": "HyperLinkPrincipal",
           "signature": "class HyperLinkPrincipal",
-          "line": 596,
+          "line": 602,
           "doc": "Who is making a HyperLink request: a paired device, or a T1 key.",
           "methods": [
             {
               "name": "is_device",
               "signature": "def is_deviceself -> bool",
-              "line": 619,
+              "line": 625,
               "doc": ""
             },
             {
               "name": "label",
               "signature": "def labelself -> str",
-              "line": 623,
+              "line": 629,
               "doc": "What the audit log records. A device is named, not just hashed."
             }
           ]
@@ -68164,21 +68208,21 @@
           "kind": "function",
           "name": "get_hyperlink_principal",
           "signature": "def get_hyperlink_principalrequest: Request, authorization: str | None=Header(default=None) -> HyperLinkPrincipal",
-          "line": 630,
+          "line": 636,
           "doc": "Accept a device token, a **T2S key**, or any normal T1 credential."
         },
         {
           "kind": "function",
           "name": "require_hyperlink_operator",
           "signature": "def require_hyperlink_operatorprincipal: HyperLinkPrincipal=Depends(get_hyperlink_principal) -> HyperLinkPrincipal",
-          "line": 795,
+          "line": 801,
           "doc": "Admin, or partial admin. For reading the server rather than steering it."
         },
         {
           "kind": "function",
           "name": "require_hyperlink_admin",
           "signature": "def require_hyperlink_adminprincipal: HyperLinkPrincipal -> HyperLinkPrincipal",
-          "line": 830,
+          "line": 836,
           "doc": "Pairing and device management are operator actions, not device ones."
         }
       ],
@@ -68194,6 +68238,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": []
+        },
         {
           "sha": "51c7b68b",
           "date": "2026-12-16",
@@ -68264,18 +68315,6 @@
             {
               "kind": "added",
               "text": "def get_runner(request: Request):"
-            }
-          ]
-        },
-        {
-          "sha": "6c58a994",
-          "date": "2026-09-16",
-          "author": "Claude",
-          "subject": "Fix the CI build break, and ship an IPA that can run a model",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def get_memory_store(request: Request):"
             }
           ]
         }
@@ -72864,13 +72903,20 @@
     {
       "module": "hypernix.t1api.routers",
       "source": "src/hypernix/t1api/routers/__init__.py",
-      "line_count": 180,
+      "line_count": 185,
       "summary": "t1api.routers \u2014 one module per resource group, matching the spec's 'PRIMARY ENDPOINT SET'.",
       "api": [],
       "errors": [],
       "deprecations": [],
       "required_modules": [],
       "changes": [
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": []
+        },
         {
           "sha": "4fb4a223",
           "date": "2026-12-12",
@@ -72918,13 +72964,6 @@
           "date": "2026-10-14",
           "author": "t",
           "subject": "HyperLink chats per account/key, signed prompts, ping; web v2 search",
-          "api_changes": []
-        },
-        {
-          "sha": "858eefd0",
-          "date": "2026-09-30",
-          "author": "Claude",
-          "subject": "t1api: /code \u2014 sandboxes that run code, with perms in the web settings grammar",
           "api_changes": []
         }
       ]
@@ -73613,6 +73652,67 @@
             {
               "kind": "added",
               "text": "def admin_rotate("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.t1api.routers.authme",
+      "source": "src/hypernix/t1api/routers/authme.py",
+      "line_count": 132,
+      "summary": "``/authme`` \u2014 \"who am I to this server?\", as a page and as JSON.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "whoami",
+          "signature": "def whoamirequest: Request",
+          "line": 38,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "authme_page",
+          "signature": "def authme_pagerequest: Request",
+          "line": 142,
+          "doc": ""
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "fastapi",
+          "extra": "t1api",
+          "requirement": "fastapi>=0.110,<1"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _enabled(request: Request) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "@router.get(\"/authme/whoami\")"
+            },
+            {
+              "kind": "added",
+              "text": "def whoami(request: Request):"
+            },
+            {
+              "kind": "added",
+              "text": "@router.get(\"/authme\", response_class=HTMLResponse)"
+            },
+            {
+              "kind": "added",
+              "text": "def authme_page(request: Request):"
             }
           ]
         }
@@ -77141,6 +77241,171 @@
             {
               "kind": "added",
               "text": "def show_workspace("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.t1api.routers.openai_compat",
+      "source": "src/hypernix/t1api/routers/openai_compat.py",
+      "line_count": 315,
+      "summary": "``/ai/v1`` \u2014 the OpenAI API, answered by this server's models.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "chat_completions",
+          "signature": "async def chat_completionsrequest: Request",
+          "line": 293,
+          "doc": "Create a chat completion; with ``\"stream\": true``, as server-sent events."
+        },
+        {
+          "kind": "function",
+          "name": "completions",
+          "signature": "async def completionsrequest: Request",
+          "line": 299,
+          "doc": "Legacy text completion. The prompt is sent to the model as one user turn."
+        },
+        {
+          "kind": "function",
+          "name": "embeddings",
+          "signature": "async def embeddingsrequest: Request",
+          "line": 305,
+          "doc": "Embeddings from a registry model, metered like ``/inference/embeddings``."
+        },
+        {
+          "kind": "function",
+          "name": "list_models",
+          "signature": "async def list_modelsrequest: Request",
+          "line": 351,
+          "doc": "The models a request may name, in OpenAI's list shape."
+        },
+        {
+          "kind": "function",
+          "name": "get_model",
+          "signature": "async def get_modelmodel_id: str, request: Request",
+          "line": 367,
+          "doc": ""
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "fastapi",
+          "extra": "t1api",
+          "requirement": "fastapi>=0.110,<1"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "77d9e77e",
+          "date": "2026-12-24",
+          "author": "Rayla",
+          "subject": "Potential fix for pull request finding 'CodeQL / Information exposure through an exception'",
+          "api_changes": []
+        },
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class _Refusal(Exception):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, status: int, message: str, param: str | None = None) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _error(status: int, message: str, request_id: str = \"\", param: str | None = None) -> JSONResponse:"
+            },
+            {
+              "kind": "added",
+              "text": "def _from(exc: Exception) -> _Refusal:"
+            },
+            {
+              "kind": "added",
+              "text": "def _enabled(request: Request) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _principal(request: Request) -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "def _body(raw: bytes) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _requested(body: dict[str, Any]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _choose(request: Request, body: dict[str, Any], ctx: Any, estimate: int):"
+            },
+            {
+              "kind": "added",
+              "text": "def _meter(request: Request, ctx: Any, model: str, governed: bool, prompt: int, completion: int,"
+            },
+            {
+              "kind": "added",
+              "text": "def _text_of(messages: list[dict[str, Any]]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _arguments(body: dict[str, Any], model: str) -> tuple[dict[str, Any], dict[str, Any]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _usage(envelope: dict[str, Any], estimate: int, text: str) -> tuple[int, int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _reply_text(envelope: dict[str, Any]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "async def _chat(request: Request, *, legacy: bool):"
+            },
+            {
+              "kind": "added",
+              "text": "def _sse(obj: dict[str, Any]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _events():"
+            },
+            {
+              "kind": "added",
+              "text": "@router.post(\"/chat/completions\")"
+            },
+            {
+              "kind": "added",
+              "text": "async def chat_completions(request: Request):"
+            },
+            {
+              "kind": "added",
+              "text": "@router.post(\"/completions\")"
+            },
+            {
+              "kind": "added",
+              "text": "async def completions(request: Request):"
+            },
+            {
+              "kind": "added",
+              "text": "@router.post(\"/embeddings\")"
+            },
+            {
+              "kind": "added",
+              "text": "async def embeddings(request: Request):"
+            },
+            {
+              "kind": "added",
+              "text": "def _row(model_id: str) -> dict[str, Any]:"
             }
           ]
         }
@@ -85617,7 +85882,7 @@
     {
       "module": "hypernix.training.brewer",
       "source": "src/hypernix/training/brewer.py",
-      "line_count": 1538,
+      "line_count": 1574,
       "summary": "HyperNix Brewer \u2014 train custom models from scratch with no base architecture.",
       "api": [
         {
@@ -85828,70 +86093,70 @@
         {
           "kind": "function",
           "name": "train_model",
-          "signature": "def train_modelmodel: BrewerModel, config: BrewerConfig, data_path: str | Path, steps: int, lr: float=0.0003, batch_size: int=4, device: str='auto', checkpoint_dir: str | Path | None=None, log_callback: Callable[[int, float], None] | None=None, char_vocab: list[str] | None=None, tokenizer: str | Path | None=None -> list[str]",
-          "line": 809,
+          "signature": "def train_modelmodel: BrewerModel, config: BrewerConfig, data_path: str | Path, steps: int, lr: float | None=None, batch_size: int=4, device: str='auto', checkpoint_dir: str | Path | None=None, log_callback: Callable[[int, float], None] | None=None, char_vocab: list[str] | None=None, tokenizer: str | Path | None=None -> list[str]",
+          "line": 836,
           "doc": "Train *model* in-place on a plain-text corpus."
         },
         {
           "kind": "function",
           "name": "load_config",
           "signature": "def load_configpath: str | Path -> object",
-          "line": 1104,
+          "line": 1147,
           "doc": "A ``config.json`` as the config class its ``arch`` names."
         },
         {
           "kind": "class",
           "name": "Brewer",
           "signature": "class Brewer",
-          "line": 1120,
+          "line": 1163,
           "doc": "High-level API for building, training, and exporting ``hyperNix0x-v2`` models.",
           "methods": [
             {
               "name": "build",
               "signature": "def buildself, device: str='cpu' -> BrewerModel",
-              "line": 1172,
+              "line": 1215,
               "doc": "Instantiate and return the :class:`BrewerModel`."
             },
             {
               "name": "model",
               "signature": "def modelself -> BrewerModel",
-              "line": 1199,
+              "line": 1242,
               "doc": ""
             },
             {
               "name": "train",
-              "signature": "def trainself, data_path: str | Path, steps: int=1000, lr: float=0.0003, batch_size: int=4, device: str='auto', log_callback: Callable[[int, float], None] | None=None -> None",
-              "line": 1206,
+              "signature": "def trainself, data_path: str | Path, steps: int=1000, lr: float | None=None, batch_size: int=4, device: str='auto', log_callback: Callable[[int, float], None] | None=None -> None",
+              "line": 1249,
               "doc": "Train the model on a text corpus. Builds if not yet built."
             },
             {
               "name": "export",
               "signature": "def exportself, out_path: str | Path | None=None, fmt: str='pt', *, outtype: str='f16', tokenizer: str | Path | None=None, context: str | int='auto', arch: str='llama' -> Path",
-              "line": 1241,
+              "line": 1284,
               "doc": "Export the model to a file."
             },
             {
               "name": "save",
               "signature": "def saveself, directory: str | Path | None=None -> Path",
-              "line": 1338,
+              "line": 1381,
               "doc": "Write the model folder every HyperNix loader reads."
             },
             {
               "name": "from_dir",
               "signature": "def from_dircls, directory: str | Path, name: str | None=None -> Brewer",
-              "line": 1365,
+              "line": 1408,
               "doc": "A :class:`Brewer` from a model folder, weights and vocabulary included."
             },
             {
               "name": "save_config",
               "signature": "def save_configself -> Path",
-              "line": 1394,
+              "line": 1437,
               "doc": "Persist the :class:`BrewerConfig` to ``<save_dir>/config.json``."
             },
             {
               "name": "from_checkpoint",
               "signature": "def from_checkpointcls, ckpt_path: str | Path, name: str | None=None -> Brewer",
-              "line": 1405,
+              "line": 1448,
               "doc": "Restore a :class:`Brewer` (with built model) from a ``.pt`` checkpoint."
             }
           ]
@@ -85900,7 +86165,7 @@
           "kind": "function",
           "name": "cli_main",
           "signature": "def cli_mainargv: list[str] | None=None -> None",
-          "line": 1695,
+          "line": 1738,
           "doc": "Entry point for the ``brew`` sub-command family."
         }
       ],
@@ -85917,6 +86182,34 @@
         }
       ],
       "changes": [
+        {
+          "sha": "3fbbae59",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "V4.2.5: repetition-aware generate, brew trains on the recipe, loud empty corpus files",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _recipe(config: object) -> dict | None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _wsd_lambda(steps: int, recipe: dict) -> Callable[[int], float]:"
+            },
+            {
+              "kind": "added",
+              "text": "def factor(step: int) -> float:"
+            },
+            {
+              "kind": "removed",
+              "text": "def _lr_lambda(step: int) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def _cosine(step: int) -> float:"
+            }
+          ]
+        },
         {
           "sha": "b6e7e7ba",
           "date": "2026-12-22",
@@ -85991,26 +86284,6 @@
           "author": "Claude",
           "subject": "HyperNix0xV4.1 in the llama.cpp fork",
           "api_changes": []
-        },
-        {
-          "sha": "407a6660",
-          "date": "2026-12-15",
-          "author": "Claude",
-          "subject": "Add HyperNix0xV4.1 and run the V3 family and V4.1 on Strife",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def _is_v41(config: object) -> bool:"
-            },
-            {
-              "kind": "removed",
-              "text": "def _new_v4(args: argparse.Namespace, *, moe: bool) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def _new_v4(args: argparse.Namespace, *, moe: bool, v41: bool = False) -> None:"
-            }
-          ]
         }
       ]
     },

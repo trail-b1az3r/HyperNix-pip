@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "c4ee53a51893d6bf648268cd1826dd90e71a42a6",
+  "commit": "fd23295d1a0fc7674f53401c6a265e76602db647",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -2687,7 +2687,7 @@
     {
       "module": "hypernix.t1api.config",
       "source": "src/hypernix/t1api/config.py",
-      "line_count": 787,
+      "line_count": 795,
       "summary": "t1api.config \u2014 environment-variable configuration for the T1 API.",
       "api": [
         {
@@ -2700,61 +2700,61 @@
             {
               "name": "from_env",
               "signature": "def from_envcls, *, load_dotenv: bool=True, dotenv_path: str | Path='.env' -> T1APIConfig",
-              "line": 610,
+              "line": 616,
               "doc": ""
             },
             {
               "name": "is_production",
               "signature": "def is_productionself -> bool",
-              "line": 620,
+              "line": 626,
               "doc": ""
             },
             {
               "name": "storage_backend",
               "signature": "def storage_backendself -> str",
-              "line": 624,
+              "line": 630,
               "doc": ""
             },
             {
               "name": "tls_settings",
               "signature": "def tls_settingsself -> TLSSettings",
-              "line": 627,
+              "line": 633,
               "doc": ""
             },
             {
               "name": "rate_limit_rules",
               "signature": "def rate_limit_rulesself -> Any",
-              "line": 639,
+              "line": 645,
               "doc": "Parsed rate-limit rules, or None to use the defaults."
             },
             {
               "name": "feature_prices",
               "signature": "def feature_pricesself -> dict[str, float]",
-              "line": 657,
+              "line": 663,
               "doc": "``T1_FEATURE_PRICES``, parsed. Malformed JSON or a price that is not a number is dropped with a warning: an unpriced unit shows on the statement as unpriced, which is the honest failure."
             },
             {
               "name": "describe_secrets",
               "signature": "def describe_secretsself -> dict[str, bool]",
-              "line": 679,
+              "line": 685,
               "doc": "Which secrets are set. Values never included \u2014 this is what ``GET /status`` uses to tell an operator what's missing without telling anyone what it is."
             },
             {
               "name": "public_dict",
               "signature": "def public_dictself -> dict[str, object]",
-              "line": 693,
+              "line": 699,
               "doc": "Explicit allowlist of config surfaced by GET /config. Never includes ``token_secret``, ``deploy_secret``, ``database_url``, or any future secret field."
             },
             {
               "name": "production_problems",
               "signature": "def production_problemsself -> list[str]",
-              "line": 750,
+              "line": 758,
               "doc": "Every reason this config is unsafe for production, as text."
             },
             {
               "name": "validate_for_production",
               "signature": "def validate_for_productionself, *, strict: bool | None=None -> None",
-              "line": 842,
+              "line": 850,
               "doc": "Raise ``CONFIG_INVALID`` if this config is unsafe for production."
             }
           ]
@@ -2772,6 +2772,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": []
+        },
         {
           "sha": "431772d6",
           "date": "2026-12-15",
@@ -2819,13 +2826,6 @@
           "date": "2026-10-20",
           "author": "Claude",
           "subject": "0.72.8 pt3 (part 2): MCP both ways, /net in the T1 API, public-server counter",
-          "api_changes": []
-        },
-        {
-          "sha": "e89afd46",
-          "date": "2026-10-20",
-          "author": "Claude",
-          "subject": "0.72.8 pt3 (part 1): Claude Code on T1, hnx0xv2image, hnx auto/extra, fixed commands",
           "api_changes": []
         }
       ]
@@ -3603,7 +3603,7 @@
     {
       "module": "hypernix.t1api.deps",
       "source": "src/hypernix/t1api/deps.py",
-      "line_count": 717,
+      "line_count": 722,
       "summary": "t1api.deps \u2014 FastAPI ``Depends()`` wiring.",
       "api": [
         {
@@ -3806,96 +3806,96 @@
           "kind": "function",
           "name": "require_admin",
           "signature": "def require_adminctx: AuthContext -> AuthContext",
-          "line": 502,
+          "line": 508,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_device_registry",
           "signature": "def get_device_registryrequest: Request",
-          "line": 545,
+          "line": 551,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_session_store",
           "signature": "def get_session_storerequest: Request",
-          "line": 549,
+          "line": 555,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_attachment_store",
           "signature": "def get_attachment_storerequest: Request",
-          "line": 553,
+          "line": 559,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_sync_store",
           "signature": "def get_sync_storerequest: Request",
-          "line": 557,
+          "line": 563,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_notification_store",
           "signature": "def get_notification_storerequest: Request",
-          "line": 561,
+          "line": 567,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_search_index",
           "signature": "def get_search_indexrequest: Request",
-          "line": 565,
+          "line": 571,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_runner",
           "signature": "def get_runnerrequest: Request",
-          "line": 569,
+          "line": 575,
           "doc": "The llama.cpp process this server owns, if any."
         },
         {
           "kind": "function",
           "name": "get_memory_store",
           "signature": "def get_memory_storerequest: Request",
-          "line": 574,
+          "line": 580,
           "doc": "Durable per-owner facts, outside any session."
         },
         {
           "kind": "function",
           "name": "get_preference_store",
           "signature": "def get_preference_storerequest: Request",
-          "line": 579,
+          "line": 585,
           "doc": "Per-person settings: profile, system prompt, effort, bounds."
         },
         {
           "kind": "function",
           "name": "get_generation_registry",
           "signature": "def get_generation_registryrequest: Request",
-          "line": 590,
+          "line": 596,
           "doc": "In-flight streamed generations, so Stop has something to stop."
         },
         {
           "kind": "class",
           "name": "HyperLinkPrincipal",
           "signature": "class HyperLinkPrincipal",
-          "line": 596,
+          "line": 602,
           "doc": "Who is making a HyperLink request: a paired device, or a T1 key.",
           "methods": [
             {
               "name": "is_device",
               "signature": "def is_deviceself -> bool",
-              "line": 619,
+              "line": 625,
               "doc": ""
             },
             {
               "name": "label",
               "signature": "def labelself -> str",
-              "line": 623,
+              "line": 629,
               "doc": "What the audit log records. A device is named, not just hashed."
             }
           ]
@@ -3904,21 +3904,21 @@
           "kind": "function",
           "name": "get_hyperlink_principal",
           "signature": "def get_hyperlink_principalrequest: Request, authorization: str | None=Header(default=None) -> HyperLinkPrincipal",
-          "line": 630,
+          "line": 636,
           "doc": "Accept a device token, a **T2S key**, or any normal T1 credential."
         },
         {
           "kind": "function",
           "name": "require_hyperlink_operator",
           "signature": "def require_hyperlink_operatorprincipal: HyperLinkPrincipal=Depends(get_hyperlink_principal) -> HyperLinkPrincipal",
-          "line": 795,
+          "line": 801,
           "doc": "Admin, or partial admin. For reading the server rather than steering it."
         },
         {
           "kind": "function",
           "name": "require_hyperlink_admin",
           "signature": "def require_hyperlink_adminprincipal: HyperLinkPrincipal -> HyperLinkPrincipal",
-          "line": 830,
+          "line": 836,
           "doc": "Pairing and device management are operator actions, not device ones."
         }
       ],
@@ -3934,6 +3934,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": []
+        },
         {
           "sha": "51c7b68b",
           "date": "2026-12-16",
@@ -4004,18 +4011,6 @@
             {
               "kind": "added",
               "text": "def get_runner(request: Request):"
-            }
-          ]
-        },
-        {
-          "sha": "6c58a994",
-          "date": "2026-09-16",
-          "author": "Claude",
-          "subject": "Fix the CI build break, and ship an IPA that can run a model",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def get_memory_store(request: Request):"
             }
           ]
         }
@@ -8760,7 +8755,7 @@
     {
       "module": "hypernix.t1api.routers",
       "source": "src/hypernix/t1api/routers/__init__.py",
-      "line_count": 180,
+      "line_count": 185,
       "summary": "t1api.routers \u2014 one module per resource group, matching the spec's 'PRIMARY ENDPOINT SET'.",
       "api": [],
       "errors": [],
@@ -8773,6 +8768,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": []
+        },
         {
           "sha": "4fb4a223",
           "date": "2026-12-12",
@@ -8820,13 +8822,6 @@
           "date": "2026-10-14",
           "author": "t",
           "subject": "HyperLink chats per account/key, signed prompts, ping; web v2 search",
-          "api_changes": []
-        },
-        {
-          "sha": "858eefd0",
-          "date": "2026-09-30",
-          "author": "Claude",
-          "subject": "t1api: /code \u2014 sandboxes that run code, with perms in the web settings grammar",
           "api_changes": []
         }
       ]
@@ -9515,6 +9510,67 @@
             {
               "kind": "added",
               "text": "def admin_rotate("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.t1api.routers.authme",
+      "source": "src/hypernix/t1api/routers/authme.py",
+      "line_count": 132,
+      "summary": "``/authme`` \u2014 \"who am I to this server?\", as a page and as JSON.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "whoami",
+          "signature": "def whoamirequest: Request",
+          "line": 38,
+          "doc": ""
+        },
+        {
+          "kind": "function",
+          "name": "authme_page",
+          "signature": "def authme_pagerequest: Request",
+          "line": 142,
+          "doc": ""
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "fastapi",
+          "extra": "t1api",
+          "requirement": "fastapi>=0.110,<1"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def _enabled(request: Request) -> bool:"
+            },
+            {
+              "kind": "added",
+              "text": "@router.get(\"/authme/whoami\")"
+            },
+            {
+              "kind": "added",
+              "text": "def whoami(request: Request):"
+            },
+            {
+              "kind": "added",
+              "text": "@router.get(\"/authme\", response_class=HTMLResponse)"
+            },
+            {
+              "kind": "added",
+              "text": "def authme_page(request: Request):"
             }
           ]
         }
@@ -13043,6 +13099,171 @@
             {
               "kind": "added",
               "text": "def show_workspace("
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "hypernix.t1api.routers.openai_compat",
+      "source": "src/hypernix/t1api/routers/openai_compat.py",
+      "line_count": 315,
+      "summary": "``/ai/v1`` \u2014 the OpenAI API, answered by this server's models.",
+      "api": [
+        {
+          "kind": "function",
+          "name": "chat_completions",
+          "signature": "async def chat_completionsrequest: Request",
+          "line": 293,
+          "doc": "Create a chat completion; with ``\"stream\": true``, as server-sent events."
+        },
+        {
+          "kind": "function",
+          "name": "completions",
+          "signature": "async def completionsrequest: Request",
+          "line": 299,
+          "doc": "Legacy text completion. The prompt is sent to the model as one user turn."
+        },
+        {
+          "kind": "function",
+          "name": "embeddings",
+          "signature": "async def embeddingsrequest: Request",
+          "line": 305,
+          "doc": "Embeddings from a registry model, metered like ``/inference/embeddings``."
+        },
+        {
+          "kind": "function",
+          "name": "list_models",
+          "signature": "async def list_modelsrequest: Request",
+          "line": 351,
+          "doc": "The models a request may name, in OpenAI's list shape."
+        },
+        {
+          "kind": "function",
+          "name": "get_model",
+          "signature": "async def get_modelmodel_id: str, request: Request",
+          "line": 367,
+          "doc": ""
+        }
+      ],
+      "errors": [],
+      "deprecations": [],
+      "required_modules": [
+        {
+          "module": "fastapi",
+          "extra": "t1api",
+          "requirement": "fastapi>=0.110,<1"
+        }
+      ],
+      "changes": [
+        {
+          "sha": "77d9e77e",
+          "date": "2026-12-24",
+          "author": "Rayla",
+          "subject": "Potential fix for pull request finding 'CodeQL / Information exposure through an exception'",
+          "api_changes": []
+        },
+        {
+          "sha": "c4ac6363",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "T1: OpenAI API at /ai/v1 and /authme; refuse bootstrap keys through a local proxy",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class _Refusal(Exception):"
+            },
+            {
+              "kind": "added",
+              "text": "def __init__(self, status: int, message: str, param: str | None = None) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _error(status: int, message: str, request_id: str = \"\", param: str | None = None) -> JSONResponse:"
+            },
+            {
+              "kind": "added",
+              "text": "def _from(exc: Exception) -> _Refusal:"
+            },
+            {
+              "kind": "added",
+              "text": "def _enabled(request: Request) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def _principal(request: Request) -> Any:"
+            },
+            {
+              "kind": "added",
+              "text": "def _body(raw: bytes) -> dict[str, Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _requested(body: dict[str, Any]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _choose(request: Request, body: dict[str, Any], ctx: Any, estimate: int):"
+            },
+            {
+              "kind": "added",
+              "text": "def _meter(request: Request, ctx: Any, model: str, governed: bool, prompt: int, completion: int,"
+            },
+            {
+              "kind": "added",
+              "text": "def _text_of(messages: list[dict[str, Any]]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _arguments(body: dict[str, Any], model: str) -> tuple[dict[str, Any], dict[str, Any]]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _usage(envelope: dict[str, Any], estimate: int, text: str) -> tuple[int, int]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _reply_text(envelope: dict[str, Any]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "async def _chat(request: Request, *, legacy: bool):"
+            },
+            {
+              "kind": "added",
+              "text": "def _sse(obj: dict[str, Any]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def _events():"
+            },
+            {
+              "kind": "added",
+              "text": "@router.post(\"/chat/completions\")"
+            },
+            {
+              "kind": "added",
+              "text": "async def chat_completions(request: Request):"
+            },
+            {
+              "kind": "added",
+              "text": "@router.post(\"/completions\")"
+            },
+            {
+              "kind": "added",
+              "text": "async def completions(request: Request):"
+            },
+            {
+              "kind": "added",
+              "text": "@router.post(\"/embeddings\")"
+            },
+            {
+              "kind": "added",
+              "text": "async def embeddings(request: Request):"
+            },
+            {
+              "kind": "added",
+              "text": "def _row(model_id: str) -> dict[str, Any]:"
             }
           ]
         }
@@ -20417,6 +20638,56 @@
     {
       "method": "POST",
       "router": "router",
+      "path": "/ai/v1/chat/completions",
+      "handler": "chat_completions",
+      "response_model": null,
+      "source": "src/hypernix/t1api/routers/openai_compat.py",
+      "line": 292,
+      "tag": "openai"
+    },
+    {
+      "method": "POST",
+      "router": "router",
+      "path": "/ai/v1/completions",
+      "handler": "completions",
+      "response_model": null,
+      "source": "src/hypernix/t1api/routers/openai_compat.py",
+      "line": 298,
+      "tag": "openai"
+    },
+    {
+      "method": "POST",
+      "router": "router",
+      "path": "/ai/v1/embeddings",
+      "handler": "embeddings",
+      "response_model": null,
+      "source": "src/hypernix/t1api/routers/openai_compat.py",
+      "line": 304,
+      "tag": "openai"
+    },
+    {
+      "method": "GET",
+      "router": "router",
+      "path": "/ai/v1/models",
+      "handler": "list_models",
+      "response_model": null,
+      "source": "src/hypernix/t1api/routers/openai_compat.py",
+      "line": 350,
+      "tag": "openai"
+    },
+    {
+      "method": "GET",
+      "router": "router",
+      "path": "/ai/v1/models/{model_id:path}",
+      "handler": "get_model",
+      "response_model": null,
+      "source": "src/hypernix/t1api/routers/openai_compat.py",
+      "line": 366,
+      "tag": "openai"
+    },
+    {
+      "method": "POST",
+      "router": "router",
       "path": "/atc/handshake",
       "handler": "handshake",
       "response_model": null,
@@ -20583,6 +20854,26 @@
       "source": "src/hypernix/t1api/routers/auth.py",
       "line": 48,
       "tag": "auth"
+    },
+    {
+      "method": "GET",
+      "router": "router",
+      "path": "/authme",
+      "handler": "authme_page",
+      "response_model": null,
+      "source": "src/hypernix/t1api/routers/authme.py",
+      "line": 141,
+      "tag": "authme"
+    },
+    {
+      "method": "GET",
+      "router": "router",
+      "path": "/authme/whoami",
+      "handler": "whoami",
+      "response_model": null,
+      "source": "src/hypernix/t1api/routers/authme.py",
+      "line": 37,
+      "tag": "authme"
     },
     {
       "method": "POST",

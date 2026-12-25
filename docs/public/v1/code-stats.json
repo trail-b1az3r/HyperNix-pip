@@ -13,16 +13,16 @@
       "vendors"
     ]
   },
-  "total_lines": 351316,
-  "code_files": 1320,
+  "total_lines": 352207,
+  "code_files": 1324,
   "by_area": [
     {
       "area": "src",
-      "lines": 194994
+      "lines": 195607
     },
     {
       "area": "tests",
-      "lines": 93221
+      "lines": 93499
     },
     {
       "area": "ios",
@@ -80,7 +80,7 @@
   "by_language": [
     {
       "language": "Python",
-      "lines": 285125
+      "lines": 286016
     },
     {
       "language": "Swift",
@@ -157,16 +157,16 @@
       "lines": 1633
     },
     {
+      "path": "src/hypernix/training/brewer.py",
+      "lines": 1574
+    },
+    {
       "path": "src/hypernix/interfaces/hyped_pro_app/src/app.ts",
       "lines": 1565
     },
     {
       "path": "src/hypernix/quant/hyprslug.py",
       "lines": 1561
-    },
-    {
-      "path": "src/hypernix/training/brewer.py",
-      "lines": 1538
     },
     {
       "path": "install-t1.sh",
@@ -248,12 +248,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 585657,
-      "deletions": 28877,
-      "net": 556780,
-      "changes": 614534,
-      "commits": 474,
-      "files": 2033
+      "additions": 586751,
+      "deletions": 28892,
+      "net": 557859,
+      "changes": 615643,
+      "commits": 477,
+      "files": 2037
     },
     {
       "author": "minerofthesoal",
@@ -302,12 +302,12 @@
     },
     {
       "author": "Rayla",
-      "additions": 6227,
-      "deletions": 1626,
-      "net": 4601,
-      "changes": 7853,
-      "commits": 168,
-      "files": 80
+      "additions": 6231,
+      "deletions": 1628,
+      "net": 4603,
+      "changes": 7859,
+      "commits": 169,
+      "files": 81
     },
     {
       "author": "qwen.ai[bot]",
@@ -329,6 +329,6 @@
     }
   ],
   "history_available": true,
-  "commit": "c4ee53a51893d6bf648268cd1826dd90e71a42a6",
+  "commit": "fd23295d1a0fc7674f53401c6a265e76602db647",
   "generated_at": null
 }
