@@ -400,6 +400,12 @@ class T1APIConfig:
     # this server's models (0.72.8a3). On: it is authenticated like every
     # other route and adds no way in that /inference does not have.
     anthropic_enabled: bool = field(default_factory=lambda: _bool_env("T1_ANTHROPIC_ENABLED", True))
+    # /ai/v1: the OpenAI API (chat/completions, completions, embeddings,
+    # models), so any OpenAI client runs on this server (0.73.4). On, for
+    # the reason /v1 is: authenticated like every route, no new way in.
+    openai_enabled: bool = field(default_factory=lambda: _bool_env("T1_OPENAI_ENABLED", True))
+    # /authme: check a key and get the /ai/v1 setup, as a page and JSON.
+    authme_enabled: bool = field(default_factory=lambda: _bool_env("T1_AUTHME_ENABLED", True))
     # The model that answers when a client asks for a Claude model by
     # name (Claude Code always does). Empty: whatever the runner serves.
     claude_code_model: str = field(default_factory=lambda: os.environ.get("T1_CLAUDE_CODE_MODEL", ""))
@@ -723,6 +729,8 @@ class T1APIConfig:
             "hyperlink_enabled": self.hyperlink_enabled,
             "mcp_enabled": self.mcp_enabled,
             "anthropic_enabled": self.anthropic_enabled,
+            "openai_enabled": self.openai_enabled,
+            "authme_enabled": self.authme_enabled,
             "mcp_remote_enabled": self.mcp_remote_enabled,
             "mcp_hugging_face": self.mcp_hugging_face,
             "net_remote_run": self.net_remote_run,

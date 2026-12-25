@@ -84,6 +84,14 @@ Breaking changes: none.
 - **`hnx-t1 runner stream`** (also `hypernix-t1 built-in-runner stream`) sends one prompt to the model the built-in runner is serving and prints the reply token by token, then who answered, the time to the first token and the rate on stderr, so `> file` keeps only the reply. It goes through `/inference/chat/stream`, so the key checks, quota and metering are the same as for any client, and it is the model alone: no chat history, no HyperLink system prompt and no tools (`hnx-t1 chat` is the conversation).
   - `-s` a system prompt, `-m` another registered model, `-n`, `-t`, `--top-p` and `--stop` (sent only when given), `-q` the reply alone, `--events` each chunk as one JSON line. The prompt can be piped in.
   - When nothing arrives for `--timeout` seconds (300) it says whether it was waiting for the first token or the next one and exits 1 instead of hanging. Ctrl-C stops the reply, and the server stops generating it.
+- ✨ **The OpenAI API at `/ai/v1`**: `GET /ai/v1/models`, `POST /ai/v1/chat/completions` (with `"stream": true` as server-sent events, and `stream_options.include_usage`), `POST /ai/v1/completions` and `POST /ai/v1/embeddings`. Point any OpenAI client at `https://<server>/ai/v1` with a T1 key as its API key. The model is chosen as `/v1/messages` chooses it: a registry model under the key's plan and quota, or the runner's loaded model, which also answers `default`, `hypernix`, `local` and the `gpt-*` names clients send by default. Usage is metered as `feature=openai`, and errors use OpenAI's envelope. `T1_OPENAI_ENABLED=0` turns it off. [T1 API](T1-API.md#openai-api-aiv1).
+- ✨ **`/authme`**: a page where you paste a T1 key and see its type, scopes, expiry and models, the `/ai/v1` base URL with curl and Python examples, and a button that makes a short-lived token (`POST /auth/token`). The key stays in the page. `GET /authme/whoami` is the same as JSON for `Authorization: Bearer`. `T1_AUTHME_ENABLED=0` turns it off. [T1 API](T1-API.md#authme).
+
+
+
+### Fixes
+
+- 🔒 A bootstrap key is refused when its request came through a tunnel or reverse proxy on the server's own machine (cloudflared, caddy). Such a request arrives from 127.0.0.1, which the bootstrap key's "this machine only" check took for a local one. It now also needs nettrust to call the origin loopback, which it doesn't when an unvouched forwarded header comes with it.
 
 
 
@@ -97,6 +105,7 @@ Breaking changes: none.
 
 ### Documentation
 
+- [T1 API](T1-API.md#openai-api-aiv1) covers `/ai/v1`, [`/authme`](T1-API.md#authme) and [running T1 behind a Cloudflare tunnel](T1-API.md#behind-a-cloudflare-tunnel).
 - [CLI](CLI.md#hypernix-t1-built-in-runner) covers `stream`.
 - New page [HyperNix0xV4.2](HyperNix0xV4.2.md); [Architectures](Architectures.md) lists it.
 - New page [hyped-pro](Hyped-Pro.md), linked from [CLI](CLI.md).
@@ -106,6 +115,7 @@ Breaking changes: none.
 ### Tests
 
 - `tests/models/test_hnx0xv4_2_5.py`: the repetition penalty and its window, `no_repeat_ngram`, greedy and penalised decoding against the full pass (cached and not), `top_k`/`top_p`, configs from before the new fields, and `training_recipe`. `tests/training/test_brewer_v425_recipe.py`: Brewer picks the recipe for V4.2.5 and only for it, and the WSD schedule. `tests/full/test_train.py`: JSONL and CSV files without the text column.
+- `tests/t1api/test_openai_authme.py`: `/ai/v1` chat, streaming, legacy completions, embeddings, models, default-model names, passed-through options, bad requests and the off switch; `/authme` and `/authme/whoami`; and through a same-machine proxy, that keyless mode and a bootstrap key are both refused.
 - hyped-pro: `test/screen.test.ts` drives the whole screen in OpenTUI's test renderer against a fake bridge (the welcome box, replies, modes, the `/` and `@` menus, `!`, `#`, permission prompts, interrupting, history, quitting). `test/claude_style.test.ts` covers the new modules. `tests/interfaces/test_hyped_pro_modes.py` covers the bridge's modes.
 - `tests/wrap/test_wrap_hf.py` runs its whole battery on V4, V4.1, V4.2, V4.2-MoE, V4.2.5, V4.2.5-MoE and V5 too: native logits, padding, greedy and sampled cached generation, labels, export through the Auto classes, and loops. `tests/models/test_hnx0xv4.py` brews, trains and wraps V4.1, V4.2 and V4.2-MoE.
 - `tests/models/test_hnx0xv4_2.py`: each switch, the zero-start of the new parts, the value residual, cache-exact decoding (with and without Tidepool, 1 and 2 loops), training with experts and quantization-aware steps, the config round trip and registry, the parameter overhead, and `ema_merge`.

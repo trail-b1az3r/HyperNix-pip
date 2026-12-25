@@ -279,6 +279,32 @@ saved config (see [Waiter-TUI.md](Waiter-TUI.md)) but doesn't itself
 change server-side behavior — the two flags above are what actually
 matter on the server.
 
+### Behind a Cloudflare tunnel
+
+A named [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/) puts T1 on a public hostname with no open port. Point the tunnel's public hostname at a reverse proxy on the same machine (caddy, nginx), not at T1's port directly, and **don't** list `127.0.0.1` in `T1_TRUSTED_PROXIES`:
+
+- Everything the tunnel brings arrives from `127.0.0.1` with an `X-Forwarded-For` header. With no trusted proxy configured, [nettrust](#authentication) calls such a request *public*, so keyless trusted-network mode never applies to it and every call needs a key, even with `T1_TRUSTED_NETWORK=1`.
+- Listing `127.0.0.1` as a trusted proxy would make T1 believe the header's last hop, which a local proxy sets to `127.0.0.1` itself, and the whole internet would be keyless.
+- A bootstrap key is refused through the tunnel as well (0.73.4).
+- Per-client rate limiting sees one client (the proxy). Turn on Cloudflare's own rate limiting for the hostname if you need it per visitor.
+
+A caddy site that exposes only the API and the pages people need:
+
+```caddyfile
+:8089 {
+	bind 127.0.0.1
+	@open path /authme /authme/* /ai/v1/* /auth/token /auth/t1/validate /health /health/*
+	handle @open {
+		reverse_proxy 127.0.0.1:8001
+	}
+	handle {
+		respond "Not found" 404
+	}
+}
+```
+
+Then add the hostname to the tunnel with the service `http://127.0.0.1:8089`.
+
 ## Architecture
 
 ```
@@ -397,6 +423,32 @@ parameter-count string, e.g. `nanonix-mini-lite` not `85b-25.25b`),
 `routing_priority` and `fallback_model` are recorded starting in Beta 1
 but not yet *acted on* — the router/cascade engine that walks the
 fallback chain is Beta 2 (see [Roadmap](#roadmap)).
+
+## OpenAI API (`/ai/v1`)
+
+New in 0.73.4. Any OpenAI client works against a T1 server: set its base URL to `https://<server>/ai/v1` and its API key to a T1 key (or a scoped token from `POST /auth/token`).
+
+| Route | What it does |
+| --- | --- |
+| `GET /ai/v1/models`, `GET /ai/v1/models/{id}` | The models a request may name |
+| `POST /ai/v1/chat/completions` | Chat. `"stream": true` streams server-sent events ending in `data: [DONE]`; `stream_options.include_usage` adds a usage chunk |
+| `POST /ai/v1/completions` | Legacy text completion; the prompt is sent as one user turn |
+| `POST /ai/v1/embeddings` | Embeddings from a registry model |
+
+The model is chosen as for [`/v1/messages`](#authentication): a registry model under the key's plan, assignment and quota, or else the model the built-in runner has loaded. `default`, `hypernix`, `local`, an empty name and the `gpt-*`/`o1`-style names clients send by default all mean the runner's model (or `T1_CLAUDE_CODE_MODEL` when set). The reply's `model` is the model that ran. `temperature`, `top_p`, `max_tokens` (or `max_completion_tokens`), `stop`, `tools`, `tool_choice`, `seed`, `response_format` and the usual sampling options are passed to the backend. Usage is metered with `feature=openai`. Errors use OpenAI's `{"error": {"message", "type", "param", "code"}}` envelope.
+
+```python
+from openai import OpenAI
+client = OpenAI(base_url="https://t1.example/ai/v1", api_key=T1_KEY)
+print(client.chat.completions.create(model="default",
+      messages=[{"role": "user", "content": "Hi"}]).choices[0].message.content)
+```
+
+`T1_OPENAI_ENABLED=0` turns the routes off (404).
+
+## authme
+
+`GET /authme` is a page for checking a key: paste it, and it shows the key's type, scopes and expiry, the models it can call, the `/ai/v1` base URL with curl and Python examples, and a button that makes a short-lived token. The key is kept in the page only, never stored or put in a URL. `GET /authme/whoami` answers the same as JSON for `Authorization: Bearer <key>` (401 without one, outside keyless trusted-network mode). `T1_AUTHME_ENABLED=0` turns both off.
 
 ## Authentication
 
