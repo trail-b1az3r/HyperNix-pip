@@ -80,7 +80,8 @@ from .hnx0xv4_2 import GatedSWA, HyperNix0xV42Block, HyperNix0xV42Config, HyperN
 
 __all__ = ["ARCH", "ARCH_MOE", "V425_FAMILY", "MIXERS", "HyperNix0xV425Config", "HyperNix0xV425MoEConfig",
            "HyperNix0xV425Model", "KDAPlus", "MVASWA", "PRESETS", "MOE_PRESETS", "preset", "preset_moe",
-           "is_v425_config", "config_from_dict", "kda_plus_chunked", "kda_plus_recurrent", "TRAINING_RECIPE"]
+           "is_v425_config", "config_from_dict", "kda_plus_chunked", "kda_plus_recurrent", "TRAINING_RECIPE",
+           "training_recipe", "penalise_repeats"]
 
 ARCH = "hypernix0x-v4.2.5"
 ARCH_MOE = "hypernix0x-v4.2.5-moe"
@@ -107,6 +108,11 @@ class HyperNix0xV425Config(HyperNix0xV42Config):
     z_loss: float = 1e-4
     ce_chunk: int = 2048              # tokens per chunk of the LM head in training_loss
     fused_kernels: bool = True        # use hypernix.pascalfuse where its kernels are built and verified
+    # generate()'s defaults: a tiny model decoded greedily falls into loops ("the water cycle ... the
+    # water cycle"), so V4.2.5 penalises tokens it has just written unless the caller says otherwise.
+    repetition_penalty: float = 1.1   # CTRL-style: divide a recent token's positive logit by this; 1.0 turns it off
+    repetition_window: int = 256      # how many of the last tokens (prompt included) the penalty looks at; 0: all
+    no_repeat_ngram: int = 0          # ban an n-gram that already occurs in the text; 0 turns it off
     name: str = "hypernix0x-v4.2.5-custom"
     arch: str = field(default=ARCH)
 
@@ -124,6 +130,8 @@ class HyperNix0xV425Config(HyperNix0xV42Config):
             raise ValueError("mva_topics and anchor_tokens are 0 (off) or more")
         if self.mtp_weight < 0 or self.mtp_offset < 1 or self.z_loss < 0 or self.ce_chunk < 1:
             raise ValueError("mtp_weight >= 0, mtp_offset >= 1, z_loss >= 0 and ce_chunk >= 1")
+        if self.repetition_penalty < 1.0 or self.repetition_window < 0 or self.no_repeat_ngram < 0:
+            raise ValueError("repetition_penalty >= 1.0 (1.0: off), repetition_window >= 0 and no_repeat_ngram >= 0")
 
     def decay_width(self) -> int:
         """Decay gates per recurrent head."""
@@ -644,6 +652,80 @@ class HyperNix0xV425Model(HyperNix0xV42Model):
         """For trainers that compute the cross-entropy themselves: the router balance only."""
         return self.aux_loss if any(isinstance(b.ffn, MoE) for b in self.blocks) else torch.zeros(())
 
+    # -- decoding ------------------------------------------------------------------
+
+    @torch.no_grad()
+    def generate(self, input_ids: torch.Tensor, max_new_tokens: int = 64, temperature: float = 0.0,  # type: ignore[override]
+                 loops: int | None = None, use_cache: bool = True, *, top_k: int = 0, top_p: float = 1.0,
+                 repetition_penalty: float | None = None, repetition_window: int | None = None,
+                 no_repeat_ngram: int | None = None) -> torch.Tensor:
+        """Greedy or sampled continuation from the cache, with the config's repetition defaults.
+
+        ``repetition_penalty``, ``repetition_window`` and ``no_repeat_ngram`` default to the
+        config's (1.1, 256 and 0 for a new model); pass ``repetition_penalty=1.0`` for plain
+        greedy decoding. ``top_k`` and ``top_p`` apply only when sampling (``temperature > 0``)."""
+        cfg = self.cfg
+        penalty = cfg.repetition_penalty if repetition_penalty is None else float(repetition_penalty)
+        window = cfg.repetition_window if repetition_window is None else int(repetition_window)
+        ngram = cfg.no_repeat_ngram if no_repeat_ngram is None else int(no_repeat_ngram)
+        if penalty < 1.0 or window < 0 or ngram < 0:
+            raise ValueError("repetition_penalty >= 1.0, repetition_window >= 0 and no_repeat_ngram >= 0")
+        was_training = self.training
+        self.eval()
+        ids = input_ids
+        cache = self.new_cache(loops) if use_cache else None
+        logits = (self(ids, cache=cache) if cache is not None else self(ids, loops=loops))[:, -1]
+        for step in range(max_new_tokens):
+            logits = penalise_repeats(logits.float(), ids, penalty, window, ngram)
+            nxt = _pick(logits, temperature, top_k, top_p)
+            ids = torch.cat([ids, nxt], dim=1)
+            if step + 1 < max_new_tokens:
+                logits = (self(nxt, cache=cache) if cache is not None else self(ids, loops=loops))[:, -1]
+        if cache is not None:
+            self.last_cache = cache.stats()
+        self.train(was_training)
+        return ids
+
+
+def penalise_repeats(logits: torch.Tensor, ids: torch.Tensor, penalty: float = 1.1, window: int = 256,
+                     no_repeat_ngram: int = 0) -> torch.Tensor:
+    """*logits* (B, V) for the next token after *ids* (B, T), with recent tokens penalised.
+
+    The penalty is CTRL's (Keskar et al. 2019, as in Transformers' ``repetition_penalty``): a
+    positive logit of a token among the last *window* tokens is divided by *penalty*, a negative
+    one multiplied. ``no_repeat_ngram=n`` bans each token that would complete an n-gram already
+    in *ids*. A new tensor; *logits* is left as it was."""
+    out = logits.clone()
+    if penalty > 1.0 and ids.shape[1]:
+        recent = ids if window <= 0 else ids[:, -window:]
+        picked = out.gather(1, recent)
+        out.scatter_(1, recent, torch.where(picked > 0, picked / penalty, picked * penalty))
+    n = no_repeat_ngram
+    if n > 0 and ids.shape[1] >= n:
+        rows = ids.tolist()
+        for b, row in enumerate(rows):
+            prefix = tuple(row[len(row) - n + 1:]) if n > 1 else ()
+            banned = {row[i + n - 1] for i in range(len(row) - n + 1) if tuple(row[i:i + n - 1]) == prefix}
+            if banned:
+                out[b, list(banned)] = float("-inf")
+    return out
+
+
+def _pick(logits: torch.Tensor, temperature: float, top_k: int, top_p: float) -> torch.Tensor:
+    """The next token (B, 1): argmax, or a sample with top-k / nucleus filtering."""
+    if temperature <= 0:
+        return logits.argmax(-1, keepdim=True)
+    z = logits / temperature
+    if top_k > 0 and top_k < z.shape[-1]:
+        kth = z.topk(top_k, dim=-1).values[:, -1:]
+        z = z.masked_fill(z < kth, float("-inf"))
+    if top_p < 1.0:
+        order = z.sort(dim=-1, descending=True)
+        probs = torch.softmax(order.values, -1)
+        drop = probs.cumsum(-1) - probs > top_p          # keep the smallest set reaching top_p (the top one always)
+        z = z.scatter(1, order.indices, order.values.masked_fill(drop, float("-inf")))
+    return torch.multinomial(torch.softmax(z, -1), 1)
+
 
 # ---------------------------------------------------------------------------
 # Presets: hnx-mini sizes, all under 15M parameters
@@ -676,11 +758,35 @@ MOE_PRESETS: dict[str, dict[str, Any]] = {
 #: A starting recipe for these sizes, from the papers this architecture uses: the MVA
 #: paper's AdamW at 3e-3 for 8M models with 1% warmup, a flat phase and a 20% decay
 #: (IMU-1 found 20% of 1-sqrt decay matched cosine at 70M), z-loss 1e-4, fp32 on Pascal.
+#: ``seq_len`` 0 trains at the config's ``max_seq_len``: a model trained only on 512-token
+#: windows has never seen the positions past 512 that a 1664-token context promises.
 TRAINING_RECIPE: dict[str, Any] = {
     "optimizer": "adamw", "learning_rate": 3e-3, "min_learning_rate": 0.0, "betas": (0.9, 0.95),
     "weight_decay": 0.1, "scheduler": "wsd", "warmup_fraction": 0.01, "decay_fraction": 0.2,
-    "grad_clip": 1.0, "dtype": "float32", "seq_len": 512, "batch_tokens": 32_768,
+    "grad_clip": 1.0, "dtype": "float32", "seq_len": 0, "batch_tokens": 32_768,
 }
+
+#: Above this many parameters the recipe's learning rate shrinks with 1 / sqrt(params), to 6e-4
+#: at the least; 3e-3 is the MVA paper's rate for its 8M models, not a rate tested at 77M.
+_RECIPE_FULL_LR_PARAMS = 15_000_000
+_RECIPE_MIN_LR = 6e-4
+
+
+def training_recipe(cfg: HyperNix0xV425Config) -> dict[str, Any]:
+    """:data:`TRAINING_RECIPE` for *cfg*: ``seq_len`` filled in, the learning rate scaled by size.
+
+    hyperNix.4.0.1-nano-core (3.5M parameters) trained at a peak of 2e-4, an order of magnitude
+    under what models that small take, and ended underfit; this is what ``hnx brew train`` uses
+    for V4.2.5 and V5 when no ``--lr`` is given."""
+    out = dict(TRAINING_RECIPE)
+    out["seq_len"] = int(out["seq_len"]) or int(cfg.max_seq_len)
+    params = cfg.inference_params()
+    lr = float(out["learning_rate"])
+    if params > _RECIPE_FULL_LR_PARAMS:
+        lr = max(_RECIPE_MIN_LR, lr * math.sqrt(_RECIPE_FULL_LR_PARAMS / params))
+    out["learning_rate"] = lr
+    out["params"] = params
+    return out
 
 
 def preset(name: str) -> HyperNix0xV425Config:

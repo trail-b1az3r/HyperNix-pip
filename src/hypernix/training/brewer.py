@@ -806,12 +806,39 @@ def model_tokenizer(folder: str | Path) -> Path | None:
     return None
 
 
+def _recipe(config: object) -> dict | None:
+    """V4.2.5's (and V5's) training recipe for *config*; ``None`` for every other architecture."""
+    if not _is_v425(config):
+        return None
+    from ..models.hnx0xv4_2_5 import training_recipe
+
+    return training_recipe(config)  # type: ignore[arg-type]
+
+
+def _wsd_lambda(steps: int, recipe: dict) -> Callable[[int], float]:
+    """Warmup-stable-decay: linear warm-up, flat, then a 1 - sqrt(t) decay to 0 over the last part."""
+    warmup = max(1, round(steps * float(recipe.get("warmup_fraction", 0.01))))
+    decay = float(recipe.get("decay_fraction", 0.2))
+    floor = float(recipe.get("min_learning_rate", 0.0)) / max(float(recipe["learning_rate"]), 1e-12)
+
+    def factor(step: int) -> float:
+        if step < warmup:
+            return step / warmup
+        progress = step / max(1, steps)
+        start = 1.0 - decay
+        if decay <= 0 or progress < start:
+            return 1.0
+        return max(floor, 1.0 - math.sqrt(min(1.0, (progress - start) / decay)))
+
+    return factor
+
+
 def train_model(
     model: BrewerModel,
     config: BrewerConfig,
     data_path: str | Path,
     steps: int,
-    lr: float = 3e-4,
+    lr: float | None = None,
     batch_size: int = 4,
     device: str = "auto",
     checkpoint_dir: str | Path | None = None,
@@ -830,7 +857,10 @@ def train_model(
         config:         The :class:`BrewerConfig` used to build *model*.
         data_path:      Path to a UTF-8 text file used as the training corpus.
         steps:          Total number of gradient update steps.
-        lr:             AdamW learning rate.
+        lr:             AdamW peak learning rate. ``None``: V4.2.5 and V5 use their
+                        :func:`~hypernix.models.hnx0xv4_2_5.training_recipe` (3e-3 under
+                        15M parameters, warmup-stable-decay, their full context); every
+                        other architecture 3e-4 with warmup and cosine, as before.
         batch_size:     Sequences per micro-batch.
         device:         ``"auto"`` selects CUDA → MPS → CPU automatically.
         checkpoint_dir: Directory to save ``step_*.pt`` checkpoints every 500
@@ -862,8 +892,15 @@ def train_model(
     model = model.to(_device)
     model.train()
 
+    # ---- Recipe -----------------------------------------------------------
+    recipe = _recipe(config)
+    if lr is None:
+        lr = float(recipe["learning_rate"]) if recipe else 3e-4
+
     # ---- Dataset ----------------------------------------------------------
-    seq_len = min(config.max_seq_len, 512)   # cap training length for RAM
+    # V4.2.5 trains at its full context, so every position it is used at has been trained;
+    # the others keep the 512-token cap (RAM).
+    seq_len = int(recipe["seq_len"]) if recipe else min(config.max_seq_len, 512)
     dataset: _SimpleTextDataset
     if tokenizer is not None:
         if char_vocab:
@@ -896,14 +933,19 @@ def train_model(
         eps=1e-8,
     )
 
-    # Linear warm-up over the first 10% of steps, then cosine decay.
+    # Linear warm-up over the first 10% of steps, then cosine decay; V4.2.5's recipe:
+    # 1% warm-up, flat, then 1 - sqrt(t) over the last 20%.
+    _lr_lambda = _wsd_lambda(steps, recipe) if recipe and recipe.get("scheduler") == "wsd" else None
     warmup_steps = max(1, steps // 10)
 
-    def _lr_lambda(step: int) -> float:
+    def _cosine(step: int) -> float:
         if step < warmup_steps:
             return step / warmup_steps
         progress = (step - warmup_steps) / max(1, steps - warmup_steps)
         return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress))
+
+    if _lr_lambda is None:
+        _lr_lambda = _cosine
 
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, _lr_lambda)
 
@@ -917,7 +959,8 @@ def train_model(
     print(
         f"[brewer] Training '{config.name}' — "
         f"{model.num_params():,} params on {_device} "
-        f"for {steps} steps (seq_len={seq_len}, batch={batch_size}"
+        f"for {steps} steps (seq_len={seq_len}, batch={batch_size}, lr={lr:.1e}"
+        + (", V4.2.5 recipe" if recipe else "")
         + (f", {len(dataset.data):,} tokens of its tokenizer" if tokenizer is not None else "") + ").",
         flush=True,
     )
@@ -1207,7 +1250,7 @@ class Brewer:
         self,
         data_path: str | Path,
         steps: int = 1000,
-        lr: float = 3e-4,
+        lr: float | None = None,
         batch_size: int = 4,
         device: str = "auto",
         log_callback: Callable[[int, float], None] | None = None,
@@ -1633,7 +1676,7 @@ def _cmd_train(args: argparse.Namespace) -> None:
         brewer.train(
             data_path=args.data,
             steps=int(args.steps),
-            lr=float(args.lr),
+            lr=None if args.lr is None else float(args.lr),
             batch_size=int(args.batch_size),
             device=args.device,
         )
@@ -1738,7 +1781,9 @@ def cli_main(argv: list[str] | None = None) -> None:
     p_train.add_argument("--dir", default=None, help="The model's folder, instead of --name.")
     p_train.add_argument("--data", required=True, help="Path to training text file.")
     p_train.add_argument("--steps", default=1000, type=int, help="Training steps.")
-    p_train.add_argument("--lr", default=3e-4, type=float, help="Learning rate.")
+    p_train.add_argument("--lr", default=None, type=float,
+                         help="Peak learning rate (default: V4.2.5/V5 use their recipe, 3e-3 under 15M "
+                              "parameters; other architectures 3e-4).")
     p_train.add_argument("--batch-size", default=4, type=int, help="Batch size.")
     p_train.add_argument("--device", default="auto", help="Device: auto | cpu | cuda | mps.")
 

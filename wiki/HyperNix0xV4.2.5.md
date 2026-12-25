@@ -27,6 +27,8 @@ has stays. The changes below each have a `config.json` switch.
 | `mtp_weight`, `mtp_offset` | `0.1`, `2` | LightMTP: a small MLP reads the last hidden state at `t` and predicts the (stop-gradient) hidden state entering the coda at `t + 2`, with a cosine loss. Used only in training. | LightMTP, [arXiv:2610.06031](https://arxiv.org/abs/2610.06031) |
 | `z_loss` | `1e-4` | Keeps the softmax normaliser near zero. | IMU-1, [arXiv:2602.02522](https://arxiv.org/abs/2602.02522) |
 | `ce_chunk` | `2048` | `training_loss` runs the LM head and the loss a chunk of tokens at a time, so the full `(tokens × vocab)` logits never exist at once. | LLMQ, [arXiv:2512.15306](https://arxiv.org/abs/2512.15306) |
+| `repetition_penalty`, `repetition_window` | `1.1`, `256` | `generate()` divides the positive logit of a token seen in the last 256 tokens by 1.1 (and multiplies a negative one), so a tiny model decoded greedily does not fall into a loop. `generate(..., repetition_penalty=1.0)` turns it off for one call. | CTRL, [arXiv:1909.05858](https://arxiv.org/abs/1909.05858) |
+| `no_repeat_ngram` | `0` | Bans the token that would repeat an n-gram already in the text. Off by default, since code repeats short n-grams on purpose. | — |
 | `fused_kernels` | `true` | RMSNorm, SwiGLU, the LM-head loss and the KDA+ decoding step use [`hypernix.pascalfuse`](#the-gtx-1080-kernels) where those kernels are built and verified, and PyTorch everywhere else. | — |
 
 A new model starts with MVA's forget biases spread over [1.5, 5.0] (half-lives
@@ -53,7 +55,16 @@ comes from more loops: `model(ids, loops=n)` runs up to `max_loops` (twice
 `hypernix.models.hnx0xv4_2_5.TRAINING_RECIPE` is a starting point taken from
 the papers: AdamW at 3e-3, betas (0.9, 0.95), weight decay 0.1, 1% warmup, a
 flat phase, then a 20% decay (`scheduler: "wsd"` in `hypernix.full.train`,
-with IMU-1's 1 − √t shape), and fp32 on Pascal.
+with IMU-1's 1 − √t shape), and fp32 on Pascal. `training_recipe(cfg)` fills
+it in for one config: it trains at the config's `max_seq_len`, and above 15M
+parameters the rate shrinks with 1/√size, to 6e-4 at the least (3e-3 was
+measured at 8M, not at 77M). `hnx brew train` uses it when no `--lr` is given.
+
+A tiny model wants a rate this high: hyperNix.4.0.1-nano-core (3.5M, V3)
+trained at a peak of 2e-4 and ended underfit, looping in its samples. If you
+train with your own script, check that every data source actually delivered
+its tokens: a source whose text sits under another column name (english_quotes
+keeps it under `quote`) can give nothing without an error.
 
 ## The hnx-mini tokenizer
 

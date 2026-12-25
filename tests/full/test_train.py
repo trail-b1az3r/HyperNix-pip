@@ -102,3 +102,23 @@ def test_wsd_schedule_is_flat_then_decays_as_one_minus_sqrt(tmp_path):
     assert lrs[95] == pytest.approx(1 - (5 / 20) ** 0.5)                     # 1 - sqrt(t) decay
     with pytest.raises(ValueError, match="decay_fraction"):
         FullTrainConfig(tmp_path, tmp_path / "d", tmp_path / "o", scheduler="wsd", decay_fraction=0).validate()
+
+
+def test_a_jsonl_file_with_no_text_column_stops_the_run_loudly(tmp_path):
+    """english_quotes keeps its text under "quote"; read as "text" it once fed a run 0 tokens, silently."""
+    (tmp_path / "a.jsonl").write_text(json.dumps({"text": "kept"}) + "\n")
+    (tmp_path / "b.jsonl").write_text("".join(json.dumps({"quote": f"q{i}", "author": "x"}) + "\n" for i in range(3)))
+    with pytest.raises(ValueError, match=r"b\.jsonl.*'text'.*\['quote', 'author'\]"):
+        list(_iter_text_files(tmp_path, "text"))
+    assert list(_iter_text_files(tmp_path / "b.jsonl", "quote")) == ["q0", "q1", "q2"]
+
+
+def test_a_csv_file_with_no_text_column_stops_the_run_loudly(tmp_path):
+    (tmp_path / "c.csv").write_text("quote,author\nhello,x\n")
+    with pytest.raises(ValueError, match=r"c\.csv.*\['quote', 'author'\]"):
+        list(_iter_text_files(tmp_path, "text"))
+
+
+def test_some_empty_records_are_still_fine(tmp_path):
+    (tmp_path / "d.jsonl").write_text(json.dumps({"text": ""}) + "\n" + json.dumps({"text": "ok"}) + "\n")
+    assert list(_iter_text_files(tmp_path, "text")) == ["ok"]

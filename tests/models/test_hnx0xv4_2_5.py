@@ -250,3 +250,95 @@ def test_fused_modules_keep_the_same_parameters_and_numbers():
     ids = torch.randint(1, 97, (1, 15))
     with torch.no_grad():
         torch.testing.assert_close(fused(ids), plain(ids))
+
+
+# -- decoding defaults that keep a tiny model off loops (the hyperNix.4.0.1-nano lesson) ------
+
+
+def test_new_configs_penalise_repeats_and_old_config_dicts_still_load():
+    cfg = v425.HyperNix0xV425Config(**TINY)
+    assert (cfg.repetition_penalty, cfg.repetition_window, cfg.no_repeat_ngram) == (1.1, 256, 0)
+    old = {k: v for k, v in dataclasses.asdict(cfg).items()
+           if k not in ("repetition_penalty", "repetition_window", "no_repeat_ngram")}
+    back = v425.HyperNix0xV425Config.from_dict(old)
+    assert back.repetition_penalty == 1.1
+    with pytest.raises(ValueError):
+        v425.HyperNix0xV425Config(**{**TINY, "repetition_penalty": 0.9})
+    with pytest.raises(ValueError):
+        v425.HyperNix0xV425Config(**{**TINY, "no_repeat_ngram": -1})
+
+
+def test_penalise_repeats_divides_positive_and_multiplies_negative_logits():
+    logits = torch.tensor([[2.0, -2.0, 1.0, 3.0]])
+    ids = torch.tensor([[0, 1, 1]])
+    out = v425.penalise_repeats(logits, ids, penalty=2.0, window=256)
+    torch.testing.assert_close(out, torch.tensor([[1.0, -4.0, 1.0, 3.0]]))
+    assert torch.equal(logits, torch.tensor([[2.0, -2.0, 1.0, 3.0]]))     # the input is left alone
+    # the window only looks back that far
+    out = v425.penalise_repeats(logits, ids, penalty=2.0, window=1)
+    torch.testing.assert_close(out, torch.tensor([[2.0, -4.0, 1.0, 3.0]]))
+    # 1.0 is off
+    assert torch.equal(v425.penalise_repeats(logits, ids, penalty=1.0), logits)
+
+
+def test_no_repeat_ngram_bans_the_token_that_would_repeat_an_ngram():
+    logits = torch.zeros(1, 6)
+    ids = torch.tensor([[3, 4, 5, 3, 4]])                   # "3 4" was followed by 5 before
+    out = v425.penalise_repeats(logits, ids, penalty=1.0, no_repeat_ngram=3)
+    assert out[0, 5] == float("-inf") and torch.isfinite(out[0, :5]).all()
+
+
+def test_generate_uses_the_config_penalty_and_one_turns_it_off():
+    model = _model()
+    ids = torch.randint(1, 97, (1, 6))
+    plain = model.generate(ids, max_new_tokens=16, repetition_penalty=1.0)
+    ref = ids
+    with torch.no_grad():                                   # plain greedy: argmax of the full pass each step
+        for _ in range(16):
+            ref = torch.cat([ref, model(ref)[:, -1].argmax(-1, keepdim=True)], 1)
+    assert torch.equal(plain, ref)
+    # with the default penalty every step picks the argmax of the penalised logits
+    out = model.generate(ids, max_new_tokens=16)
+    seq = ids
+    with torch.no_grad():
+        for _ in range(16):
+            logits = v425.penalise_repeats(model(seq)[:, -1].float(), seq, 1.1, 256, 0)
+            seq = torch.cat([seq, logits.argmax(-1, keepdim=True)], 1)
+    assert torch.equal(out, seq)
+    # cached and uncached decoding agree with the penalty on too
+    assert torch.equal(out, model.generate(ids, max_new_tokens=16, use_cache=False))
+
+
+def test_no_repeat_ngram_one_never_writes_a_token_twice():
+    model = _model()
+    ids = torch.randint(1, 97, (1, 4))
+    out = model.generate(ids, max_new_tokens=24, repetition_penalty=1.0, no_repeat_ngram=1)
+    new = out[0, 4:].tolist()
+    assert len(set(new)) == len(new) and not set(new) & set(ids[0].tolist())
+
+
+def test_sampling_with_top_k_one_is_greedy():
+    model = _model()
+    ids = torch.randint(1, 97, (1, 5))
+    torch.manual_seed(0)
+    sampled = model.generate(ids, max_new_tokens=8, temperature=1.0, top_k=1)
+    assert torch.equal(sampled, model.generate(ids, max_new_tokens=8))
+    torch.manual_seed(0)
+    nucleus = model.generate(ids, max_new_tokens=8, temperature=1.0, top_p=1e-6)
+    assert torch.equal(nucleus, sampled)
+
+
+# -- the training recipe -------------------------------------------------------------------
+
+
+def test_training_recipe_trains_at_full_context_and_scales_the_rate_down_for_big_models():
+    small = v425.training_recipe(v425.preset("mini-3m"))
+    assert small["seq_len"] == v425.preset("mini-3m").max_seq_len
+    assert small["learning_rate"] == 3e-3 and small["scheduler"] == "wsd"
+    big = v425.HyperNix0xV425Config(**{**v425.PRESETS["mini-14m"], "d_model": 640, "n_layers": 12,
+                                       "n_heads": 8, "attn_heads": 8, "n_kv_heads": 2, "d_ff": 1536,
+                                       "max_seq_len": 1664})
+    rec = v425.training_recipe(big)
+    assert rec["params"] > 15_000_000 and v425._RECIPE_MIN_LR <= rec["learning_rate"] < 3e-3
+    assert rec["seq_len"] == 1664
+    assert v425.TRAINING_RECIPE["learning_rate"] == 3e-3          # the module's recipe is not changed
