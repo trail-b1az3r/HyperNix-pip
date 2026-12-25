@@ -202,3 +202,16 @@ class TestThroughATunnel:
         assert local.get("/authme/whoami", headers=_auth(boot)).status_code == 200
         proxied = local.get("/authme/whoami", headers={**_auth(boot), "X-Forwarded-For": "198.51.100.7"})
         assert proxied.status_code == 403
+
+
+def test_a_backend_failure_does_not_leak_its_details(km, tmp_path, key):
+    from hypernix.bridge.lmstudio import LMStudioError
+
+    client = TestClient(_app(km, tmp_path), client=("203.0.113.9", 5000))
+    with mock.patch(BRIDGE) as bridge:
+        backend = _backend()
+        backend.chat.side_effect = LMStudioError("connection refused at /home/ceo/secret/path")
+        bridge.return_value = backend
+        r = client.post("/ai/v1/chat/completions", json=BODY, headers=_auth(key))
+    assert r.status_code == 503
+    assert "/home/ceo" not in r.text and "server log" in r.json()["error"]["message"]
