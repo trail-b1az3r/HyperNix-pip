@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "fe90d589e631691db9480a3265f2f94edfbd53b9",
+  "commit": "56b9e8cb9bc2296da631a9cdf83e4022fb0f3a2d",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -32179,7 +32179,7 @@
     {
       "module": "hypernix.models.neo_oven",
       "source": "src/hypernix/models/neo_oven.py",
-      "line_count": 1633,
+      "line_count": 1640,
       "summary": "neo_oven \u2014 Unified, production-ready model management, generation, and data utilities.",
       "api": [
         {
@@ -32368,73 +32368,73 @@
             {
               "name": "complete",
               "signature": "def completeself, prompt: str, *, max_new_tokens: int=256, temperature: float=0.2, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1141,
+              "line": 1148,
               "doc": "Continue ``prompt`` as code / text."
             },
             {
               "name": "fill",
               "signature": "def fillself, prefix: str, suffix: str, *, max_new_tokens: int=128, temperature: float=0.2, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=FIM_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1161,
+              "line": 1168,
               "doc": "Fill-in-the-middle generation (starcoder FIM convention)."
             },
             {
               "name": "chat",
               "signature": "def chatself, messages: list[dict[str, str]], *, max_new_tokens: int=256, temperature: float=0.7, top_k: int=40, top_p: float=0.95, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> str",
-              "line": 1198,
+              "line": 1205,
               "doc": "Run a chat turn given a ``[{\"role\": ..., \"content\": ...}]`` list."
             },
             {
               "name": "stream",
               "signature": "def streamself, prompt: str, *, max_new_tokens: int=256, temperature: float=0.7, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None",
-              "line": 1219,
+              "line": 1226,
               "doc": "Token-by-token generator. Yields decoded text as it arrives."
             },
             {
               "name": "generate_batch",
               "signature": "def generate_batchself, prompts: list[str], *, max_new_tokens: int=128, temperature: float=0.7, top_k: int=40, top_p: float=0.95, stop: tuple[str, ...]=DEFAULT_STOPS, seed: int | None=None, should_stop: Callable[[], bool] | None=None -> list[str]",
-              "line": 1312,
+              "line": 1319,
               "doc": "Generate completions for multiple prompts sequentially."
             },
             {
               "name": "freeze_backbone",
               "signature": "def freeze_backboneself, prefix: str='embed_tokens' -> int",
-              "line": 1354,
+              "line": 1361,
               "doc": "Freeze parameters matching ``prefix``. Returns frozen count."
             },
             {
               "name": "unfreeze_backbone",
               "signature": "def unfreeze_backboneself, prefix: str='*' -> int",
-              "line": 1358,
+              "line": 1365,
               "doc": "Unfreeze parameters matching ``prefix``. Returns unfrozen count."
             },
             {
               "name": "memory_stats",
               "signature": "def memory_statsself -> ParamStats",
-              "line": 1362,
+              "line": 1369,
               "doc": "Return :class:`ParamStats` for the loaded model."
             },
             {
               "name": "vram",
               "signature": "def vramself -> dict[str, float]",
-              "line": 1366,
+              "line": 1373,
               "doc": "Return CUDA VRAM usage in MB. Empty dict on CPU-only systems."
             },
             {
               "name": "build_judge_corpus",
               "signature": "def build_judge_corpusself, prompts: Sequence[str], *, max_new_tokens: int=64, temperature: float=0.7, label_rule: Callable[[str, str], str] | None=None -> JudgeCorpus",
-              "line": 1374,
+              "line": 1381,
               "doc": "Generate responses and return a :class:`JudgeCorpus` for reward model training."
             },
             {
               "name": "train",
               "signature": "def trainself, dataset_path: Path | str, out_dir: Path | str | None=None, *, steps: int=1000, batch_size: int=2, context_length: int=512, lr: float=0.0003, weight_decay: float=0.1, grad_clip: float=1.0, log_every: int=10, save_every: int=500, seed: int | None=None, quiet: bool=False, optimizer_class: type | None=None, use_abbicus: bool=False, use_turbo_abbicus: bool=False, use_stml: bool=False, untrained_max_context: int=8192, segment_length: int=512, compute_framework: Any | None=None, metrics: bool | TrainingMetrics=False -> Path",
-              "line": 1390,
+              "line": 1397,
               "doc": "Continue-pretrain on a raw-text file."
             },
             {
               "name": "save_pt",
               "signature": "def save_ptself, out_path: Path | str -> Path",
-              "line": 1540,
+              "line": 1547,
               "doc": "Save a self-contained torch.load()-able bundle."
             }
           ]
@@ -32443,77 +32443,77 @@
           "kind": "function",
           "name": "preheat_brewed",
           "signature": "def preheat_brewedpath: Path | str, *, tokenizer_source: Path | str | None=None, device: str | None=None, dtype: str='float32', gpu_layers: int | None=None -> NeoOven",
-          "line": 1559,
+          "line": 1566,
           "doc": "Load a ``hyperNix0x-v2`` model into a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "new_brewed",
           "signature": "def new_brewedout_dir: Path | str, *, preset: str='small', device: str | None=None, dtype: str='float32', tokenizer_source: Path | str | None=None -> NeoOven",
-          "line": 1658,
+          "line": 1665,
           "doc": "A fresh, untrained ``hyperNix0x-v2`` model in a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "preheat",
           "signature": "def preheatrepo_id: str='ray0rf1re/hyper-nix.1', *, local_dir: Path | str | None=None, revision: str | None=None, token: str | None=None, device: str | None=None, dtype: str='float32', quiet: bool=False, allow_download: bool=True -> NeoOven",
-          "line": 1701,
+          "line": 1708,
           "doc": "Download (if necessary) + load a HyperNix snapshot into a :class:`NeoOven`."
         },
         {
           "kind": "function",
           "name": "new_oven",
           "signature": "def new_ovenout_dir: Path | str, *, arch: str='hypernix', vocab_size: int=32000, hidden_size: int=1024, intermediate_size: int=4096, num_hidden_layers: int=16, num_attention_heads: int=16, num_key_value_heads: int | None=None, max_position_embeddings: int=2048, tokenizer_source: Path | str | None=None, device: str | None=None, dtype: str='float32', seed: int | None=None -> NeoOven",
-          "line": 1772,
+          "line": 1779,
           "doc": "Create a fresh untrained :class:`NeoOven` from an architecture preset."
         },
         {
           "kind": "function",
           "name": "bake_code",
           "signature": "def bake_codesource: NeoOven | Path | str, prompt: str, **kwargs: Any -> str",
-          "line": 1816,
+          "line": 1823,
           "doc": "Convenience: accepts a preheated NeoOven or a snapshot path/URL."
         },
         {
           "kind": "function",
           "name": "fill_middle",
           "signature": "def fill_middlesource: NeoOven | Path | str, prefix: str, suffix: str, **kwargs: Any -> str",
-          "line": 1822,
+          "line": 1829,
           "doc": "Convenience FIM API \u2014 accepts a preheated NeoOven or a snapshot path."
         },
         {
           "kind": "function",
           "name": "load_pt",
           "signature": "def load_ptpt_path: Path | str, *, device: str | None=None -> NeoOven",
-          "line": 1828,
+          "line": 1835,
           "doc": "Rehydrate a NeoOven from a ``save_pt`` bundle."
         },
         {
           "kind": "function",
           "name": "plot_loss_curve",
           "signature": "def plot_loss_curvepairs: Sequence[tuple[int, float]], out_path: Path | str, *, title: str='Training loss' -> Path",
-          "line": 1858,
+          "line": 1865,
           "doc": "Alias for new_fridge.plot_loss_curve \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "plot_score_distribution",
           "signature": "def plot_score_distributionscores: Sequence[float], out_path: Path | str, *, title: str='Judge score distribution', bins: int=20 -> Path",
-          "line": 1863,
+          "line": 1870,
           "doc": "Alias for new_fridge.plot_score_distribution \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "plot_round_losses",
           "signature": "def plot_round_lossesrounds: Sequence[Sequence[tuple[int, float]]], out_path: Path | str, *, title: str='Multi-round training loss', round_labels: Sequence[str] | None=None -> Path",
-          "line": 1868,
+          "line": 1875,
           "doc": "Alias for new_fridge.plot_round_losses \u2014 kept for compatibility."
         },
         {
           "kind": "function",
           "name": "synthesize_judge_corpus",
           "signature": "def synthesize_judge_corpusn: int, out_path: Path | str, *, seed: int | None=0, good_ratio: float=0.5 -> Path",
-          "line": 1874,
+          "line": 1881,
           "doc": "Alias for the old mediocre_fridge.synthesize_judge_corpus."
         }
       ],
@@ -32533,6 +32533,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "aaaefde4",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "wrap: prompt a ChatML tokenizer in ChatML and stop at <|im_end|>",
+          "api_changes": []
+        },
         {
           "sha": "5f98ff79",
           "date": "2026-12-17",
@@ -32598,13 +32605,6 @@
           "date": "2026-11-12",
           "author": "Claude",
           "subject": "hnx chat never downloads on its own; relay works in a 512-token context",
-          "api_changes": []
-        },
-        {
-          "sha": "802be03d",
-          "date": "2026-10-28",
-          "author": "Claude",
-          "subject": "Runners: CPU offloading",
           "api_changes": []
         }
       ]
@@ -91080,20 +91080,34 @@
     {
       "module": "hypernix.wrap.hf",
       "source": "src/hypernix/wrap/hf.py",
-      "line_count": 425,
+      "line_count": 446,
       "summary": "hypernix.wrap.hf \u2014 HyperNix0xV3, V3-2, V3-3 and the V4 family to V5 as a Transformers model.",
       "api": [
+        {
+          "kind": "function",
+          "name": "default_chat_template",
+          "signature": "def default_chat_templatevocab: dict[str, int] -> str",
+          "line": 74,
+          "doc": "ChatML when *vocab* has both of ChatML's turn markers, else the plain ``role: content`` format."
+        },
+        {
+          "kind": "function",
+          "name": "stop_token_ids",
+          "signature": "def stop_token_idstokenizer: PreTrainedTokenizerFast -> int | list[int] | None",
+          "line": 79,
+          "doc": "Where generation stops: EOS, and ``<|im_end|>`` too when the tokenizer has it."
+        },
         {
           "kind": "class",
           "name": "HyperNixHFConfig",
           "signature": "class HyperNixHFConfig",
-          "line": 77,
+          "line": 103,
           "doc": "A HyperNix ``config.json`` (``native``) with the fields Transformers reads.",
           "methods": [
             {
               "name": "arch",
               "signature": "def archself -> str",
-              "line": 103,
+              "line": 129,
               "doc": ""
             }
           ]
@@ -91102,37 +91116,37 @@
           "kind": "class",
           "name": "HyperNixCache",
           "signature": "class HyperNixCache",
-          "line": 107,
+          "line": 133,
           "doc": "``generate()``'s cache: V3-3 compact caches, and the model that reads them.",
           "methods": [
             {
               "name": "get_seq_length",
               "signature": "def get_seq_lengthself, layer_idx: int | None=0 -> int",
-              "line": 135,
+              "line": 161,
               "doc": ""
             },
             {
               "name": "tokens",
               "signature": "def tokensself, row: int=0 -> int",
-              "line": 138,
+              "line": 164,
               "doc": "Real tokens the cache holds for *row*."
             },
             {
               "name": "read",
               "signature": "def readself, input_ids: torch.Tensor, mask: torch.Tensor | None, loops: int | None -> torch.Tensor",
-              "line": 142,
+              "line": 168,
               "doc": "Logits for the columns *input_ids*, which follow those already read."
             },
             {
               "name": "reorder_cache",
               "signature": "def reorder_cacheself, beam_idx: torch.LongTensor -> None",
-              "line": 166,
+              "line": 192,
               "doc": ""
             },
             {
               "name": "crop",
               "signature": "def cropself, max_length: int -> None",
-              "line": 170,
+              "line": 196,
               "doc": ""
             }
           ]
@@ -91141,55 +91155,55 @@
           "kind": "class",
           "name": "HyperNixForCausalLM",
           "signature": "class HyperNixForCausalLM",
-          "line": 174,
+          "line": 200,
           "doc": "A native HyperNix0xV3 / V3-2 / V3-3 / V4 / V4.1 / V4.2 / V4.2.5 / V5 model behind ``PreTrainedModel``.",
           "methods": [
             {
               "name": "get_input_embeddings",
               "signature": "def get_input_embeddingsself -> torch.nn.Module",
-              "line": 206,
+              "line": 232,
               "doc": ""
             },
             {
               "name": "set_input_embeddings",
               "signature": "def set_input_embeddingsself, value: torch.nn.Module -> None",
-              "line": 209,
+              "line": 235,
               "doc": ""
             },
             {
               "name": "get_output_embeddings",
               "signature": "def get_output_embeddingsself -> torch.nn.Module",
-              "line": 212,
+              "line": 238,
               "doc": ""
             },
             {
               "name": "set_output_embeddings",
               "signature": "def set_output_embeddingsself, value: torch.nn.Module -> None",
-              "line": 215,
+              "line": 241,
               "doc": ""
             },
             {
               "name": "loops_supported",
               "signature": "def loops_supportedself -> bool",
-              "line": 219,
+              "line": 245,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, input_ids: torch.LongTensor | None=None, attention_mask: torch.Tensor | None=None, labels: torch.LongTensor | None=None, loops: int | None=None, past_key_values: HyperNixCache | None=None, use_cache: bool | None=None, return_dict: bool | None=None, **kwargs: Any -> CausalLMOutputWithPast | tuple",
-              "line": 267,
+              "line": 293,
               "doc": ""
             },
             {
               "name": "prepare_inputs_for_generation",
               "signature": "def prepare_inputs_for_generationself, input_ids: torch.Tensor, past_key_values: Any=None, attention_mask: torch.Tensor | None=None, loops: int | None=None, use_cache: bool | None=None, **kwargs: Any -> dict[str, Any]",
-              "line": 307,
+              "line": 333,
               "doc": ""
             },
             {
               "name": "load_native_state",
               "signature": "def load_native_stateself, state: dict[str, torch.Tensor] -> None",
-              "line": 330,
+              "line": 356,
               "doc": "Load a native ``model.safetensors`` state dict (HyperNix's tensor names)."
             }
           ]
@@ -91198,42 +91212,42 @@
           "kind": "function",
           "name": "register",
           "signature": "def register -> None",
-          "line": 341,
+          "line": 367,
           "doc": "Make ``AutoConfig`` / ``AutoModelForCausalLM`` know ``hypernix_native``."
         },
         {
           "kind": "function",
           "name": "native_folder",
           "signature": "def native_foldersource: str | Path -> Path",
-          "line": 354,
+          "line": 380,
           "doc": "A local folder for *source*: a path, a brewed model's name or a Hub repo (downloaded)."
         },
         {
           "kind": "function",
           "name": "load_tokenizer",
           "signature": "def load_tokenizersource: str | Path -> PreTrainedTokenizerFast",
-          "line": 378,
+          "line": 404,
           "doc": "The model's ``tokenizer.json`` as a Transformers fast tokenizer."
         },
         {
           "kind": "function",
           "name": "load_model",
           "signature": "def load_modelsource: str | Path, *, device: str | None=None, dtype: str | torch.dtype | None=None, tokenizer: PreTrainedTokenizerFast | None=None -> HyperNixForCausalLM",
-          "line": 421,
+          "line": 447,
           "doc": "A :class:`HyperNixForCausalLM` from a native folder, name or Hub repo, or an exported one."
         },
         {
           "kind": "function",
           "name": "from_pretrained",
           "signature": "def from_pretrainedsource: str | Path, *, device: str | None=None, dtype: str | torch.dtype | None=None, torch_dtype: str | torch.dtype | None=None -> tuple[HyperNixForCausalLM, PreTrainedTokenizerFast]",
-          "line": 458,
+          "line": 484,
           "doc": "``(model, tokenizer)`` for a native HyperNix model (V3 or V4 family): a folder, a brewed model's name or a Hub repo."
         },
         {
           "kind": "function",
           "name": "export",
           "signature": "def exportsource: str | Path, out_dir: str | Path, *, push_to: str | None=None, private: bool=False -> Path",
-          "line": 477,
+          "line": 503,
           "doc": "Write *source* as a Transformers folder; optionally upload it to the Hub repo *push_to*."
         }
       ],
@@ -91255,6 +91269,22 @@
         }
       ],
       "changes": [
+        {
+          "sha": "aaaefde4",
+          "date": "2026-12-25",
+          "author": "Claude",
+          "subject": "wrap: prompt a ChatML tokenizer in ChatML and stop at <|im_end|>",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def default_chat_template(vocab: dict[str, int]) -> str:"
+            },
+            {
+              "kind": "added",
+              "text": "def stop_token_ids(tokenizer: PreTrainedTokenizerFast) -> int | list[int] | None:"
+            }
+          ]
+        },
         {
           "sha": "bd9765e3",
           "date": "2026-12-22",

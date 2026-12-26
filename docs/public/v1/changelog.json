@@ -182,6 +182,13 @@
         },
         {
           "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "The Transformers export prompts a ChatML model in ChatML. A tokenizer with no chat template of its own got the plain role: content layout, even when it had <|im_start|> and <|im_end|> and the model was trained on ChatML (hypernix401's chat tunes, such as hyperNix.4.0.1-nano)\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
           "label": "docs",
           "category": "Documentation",
           "text": "[T1 API](T1-API.md#openai-api-aiv1) covers /ai/v1, [/authme](T1-API.md#authme) and [running T1 behind a Cloudflare tunnel](T1-API.md#behind-a-cloudflare-tunnel).",
