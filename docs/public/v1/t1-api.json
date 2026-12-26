@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "56b9e8cb9bc2296da631a9cdf83e4022fb0f3a2d",
+  "commit": "fa9d896884ce8a47df78c94e3ff38dcc29c42cdc",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
