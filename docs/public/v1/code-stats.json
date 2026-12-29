@@ -13,16 +13,16 @@
       "vendors"
     ]
   },
-  "total_lines": 352403,
-  "code_files": 1325,
+  "total_lines": 353166,
+  "code_files": 1327,
   "by_area": [
     {
       "area": "src",
-      "lines": 195686
+      "lines": 196046
     },
     {
       "area": "tests",
-      "lines": 93616
+      "lines": 94019
     },
     {
       "area": "ios",
@@ -80,7 +80,7 @@
   "by_language": [
     {
       "language": "Python",
-      "lines": 286212
+      "lines": 286974
     },
     {
       "language": "Swift",
@@ -100,7 +100,7 @@
     },
     {
       "language": "JavaScript",
-      "lines": 3813
+      "lines": 3814
     },
     {
       "language": "Shell",
@@ -126,7 +126,7 @@
   "top_files": [
     {
       "path": "src/hypernix/t1api/routers/hyperlink.py",
-      "lines": 3333
+      "lines": 3351
     },
     {
       "path": "src/hypernix/waiter/cli.py",
@@ -138,7 +138,7 @@
     },
     {
       "path": "src/hypernix/t1api/schemas.py",
-      "lines": 1968
+      "lines": 1969
     },
     {
       "path": "src/hypernix/interfaces/cli.py",
@@ -226,7 +226,7 @@
     },
     {
       "path": "src/hypernix/security/keymaster.py",
-      "lines": 1080
+      "lines": 1085
     },
     {
       "path": "tests/ios/test_hyperlink_ios_wiring.py",
@@ -248,12 +248,12 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 587019,
-      "deletions": 28906,
-      "net": 558113,
-      "changes": 615925,
-      "commits": 482,
-      "files": 2038
+      "additions": 588077,
+      "deletions": 29067,
+      "net": 559010,
+      "changes": 617144,
+      "commits": 485,
+      "files": 2045
     },
     {
       "author": "minerofthesoal",
@@ -329,6 +329,6 @@
     }
   ],
   "history_available": true,
-  "commit": "4a31c3d5bf2c40fb4218d4d066b7db46b1ce4e75",
+  "commit": "4bd8a8007548946e6d01f13b63b5ed9c74760851",
   "generated_at": null
 }
