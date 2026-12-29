@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import secrets
 import threading
 import time
 
@@ -46,7 +47,7 @@ def app(km, tmp_path, monkeypatch):
     registry.register(_model("model-a"))
     registry.register(_model("model-b"))
     config = T1APIConfig(
-        token_secret="test-secret-value-that-is-long-enough", db_path=str(tmp_path / "t1.sqlite3"),
+        token_secret=secrets.token_hex(32), db_path=str(tmp_path / "t1.sqlite3"),
         module_storage_dir=str(tmp_path / "modules"), hyperlink_files_dir=str(tmp_path / "files"),
         backup_dir=str(tmp_path / "backups"), default_plan="free", hf_token="", mcp_enabled=True)
     gk = Gatekeeper(keymaster=km, data_dir=tmp_path / "gatekeeper", log_to_file=False)

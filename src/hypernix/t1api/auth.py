@@ -469,11 +469,11 @@ class T1AuthService:
 
     def verify_scoped_token(self, token: str) -> AuthContext:
         parts = token.split(".")
-        if len(parts) != 3 or parts[0] != _TOKEN_PREFIX:
+        if not token.isascii() or len(parts) != 3 or parts[0] != _TOKEN_PREFIX:
             raise T1APIError(T1ErrorCode.AUTH_INVALID_TOKEN, "Malformed scoped token.", http_status=401)
         _, payload_b64, sig_b64 = parts
         expected_sig = hmac.new(
-            self._token_secret.encode("utf-8"), payload_b64.encode("utf-8", "replace"), hashlib.sha256
+            self._token_secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256
         ).digest()
         try:
             given_sig = _b64url_decode(sig_b64)
