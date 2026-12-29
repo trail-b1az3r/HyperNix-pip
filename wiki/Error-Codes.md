@@ -26,7 +26,7 @@ The thousands: `0xxxx` loading and finding, `1xxxx` memory, disk, cores and quot
 `2xxxx` configuration and arguments, `3xxxx` data and formats, `4xxxx` the network
 and other processes, `5xxxx` permission and identity, `9xxxx` internal faults.
 
-There are **190** codes and **72** older names that still resolve.
+There are **191** codes and **72** older names that still resolve.
 
 ## Contents
 
@@ -125,6 +125,7 @@ There are **190** codes and **72** older names that still resolve.
 | `T2-05221.b2` | warning | this needs the network, which code sandboxes do not have | an admin turns it on with /code/create/sandbox/perms/s2?:=on |
 | `T2-05222.b3` | error | running code is off for sandboxes | an admin turns it on with /code/create/sandbox/perms/s1?:=on |
 | `T2-05223.b3` | error | that language is not allowed in sandboxes | an admin adds it to s4 |
+| `T2-05224.a3` | error | that repository's git settings are not allowed in a sandbox | remove the settings the message names from its .git/config; filters, textconv, aliases and includes are refused |
 | `T2-05250.b3` | error | running programs on other machines is off on this server | T1_NET_REMOTE_RUN=1 turns it on |
 | `T9-99000.f4` | critical | internal fault in the T1 API |  |
 

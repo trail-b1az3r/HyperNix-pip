@@ -34,7 +34,9 @@ mints API keys:
 """
 from __future__ import annotations
 
+import contextlib
 import html
+import json
 import logging
 from typing import Any
 
@@ -130,6 +132,29 @@ def require_write(
     return session, account
 
 
+async def _json_body(request: Request) -> dict[str, Any]:
+    """The request's JSON object of text fields, or a 422.
+
+    These routes answer callers with no credential, so whatever arrives
+    is checked here: a number for a password, or half a surrogate pair
+    that UTF-8 cannot carry, was a bare 500.
+    """
+    try:
+        body = json.loads(await request.body())
+    except (ValueError, RecursionError):
+        body = None
+    if not isinstance(body, dict):
+        raise T1APIError(T1ErrorCode.VALIDATION_ERROR, "The body must be a JSON object.", http_status=422)
+    for name, value in body.items():
+        try:
+            valid = value is None or bool(value.encode("utf-8")) or value == ""
+        except (AttributeError, UnicodeEncodeError):
+            valid = False
+        if not valid:
+            raise T1APIError(T1ErrorCode.VALIDATION_ERROR, f"{name!r:.60} must be text.", http_status=422)
+    return {name: value for name, value in body.items() if value is not None}
+
+
 def _account_error(exc: AccountError) -> T1APIError:
     """Map an account failure onto the T1 error taxonomy."""
     mapping = {
@@ -168,7 +193,7 @@ async def register(
     new account can do is mint keys for itself, which is the smallest
     useful thing and not a way into anyone else's.
     """
-    body = await request.json()
+    body = await _json_body(request)
     try:
         account = store.create(
             username=body.get("username", ""),
@@ -203,7 +228,7 @@ async def login(
     store: AccountStore = Depends(get_store),
     settings: WebAuthSettings = Depends(get_settings),
 ) -> JSONResponse:
-    body = await request.json()
+    body = await _json_body(request)
     try:
         account = store.authenticate(
             body.get("username", ""), body.get("password", "")
@@ -271,7 +296,7 @@ async def change_password(
 ) -> JSONResponse:
     """Change this account's password, checking the old one first."""
     _session, account = pair
-    body = await request.json()
+    body = await _json_body(request)
     try:
         store.change_password(
             account.account_id,
@@ -336,7 +361,7 @@ async def mint_key(
             T1ErrorCode.INTERNAL_ERROR,
             "This server has no Keymaster, so it cannot mint keys.",
         )
-    body = await request.json() if await request.body() else {}
+    body = await _json_body(request) if await request.body() else {}
 
     # T1_ACCOUNTS_DEFAULT_PERMISSIONS (read,write unless it says
     # otherwise), and never admin: see accounts.default_permissions_from_env.
@@ -380,7 +405,9 @@ def revoke_key(
         )
     keymaster = getattr(request.app.state, "t1_keymaster", None)
     if keymaster is not None:
-        keymaster.revoke(key_id, reason=f"revoked by {account.username}")
+        # Already gone (revoked elsewhere) is what was asked for.
+        with contextlib.suppress(KeyError):
+            keymaster.revoke(key_id, reason=f"revoked by {account.username}")
     store.forget_key(account.account_id, key_id)
     return {"ok": True, "key_id": key_id}
 

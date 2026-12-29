@@ -356,6 +356,10 @@ class StreamTranslator:
         for choice in chunk.get("choices") or []:
             delta = (choice or {}).get("delta") or {}
             reasoning = delta.get("reasoning_content") or delta.get("reasoning")
+            if reasoning:
+                # Counted even when the client didn't ask to see it: the
+                # model wrote it, and usage may never arrive.
+                self.output_chars += len(str(reasoning))
             if reasoning and self.thinking:
                 if self._open is None or self._open[0] != "thinking":
                     out += self._begin("thinking", None, {"type": "thinking", "thinking": "", "signature": ""})

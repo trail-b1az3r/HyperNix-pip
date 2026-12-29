@@ -480,7 +480,7 @@ class SandboxStore:
         try:
             for path, content in (files or {}).items():
                 self.write(box, path, content, perms)
-        except SandboxError:
+        except BaseException:
             self.delete(box)
             raise
         return box
@@ -530,17 +530,14 @@ class SandboxStore:
 
     def write(self, box: Sandbox, relative: str, content: str, perms: CodePerms) -> Path:
         path = self._resolve(box, relative)
-        data = content.encode("utf-8")
+        data = content.encode("utf-8", errors="replace")
         existing = path.stat().st_size if path.is_file() else 0
         budget = perms.disk_mb * 2**20
         if box.bytes_used() - existing + len(data) > budget:
             raise SandboxError(
                 f"that would take the sandbox past its {perms.disk_mb} MB (s5)",
                 code="disk_budget", status=413)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-        box.last_used = time.time()
-        return path
+        return self._put(box, path, data)
 
     def write_bytes(self, box: Sandbox, relative: str, data: bytes, perms: CodePerms) -> Path:
         """A binary file (an imported attachment), under the same disk budget."""
@@ -550,8 +547,17 @@ class SandboxStore:
             raise SandboxError(
                 f"that would take the sandbox past its {perms.disk_mb} MB (s5)",
                 code="disk_budget", status=413)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        return self._put(box, path, data)
+
+    @staticmethod
+    def _put(box: Sandbox, path: Path, data: bytes) -> Path:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        except (OSError, ValueError) as exc:
+            # "a.py/b" where a.py is a file, a name too long, a directory...
+            raise SandboxError(f"{path.name!r} cannot be written there: {getattr(exc, 'strerror', None) or exc}",
+                               code="bad_path") from exc
         box.last_used = time.time()
         return path
 
@@ -682,9 +688,13 @@ class SandboxStore:
             except OSError as exc:
                 raise SandboxError(f"could not start {language}: {exc}", status=500) from exc
             try:
-                proc.communicate(input=stdin.encode("utf-8"), timeout=perms.timeout)
+                proc.communicate(input=stdin.encode("utf-8", errors="replace"), timeout=perms.timeout)
             except subprocess.TimeoutExpired:
                 timed_out = True
+            finally:
+                # Always, not only on a timeout: a program that started
+                # another in the background left it running after its
+                # sandbox, its limits and this request were gone.
                 _kill_group(proc)
                 proc.wait()
             elapsed = time.monotonic() - started

@@ -43,6 +43,7 @@ import logging
 import secrets
 from typing import Any
 
+import anyio
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
@@ -133,11 +134,13 @@ async def mcp_endpoint(
 
     text = raw.decode("utf-8", errors="replace")
     server = _server_for(request, config, is_admin=principal.is_admin)
-    reply = server.handle_text(
+    # Off the event loop: a tool can load a model or search the web, and
+    # nothing else on the server was answered until it finished.
+    reply = await anyio.to_thread.run_sync(lambda: server.handle_text(
         text,
         scopes={str(scope) for scope in principal.scopes},
         is_admin=principal.is_admin,
-    )
+    ))
 
     # A body of nothing but notifications gets 202 and no body, which is
     # what the spec says and what clients expect. Returning `null` here

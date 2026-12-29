@@ -5,8 +5,8 @@ mountable into any Python server. The client requests an operation; the
 server decides what exists, what's available, and how much is left — see
 [Design principle](#design-principle).
 
-**Status: T1 v1.2.26.12.0.1** (long form `1.2.2026.12.0.1`) in
-`0.73.4.dev1` (pre-alpha 1): the 1.2 generation. It is new because
+**Status: T1 v1.2.26.12.0.2** (long form `1.2.2026.12.0.2`) in
+`0.73.4.dev2` (pre-alpha 1): the 1.2 generation. It is new because
 `/web/v1` was removed (it answers `410` with its `/web/v2` successor),
 and it adds [ATC](#atc-api-traffic-control), with end-to-end encryption.
 Before it came the 1.1 generation, which began with T1 v1.1.26.9.0.0 in
@@ -430,12 +430,12 @@ New in 0.73.4. Any OpenAI client works against a T1 server: set its base URL to 
 
 | Route | What it does |
 | --- | --- |
-| `GET /ai/v1/models`, `GET /ai/v1/models/{id}` | The models a request may name |
+| `GET /ai/v1/models`, `GET /ai/v1/models/{id}` | The models this key may name (a key assigned a model list sees only those) |
 | `POST /ai/v1/chat/completions` | Chat. `"stream": true` streams server-sent events ending in `data: [DONE]`; `stream_options.include_usage` adds a usage chunk |
-| `POST /ai/v1/completions` | Legacy text completion; the prompt is sent as one user turn |
+| `POST /ai/v1/completions` | Legacy text completion; the prompt is sent as one user turn. One prompt per request: token ids and several prompts are a `400` |
 | `POST /ai/v1/embeddings` | Embeddings from a registry model |
 
-The model is chosen as for [`/v1/messages`](#authentication): a registry model under the key's plan, assignment and quota, or else the model the built-in runner has loaded. `default`, `hypernix`, `local`, an empty name and the `gpt-*`/`o1`-style names clients send by default all mean the runner's model (or `T1_CLAUDE_CODE_MODEL` when set). The reply's `model` is the model that ran. `temperature`, `top_p`, `max_tokens` (or `max_completion_tokens`), `stop`, `tools`, `tool_choice`, `seed`, `response_format` and the usual sampling options are passed to the backend. Usage is metered with `feature=openai`. Errors use OpenAI's `{"error": {"message", "type", "param", "code"}}` envelope.
+The model is chosen as for [`/v1/messages`](#authentication): a registry model under the key's plan, assignment and quota, or else the model the built-in runner has loaded. `default`, `hypernix`, `local`, an empty name and the `gpt-*`/`o1`-style names clients send by default all mean the runner's model (or `T1_CLAUDE_CODE_MODEL` when set), unless a model of exactly that name, such as `gpt-oss-20b`, is registered or loaded. The reply's `model` is the model that ran. `temperature`, `top_p`, `max_tokens` (or `max_completion_tokens`), `stop`, `tools`, `tool_choice`, `seed`, `response_format` and the usual sampling options are passed to the backend. Usage is metered with `feature=openai`. Errors use OpenAI's `{"error": {"message", "type", "param", "code"}}` envelope.
 
 ```python
 from openai import OpenAI
@@ -1035,8 +1035,10 @@ one.
 Division of responsibility: `hypernix.security.keymaster` owns key
 *lifecycle* (creation, the raw string, encryption at rest, rotation,
 revocation). `t1api.keys` owns T1-specific *assignment* in its own table.
-A key can be rotated without this module knowing, and the assignment
-survives, because it is keyed by `key_id`.
+A rotated key has a new `key_id`; its assignment, forced limits, conceal
+setting, usage, quota resets, jobs and place in its web account move to it
+(`hypernix.t1api.rotation`), so rotating is not a way out of a limit.
+HyperLink chats and files are filed under their own owner and do not move.
 
 ## Remote multi-server deployment
 
@@ -1924,7 +1926,7 @@ and runs T1 v1.1.26.10.1.0 or newer sends one heartbeat an hour, unless
 `T1_PUBLIC_COUNTER=0`:
 
 ```json
-{"id": "<32 hex>", "t1_version": "1.2.26.12.0.1", "version": "0.73.4.dev1"}
+{"id": "<32 hex>", "t1_version": "1.2.26.12.0.2", "version": "0.73.4.dev2"}
 ```
 
 `id` is a SHA-256 of a random value the server made once and keeps in
@@ -2253,7 +2255,7 @@ All responses include `request_id`. Errors use the envelope shown in
 | GET | `/config` | none | explicit allowlist only — never secrets |
 | POST | `/auth/t1/validate` | none (key in body) | validate a raw T1 key |
 | POST | `/auth/token` | none (key in body) | exchange a key for a scoped token |
-| POST | `/auth/t1/rotate` | bearer | rotate the caller's own key |
+| POST | `/auth/t1/rotate` | bearer | rotate the caller's own key. Needs the key itself: a scoped token or a T2S key gets `403` |
 | POST | `/auth/t1/admin/rotate` | bearer, admin | rotate/promote another key |
 | POST | `/auth/t1/admin/access-level` | bearer, admin | grant a key an access level, 1-9 (`waiter serv -Pro`) |
 | GET | `/models` | none | list registry entries |
@@ -2281,8 +2283,8 @@ All responses include `request_id`. Errors use the envelope shown in
 | DELETE | `/modules/{module_id}` | bearer, owner/admin | delete entry + stored file |
 | POST | `/modules/{module_id}/sync` | bearer, owner/admin | queues a `module_sync` job |
 | POST | `/jobs` | bearer | submit a job (`NOT_SUPPORTED` for unregistered kinds) |
-| GET | `/jobs/{job_id}` | bearer | job status/result/error |
-| POST | `/jobs/{job_id}/cancel` | bearer | cooperative cancellation |
+| GET | `/jobs/{job_id}` | bearer | status/result/error of your own job (any job, for an admin); another key's is a `404` |
+| POST | `/jobs/{job_id}/cancel` | bearer | cooperative cancellation, of your own job (any job, for an admin) |
 | GET | `/events` | bearer | poll recent events (`since_id`/`type`/`limit`) |
 | GET | `/events/stream` | bearer | SSE live tail (addition, not in the spec's literal list) |
 | GET | `/billing/balance` | bearer | caller's own balance |
@@ -2700,9 +2702,11 @@ curl -s -X POST "$T1/code/sandbox/$BOX/git" -H "Authorization: Bearer $KEY" \
 ```
 
 Each op is a fixed argv run in the sandbox's folder, and git is told not
-to run anything it finds there: hooks and `core.fsmonitor` are off, the
-person's own git configuration is not read (`HOME` is the sandbox,
-`GIT_CONFIG_NOSYSTEM`), nothing waits for a password, and only
+to run anything it finds there: hooks and `core.fsmonitor` are off, no
+configuration but the repository's own is read, nothing waits for a
+password, and a repository whose `.git/config` sets anything but the
+ordinary settings (a filter, `textconv`, an `include`…), or whose git data
+is outside the sandbox, is refused with a `403`. Only
 `https://` is spoken: no `file://`, `ssh` or `ext::`. Cloning needs the
 sandbox's network (`s2`). Paths are checked to stay in the sandbox and
 refs to be refs. Every op that changes something is audited, and the

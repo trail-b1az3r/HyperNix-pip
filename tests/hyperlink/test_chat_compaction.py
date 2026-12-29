@@ -322,6 +322,35 @@ class TestTheEndpoints:
         originals = {m["message_id"] for m in before}
         assert originals <= {m["message_id"] for m in after}
 
+    def test_the_summary_reaches_the_model_beside_the_persons_own_prompt(self, client, session):
+        """Every system message used to be replaced with the composed
+        prompt, the summary among them, so compacting lost the history."""
+        from hypernix.hyperlink.preferences import Preferences
+        from hypernix.t1api.routers.hyperlink import _apply_preferences, _wire_messages
+
+        summary = client.post("/chat/compact/all", json={"session_id": session}).json()["summary"]
+        state = client.app.state
+        owner = client.get("/usage/current").json()["key_id"]
+        history = state.t1_session_store.context_for(session, owner=owner, token_budget=100_000)
+        wire = _apply_preferences(_wire_messages(history, state.t1_attachment_store, owner), Preferences(),
+                                  "Be brief.", "", "", history)
+        systems = [m["content"] for m in wire if m["role"] == "system"]
+        assert len(systems) == 1 and "Be brief." in systems[0] and summary in systems[0]
+
+    @pytest.mark.parametrize("how", ["edit", "delete"])
+    def test_losing_the_summary_gives_the_model_the_messages_back(self, client, session, how):
+        store = client.app.state.t1_session_store
+        owner = client.get("/usage/current").json()["key_id"]
+        client.post("/chat/compact/all", json={"session_id": session})
+        messages = store.messages(session, owner=owner)
+        if how == "edit":
+            kept = [m for m in messages if m.role == "user" and not m.metadata.get("compacted_by")]
+            store.edit_message(session, kept[0].message_id, content="edited", owner=owner)
+        else:
+            store.delete_message(session, next(m for m in messages if m.role == "system").message_id, owner=owner)
+        view = store.context_for(session, owner=owner, token_budget=100_000)
+        assert [m.message_id for m in view] == [m.message_id for m in store.messages(session, owner=owner)]
+
     def test_the_models_view_is_shortened(self, client, session):
         """The point of the whole thing."""
         store = client.app.state.t1_session_store

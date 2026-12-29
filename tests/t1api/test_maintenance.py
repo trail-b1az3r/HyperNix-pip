@@ -237,7 +237,7 @@ class TestTheEndpoints:
     def test_ping(self, client):
         body = client.get("/maintenance/ping").json()
         assert body["pong"] is True
-        assert body["t1_version"] == "1.2.26.12.0.1"
+        assert body["t1_version"] == "1.2.26.12.0.2"
         assert abs(body["server_time"] - time.time()) < 5
 
     def test_reading_a_timer_needs_no_admin_and_shows_none(self, client):

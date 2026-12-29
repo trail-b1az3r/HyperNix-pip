@@ -6,7 +6,8 @@ import json
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 
-from ..deps import get_event_bus, get_request_id
+from ..auth import AuthContext
+from ..deps import get_auth_context, get_event_bus, get_request_id
 from ..events import EventBus
 from ..schemas import EventItem, EventListResponse
 
@@ -22,6 +23,7 @@ def list_events(
     limit: int = Query(default=50, ge=1, le=500),
     since_id: str | None = Query(default=None),
     event_type: str | None = Query(default=None, alias="type"),
+    _ctx: AuthContext = Depends(get_auth_context),
     bus: EventBus = Depends(get_event_bus),
     request_id: str = Depends(get_request_id),
 ) -> EventListResponse:
@@ -35,6 +37,7 @@ def list_events(
 @router.get("/stream")
 async def stream_events(
     event_type: str | None = Query(default=None, alias="type"),
+    _ctx: AuthContext = Depends(get_auth_context),
     bus: EventBus = Depends(get_event_bus),
 ) -> StreamingResponse:
     """Server-Sent-Events live tail. Not in the spec's original endpoint

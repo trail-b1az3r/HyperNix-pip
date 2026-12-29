@@ -951,6 +951,13 @@ class Keymaster:
         """
         self._rotate_observers.append(callback)
 
+    def carry_over(self, old_key_id: str, new_key_id: str) -> None:
+        """Tell the rotation observers that *new_key_id* replaces *old_key_id*.
+
+        For a replacement made with :meth:`create` rather than
+        :meth:`rotate`, such as a promotion to admin."""
+        self._notify(self._rotate_observers, "rotation", old_key_id, new_key_id)
+
     def _notify(
         self,
         observers: list[Callable[[str, str], None]],

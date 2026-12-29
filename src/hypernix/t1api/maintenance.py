@@ -300,9 +300,12 @@ class MaintenanceScheduler:
         *,
         restart: Callable[[], None] | None = None,
         update: Callable[[], None] | None = None,
+        before_restart: Callable[[], None] | None = None,
     ) -> None:
-        self._restart = restart or restart_process
-        self._update = update or update_and_restart
+        # exec replaces the process without running the app's shutdown, so
+        # what shutdown would stop (the model server) is stopped here.
+        self._restart = restart or (lambda: restart_process(before_restart))
+        self._update = update or (lambda: update_and_restart(before_restart))
         self._pending: dict[str, ScheduledAction] = {}
         self._lock = threading.Lock()
         self.last_result: dict[str, str] = {}
@@ -386,7 +389,7 @@ class MaintenanceScheduler:
             raise ValueError(f"unknown maintenance kind: {kind!r}")
 
 
-def restart_process() -> None:
+def restart_process(before: Callable[[], None] | None = None) -> None:
     """Replace this process with a fresh copy of itself.
 
     Same interpreter, same arguments, same environment, so uvicorn binds
@@ -395,6 +398,8 @@ def restart_process() -> None:
     ``sys.argv``, so a server started with ``python -m ...`` comes back
     the same way instead of as a bare script path.
     """
+    if before is not None:
+        before()
     logging.shutdown()
     argv = [sys.executable, *sys.orig_argv[1:]]
     # The arguments are this process's own command line, not request data.
@@ -420,7 +425,7 @@ def update_refusal() -> str:
     return ""
 
 
-def update_and_restart() -> None:
+def update_and_restart(before: Callable[[], None] | None = None) -> None:
     """``pip install -U hypernix`` into this interpreter, then restart.
 
     Restarts only when pip succeeded: a failed update leaves the running
@@ -436,4 +441,4 @@ def update_and_restart() -> None:
     if result.returncode != 0:
         tail = (result.stderr or result.stdout or "").strip().splitlines()[-5:]
         raise RuntimeError("pip failed: " + " | ".join(tail))
-    restart_process()
+    restart_process(before)

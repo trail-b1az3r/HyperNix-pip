@@ -707,7 +707,7 @@ class T1Client:
         self, *, limit: int = 50, since_id: str | None = None, event_type: str | None = None
     ) -> list[Event]:
         payload = self._get(
-            "/events", query={"limit": limit, "since_id": since_id, "type": event_type}
+            "/events", query={"limit": limit, "since_id": since_id, "type": event_type}, auth=True
         )
         return [Event.from_dict(e) for e in payload.get("events", [])]
 

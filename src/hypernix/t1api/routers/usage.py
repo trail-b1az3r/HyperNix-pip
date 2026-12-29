@@ -148,7 +148,7 @@ def usage_history(
     user_id: str | None = Query(default=None, description="Admin only; ignored otherwise."),
     account_id: str | None = Query(default=None, description="Admin only; ignored otherwise."),
     limit: int = Query(default=100, ge=1, le=1000),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=2**63 - 1),
     ctx: AuthContext = Depends(get_auth_context),
     meter: UsageMeter = Depends(get_usage_meter),
     keys=Depends(get_key_directory),

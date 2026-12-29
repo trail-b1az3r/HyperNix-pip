@@ -317,7 +317,7 @@ class TestTheVersionTheRequestAskedFor:
             [sys.executable, str(IOS / "scripts" / "app_version.py")],
             capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
         ).stdout.strip()
-        assert printed == "1.2.26.12.0.1"
+        assert printed == "1.2.26.12.0.2"
 
 
 class TestTheRunnerReachesTheApp:

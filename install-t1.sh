@@ -45,8 +45,8 @@ set -euo pipefail
 # below replaces them whenever the script is run from a clone, and
 # tests/repo/test_install_script.py fails if the fallback drifts from the
 # package again.
-VERSION="0.73.4.dev1"
-T1_API_VERSION="1.2.26.12.0.1"
+VERSION="0.73.4.dev2"
+T1_API_VERSION="1.2.26.12.0.2"
 
 # Replace the baked versions with the real ones, when they can be read.
 #

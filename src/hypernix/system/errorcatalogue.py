@@ -551,6 +551,11 @@ SANDBOX_NOT_A_REPO = _r(
     "that folder of the sandbox is not a git repository",
     "init or clone one first",
 )
+SANDBOX_UNSAFE_REPO = _r(
+    "T", 2, 5_224, "a", 3,
+    "that repository's git settings are not allowed in a sandbox",
+    "remove the settings the message names from its .git/config; filters, textconv, aliases and includes are refused",
+)
 SANDBOX_NO_GIT = _r(
     "T", 2, 221, "b", 3,
     "git is not installed on this server",
@@ -639,6 +644,7 @@ SANDBOX_CODES: dict[str, ErrorCode] = {
     "bad_path": SANDBOX_BAD_PATH,
     "network_off": SANDBOX_NETWORK_OFF,
     "not_a_repo": SANDBOX_NOT_A_REPO,
+    "unsafe_repo": SANDBOX_UNSAFE_REPO,
     "no_git": SANDBOX_NO_GIT,
     "timeout": SANDBOX_TIMEOUT,
     "bad_url": SANDBOX_BAD_URL,

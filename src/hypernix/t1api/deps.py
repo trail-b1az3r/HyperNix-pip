@@ -260,7 +260,27 @@ def get_auth_context(
         ctx = svc.validate_key(credential)
     _enforce_local_only(request, ctx)
     _enforce_billing_policy(request, ctx)
+    _enforce_forced_limit(request, ctx)
     return ctx
+
+
+def _enforce_forced_limit(request: Request, ctx: AuthContext) -> None:
+    """Apply an operator's limit on this key (``POST /security/limits``).
+
+    The rate-limit middleware runs before authentication and knows a
+    caller only by a hash of their credential; these limits name a
+    ``key_id``. Once per request, however often it authenticates.
+    """
+    limiter = getattr(request.app.state, "t1_rate_limiter", None)
+    if limiter is None or getattr(request.state, "t1_forced_limit_checked", False):
+        return
+    request.state.t1_forced_limit_checked = True
+    config = getattr(request.app.state, "t1_config", None)
+    if ctx.is_admin and getattr(config, "admin_unlimited", False):
+        return
+    from .ratelimit import Subject
+
+    limiter.check_forced(Subject("key", ctx.key_id))
 
 
 def _enforce_billing_policy(request: Request, ctx: AuthContext) -> None:
