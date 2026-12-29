@@ -1,17 +1,13 @@
 {
   "version": "0.73.3",
-  "total_downloads": 11033,
-  "last_day": 6,
-  "last_week": 117,
-  "last_month": 878,
+  "total_downloads": 11211,
+  "last_day": 2,
+  "last_week": 267,
+  "last_month": 997,
   "downloads": {
     "recent": {
       "window_days": 30,
       "daily": [
-        {
-          "date": "2026-11-28",
-          "downloads": 20
-        },
         {
           "date": "2026-11-29",
           "downloads": 5
@@ -123,26 +119,34 @@
         {
           "date": "2026-12-26",
           "downloads": 6
+        },
+        {
+          "date": "2026-12-27",
+          "downloads": 194
+        },
+        {
+          "date": "2026-12-28",
+          "downloads": 2
         }
       ]
     },
     "three_month": {
       "days": 60,
-      "total_downloads": 2765,
-      "from": "2026-09-29",
-      "to": "2026-11-27"
+      "total_downloads": 2770,
+      "from": "2026-09-30",
+      "to": "2026-11-28"
     },
     "older": {
-      "days": 86,
-      "total_downloads": 7447,
-      "from": "2026-06-29",
-      "to": "2026-09-28"
+      "days": 85,
+      "total_downloads": 7444,
+      "from": "2026-07-01",
+      "to": "2026-09-29"
     }
   },
   "python_versions": [
     {
       "version": "3.12",
-      "downloads": 1272
+      "downloads": 1270
     },
     {
       "version": "3.11",
@@ -172,7 +176,7 @@
   "operating_systems": [
     {
       "os": "Linux",
-      "downloads": 1726
+      "downloads": 1724
     },
     {
       "os": "Darwin",
@@ -434,7 +438,9 @@
       "2026-12-23",
       "2026-12-24",
       "2026-12-25",
-      "2026-12-26"
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28"
     ],
     "total": [
       135,
@@ -686,7 +692,9 @@
       11,
       1,
       50,
-      6
+      6,
+      194,
+      2
     ],
     "with_mirrors": [
       470,
@@ -938,7 +946,9 @@
       22,
       42,
       62,
-      104
+      104,
+      643,
+      15
     ],
     "by_python": {
       "Unknown": [
@@ -1191,7 +1201,9 @@
         11,
         1,
         49,
-        5
+        5,
+        194,
+        2
       ],
       "3.12": [
         16,
@@ -1439,6 +1451,8 @@
         8,
         0,
         1,
+        0,
+        0,
         0,
         0,
         0,
@@ -1695,7 +1709,9 @@
         0,
         0,
         0,
-        1
+        1,
+        0,
+        0
       ],
       "3.14": [
         0,
@@ -1941,6 +1957,8 @@
         0,
         0,
         1,
+        0,
+        0,
         0,
         0,
         0,
@@ -2199,6 +2217,8 @@
         0,
         0,
         1,
+        0,
+        0,
         0
       ],
       "3.10": [
@@ -2280,6 +2300,8 @@
         0,
         3,
         1,
+        0,
+        0,
         0,
         0,
         0,
@@ -2703,6 +2725,8 @@
         0,
         0,
         0,
+        0,
+        0,
         0
       ],
       "3.15": [
@@ -2915,6 +2939,8 @@
         0,
         0,
         2,
+        0,
+        0,
         0,
         0,
         0,
@@ -3209,7 +3235,9 @@
         11,
         1,
         49,
-        5
+        5,
+        194,
+        2
       ],
       "Linux": [
         21,
@@ -3461,7 +3489,9 @@
         0,
         0,
         1,
-        1
+        1,
+        0,
+        0
       ],
       "Darwin": [
         0,
@@ -3713,6 +3743,8 @@
         0,
         0,
         0,
+        0,
+        0,
         0
       ],
       "Windows": [
@@ -3925,6 +3957,8 @@
         0,
         0,
         1,
+        0,
+        0,
         0,
         0,
         0,
@@ -4219,6 +4253,8 @@
         13,
         10,
         13,
+        8,
+        19,
         8
       ],
       "0.73.2": [
@@ -4471,6 +4507,8 @@
         6,
         2,
         3,
+        2,
+        6,
         2
       ],
       "0.73.1": [
@@ -4723,7 +4761,9 @@
         1,
         2,
         4,
-        1
+        1,
+        6,
+        0
       ],
       "0.73.0": [
         0,
@@ -4975,7 +5015,9 @@
         0,
         0,
         4,
-        1
+        1,
+        6,
+        0
       ],
       "0.72.8": [
         0,
@@ -5227,7 +5269,9 @@
         0,
         1,
         8,
-        2
+        2,
+        14,
+        5
       ],
       "0.72.7": [
         0,
@@ -5479,7 +5523,9 @@
         0,
         0,
         4,
-        3
+        3,
+        14,
+        0
       ],
       "0.72.6": [
         0,
@@ -5731,7 +5777,9 @@
         0,
         2,
         4,
-        6
+        6,
+        32,
+        0
       ],
       "0.72.5": [
         0,
@@ -5983,7 +6031,9 @@
         0,
         1,
         6,
-        13
+        13,
+        86,
+        0
       ],
       "0.72.4": [
         0,
@@ -6235,7 +6285,9 @@
         0,
         1,
         4,
-        11
+        11,
+        65,
+        0
       ],
       "0.72.3": [
         0,
@@ -6487,7 +6539,9 @@
         1,
         3,
         5,
-        8
+        8,
+        31,
+        0
       ],
       "0.72.2": [
         0,
@@ -6739,7 +6793,9 @@
         1,
         0,
         4,
-        3
+        3,
+        26,
+        0
       ],
       "0.72.1": [
         0,
@@ -6991,7 +7047,9 @@
         0,
         0,
         0,
-        1
+        1,
+        8,
+        0
       ],
       "0.72.0": [
         0,
@@ -7243,7 +7301,9 @@
         0,
         0,
         2,
-        1
+        1,
+        6,
+        0
       ],
       "0.71.5": [
         0,
@@ -7495,7 +7555,9 @@
         0,
         1,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.71.4": [
         0,
@@ -7747,7 +7809,9 @@
         0,
         0,
         0,
-        9
+        9,
+        37,
+        0
       ],
       "0.71.3": [
         0,
@@ -7999,6 +8063,8 @@
         0,
         0,
         0,
+        0,
+        7,
         0
       ],
       "0.71.2": [
@@ -8251,7 +8317,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.71.1": [
         0,
@@ -8503,7 +8571,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.71.0": [
         0,
@@ -8755,6 +8825,8 @@
         0,
         0,
         0,
+        0,
+        7,
         0
       ],
       "0.70.6": [
@@ -9007,7 +9079,9 @@
         0,
         1,
         0,
-        2
+        2,
+        23,
+        0
       ],
       "0.70.5": [
         0,
@@ -9259,7 +9333,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.70.4": [
         0,
@@ -9511,6 +9587,8 @@
         0,
         0,
         0,
+        0,
+        8,
         0
       ],
       "0.70.3": [
@@ -9763,7 +9841,9 @@
         0,
         0,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.70.2": [
         0,
@@ -10015,7 +10095,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.70.1": [
         0,
@@ -10242,6 +10324,8 @@
         0,
         0,
         1,
+        0,
+        0,
         0,
         0,
         0,
@@ -10519,7 +10603,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.61.6": [
         0,
@@ -10771,6 +10857,8 @@
         0,
         1,
         0,
+        0,
+        7,
         0
       ],
       "0.61.5": [
@@ -11023,7 +11111,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.61.4": [
         0,
@@ -11275,7 +11365,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.61.3": [
         0,
@@ -11527,7 +11619,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.61.2": [
         0,
@@ -11779,7 +11873,9 @@
         0,
         0,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.61.1": [
         0,
@@ -12031,7 +12127,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.61.0": [
         0,
@@ -12283,7 +12381,9 @@
         0,
         0,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.60.0": [
         0,
@@ -12535,7 +12635,9 @@
         0,
         1,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.52.6": [
         0,
@@ -12787,7 +12889,9 @@
         0,
         1,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.52.5": [
         0,
@@ -13039,7 +13143,9 @@
         0,
         0,
         0,
-        2
+        2,
+        6,
+        0
       ],
       "0.52.4": [
         0,
@@ -13291,7 +13397,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.52.3": [
         0,
@@ -13543,7 +13651,9 @@
         0,
         0,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.51.2": [
         0,
@@ -13795,7 +13905,9 @@
         0,
         1,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.51.1": [
         0,
@@ -14047,7 +14159,9 @@
         0,
         1,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.51.0": [
         0,
@@ -14299,7 +14413,9 @@
         0,
         0,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.50.0": [
         0,
@@ -14551,6 +14667,8 @@
         0,
         1,
         0,
+        0,
+        7,
         0
       ],
       "0.49.0": [
@@ -14803,6 +14921,8 @@
         0,
         1,
         0,
+        0,
+        7,
         0
       ],
       "0.47.1": [
@@ -15055,6 +15175,8 @@
         0,
         1,
         0,
+        0,
+        7,
         0
       ],
       "0.47.0": [
@@ -15307,7 +15429,9 @@
         0,
         1,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.46.1": [
         0,
@@ -15559,7 +15683,9 @@
         0,
         1,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.45.3": [
         0,
@@ -15811,7 +15937,9 @@
         0,
         1,
         0,
-        1
+        1,
+        7,
+        0
       ],
       "0.45.2": [
         0,
@@ -16063,7 +16191,9 @@
         0,
         0,
         1,
-        1
+        1,
+        6,
+        0
       ],
       "0.45.1": [
         0,
@@ -16315,7 +16445,9 @@
         0,
         1,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.45.0": [
         0,
@@ -16567,6 +16699,8 @@
         0,
         0,
         0,
+        0,
+        7,
         0
       ],
       "0.43.0": [
@@ -16819,7 +16953,9 @@
         0,
         1,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.42.0": [
         0,
@@ -17071,6 +17207,8 @@
         0,
         1,
         0,
+        0,
+        8,
         0
       ],
       "0.41.0": [
@@ -17323,6 +17461,8 @@
         0,
         1,
         0,
+        0,
+        7,
         0
       ],
       "0.34.0": [
@@ -17575,7 +17715,9 @@
         0,
         1,
         0,
-        1
+        1,
+        6,
+        0
       ],
       "0.32.0": [
         302,
@@ -17827,7 +17969,9 @@
         0,
         1,
         0,
-        1
+        1,
+        9,
+        0
       ],
       "0.31.1": [
         174,
@@ -18079,7 +18223,9 @@
         0,
         1,
         0,
-        3
+        3,
+        6,
+        0
       ]
     },
     "note": "total is without mirrors; pypistats keeps 180 days, older dates are carried over; by_version is ClickPy's and includes mirrors"
@@ -18088,103 +18234,103 @@
     {
       "version": "0.73.3",
       "release": "0.73.3",
-      "downloads": 704,
-      "last_30_days": 704,
+      "downloads": 731,
+      "last_30_days": 731,
       "first_seen": "2026-12-19",
       "current": true
     },
     {
       "version": "0.73.2",
       "release": "0.73.2",
-      "downloads": 830,
-      "last_30_days": 830,
+      "downloads": 838,
+      "last_30_days": 838,
       "first_seen": "2026-12-10",
       "current": false
     },
     {
       "version": "0.73.1",
       "release": "0.73.1",
-      "downloads": 613,
-      "last_30_days": 613,
+      "downloads": 619,
+      "last_30_days": 619,
       "first_seen": "2026-12-02",
       "current": false
     },
     {
       "version": "0.73.0",
       "release": "0.73.0",
-      "downloads": 849,
-      "last_30_days": 181,
+      "downloads": 855,
+      "last_30_days": 175,
       "first_seen": "2026-11-20",
       "current": false
     },
     {
       "version": "0.72.8.post1",
       "release": "0.72.8",
-      "downloads": 842,
-      "last_30_days": 95,
+      "downloads": 849,
+      "last_30_days": 100,
       "first_seen": "2026-11-04",
       "current": false
     },
     {
       "version": "0.72.8",
       "release": "0.72.8",
-      "downloads": 598,
-      "last_30_days": 76,
+      "downloads": 610,
+      "last_30_days": 80,
       "first_seen": "2026-10-28",
       "current": false
     },
     {
       "version": "0.72.7.post1",
       "release": "0.72.7",
-      "downloads": 688,
-      "last_30_days": 59,
+      "downloads": 695,
+      "last_30_days": 60,
       "first_seen": "2026-10-08",
       "current": false
     },
     {
       "version": "0.72.7",
       "release": "0.72.7",
-      "downloads": 608,
-      "last_30_days": 65,
+      "downloads": 615,
+      "last_30_days": 68,
       "first_seen": "2026-10-07",
       "current": false
     },
     {
       "version": "0.72.6.post4",
       "release": "0.72.6",
-      "downloads": 573,
-      "last_30_days": 59,
+      "downloads": 579,
+      "last_30_days": 61,
       "first_seen": "2026-10-01",
       "current": false
     },
     {
       "version": "0.72.6.post3",
       "release": "0.72.6",
-      "downloads": 576,
-      "last_30_days": 48,
+      "downloads": 583,
+      "last_30_days": 51,
       "first_seen": "2026-09-30",
       "current": false
     },
     {
       "version": "0.72.6.post2",
       "release": "0.72.6",
-      "downloads": 572,
-      "last_30_days": 48,
+      "downloads": 579,
+      "last_30_days": 51,
       "first_seen": "2026-09-27",
       "current": false
     },
     {
       "version": "0.72.6.post1",
       "release": "0.72.6",
-      "downloads": 619,
-      "last_30_days": 46,
+      "downloads": 625,
+      "last_30_days": 48,
       "first_seen": "2026-09-27",
       "current": false
     },
     {
       "version": "0.72.6",
       "release": "0.72.6",
-      "downloads": 552,
+      "downloads": 558,
       "last_30_days": 55,
       "first_seen": "2026-09-24",
       "current": false
@@ -18192,87 +18338,87 @@
     {
       "version": "0.72.5.post9",
       "release": "0.72.5",
-      "downloads": 498,
-      "last_30_days": 49,
+      "downloads": 504,
+      "last_30_days": 51,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.5.post8",
       "release": "0.72.5",
-      "downloads": 518,
-      "last_30_days": 47,
+      "downloads": 526,
+      "last_30_days": 52,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.5.post5",
       "release": "0.72.5",
-      "downloads": 520,
-      "last_30_days": 42,
+      "downloads": 527,
+      "last_30_days": 46,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.5.post4",
       "release": "0.72.5",
-      "downloads": 515,
-      "last_30_days": 45,
+      "downloads": 522,
+      "last_30_days": 49,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.5.post3",
       "release": "0.72.5",
-      "downloads": 505,
-      "last_30_days": 43,
+      "downloads": 511,
+      "last_30_days": 45,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.5.post13",
       "release": "0.72.5",
-      "downloads": 603,
-      "last_30_days": 50,
+      "downloads": 609,
+      "last_30_days": 52,
       "first_seen": "2026-09-17",
       "current": false
     },
     {
       "version": "0.72.5.post12",
       "release": "0.72.5",
-      "downloads": 518,
-      "last_30_days": 46,
+      "downloads": 525,
+      "last_30_days": 50,
       "first_seen": "2026-09-17",
       "current": false
     },
     {
       "version": "0.72.5.post11",
       "release": "0.72.5",
-      "downloads": 546,
-      "last_30_days": 48,
+      "downloads": 552,
+      "last_30_days": 50,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.5.post10",
       "release": "0.72.5",
-      "downloads": 527,
-      "last_30_days": 45,
+      "downloads": 535,
+      "last_30_days": 50,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.5.post1",
       "release": "0.72.5",
-      "downloads": 492,
-      "last_30_days": 48,
+      "downloads": 498,
+      "last_30_days": 51,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.5.dev3",
       "release": "0.72.5",
-      "downloads": 491,
+      "downloads": 495,
       "last_30_days": 38,
       "first_seen": "2026-09-16",
       "current": false
@@ -18280,336 +18426,336 @@
     {
       "version": "0.72.5.dev2",
       "release": "0.72.5",
-      "downloads": 495,
-      "last_30_days": 37,
+      "downloads": 499,
+      "last_30_days": 39,
       "first_seen": "2026-09-15",
       "current": false
     },
     {
       "version": "0.72.5.dev1",
       "release": "0.72.5",
-      "downloads": 527,
-      "last_30_days": 33,
+      "downloads": 532,
+      "last_30_days": 36,
       "first_seen": "2026-09-12",
       "current": false
     },
     {
       "version": "0.72.5",
       "release": "0.72.5",
-      "downloads": 531,
-      "last_30_days": 48,
+      "downloads": 537,
+      "last_30_days": 50,
       "first_seen": "2026-09-16",
       "current": false
     },
     {
       "version": "0.72.4.post3",
       "release": "0.72.4",
-      "downloads": 530,
-      "last_30_days": 44,
+      "downloads": 537,
+      "last_30_days": 48,
       "first_seen": "2026-09-09",
       "current": false
     },
     {
       "version": "0.72.4.post20",
       "release": "0.72.4",
-      "downloads": 590,
-      "last_30_days": 35,
+      "downloads": 597,
+      "last_30_days": 39,
       "first_seen": "2026-09-11",
       "current": false
     },
     {
       "version": "0.72.4.post18",
       "release": "0.72.4",
-      "downloads": 524,
-      "last_30_days": 40,
+      "downloads": 530,
+      "last_30_days": 41,
       "first_seen": "2026-09-10",
       "current": false
     },
     {
       "version": "0.72.4.post17",
       "release": "0.72.4",
-      "downloads": 553,
-      "last_30_days": 36,
+      "downloads": 559,
+      "last_30_days": 39,
       "first_seen": "2026-09-10",
       "current": false
     },
     {
       "version": "0.72.4.post16",
       "release": "0.72.4",
-      "downloads": 564,
-      "last_30_days": 38,
+      "downloads": 570,
+      "last_30_days": 41,
       "first_seen": "2026-09-10",
       "current": false
     },
     {
       "version": "0.72.4.post14",
       "release": "0.72.4",
-      "downloads": 541,
-      "last_30_days": 41,
+      "downloads": 549,
+      "last_30_days": 43,
       "first_seen": "2026-09-10",
       "current": false
     },
     {
       "version": "0.72.4.post13",
       "release": "0.72.4",
-      "downloads": 548,
-      "last_30_days": 46,
+      "downloads": 554,
+      "last_30_days": 48,
       "first_seen": "2026-09-10",
       "current": false
     },
     {
       "version": "0.72.4.post12",
       "release": "0.72.4",
-      "downloads": 536,
-      "last_30_days": 37,
+      "downloads": 543,
+      "last_30_days": 40,
       "first_seen": "2026-09-10",
       "current": false
     },
     {
       "version": "0.72.4.post1",
       "release": "0.72.4",
-      "downloads": 479,
-      "last_30_days": 38,
+      "downloads": 485,
+      "last_30_days": 40,
       "first_seen": "2026-09-09",
       "current": false
     },
     {
       "version": "0.72.4",
       "release": "0.72.4",
-      "downloads": 541,
-      "last_30_days": 51,
+      "downloads": 547,
+      "last_30_days": 53,
       "first_seen": "2026-09-09",
       "current": false
     },
     {
       "version": "0.72.3.post8",
       "release": "0.72.3",
-      "downloads": 614,
-      "last_30_days": 43,
+      "downloads": 621,
+      "last_30_days": 47,
       "first_seen": "2026-09-04",
       "current": false
     },
     {
       "version": "0.72.3.post7",
       "release": "0.72.3",
-      "downloads": 584,
-      "last_30_days": 44,
+      "downloads": 590,
+      "last_30_days": 46,
       "first_seen": "2026-09-03",
       "current": false
     },
     {
       "version": "0.72.3.post2",
       "release": "0.72.3",
-      "downloads": 563,
-      "last_30_days": 36,
+      "downloads": 569,
+      "last_30_days": 38,
       "first_seen": "2026-09-03",
       "current": false
     },
     {
       "version": "0.72.3.post1",
       "release": "0.72.3",
-      "downloads": 592,
-      "last_30_days": 41,
+      "downloads": 598,
+      "last_30_days": 44,
       "first_seen": "2026-09-03",
       "current": false
     },
     {
       "version": "0.72.3",
       "release": "0.72.3",
-      "downloads": 570,
-      "last_30_days": 50,
+      "downloads": 576,
+      "last_30_days": 52,
       "first_seen": "2026-09-02",
       "current": false
     },
     {
       "version": "0.72.2.post5",
       "release": "0.72.2",
-      "downloads": 646,
-      "last_30_days": 44,
+      "downloads": 653,
+      "last_30_days": 47,
       "first_seen": "2026-08-27",
       "current": false
     },
     {
       "version": "0.72.2.post3",
       "release": "0.72.2",
-      "downloads": 532,
-      "last_30_days": 39,
+      "downloads": 538,
+      "last_30_days": 42,
       "first_seen": "2026-08-27",
       "current": false
     },
     {
       "version": "0.72.2.post2",
       "release": "0.72.2",
-      "downloads": 604,
-      "last_30_days": 41,
+      "downloads": 611,
+      "last_30_days": 45,
       "first_seen": "2026-08-27",
       "current": false
     },
     {
       "version": "0.72.2",
       "release": "0.72.2",
-      "downloads": 582,
-      "last_30_days": 44,
+      "downloads": 588,
+      "last_30_days": 46,
       "first_seen": "2026-08-26",
       "current": false
     },
     {
       "version": "0.72.1",
       "release": "0.72.1",
-      "downloads": 536,
-      "last_30_days": 45,
+      "downloads": 544,
+      "last_30_days": 49,
       "first_seen": "2026-08-26",
       "current": false
     },
     {
       "version": "0.72.0",
       "release": "0.72.0",
-      "downloads": 643,
-      "last_30_days": 42,
+      "downloads": 649,
+      "last_30_days": 44,
       "first_seen": "2026-08-23",
       "current": false
     },
     {
       "version": "0.71.5",
       "release": "0.71.5",
-      "downloads": 626,
-      "last_30_days": 44,
+      "downloads": 633,
+      "last_30_days": 45,
       "first_seen": "2026-08-22",
       "current": false
     },
     {
       "version": "0.71.4.post5",
       "release": "0.71.4",
-      "downloads": 646,
-      "last_30_days": 46,
+      "downloads": 652,
+      "last_30_days": 48,
       "first_seen": "2026-08-16",
       "current": false
     },
     {
       "version": "0.71.4.post4",
       "release": "0.71.4",
-      "downloads": 610,
-      "last_30_days": 40,
+      "downloads": 616,
+      "last_30_days": 43,
       "first_seen": "2026-08-11",
       "current": false
     },
     {
       "version": "0.71.4.post3",
       "release": "0.71.4",
-      "downloads": 620,
-      "last_30_days": 39,
+      "downloads": 626,
+      "last_30_days": 42,
       "first_seen": "2026-08-09",
       "current": false
     },
     {
       "version": "0.71.4.post2",
       "release": "0.71.4",
-      "downloads": 604,
-      "last_30_days": 36,
+      "downloads": 610,
+      "last_30_days": 40,
       "first_seen": "2026-08-09",
       "current": false
     },
     {
       "version": "0.71.4.post1",
       "release": "0.71.4",
-      "downloads": 524,
-      "last_30_days": 43,
+      "downloads": 530,
+      "last_30_days": 46,
       "first_seen": "2026-08-06",
       "current": false
     },
     {
       "version": "0.71.4",
       "release": "0.71.4",
-      "downloads": 619,
-      "last_30_days": 65,
+      "downloads": 626,
+      "last_30_days": 68,
       "first_seen": "2026-08-05",
       "current": false
     },
     {
       "version": "0.71.3",
       "release": "0.71.3",
-      "downloads": 627,
-      "last_30_days": 47,
+      "downloads": 634,
+      "last_30_days": 51,
       "first_seen": "2026-07-22",
       "current": false
     },
     {
       "version": "0.71.2",
       "release": "0.71.2",
-      "downloads": 625,
-      "last_30_days": 41,
+      "downloads": 631,
+      "last_30_days": 44,
       "first_seen": "2026-07-22",
       "current": false
     },
     {
       "version": "0.71.1",
       "release": "0.71.1",
-      "downloads": 620,
-      "last_30_days": 52,
+      "downloads": 626,
+      "last_30_days": 54,
       "first_seen": "2026-07-21",
       "current": false
     },
     {
       "version": "0.71.0",
       "release": "0.71.0",
-      "downloads": 610,
-      "last_30_days": 42,
+      "downloads": 617,
+      "last_30_days": 45,
       "first_seen": "2026-07-20",
       "current": false
     },
     {
       "version": "0.70.6.post3",
       "release": "0.70.6",
-      "downloads": 632,
-      "last_30_days": 48,
+      "downloads": 641,
+      "last_30_days": 53,
       "first_seen": "2026-07-20",
       "current": false
     },
     {
       "version": "0.70.6.post2",
       "release": "0.70.6",
-      "downloads": 673,
-      "last_30_days": 40,
+      "downloads": 680,
+      "last_30_days": 44,
       "first_seen": "2026-07-19",
       "current": false
     },
     {
       "version": "0.70.6",
       "release": "0.70.6",
-      "downloads": 715,
-      "last_30_days": 52,
+      "downloads": 722,
+      "last_30_days": 56,
       "first_seen": "2026-07-15",
       "current": false
     },
     {
       "version": "0.70.5",
       "release": "0.70.5",
-      "downloads": 730,
-      "last_30_days": 44,
+      "downloads": 736,
+      "last_30_days": 46,
       "first_seen": "2026-07-14",
       "current": false
     },
     {
       "version": "0.70.4",
       "release": "0.70.4",
-      "downloads": 1520,
-      "last_30_days": 46,
+      "downloads": 1528,
+      "last_30_days": 51,
       "first_seen": "2026-06-28",
       "current": false
     },
     {
       "version": "0.70.3",
       "release": "0.70.3",
-      "downloads": 894,
-      "last_30_days": 40,
+      "downloads": 901,
+      "last_30_days": 42,
       "first_seen": "2026-06-13",
       "current": false
     },
     {
       "version": "0.70.2",
       "release": "0.70.2",
-      "downloads": 770,
-      "last_30_days": 38,
+      "downloads": 776,
+      "last_30_days": 40,
       "first_seen": "2026-06-11",
       "current": false
     },
@@ -18624,251 +18770,251 @@
     {
       "version": "0.70.0",
       "release": "0.70.0",
-      "downloads": 945,
-      "last_30_days": 42,
+      "downloads": 951,
+      "last_30_days": 44,
       "first_seen": "2026-06-06",
       "current": false
     },
     {
       "version": "0.61.6",
       "release": "0.61.6",
-      "downloads": 802,
-      "last_30_days": 41,
+      "downloads": 809,
+      "last_30_days": 44,
       "first_seen": "2026-06-03",
       "current": false
     },
     {
       "version": "0.61.5",
       "release": "0.61.5",
-      "downloads": 716,
-      "last_30_days": 42,
+      "downloads": 722,
+      "last_30_days": 44,
       "first_seen": "2026-06-03",
       "current": false
     },
     {
       "version": "0.61.4",
       "release": "0.61.4",
-      "downloads": 694,
-      "last_30_days": 40,
+      "downloads": 700,
+      "last_30_days": 42,
       "first_seen": "2026-06-03",
       "current": false
     },
     {
       "version": "0.61.3",
       "release": "0.61.3",
-      "downloads": 757,
-      "last_30_days": 47,
+      "downloads": 763,
+      "last_30_days": 48,
       "first_seen": "2026-06-03",
       "current": false
     },
     {
       "version": "0.61.2",
       "release": "0.61.2",
-      "downloads": 915,
-      "last_30_days": 44,
+      "downloads": 922,
+      "last_30_days": 48,
       "first_seen": "2026-04-28",
       "current": false
     },
     {
       "version": "0.61.1",
       "release": "0.61.1",
-      "downloads": 715,
-      "last_30_days": 53,
+      "downloads": 721,
+      "last_30_days": 55,
       "first_seen": "2026-04-28",
       "current": false
     },
     {
       "version": "0.61.0",
       "release": "0.61.0",
-      "downloads": 707,
-      "last_30_days": 43,
+      "downloads": 714,
+      "last_30_days": 46,
       "first_seen": "2026-04-28",
       "current": false
     },
     {
       "version": "0.60.0",
       "release": "0.60.0",
-      "downloads": 700,
-      "last_30_days": 50,
+      "downloads": 706,
+      "last_30_days": 52,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.52.6",
       "release": "0.52.6",
-      "downloads": 659,
-      "last_30_days": 44,
+      "downloads": 666,
+      "last_30_days": 46,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.52.5",
       "release": "0.52.5",
-      "downloads": 657,
-      "last_30_days": 50,
+      "downloads": 663,
+      "last_30_days": 53,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.52.4",
       "release": "0.52.4",
-      "downloads": 653,
-      "last_30_days": 36,
+      "downloads": 659,
+      "last_30_days": 37,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.52.3",
       "release": "0.52.3",
-      "downloads": 629,
-      "last_30_days": 49,
+      "downloads": 636,
+      "last_30_days": 52,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.51.2",
       "release": "0.51.2",
-      "downloads": 674,
-      "last_30_days": 43,
+      "downloads": 680,
+      "last_30_days": 45,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.51.1",
       "release": "0.51.1",
-      "downloads": 664,
-      "last_30_days": 41,
+      "downloads": 671,
+      "last_30_days": 44,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.51.0",
       "release": "0.51.0",
-      "downloads": 703,
-      "last_30_days": 37,
+      "downloads": 709,
+      "last_30_days": 39,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.50.0",
       "release": "0.50.0",
-      "downloads": 697,
-      "last_30_days": 45,
+      "downloads": 704,
+      "last_30_days": 50,
       "first_seen": "2026-04-27",
       "current": false
     },
     {
       "version": "0.49.0",
       "release": "0.49.0",
-      "downloads": 671,
-      "last_30_days": 41,
+      "downloads": 678,
+      "last_30_days": 45,
       "first_seen": "2026-04-23",
       "current": false
     },
     {
       "version": "0.47.1",
       "release": "0.47.1",
-      "downloads": 687,
-      "last_30_days": 48,
+      "downloads": 694,
+      "last_30_days": 51,
       "first_seen": "2026-04-23",
       "current": false
     },
     {
       "version": "0.47.0",
       "release": "0.47.0",
-      "downloads": 708,
-      "last_30_days": 42,
+      "downloads": 715,
+      "last_30_days": 45,
       "first_seen": "2026-04-23",
       "current": false
     },
     {
       "version": "0.46.1",
       "release": "0.46.1",
-      "downloads": 725,
-      "last_30_days": 42,
+      "downloads": 731,
+      "last_30_days": 44,
       "first_seen": "2026-04-23",
       "current": false
     },
     {
       "version": "0.45.3",
       "release": "0.45.3",
-      "downloads": 698,
-      "last_30_days": 41,
+      "downloads": 705,
+      "last_30_days": 45,
       "first_seen": "2026-04-22",
       "current": false
     },
     {
       "version": "0.45.2",
       "release": "0.45.2",
-      "downloads": 642,
-      "last_30_days": 45,
+      "downloads": 648,
+      "last_30_days": 48,
       "first_seen": "2026-04-22",
       "current": false
     },
     {
       "version": "0.45.1",
       "release": "0.45.1",
-      "downloads": 624,
-      "last_30_days": 40,
+      "downloads": 630,
+      "last_30_days": 43,
       "first_seen": "2026-04-22",
       "current": false
     },
     {
       "version": "0.45.0",
       "release": "0.45.0",
-      "downloads": 688,
-      "last_30_days": 47,
+      "downloads": 695,
+      "last_30_days": 50,
       "first_seen": "2026-04-22",
       "current": false
     },
     {
       "version": "0.43.0",
       "release": "0.43.0",
-      "downloads": 719,
-      "last_30_days": 44,
+      "downloads": 725,
+      "last_30_days": 46,
       "first_seen": "2026-04-22",
       "current": false
     },
     {
       "version": "0.42.0",
       "release": "0.42.0",
-      "downloads": 673,
-      "last_30_days": 44,
+      "downloads": 681,
+      "last_30_days": 50,
       "first_seen": "2026-04-22",
       "current": false
     },
     {
       "version": "0.41.0",
       "release": "0.41.0",
-      "downloads": 637,
-      "last_30_days": 37,
+      "downloads": 644,
+      "last_30_days": 42,
       "first_seen": "2026-04-22",
       "current": false
     },
     {
       "version": "0.34.0",
       "release": "0.34.0",
-      "downloads": 680,
-      "last_30_days": 47,
+      "downloads": 686,
+      "last_30_days": 51,
       "first_seen": "2026-04-22",
       "current": false
     },
     {
       "version": "0.32.0",
       "release": "0.32.0",
-      "downloads": 810,
-      "last_30_days": 47,
+      "downloads": 819,
+      "last_30_days": 54,
       "first_seen": "2026-04-21",
       "current": false
     },
     {
       "version": "0.31.1",
       "release": "0.31.1",
-      "downloads": 699,
-      "last_30_days": 46,
+      "downloads": 705,
+      "last_30_days": 49,
       "first_seen": "2026-04-21",
       "current": false
     }
   ],
-  "updated_at": "2026-12-28T00:16:14.094514Z"
+  "updated_at": "2026-12-29T03:12:51.264672Z"
 }
