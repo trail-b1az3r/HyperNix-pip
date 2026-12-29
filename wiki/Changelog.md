@@ -50,6 +50,7 @@ Breaking changes: 3, listed in [BROKEN.md](https://github.com/trail-b1az3r/Hyper
 - `GET /ai/v1/models` lists only the models a key may call when the key is assigned a model list.
 - `POST /ai/v1/completions` answers `400` to a list of token ids or of several prompts. It used to join them into one prompt.
 - `POST /auth/token` answers `422` to an empty or unknown `scopes`. An empty list used to grant every scope.
+- New error code `unsafe_repo` for the git settings a `/code` sandbox refuses. [Error codes](Error-Codes.md) lists it.
 
 
 

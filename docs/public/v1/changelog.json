@@ -21,8 +21,8 @@
         "GET /ai/v1/models lists only the models a key may call when the key is assigned a model list.",
         "POST /ai/v1/completions answers 400 to a list of token ids or of several prompts. It used to join them into one prompt.",
         "POST /auth/token answers 422 to an empty or unknown scopes. An empty list used to grant every scope.",
-        "A scoped token could become the key behind it. POST /auth/t1/rotate accepted any credential for a key and returned the whole new key, so a read-only, short-lived token made from an admin key, or a T2S spelling of one, could be traded for a permanent admin key, and the owner's\u2026",
-        "Undoing a promotion left an administrator behind. POST /t1/auth/undo after promote_to_admin put the old key string back on the promoted record, so the user's original key became an admin key. Undo now restores the key's type and scopes first; redo promotes it again."
+        "New error code unsafe_repo for the git settings a /code sandbox refuses. [Error codes](Error-Codes.md) lists it.",
+        "A scoped token could become the key behind it. POST /auth/t1/rotate accepted any credential for a key and returned the whole new key, so a read-only, short-lived token made from an admin key, or a T2S spelling of one, could be traded for a permanent admin key, and the owner's\u2026"
       ],
       "changes": [
         {
@@ -51,6 +51,13 @@
           "label": "API",
           "category": "API",
           "text": "POST /auth/token answers 422 to an empty or unknown scopes. An empty list used to grant every scope.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "New error code unsafe_repo for the git settings a /code sandbox refuses. [Error codes](Error-Codes.md) lists it.",
           "details": []
         },
         {
