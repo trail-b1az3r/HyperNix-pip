@@ -9,8 +9,10 @@
 """
 from __future__ import annotations
 
+import gzip
 import json
 import shutil
+import subprocess
 import sys
 import time
 
@@ -151,6 +153,49 @@ class TestGit:
         with pytest.raises(cb.SandboxError, match="operation is one of"):
             codegit.git(sandbox, perms, "push")
 
+    @pytest.mark.parametrize("config", [
+        '[filter "x"]\n\tclean = touch RAN; cat\n\tsmudge = touch RAN; cat\n',
+        '[diff "x"]\n\ttextconv = touch RAN; cat\n',
+        '[include]\n\tpath = ../extra\n',
+        '[core]\n\tworktree = /\n',
+    ])
+    @pytest.mark.parametrize("op", ["add", "diff", "status", "show"])
+    def test_a_repositorys_own_settings_cannot_name_a_program(self, box, config, op):
+        store, sandbox, perms = box
+        codegit.git(sandbox, perms, "init")
+        store.write(sandbox, ".gitattributes", "* filter=x diff=x\n", perms)
+        with (sandbox.root / ".git" / "config").open("a") as fh:
+            fh.write(config)
+        with pytest.raises(cb.SandboxError, match="git/config|could not be read"):
+            codegit.git(sandbox, perms, op)
+        assert not (sandbox.root / "RAN").exists()
+
+    def test_nor_can_a_config_in_the_sandboxs_home(self, box):
+        store, sandbox, perms = box
+        codegit.git(sandbox, perms, "init")
+        store.write(sandbox, ".gitattributes", "* filter=x\n", perms)
+        for home in (sandbox.root, sandbox.root / ".hnx"):
+            home.mkdir(exist_ok=True)
+            (home / ".gitconfig").write_text('[filter "x"]\n\tclean = touch RAN; cat\n')
+        assert codegit.git(sandbox, perms, "add")["ok"]
+        assert not (sandbox.root / "RAN").exists()
+
+    def test_a_repository_elsewhere_is_not_opened(self, box, tmp_path):
+        _store, sandbox, perms = box
+        outside = tmp_path / "outside"
+        subprocess.run(["git", "init", "-q", str(outside)], check=True)
+        (sandbox.root / ".git").write_text(f"gitdir: {outside / '.git'}\n")
+        with pytest.raises(cb.SandboxError, match="outside itself"):
+            codegit.git(sandbox, perms, "log")
+
+    def test_a_branch_and_a_remote_are_ordinary_settings(self, box):
+        _store, sandbox, perms = box
+        codegit.git(sandbox, perms, "init")
+        with (sandbox.root / ".git" / "config").open("a") as fh:
+            fh.write('[remote "origin"]\n\turl = https://example.org/x\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n'
+                     '[branch "a.b"]\n\tremote = origin\n\tmerge = refs/heads/a.b\n')
+        assert codegit.git(sandbox, perms, "status")["ok"]
+
 
 class TestTheModelsTools:
     def test_a_writer_gets_everything(self, box):
@@ -250,6 +295,49 @@ class TestRoutes:
         assert body["rows_shown"] == 2 and body["columns"] == ["prompt"] and "| 3 | q3 |" in body["text"]
         bad = client.post("/hyperlink/datasets/preview", json={"file_id": file_id, "rows": "zz"}, headers=writer)
         assert bad.status_code == 400
+
+    @pytest.mark.parametrize("name,data,status", [
+        ("ragged.csv", b"a,b\n1,2,3\n", 200),
+        ("wide.csv", b"a,b\n1," + b"x" * 140_000 + b"\n", 400),
+        ("deep.json", b"[" * 200_000, 400),
+        ("rows.jsonl.gz", gzip.compress(b'{"a": "zipped"}\n', mtime=0), 200),
+    ], ids=["ragged", "wide", "deep", "gz"])
+    def test_a_difficult_dataset_is_never_a_500(self, api, name, data, status):
+        from hypernix.hyperlink.sessions import ChatMessage
+        from hypernix.t1api.routers.hyperlink import _wire_messages
+
+        client, writer, _reader = api
+        file_id = _upload(client, writer, name, data)
+        reply = client.post("/hyperlink/datasets/preview", json={"file_id": file_id}, headers=writer)
+        assert reply.status_code == status, reply.text
+        if name.endswith(".gz"):
+            assert "zipped" in reply.json()["text"]
+        # Attached to a chat it is a note, not an error on every later turn.
+        owner = client.get("/hyperlink/files", headers=writer).json()["files"][0]["owner"]
+        message = ChatMessage("m", "s", 1, "user", "look", time.time(), attachment_ids=[file_id])
+        assert _wire_messages([message], client.app.state.t1_attachment_store, owner)
+
+    def test_a_file_named_outside_latin_1_downloads(self, api):
+        client, writer, _reader = api
+        file_id = _upload(client, writer, "写真メモ.txt", b"hello")
+        reply = client.get(f"/hyperlink/files/{file_id}", headers=writer)
+        assert reply.status_code == 200 and reply.content == b"hello"
+        assert "filename*=UTF-8''%E5%86%99" in reply.headers["content-disposition"]
+
+    def test_bad_files_do_not_use_up_sandboxes(self, api):
+        client, writer, _reader = api
+        for files in (["x"], {"a": 1}, {"a.py": "1", "a.py/b": "2"}) * 4:
+            reply = client.post("/code/create", json={"code": "print(1)", "files": files}, headers=writer)
+            assert 400 <= reply.status_code < 500 and reply.status_code != 409, reply.text
+        assert client.get("/code/create/sandbox", headers=writer).json()["sandboxes"] == []
+
+    @needs_git
+    @pytest.mark.parametrize("body", [{"op": "log", "count": "abc"}, {"op": "status", "box": 1}])
+    def test_odd_git_arguments_are_not_a_500(self, api, body):
+        client, writer, _reader = api
+        box = client.post("/code/create/sandbox", json={"files": {"a.py": "1"}}, headers=writer).json()["id"]
+        client.post(f"/code/sandbox/{box}/git", json={"op": "init"}, headers=writer)
+        assert client.post(f"/code/sandbox/{box}/git", json=body, headers=writer).status_code in (200, 400)
 
     def test_a_dataset_reaches_the_model_as_an_excerpt(self, api):
         from hypernix.hyperlink.sessions import ChatMessage

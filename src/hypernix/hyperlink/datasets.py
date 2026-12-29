@@ -114,7 +114,10 @@ def is_dataset(name: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def _open_text(path: Path) -> io.TextIOBase:
-    if path.name.lower().endswith(".gz"):
+    # By content, not name: an upload is stored under its hash.
+    with path.open("rb") as fh:
+        zipped = fh.read(2) == b"\x1f\x8b"
+    if zipped:
         return io.TextIOWrapper(gzip.open(path, "rb"), encoding="utf-8", errors="replace")
     return path.open(encoding="utf-8", errors="replace")
 
@@ -127,14 +130,17 @@ def _jsonl(path: Path) -> Iterator[dict[str, Any]]:
                 continue
             try:
                 value = json.loads(line)
-            except json.JSONDecodeError:
+            except (ValueError, RecursionError):
                 value = {"_unparsed": line}
             yield value if isinstance(value, dict) else {"value": value}
 
 
 def _json(path: Path) -> Iterator[dict[str, Any]]:
     with _open_text(path) as fh:
-        data = json.load(fh)
+        try:
+            data = json.load(fh)
+        except RecursionError as exc:
+            raise DatasetError("this JSON is nested too deeply to read") from exc
     if isinstance(data, dict):
         for key in ("data", "rows", "records", "items", "train", "examples"):
             if isinstance(data.get(key), list):
@@ -150,7 +156,11 @@ def _json(path: Path) -> Iterator[dict[str, Any]]:
 
 def _csv(path: Path, delimiter: str) -> Iterator[dict[str, Any]]:
     with _open_text(path) as fh:
-        yield from csv.DictReader(fh, delimiter=delimiter)
+        try:
+            # restkey: a row with more cells than the header keeps them.
+            yield from csv.DictReader(fh, delimiter=delimiter, restkey="_extra")
+        except csv.Error as exc:
+            raise DatasetError(f"this CSV could not be read: {exc}") from exc
 
 
 def _parquet(path: Path, columns: list[str]) -> tuple[Iterator[dict[str, Any]], int, list[str]]:

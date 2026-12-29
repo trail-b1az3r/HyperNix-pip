@@ -35,6 +35,85 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.4.dev2 — 2026-12-29
+
+A security and bug-fix pre-release, from a review of the T1 API. If
+anyone else holds a key to your T1 server, upgrade.
+
+Breaking changes: 3, listed in [BROKEN.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/BROKEN.md#0734dev2).
+
+
+
+### API
+
+- T1 is v1.2.26.12.0.2, in the same generation, so every 1.2 client still connects.
+- `GET /ai/v1/models` lists only the models a key may call when the key is assigned a model list.
+- `POST /ai/v1/completions` answers `400` to a list of token ids or of several prompts. It used to join them into one prompt.
+- `POST /auth/token` answers `422` to an empty or unknown `scopes`. An empty list used to grant every scope.
+
+
+
+### Security
+
+- **A scoped token could become the key behind it.** `POST /auth/t1/rotate` accepted any credential for a key and returned the whole new key, so a read-only, short-lived token made from an admin key, or a T2S spelling of one, could be traded for a permanent admin key, and the owner's key was revoked. Rotating now needs the key itself.
+- **Undoing a promotion left an administrator behind.** `POST /t1/auth/undo` after `promote_to_admin` put the old key string back on the promoted record, so the user's original key became an admin key. Undo now restores the key's type and scopes first; redo promotes it again.
+- **Jobs and events needed no key.** `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `GET /events` and `GET /events/stream` answered anyone who could reach the server. They now need a credential, and a job is its submitter's (or an admin's) to see and cancel.
+- **Rotating a key dropped its restrictions.** The new key had no assignment, so it lost its model list and plan, its forced limits and conceal setting, and started with a fresh quota; a web account could no longer see or revoke it. All of that now follows the key, through a promotion too.
+- **Operator-forced limits on a key were never enforced.** `POST /security/limits` stored a limit under the key id, and the limiter looked it up under a hash of the credential. Request and token limits on a key now apply, to its scoped tokens as well.
+- **git in a `/code` sandbox ran what the sandbox told it to.** A `filter` or `textconv` in the sandbox's own `.git/config` ran as the server, outside the sandbox's limits, even with running code or the network turned off. Only ordinary settings are accepted now, no other configuration is read, and a repository outside the sandbox is not opened. Needs `T1_CODE_SANDBOX=1` and a key that can write.
+
+
+
+### Fixes
+
+- **Compacting a HyperLink chat no longer loses its history.** The summary was dropped before the prompt reached the model whenever there was a system prompt, which on the built-in runner is always. It is now part of the system message.
+- Editing a message after a compaction, or deleting the summary, gives the model back the messages the summary stood for. They stayed hidden with nothing in their place.
+- A CSV with a row longer than its header or a very long cell, and deeply nested JSON, are readable errors. They were a 500 on every later turn of the chat they were attached to. Uploaded `.gz` datasets are read decompressed.
+- HyperLink files with names outside Latin-1 (Japanese, Cyrillic, emoji) can be downloaded.
+- `/ai/v1` runs a registered or loaded model whose name starts like one of OpenAI's, such as `gpt-oss-20b`. It answered with the default model instead.
+- A streamed reply's tool calls and reasoning are counted when the backend reports no usage (`/ai/v1`, and reasoning on `/v1/messages`), including when the caller hangs up first.
+- A slow MCP tool call, web summary or `/web/v2` search no longer stops the server answering anyone else until it finishes.
+- A program that a `/code` run leaves in the background is stopped with the run. It used to outlive the run, its time limit and its sandbox.
+- `POST /code/create` with malformed `files` is a `400` and no longer uses up one of the caller's eight sandboxes.
+- The maintenance restart and update timers stop the runner's model server first, so the restarted server does not find its port and memory taken.
+- A job that stops because it was cancelled is reported `cancelled`, not `failed`.
+- `GET /security/rate-limits` reports the budget the caller is held to. It always showed a full one.
+- In HyperLink on the web, an abbreviation inside another's definition no longer breaks the page's markup.
+- Malformed input is a 4xx, not a 500: bodies that are not UTF-8, are nested too deeply or have the wrong shape on `/ai/v1` and `/v1/messages`; bodies on `/accounts/*`; a scoped token that is not ASCII; and out-of-range numbers and unknown filters on several routes.
+- `list_events` in the SDK and waiter sends the key.
+
+
+
+### Documentation
+
+- [T1 API](T1-API.md) covers what rotation keeps, who may see a job, and what `/ai/v1` accepts. [SECURITY.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/SECURITY.md) names the supported versions again.
+
+
+
+### Tests
+
+- `tests/t1api/test_credential_boundaries.py`: rotation, undo and redo, what follows a rotated key, forced limits, jobs and events, malformed input, the restart timer and MCP off the event loop.
+- New cases for datasets, downloads, sandbox git, background processes, compaction, abbreviations, `/ai/v1` and `/v1/messages`. A T1 status test no longer depends on the machine's `HF_TOKEN`.
+
+
+
+### Known Issues
+
+- HyperLink chats, files and memories owned by a key that has no web account stay with the old key id when that key is rotated.
+- Forced limits on a server (`subject_type: "server"`) are stored but not applied.
+- `POST /backup/restore?confirm=true` reports the model registry as applied but does not change it.
+- `GET /code/sandbox/{id}/search?regex=true` searches for the text as written, not as a regular expression.
+
+
+
+<details>
+<summary>0.73.4.dev2 — In-development bug-fix log</summary>
+
+- No in-development bug fixes or update-created regressions are currently tracked for this release.
+
+</details>
+
+
 ## 0.73.4.dev1 — 2026-12-19
 
 The first pre-release of 0.73.4: `hnx-t1 runner stream`, the served

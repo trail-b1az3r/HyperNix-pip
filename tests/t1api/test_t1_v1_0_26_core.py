@@ -68,9 +68,9 @@ class TestT1Version:
         #
         # Deliberately a literal. This is the tripwire that makes a
         # version bump a decision rather than a side effect.
-        assert T1_VERSION.short == "1.2.26.12.0.1"
-        assert T1_VERSION.long == "1.2.2026.12.0.1"
-        assert T1_VERSION.display == "t1 v1.2.26.12.0.1"
+        assert T1_VERSION.short == "1.2.26.12.0.2"
+        assert T1_VERSION.long == "1.2.2026.12.0.2"
+        assert T1_VERSION.display == "t1 v1.2.26.12.0.2"
         assert T1_VERSION.generation == "1.2"
         assert T1_VERSION.release == "2026-12"
 

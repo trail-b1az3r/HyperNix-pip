@@ -436,7 +436,18 @@ class T1AuthService:
         scopes (a token can only narrow permissions, never widen them).
         """
         ctx = self.validate_key(key_str)
-        granted = {KeyScope(s) for s in scopes} if scopes else set(ctx.scopes)
+        if scopes is None:
+            granted = set(ctx.scopes)
+        else:
+            known = {s.value for s in KeyScope}
+            # An empty list used to be read as "all of them".
+            if not scopes or not set(scopes) <= known:
+                raise T1APIError(
+                    T1ErrorCode.VALIDATION_ERROR,
+                    f"scopes must name one or more of {', '.join(sorted(known))}; omit it for all of the key's.",
+                    http_status=422,
+                )
+            granted = {KeyScope(s) for s in scopes}
         if not granted.issubset(ctx.scopes):
             raise T1APIError(
                 T1ErrorCode.AUTH_INSUFFICIENT_SCOPE,
@@ -462,7 +473,7 @@ class T1AuthService:
             raise T1APIError(T1ErrorCode.AUTH_INVALID_TOKEN, "Malformed scoped token.", http_status=401)
         _, payload_b64, sig_b64 = parts
         expected_sig = hmac.new(
-            self._token_secret.encode("utf-8"), payload_b64.encode("ascii"), hashlib.sha256
+            self._token_secret.encode("utf-8"), payload_b64.encode("utf-8", "replace"), hashlib.sha256
         ).digest()
         try:
             given_sig = _b64url_decode(sig_b64)
@@ -544,6 +555,8 @@ class T1AuthService:
                 rotation_window=new_meta.rotation_window,
                 note=f"promoted to admin by {requester.key_id[:8]}",
             )
+            # Its plan, limits, account and usage follow it here as well.
+            self.keymaster.carry_over(new_meta.key_id, promoted.key_id)
             self.keymaster.revoke(new_meta.key_id, reason="promoted to admin key")
             logger.info(
                 "t1api.auth: key %s promoted to admin key %s by %s",

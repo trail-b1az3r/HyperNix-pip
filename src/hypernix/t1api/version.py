@@ -315,9 +315,15 @@ def parse_version(text: str) -> T1Version:
 # /util/get-connections and /util/debug/log (MAINTENANCE_VERSION below),
 # plus the HyperLink fixes that ship with them. Every 1.2 client is still
 # accepted, so MIN_CLIENT_VERSION does not move.
-T1_VERSION = T1Version(api=1, major=2, year=2026, month=12, feature=0, fix=1)
-T1_VERSION_SHORT = T1_VERSION.short   # "1.2.26.12.0.1"
-T1_VERSION_LONG = T1_VERSION.long     # "1.2.2026.12.0.1"
+#
+# 1.2.26.12.0.2 (0.73.4.dev2) is the fix release after it: /ai/v1 and
+# /authme (which 0.73.4.dev1 added without moving this), and the security
+# fixes. /jobs/{id} and /events now ask for the credential their
+# documentation always said they needed, and /auth/t1/rotate for the whole
+# key. Same generation.
+T1_VERSION = T1Version(api=1, major=2, year=2026, month=12, feature=0, fix=2)
+T1_VERSION_SHORT = T1_VERSION.short   # "1.2.26.12.0.2"
+T1_VERSION_LONG = T1_VERSION.long     # "1.2.2026.12.0.2"
 
 #: Oldest client this server still answers without a compatibility
 #: warning. Same generation, first release of it — everything from the

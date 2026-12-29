@@ -13,10 +13,18 @@
 
 **End-to-end toolkit for training ai models on modern or old devices, originaly for converting hypernix.1 into gguf, now for all around training**
 
+## What's new: 0.73.4.dev2 — T1 security fixes
+
+The current development pre-release closes six security holes in the T1
+API and fixes the bugs found beside them. If you run a T1 server that
+anyone else holds a key to, upgrade. See the
+[0.73.4.dev2 changelog](wiki/Changelog.md#0734dev2--2026-12-29) and the
+[breaking changes](BROKEN.md#0734dev2).
+
 ## What's new: 0.73.4.dev1 — streaming T1 runner
 
-This is the current development pre-release. It adds a streaming command
-for the model already served by the built-in T1 runner:
+This pre-release adds a streaming command for the model already served
+by the built-in T1 runner:
 
 - **hnx-t1 runner stream** (also **hypernix-t1 built-in-runner stream**)
   sends a prompt to the served model and prints its reply token by token.
@@ -79,7 +87,7 @@ complete feature, API, security, fix and test history.
 
 ## What's new: 0.72.8 — Claude Code, relays, image models, and Python 3.15
 
-T1 is now **T1 v1.2.26.12.0.1**: the [T1 API](wiki/T1-API.md) page has
+T1 is now **T1 v1.2.26.12.0.2**: the [T1 API](wiki/T1-API.md) page has
 every route.
 
 - **Claude Code on your own models.** T1 speaks the Anthropic Messages
@@ -119,6 +127,7 @@ every route.
 
 ## Table of contents
 
+- [What's new: 0.73.4.dev2 — T1 security fixes](#whats-new-0734dev2--t1-security-fixes)
 - [What's new: 0.73.4.dev1 — streaming T1 runner](#whats-new-0734dev1--streaming-t1-runner)
 - [What's new: 0.73.3 — V4.1, stable V3, and full SLM training](#whats-new-0733--v41-stable-v3-and-full-slm-training)
 - [What's new: 0.72.8 — Claude Code, relays, image models, and Python 3.15](#whats-new-0728--claude-code-relays-image-models-and-python-315)

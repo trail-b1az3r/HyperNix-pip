@@ -132,6 +132,7 @@ class T1Client(_SDKClient):
         return self._get(
             "/events",
             query={"limit": limit, "since_id": since_id, "type": kwargs.get("event_type")},
+            auth=True,
         )
 
     def billing_balance(self) -> dict[str, Any]:

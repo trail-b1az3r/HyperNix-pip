@@ -101,17 +101,20 @@ def _principal(request: Request) -> Any:
 def _body(raw: bytes) -> dict[str, Any]:
     try:
         body = json.loads(raw or b"{}")
-    except json.JSONDecodeError as exc:
-        raise _Refusal(400, f"The body is not JSON: {exc.msg}") from exc
+    except (ValueError, RecursionError) as exc:  # bad JSON, bad UTF-8, or nested too deep
+        raise _Refusal(400, f"The body is not JSON: {getattr(exc, 'msg', None) or type(exc).__name__}") from exc
     if not isinstance(body, dict):
         raise _Refusal(400, "The body must be a JSON object.")
     return body
 
 
-def _requested(body: dict[str, Any]) -> str:
+def _requested(request: Request, body: dict[str, Any]) -> str:
     """The model name to resolve. ``gpt-*`` and ``o1``-style names a client
-    sends by default mean "your default model", as Claude names do on /v1."""
+    sends by default mean "your default model", as Claude names do on /v1,
+    unless this server has a model of that name (``gpt-oss-20b``)."""
     name = str(body.get("model") or "")
+    if get_registry(request).get(name) is not None or name == _anth._loaded_model(_anth._runner(request)):
+        return name
     low = name.lower()
     if low.startswith(("gpt-", "o1", "o3", "o4", "text-davinci", "chatgpt")):
         return "default"
@@ -120,7 +123,7 @@ def _requested(body: dict[str, Any]) -> str:
 
 def _choose(request: Request, body: dict[str, Any], ctx: Any, estimate: int):
     try:
-        return _anth._choose(request, _requested(body), ctx, estimate)
+        return _anth._choose(request, _requested(request, body), ctx, estimate)
     except (_anth._Refusal, T1APIError) as exc:
         raise _from(exc) from exc
 
@@ -150,9 +153,20 @@ def _text_of(messages: list[dict[str, Any]]) -> str:
     return "\n".join(parts)
 
 
+def _delta_text(choice: Any) -> str:
+    """Everything the model wrote in one streamed choice: the answer, its
+    reasoning and its tool calls. Sizes a reply whose usage never came."""
+    delta = (choice or {}).get("delta") or {}
+    parts = [delta.get("content"), delta.get("reasoning_content") or delta.get("reasoning")]
+    for call in delta.get("tool_calls") or []:
+        function = (call or {}).get("function") or {}
+        parts += [function.get("name"), function.get("arguments")]
+    return "".join(str(p) for p in parts if p)
+
+
 def _arguments(body: dict[str, Any], model: str) -> tuple[dict[str, Any], dict[str, Any]]:
     max_tokens = body.get("max_completion_tokens", body.get("max_tokens"))
-    if max_tokens is not None and (not isinstance(max_tokens, int) or max_tokens < 1):
+    if max_tokens is not None and (type(max_tokens) is not int or max_tokens < 1):
         raise _Refusal(400, "max_tokens must be an integer of at least 1.", "max_tokens")
     stop = body.get("stop")
     if isinstance(stop, str):
@@ -189,7 +203,13 @@ async def _chat(request: Request, *, legacy: bool):
         if legacy:
             prompt = body.get("prompt")
             if isinstance(prompt, list):
-                prompt = "".join(str(p) for p in prompt)
+                # Several prompts want several completions, and token ids
+                # belong to a tokenizer this server doesn't have: neither
+                # is one prompt to run together.
+                if len(prompt) != 1 or not isinstance(prompt[0], str):
+                    raise _Refusal(400, "prompt must be one string; send several prompts as separate "
+                                        "requests, and text rather than token ids.", "prompt")
+                prompt = prompt[0]
             if not isinstance(prompt, str) or not prompt:
                 raise _Refusal(400, "prompt is required.", "prompt")
             messages = [{"role": "user", "content": prompt}]
@@ -197,6 +217,11 @@ async def _chat(request: Request, *, legacy: bool):
             messages = body.get("messages")
             if not isinstance(messages, list) or not messages:
                 raise _Refusal(400, "messages must be a non-empty array.", "messages")
+            if not all(isinstance(m, dict) for m in messages):
+                raise _Refusal(400, "Each message must be an object with a role and content.", "messages")
+        stream_options = body.get("stream_options") or {}
+        if not isinstance(stream_options, dict):
+            raise _Refusal(400, "stream_options must be an object.", "stream_options")
         estimate = _estimate_tokens(_text_of(messages))
         model, governed, dispatch = _choose(request, body, ctx, estimate)
         try:
@@ -237,7 +262,7 @@ async def _chat(request: Request, *, legacy: bool):
                      "created": envelope.get("created") or created, "model": model, "usage": usage}
         return JSONResponse(reply, headers=headers)
 
-    include_usage = bool((body.get("stream_options") or {}).get("include_usage"))
+    include_usage = bool(stream_options.get("include_usage"))
     stream_extra = {**extra, "stream_options": {"include_usage": True}}
 
     def _sse(obj: dict[str, Any]) -> str:
@@ -255,10 +280,9 @@ async def _chat(request: Request, *, legacy: bool):
                 choices = chunk.get("choices") or []
                 if not choices:
                     continue
-                delta = (choices[0] or {}).get("delta") or {}
-                piece = str(delta.get("content") or "")
-                produced.append(piece)
+                produced.extend(_delta_text(c) for c in choices)
                 if legacy:
+                    piece = str(((choices[0] or {}).get("delta") or {}).get("content") or "")
                     out = {"id": reply_id, "object": "text_completion", "created": created, "model": model,
                            "choices": [{"index": 0, "text": piece, "logprobs": None,
                                         "finish_reason": choices[0].get("finish_reason")}]}
@@ -353,12 +377,16 @@ async def list_models(request: Request):
     request_id = get_request_id(request)
     try:
         _enabled(request)
-        _principal(request)
+        ctx = _principal(request)
     except _Refusal as refusal:
         return _error(refusal.status, refusal.message, request_id)
-    rows = [_row(e.model_id) for e in get_registry(request).list()]
+    # Only what the key may call: a key narrowed to some models is refused
+    # the others by every route that runs one.
+    assignment = get_key_directory(request).get_assignment(ctx.key_id)
+    allowed = set(assignment.allowed_models) if assignment is not None else set()
+    rows = [_row(e.model_id) for e in get_registry(request).list() if not allowed or e.model_id in allowed]
     loaded = _anth._loaded_model(_anth._runner(request))
-    if loaded and all(r["id"] != loaded for r in rows):
+    if loaded and get_registry(request).get(loaded) is None:
         rows.insert(0, _row(loaded))
     return {"object": "list", "data": rows}
 

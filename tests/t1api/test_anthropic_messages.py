@@ -259,6 +259,21 @@ class TestTheRouter:
                         headers={"x-api-key": key})
         assert r.status_code == 400 and r.json()["error"]["type"] == "invalid_request_error"
 
+    @pytest.mark.parametrize("change", [
+        {"messages": ["hi"]}, {"messages": [{"role": "user", "content": 5}]}, {"tools": 5}, {"thinking": "on"},
+        {"messages": [{"role": "user", "content": [{"type": "image", "source": "x"}]}]}, {"max_tokens": True},
+    ])
+    def test_a_body_of_the_wrong_shape_is_a_400(self, client, key, change):
+        body = {"model": "model-a", "max_tokens": 5, "messages": [{"role": "user", "content": "hi"}], **change}
+        r = client.post("/v1/messages", headers={"Authorization": f"Bearer {key}"}, json=body)
+        assert r.status_code == 400 and r.json()["error"]["type"] == "invalid_request_error"
+
+    @pytest.mark.parametrize("path", ["/v1/messages", "/v1/messages/count_tokens"])
+    @pytest.mark.parametrize("raw", [b'{"a": "\xff"}', b"[" * 200_000])
+    def test_a_body_that_cannot_be_decoded_is_a_400(self, client, key, path, raw):
+        r = client.post(path, headers={"Authorization": f"Bearer {key}"}, content=raw)
+        assert r.status_code == 400 and r.json()["type"] == "error"
+
     def test_a_stream(self, client, key):
         with mock.patch(BRIDGE) as bridge:
             bridge.return_value = _backend()

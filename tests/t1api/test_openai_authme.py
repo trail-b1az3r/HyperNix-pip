@@ -45,10 +45,11 @@ def _config(tmp_path, **kw) -> T1APIConfig:
                        default_plan="free", claude_code_model="model-a", **kw)
 
 
-def _app(km, tmp_path, **kw):
+def _app(km, tmp_path, *more_models, **kw):
     gk = Gatekeeper(keymaster=km, data_dir=tmp_path / "gatekeeper", log_to_file=False)
     registry = ModelRegistry()
-    registry.register(_model("model-a"))
+    for model_id in ("model-a", *more_models):
+        registry.register(_model(model_id))
     return create_app(config=_config(tmp_path, **kw), keymaster=km, gatekeeper=gk, registry=registry)
 
 
@@ -161,6 +162,57 @@ class TestOpenAI:
     def test_can_be_turned_off(self, km, tmp_path, key):
         off = TestClient(_app(km, tmp_path, openai_enabled=False), client=("203.0.113.9", 5000))
         assert off.get("/ai/v1/models", headers=_auth(key)).status_code == 404
+
+    def test_a_registered_model_named_like_openais_is_itself(self, km, tmp_path, key):
+        client = TestClient(_app(km, tmp_path, "gpt-oss-20b"), client=("203.0.113.9", 5000))
+        with mock.patch(BRIDGE) as bridge:
+            bridge.return_value = _backend()
+            r = client.post("/ai/v1/chat/completions", json={**BODY, "model": "gpt-oss-20b"}, headers=_auth(key))
+        assert r.json()["model"] == "gpt-oss-20b"
+        assert bridge.return_value.chat.call_args.kwargs["model"] == "gpt-oss-20b"
+
+    def test_models_lists_only_what_a_narrowed_key_may_call(self, km, tmp_path):
+        meta = km.create(key_type=KeyType.USER, scopes={KeyScope.READ, KeyScope.WRITE})
+        app = _app(km, tmp_path, "model-b")
+        client = TestClient(app, client=("203.0.113.9", 5000))
+        app.state.t1_key_directory.assign(meta.key_id, assigned_by="test", allowed_models=["model-b"])
+        assert [m["id"] for m in client.get("/ai/v1/models", headers=_auth(meta.key)).json()["data"]] == ["model-b"]
+        assert client.get("/ai/v1/models/model-a", headers=_auth(meta.key)).status_code == 404
+
+    @pytest.mark.parametrize("change", [
+        {"messages": ["hi"]}, {"stream": True, "stream_options": "yes"}, {"max_tokens": True},
+    ])
+    def test_a_body_of_the_wrong_shape_is_a_400(self, client, key, change):
+        r = client.post("/ai/v1/chat/completions", headers=_auth(key), json={**BODY, **change})
+        assert r.status_code == 400 and r.json()["error"]["param"] in ("messages", "stream_options", "max_tokens")
+
+    @pytest.mark.parametrize("raw", [b'{"a": "\xff"}', b"[" * 200_000])
+    def test_a_body_that_cannot_be_decoded_is_a_400(self, client, key, raw):
+        assert client.post("/ai/v1/chat/completions", headers=_auth(key), content=raw).status_code == 400
+
+    @pytest.mark.parametrize("prompt", [[1, 2, 3], ["one", "two"]])
+    def test_a_prompt_list_is_not_run_together(self, client, key, prompt):
+        with mock.patch(BRIDGE) as bridge:
+            bridge.return_value = _backend()
+            r = client.post("/ai/v1/completions", headers=_auth(key), json={"model": "model-a", "prompt": prompt})
+            assert r.status_code == 400 and r.json()["error"]["param"] == "prompt"
+            bridge.return_value.chat.assert_not_called()
+            one = client.post("/ai/v1/completions", headers=_auth(key), json={"model": "model-a", "prompt": ["one"]})
+        assert one.status_code == 200
+
+    def test_tool_calls_and_reasoning_are_metered_without_backend_usage(self, km, tmp_path):
+        meta = km.create(key_type=KeyType.USER, scopes={KeyScope.READ, KeyScope.WRITE})
+        app = _app(km, tmp_path)
+        client = TestClient(app, client=("203.0.113.9", 5000))
+        with mock.patch(BRIDGE) as bridge:
+            bridge.return_value = _backend()
+            bridge.return_value.chat_stream.return_value = iter([
+                {"choices": [{"index": 0, "delta": {"reasoning_content": "r" * 400}}]},
+                {"choices": [{"index": 0, "delta": {"tool_calls": [
+                    {"index": 0, "function": {"name": "f", "arguments": "a" * 399}}]}}]},
+            ])
+            client.post("/ai/v1/chat/completions", headers=_auth(meta.key), json={**BODY, "stream": True})
+        assert app.state.t1_usage_meter.snapshot_for_model(meta.key_id, "model-a").output_tokens_used == 200
 
 
 class TestAuthme:

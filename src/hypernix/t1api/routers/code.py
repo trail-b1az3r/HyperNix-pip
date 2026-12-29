@@ -115,6 +115,14 @@ def _require_runner(principal: HyperLinkPrincipal, config: T1APIConfig) -> None:
         )
 
 
+def _files(body: dict[str, Any]) -> dict[str, str]:
+    files = body.get("files") or {}
+    if not isinstance(files, dict) or not all(isinstance(v, str) for v in files.values()):
+        raise T1APIError(T1ErrorCode.VALIDATION_ERROR,
+                         "`files` is {path: text content}")
+    return files
+
+
 def _refused(exc: cb.SandboxError) -> T1APIError:
     return T1APIError(
         _ERROR_CODES.get(exc.status, T1ErrorCode.VALIDATION_ERROR),
@@ -212,7 +220,7 @@ def code_run_once(
     _audit(audit, "run_once", principal, request_id,
            {"language": language, "code": code[:500]})
     try:
-        box = store.create(_who(principal), perms, files=body.get("files") or None)
+        box = store.create(_who(principal), perms, files=_files(body))
         try:
             result = store.run(box, perms, language=language, code=code,
                                stdin=str(body.get("stdin") or ""))
@@ -252,10 +260,7 @@ def code_create_sandbox(
     """A sandbox that stays until it is deleted or sits idle past s7."""
     _require_runner(principal, config)
     body = body or {}
-    files = body.get("files") or {}
-    if not isinstance(files, dict) or not all(isinstance(v, str) for v in files.values()):
-        raise T1APIError(T1ErrorCode.VALIDATION_ERROR,
-                         "`files` is {path: text content}")
+    files = _files(body)
     perms = _perms(request)
     try:
         box = _store(request, config).create(_who(principal), perms,
@@ -474,11 +479,13 @@ def code_sandbox_git(
     if not reads:
         _audit(audit, f"git.{op}", principal, request_id, {"sandbox": box.id, "op": op,
                                                            "url": str(body.get("url") or "")})
-    args = {k: v for k, v in body.items() if k != "op"}
+    args = {k: v for k, v in body.items() if k not in ("op", "box", "perms")}
     try:
         result = codegit.git(box, _perms(request), op, **args)
     except cb.SandboxError as exc:
         raise _refused(exc) from exc
+    except (TypeError, ValueError) as exc:       # {"count": "abc"}, {"paths": 5}
+        raise T1APIError(T1ErrorCode.VALIDATION_ERROR, f"git {op}: {exc}", http_status=400) from exc
     return {**result, "sandbox": box.id, "request_id": request_id}
 
 

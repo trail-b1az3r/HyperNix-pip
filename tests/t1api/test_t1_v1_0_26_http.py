@@ -82,6 +82,7 @@ def config(tmp_path) -> T1APIConfig:
         db_path=str(tmp_path / "t1.sqlite3"),
         module_storage_dir=str(tmp_path / "modules"),
         hyperlink_files_dir=str(tmp_path / "files"),
+        hf_token="",  # not the HF_TOKEN of the machine running the tests
         lmstudio_url="http://lmstudio.test:1234",
         default_plan="free",
     )

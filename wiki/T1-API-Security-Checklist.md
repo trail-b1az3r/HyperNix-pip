@@ -97,7 +97,9 @@ Everything below that those two cover is marked ✅ **automated**.
       expires.
 - [ ] **Key rotation is exercised at least once before you need it.**
       `POST /auth/t1/rotate` invalidates the old key immediately; find
-      out what that breaks in a drill rather than an incident.
+      out what that breaks in a drill rather than an incident. It needs
+      the key itself (a scoped token gets `403`), and the new key keeps
+      the old one's assignment, limits and usage.
 - [ ] **Every key has an assignment.** Without one it falls back to
       `T1_DEFAULT_PLAN`, which is a decision worth making explicitly
       rather than inheriting.

@@ -48,7 +48,7 @@ import { doneLine, estimateTokens, pickVerb, shortcutsText, workingLine } from "
 import { theme } from "./theme.ts"
 import { BULLET, TIPS, hanging, tildify, toolTitle, welcomeLines } from "./transcript.ts"
 
-export const VERSION = "0.73.4-dev1"
+export const VERSION = "0.73.4-dev2"
 
 const MENU_ROWS = 8
 const ARM_MS = 2000

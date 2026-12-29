@@ -1,6 +1,18 @@
 ### non web and non python package and non hyperlink changelog here (mainly for security issues and breaking changes)
 ### empty as of public release of 0.72.7.post1
 
+## 0.73.4.dev2
+
+<details>
+<summary>0.73.4.dev2 — pre-release: breaking changes and security</summary>
+
+- **Breaking:** 3, in [BROKEN.md](BROKEN.md#0734dev2): `/auth/t1/rotate` needs the key itself; `/jobs/{id}` and `/events` need a credential; git in a `/code` sandbox refuses unusual repository settings.
+- **Security:** six fixes in the T1 API. A scoped token or T2S key could be rotated into the full key, admin included; undoing a promotion left the old key an admin; jobs and events were readable, and jobs cancellable, without a key; rotating a key dropped its model list, limits and used-up quota; operator-forced per-key limits were never enforced; git in a `/code` sandbox ran programs named by the sandbox's own `.git/config`.
+- **T1 v1.2.26.12.0.2:** same generation, so every 1.2 client still connects.
+- **Dependencies:** none changed.
+
+</details>
+
 ## 0.73.3
 
 <details>

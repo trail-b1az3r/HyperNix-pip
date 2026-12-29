@@ -107,6 +107,12 @@ class ConcealStore:
             self._cache[key_id] = enabled
         return self.status(key_id)
 
+    def forget_cached(self, *key_ids: str) -> None:
+        """Read these keys from the database again next time."""
+        with self._lock:
+            for key_id in key_ids:
+                self._cache.pop(key_id, None)
+
     def is_concealed(self, key_id: str) -> bool:
         if not key_id:
             return False

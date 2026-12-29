@@ -477,7 +477,7 @@ class AccountStore:
         # Constant-time against every configured code: a comparison that
         # short-circuits tells the caller how much of a code they guessed.
         supplied = str(invite_code or "")
-        if any(hmac.compare_digest(supplied, code) for code in self.invite_codes):
+        if any(hmac.compare_digest(supplied.encode("utf-8"), code.encode("utf-8")) for code in self.invite_codes):
             return True, ""
         return False, "That invite code is not valid."
 
@@ -670,6 +670,13 @@ class AccountStore:
             account_id, {"key_ids": ",".join([*account.key_ids, key_id])}
         )
 
+    def replace_key(self, old_key_id: str, new_key_id: str) -> None:
+        """A key was rotated: the account that had the old one has the new one."""
+        account = self.account_for_key(old_key_id)
+        if account is not None:
+            self._update(account.account_id, {"key_ids": ",".join(
+                new_key_id if k == old_key_id else k for k in account.key_ids)})
+
     def forget_key(self, account_id: str, key_id: str) -> None:
         account = self.get(account_id)
         if account is None:
@@ -774,7 +781,7 @@ class AccountStore:
         else minting an API key in your name.
         """
         return bool(supplied) and hmac.compare_digest(
-            str(supplied), session.csrf_token
+            str(supplied).encode("utf-8", "replace"), session.csrf_token.encode("utf-8")
         )
 
     def end_session(self, session_id: str) -> bool:

@@ -326,6 +326,13 @@ class RateLimiter:
                         http_status=429,
                     )
 
+    def check_forced(self, subject: Subject) -> None:
+        """Consume one request from *subject*'s operator-forced limit, or
+        raise. For the caller's ``key_id``, which is what those limits are
+        filed under and is known only once the request is authenticated."""
+        if self.enabled:
+            self._check_forced(subject, now=self._clock(), tokens=0)
+
     def record_tokens(self, subjects: list[Subject], tokens: int) -> None:
         """Record token consumption against forced token caps.
 
@@ -455,6 +462,22 @@ class RateLimiter:
             self._forced_windows.clear()
 
 
+def credential_fingerprint(request: Any) -> str:
+    """A stable, non-reversible per-credential bucket id.
+
+    SHA-256 of the Authorization header, truncated. Never stored, never
+    logged, never compared against anything but itself — its only job is
+    to give the same caller the same rate-limit bucket without this layer
+    handling the credential in any recoverable form.
+    """
+    header = request.headers.get("authorization", "")
+    if not header:
+        return ""
+    import hashlib
+
+    return hashlib.sha256(header.encode("utf-8")).hexdigest()[:32]
+
+
 def rules_from_json(raw: Any) -> tuple[RateRule, ...]:
     """Build rules from parsed JSON (``T1_RATE_LIMIT_RULES`` or a file).
 
@@ -475,6 +498,7 @@ __all__ = [
     "RateLimiter",
     "RateRule",
     "Subject",
+    "credential_fingerprint",
     "endpoint_cost",
     "rules_from_json",
 ]

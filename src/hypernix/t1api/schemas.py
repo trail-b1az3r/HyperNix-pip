@@ -587,7 +587,7 @@ class RedeemRequest(BaseModel):
 class AddBalanceRequest(BaseModel):
     account_type: str
     account_id: str
-    amount: float = Field(..., gt=0)
+    amount: float = Field(..., gt=0, allow_inf_nan=False)
     note: str = ""
 
 
@@ -794,9 +794,10 @@ MAX_REPORTED_REQUESTS = 1_000
 
 class UsageEstimateRequest(BaseModel):
     model_id: str = Field(..., description="Must be a registered model_id.")
-    input_tokens: int = Field(..., ge=0)
+    input_tokens: int = Field(..., ge=0, le=10**15)
     output_tokens: int | None = Field(
         default=None,
+        le=10**15,
         description="Omit for an upper-bound estimate using the model's output_token_limit.",
     )
     requests: int = Field(default=1, ge=1)
@@ -1008,8 +1009,8 @@ class ForcedLimitItem(BaseModel):
 class ForcedLimitRequest(BaseModel):
     subject_type: str = Field(..., description="'key' or 'server'.")
     subject_id: str
-    requests_per_window: int | None = Field(default=None, ge=1)
-    tokens_per_window: int | None = Field(default=None, ge=1)
+    requests_per_window: int | None = Field(default=None, ge=1, le=2**63 - 1)
+    tokens_per_window: int | None = Field(default=None, ge=1, le=2**63 - 1)
     window_seconds: float = Field(default=60.0, gt=0)
     reason: str = ""
 
