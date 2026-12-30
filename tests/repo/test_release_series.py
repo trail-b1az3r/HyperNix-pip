@@ -29,3 +29,10 @@ def test_series_are_in_release_order():
 def test_ci_runs_every_series():
     for name in SERIES:
         assert f'"{name}"' in CI, f"ci.yml has no pytest job for series {name}"
+
+
+def test_macos_is_one_job_per_python_and_runs_every_series():
+    """28 macOS jobs queued past GitHub's limit and were dropped unrun."""
+    macos = CI[CI.index("  test-macos:\n"):CI.index("  test-linux:\n")]
+    assert "matrix.series" not in macos and 'python-version: ["3.11", "3.12", "3.14", "3.15"]' in macos
+    assert "tests/release_series.json" in macos and 'pytest -q --series "$series"' in macos

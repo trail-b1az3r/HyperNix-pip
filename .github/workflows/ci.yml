@@ -104,16 +104,17 @@ jobs:
   # finishes before Windows starts. always() lets the next OS run after a
   # failed matrix job too, so one platform's failure cannot hide another's.
   test-macos:
-    name: test ${{ matrix.series }} (py${{ matrix.python-version }} on macOS)
+    name: test all series (py${{ matrix.python-version }} on macOS)
     needs: triage
     if: needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
     runs-on: macos-latest
     strategy:
       fail-fast: false
       matrix:
-        # One pytest job per release series: tests/release_series.json says
-        # which series added each test file (pytest --series NAME).
-        series: ["older", "0.5x", "0.6x", "0.70", "0.71", "0.72", "0.73"]
+        # One job per Python, not one per series and Python as on Linux.
+        # GitHub runs a few macOS jobs at a time per account and drops the
+        # ones that queue too long ("not acquired by Runner"): 28 jobs
+        # lost four to eight every run, with no test failing.
         # Python 3.13 remains supported in pyproject.toml; CI no longer
         # spends a test slot on it.
         python-version: ["3.11", "3.12", "3.14", "3.15"]
@@ -139,7 +140,19 @@ jobs:
         timeout-minutes: 100
         env:
           HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
-        run: pytest -q --series ${{ matrix.series }}
+        # Each series in its own process, all of them even after one fails.
+        shell: bash
+        run: |
+          failed=""
+          for series in $(python -c "import json; print(*json.load(open('tests/release_series.json'))['series'])"); do
+            echo "::group::series $series"
+            pytest -q --series "$series" || failed="$failed $series"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::series with failures:$failed"
+            exit 1
+          fi
       - name: Show where pytest stopped
         if: ${{ failure() || cancelled() }}
         shell: bash
@@ -165,19 +178,14 @@ jobs:
             echo "Python stacks of the running pytest:"
             cat "$f.stacks" 2>/dev/null | head -n 200 || true
           fi
-      # The checks below are per interpreter, not per series: once each,
-      # in the newest series' job.
       - name: CLI smoke tests
-        if: matrix.series == '0.73'
         run: |
           hypernix --help
           python -m hypernix --help
           hypernix doctor || true
       - name: CLI smoke test — tvtop
-        if: matrix.series == '0.73'
         run: tvtop --help
       - name: New module import checks (v0.70.0)
-        if: matrix.series == '0.73'
         run: |
           python -c "from hypernix.pressure_cooker_v3 import PressureCookerV3, PressureCookerV3Plus, PressureCookerV2Plus; print('pressure_cooker_v3 OK')"
           python -c "from hypernix.compute_framework import ComputeFramework, ComputeArch; print('compute_framework OK')"
@@ -187,14 +195,12 @@ jobs:
           python -c "from hypernix.ethanol import Ethanol, overclock; print('ethanol OK')"
           python -c "from hypernix.ups import UPS, ThreatStatus; print('ups OK')"
       - name: New module import checks (v0.71.0)
-        if: matrix.series == '0.73'
         run: |
           python -c "from hypernix.keymaster import Keymaster, T1KeyGenerator, KeyType, KeyScope, KeyMeta; print('keymaster OK')"
           python -c "from hypernix.gatekeeper import Gatekeeper, Quota, QuotaViolation; print('gatekeeper OK')"
           python -c "from hypernix.gkey_cli import main; print('gkey_cli OK')"
           gkey --help
       - name: setup.py compatibility
-        if: matrix.series == '0.73'
         run: |
           python -m pip install "setuptools>=77"
           python setup.py --name

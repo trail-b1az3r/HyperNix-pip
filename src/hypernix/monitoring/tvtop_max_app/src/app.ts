@@ -37,7 +37,7 @@ import {
 import { theme } from "./theme.ts"
 import type { Frame, Info } from "./types.ts"
 
-export const VERSION = "0.73.4-dev2"
+export const VERSION = "0.73.4-dev3"
 
 export interface AppOptions {
   mode: Mode | "auto"

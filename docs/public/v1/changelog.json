@@ -3,6 +3,65 @@
   "source": "wiki/Changelog.md",
   "entries": [
     {
+      "version": "0.73.4.dev3",
+      "key": "0.73.4.dev3",
+      "aliases": [
+        "0.73.4.dev3",
+        "0.73.4dev3"
+      ],
+      "kind": "dev",
+      "heading": "0.73.4.dev3 \u2014 2026-12-30",
+      "date": "2026-12-30",
+      "title": "",
+      "summary": "Two T1 fixes left open by 0.73.4.dev2, and CI that is no longer red when GitHub is short of macOS runners.",
+      "patch": null,
+      "headline": "",
+      "highlights": [
+        "Operator-forced limits apply to servers, and everywhere a key is used. A limit on a server (subject_type: \"server\") was stored and never looked up. On this server's own id (T1_SERVER_ID) it now covers every request the server authenticates; on another server's id, the requests\u2026",
+        "POST /backup/restore?confirm=true restores the model registry. It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the\u2026",
+        "A HyperLink disk image is checked again when the macOS runner is still holding the file, instead of failing the release.",
+        "CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub runs only a few macOS jobs at a time and dropped the ones that waited longest, so CI on main was red with no test failing.",
+        "tests/t1api/test_credential_boundaries.py covers limits on servers and on HyperLink; tests/t1api/test_v0721_api_waiter.py covers restoring."
+      ],
+      "changes": [
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Operator-forced limits apply to servers, and everywhere a key is used. A limit on a server (subject_type: \"server\") was stored and never looked up. On this server's own id (T1_SERVER_ID) it now covers every request the server authenticates; on another server's id, the requests\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "POST /backup/restore?confirm=true restores the model registry. It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A HyperLink disk image is checked again when the macOS runner is still holding the file, instead of failing the release.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub runs only a few macOS jobs at a time and dropped the ones that waited longest, so CI on main was red with no test failing.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/t1api/test_credential_boundaries.py covers limits on servers and on HyperLink; tests/t1api/test_v0721_api_waiter.py covers restoring.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.4.dev2",
       "key": "0.73.4.dev2",
       "aliases": [
@@ -523,6 +582,241 @@
       ]
     },
     {
+      "version": "0.73.3.post1",
+      "key": "0.73.3.post1",
+      "aliases": [
+        "0.73.3-post1",
+        "0.73.3.post1"
+      ],
+      "kind": "post",
+      "heading": "0.73.3.post1 \u2014 patch 1 - T1 API security fixes",
+      "date": "",
+      "title": "patch 1 - T1 API security fixes",
+      "summary": "T1 API security fixes",
+      "patch": 1,
+      "headline": "T1 API security fixes",
+      "highlights": [
+        "T1 is v1.2.26.12.0.2, in the same generation, so every 1.2 client still connects.",
+        "POST /auth/token answers 422 to an empty or unknown scopes. An empty list used to grant every scope.",
+        "New error code unsafe_repo for the git settings a /code sandbox refuses. [Error codes](Error-Codes.md) lists it.",
+        "A scoped token could become the key behind it. POST /auth/t1/rotate accepted any credential for a key and returned the whole new key, so a read-only, short-lived token made from an admin key, or a T2S spelling of one, could be traded for a permanent admin key, and the owner's\u2026",
+        "Undoing a promotion left an administrator behind. POST /t1/auth/undo after promote_to_admin put the old key string back on the promoted record, so the user's original key became an admin key. Undo now restores the key's type and scopes first; redo promotes it again.",
+        "Jobs and events needed no key. GET /jobs/{id}, POST /jobs/{id}/cancel, GET /events and GET /events/stream answered anyone who could reach the server. They now need a credential, and a job is its submitter's (or an admin's) to see and cancel."
+      ],
+      "changes": [
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "T1 is v1.2.26.12.0.2, in the same generation, so every 1.2 client still connects.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "POST /auth/token answers 422 to an empty or unknown scopes. An empty list used to grant every scope.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "New error code unsafe_repo for the git settings a /code sandbox refuses. [Error codes](Error-Codes.md) lists it.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "A scoped token could become the key behind it. POST /auth/t1/rotate accepted any credential for a key and returned the whole new key, so a read-only, short-lived token made from an admin key, or a T2S spelling of one, could be traded for a permanent admin key, and the owner's\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Undoing a promotion left an administrator behind. POST /t1/auth/undo after promote_to_admin put the old key string back on the promoted record, so the user's original key became an admin key. Undo now restores the key's type and scopes first; redo promotes it again.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Jobs and events needed no key. GET /jobs/{id}, POST /jobs/{id}/cancel, GET /events and GET /events/stream answered anyone who could reach the server. They now need a credential, and a job is its submitter's (or an admin's) to see and cancel.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Rotating a key dropped its restrictions. The new key had no assignment, so it lost its model list and plan, its forced limits and conceal setting, and started with a fresh quota; a web account could no longer see or revoke it. All of that now follows the key, through a\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Operator-forced limits were never enforced. POST /security/limits stored a limit on a key under its id, and the limiter looked it up under a hash of the credential; a limit on a server was never looked up at all. Request and token limits now apply: on a key, to its scoped\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "A bootstrap key worked through a tunnel. Its \"this machine only\" check took a request from cloudflared or caddy on the same machine for a local one, so the first-start admin key was usable from the internet. It is now refused when a forwarded header says the request came\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "git in a /code sandbox ran what the sandbox told it to. A filter or textconv in the sandbox's own .git/config ran as the server, outside the sandbox's limits, even with running code or the network turned off. Only ordinary settings are accepted now, no other configuration is\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "Compacting a HyperLink chat no longer loses its history. The summary was dropped before the prompt reached the model whenever there was a system prompt, which on the built-in runner is always. It is now part of the system message.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "Editing a message after a compaction, or deleting the summary, gives the model back the messages the summary stood for. They stayed hidden with nothing in their place.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A CSV with a row longer than its header or a very long cell, and deeply nested JSON, are readable errors. They were a 500 on every later turn of the chat they were attached to. Uploaded .gz datasets are read decompressed.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "HyperLink files with names outside Latin-1 (Japanese, Cyrillic, emoji) can be downloaded.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A streamed /v1/messages reply's reasoning is counted when the backend reports no usage.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A slow MCP tool call, web summary or /web/v2 search no longer stops the server answering anyone else until it finishes.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A program that a /code run leaves in the background is stopped with the run. It used to outlive the run, its time limit and its sandbox.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "POST /code/create with malformed files is a 400 and no longer uses up one of the caller's eight sandboxes.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "The maintenance restart and update timers stop the runner's model server first, so the restarted server does not find its port and memory taken.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "POST /backup/restore?confirm=true restores the model registry. It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A job that stops because it was cancelled is reported cancelled, not failed.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "GET /security/rate-limits reports the budget the caller is held to. It always showed a full one.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "In HyperLink on the web, an abbreviation inside another's definition no longer breaks the page's markup.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "Malformed input is a 4xx, not a 500: bodies that are not UTF-8, are nested too deeply or have the wrong shape on /v1/messages; bodies on /accounts/; a scoped token that is not ASCII; and out-of-range numbers and unknown filters on several routes.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "list_events in the SDK and waiter sends the key.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "[T1 API](T1-API.md) covers what rotation keeps and who may see a job. [SECURITY.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/SECURITY.md) names the supported versions again.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/t1api/test_credential_boundaries.py: rotation, undo and redo, what follows a rotated key, forced limits, jobs and events, malformed input, the restart timer and MCP off the event loop.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "New cases for datasets, downloads, sandbox git, background processes, compaction, abbreviations and /v1/messages. A T1 status test no longer depends on the machine's HF_TOKEN.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "HyperLink chats, files and memories owned by a key that has no web account stay with the old key id when that key is rotated.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "GET /code/sandbox/{id}/search?regex=true searches for the text as written, not as a regular expression.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.3",
       "key": "0.73.3",
       "aliases": [
@@ -673,99 +967,7 @@
         "tests/security/test_no_pickle_caches.py keeps lm-eval's request cache and llama-cpp-python's disk cache off, the two pickle caches with no fixed release (sqlitedict through lm-eval, diskcache through llama-cpp-python).",
         "hyped-pro on a CUDA machine could not load any V3-family model: the GPU offload read Brewer's wrapped embedding (embed.embed.weight, so \"'Embedding' object has no attribute 'embed'\"), and looped V3-2 and V3-3 have no blocks to count. V3 is now split across GPU and RAM like\u2026"
       ],
-      "changes": [
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "HyperNix0xV3, V3-2 and V3-3 are no longer experimental. brew new --arch v3|v3-2|v3-3 builds them (-E still works and stays the switch for the experimental V4 and V4.1); nothing calls the V3 family experimental any more. Stable means the checkpoint format and the interfaces\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "scripts/make_v3x_toy_models.py builds tiny V3, V3-2 and V3-3 chat models that only answer with 0s and 1s, in seconds on a CPU, for testing loaders and front ends: any other character in a reply is a bug.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "Nix-Chan, the HyperNix mascot, is in assets/nix-chan.png.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "security",
-          "category": "Security",
-          "text": "Lab TUI: ratatui 0.30 and crossterm 0.29, which take lru from 0.12.5 to 0.18.5 (Dependabot alert).",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "security",
-          "category": "Security",
-          "text": "tests/security/test_no_pickle_caches.py keeps lm-eval's request cache and llama-cpp-python's disk cache off, the two pickle caches with no fixed release (sqlitedict through lm-eval, diskcache through llama-cpp-python).",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "hyped-pro on a CUDA machine could not load any V3-family model: the GPU offload read Brewer's wrapped embedding (embed.embed.weight, so \"'Embedding' object has no attribute 'embed'\"), and looped V3-2 and V3-3 have no blocks to count. V3 is now split across GPU and RAM like\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "A chat reply stopped only at the tokenizer's EOS. A ChatML model that ran into the next <|im_start|> or <|endoftext|> wrote the next turn into its reply, with the markers hidden, so hyped-pro showed user\\nuser\\nhi. NeoOven.chat now stops at EOS and every turn marker the\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "hyped-pro: a model picked by path (/model /.hypernix/models/x) was labelled with the whole path, which squeezed the header to \"hyped- v0.73.3-\"; it shows the folder's name. A long branch name is shortened in the header instead of running into the version.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "The runner reported a model as loaded while nothing was: a model server left on the port by an earlier T1 answered the readiness check. A left-behind runner of this user's on the port is stopped first, anything else on it is an error naming T1_RUNNER_PORT, and readiness\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "T1 now stops its runner's model server when it shuts down, so a restart cannot leave one holding the port.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "migration",
-          "category": "Data and Migrations",
-          "text": "The V3-family checkpoint format (config.json keys, every tensor name and shape in model.safetensors) is frozen and pinned by tests/models/test_v3x_checkpoint_format.py. A checkpoint made now keeps loading; a deliberate change needs a migration in hnx-v3convert and a new golden\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "docs",
-          "category": "Documentation",
-          "text": "The V3 pages, Home and the roadmap describe the V3 family as stable and what that covers. License references name the current licences: HOS-2.0.1, Apache-2.0 or HOSUP-1.1.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "tests",
-          "category": "Tests",
-          "text": "Chat stops at turn markers, V3 offload and GPU loading, the V3 checkpoint format, brew new --arch, and hyped-pro's display names and header badge.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.3.dev3",
@@ -789,71 +991,7 @@
         "HyperLink over Tailscale was refused with \"Missing Authorization header\" when the server listened on ::: IPv4 peers arrive as ::ffff:a.b.c.d, which matched no tailnet range and was classified as a public address. Mapped addresses are now unmapped before classifying.",
         "A keyless request that is refused now says why: trusted-network mode is off (T1_TRUSTED_NETWORK=1), or the origin and the reason it was not trusted, including when tailscaled does not recognise a tailnet peer."
       ],
-      "changes": [
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "The docs site's code statistics count only HyperNix's own tracked source: 343,277 lines in 1,281 files, split by area and language. The old figure, about 1.4 million, included the llama.cpp submodule.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "change",
-          "category": "Changes",
-          "text": "The T2 API is planned for 0.106.x instead of 1.x. T2_API_RELEASE_VERSION in hypernix.security.t2keys is 0.106.0, so T2 keys stay unavailable until then.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "compatibility",
-          "category": "Compatibility",
-          "text": "Python 3.11 is supported again (Requires-Python >=3.11,<3.16) until Python 3.16 is released, when the floor goes back to 3.12. The three files that used 3.12-only syntax (PEP 695 generics in hypernix.compat and hypernix.profiling, a backslash inside an f-string in the spinner)\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "compatibility",
-          "category": "Compatibility",
-          "text": "The Lab builds CUDA engines for the GPUs it finds (nvidia-smi compute capabilities into CMAKE_CUDA_ARCHITECTURES). For cards below compute 7.5, such as a GTX 1080, which CUDA 13 dropped, it uses a CUDA 12 toolkit installed beside CUDA 13 (for example /opt/cuda-12.9) and a host\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "HyperLink over Tailscale was refused with \"Missing Authorization header\" when the server listened on ::: IPv4 peers arrive as ::ffff:a.b.c.d, which matched no tailnet range and was classified as a public address. Mapped addresses are now unmapped before classifying.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "A keyless request that is refused now says why: trusted-network mode is off (T1_TRUSTED_NETWORK=1), or the origin and the reason it was not trusted, including when tailscaled does not recognise a tailnet peer.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "The nightly public release failed on seven tests that need tokenizers and transformers, which that job does not install; they now skip without them.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "tests",
-          "category": "Tests",
-          "text": "CI runs mypy and the Python test matrices on 3.11.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "tests",
-          "category": "Tests",
-          "text": "Three t1api test files had import blocks ruff rejected; fixed.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.3.dev1",

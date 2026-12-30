@@ -199,6 +199,55 @@ class TestForcedLimits:
         assert rule["remaining"] < rule["capacity"]
 
 
+    def test_a_t2_key_and_a_phone_on_hyperlink_spend_it_too(self, client, app, admin, user):
+        self._limit(client, admin, user, requests_per_window=1)
+        t2 = T2KeyGenerator.from_t1(user.key, access_level=1).raw
+        assert client.get("/hyperlink/sessions", headers=_auth(t2)).status_code == 200
+        assert client.get("/hyperlink/sessions", headers=_auth(t2)).status_code == 429
+        registry = app.state.t1_device_registry
+        code = registry.create_code(created_by=user.key_id).code
+        phone = registry.redeem(code, device_name="phone")[1]
+        assert client.get("/hyperlink/sessions", headers=_auth(phone)).status_code == 429
+
+
+class TestForcedLimitsOnAServer:
+    def _limit(self, client, admin, server_id, **limit):
+        r = client.post("/security/limits", headers=_auth(admin.key), json={
+            "subject_type": "server", "subject_id": server_id, "window_seconds": 3600, **limit})
+        assert r.status_code == 200, r.text
+
+    def _get(self, client, key):
+        return client.get("/usage/current", headers=_auth(key)).status_code
+
+    def test_this_server_is_shared_by_every_key(self, client, app, km, admin, user):
+        app.state.t1_config.server_id = "00007-A1"
+        other = km.create(key_type=KeyType.USER, scopes={KeyScope.READ}).key
+        self._limit(client, admin, "00007-A1", requests_per_window=2)
+        assert [self._get(client, k) for k in (user.key, other, user.key, other)] == [200, 200, 429, 429]
+
+    def test_another_server_covers_only_the_keys_assigned_to_it(self, client, app, km, admin, user):
+        other = km.create(key_type=KeyType.USER, scopes={KeyScope.READ}).key
+        app.state.t1_key_directory.assign(user.key_id, assigned_by="test", server_ids=["edge-1"])
+        self._limit(client, admin, "edge-1", requests_per_window=1)
+        assert [self._get(client, user.key), self._get(client, user.key)] == [200, 429]
+        assert [self._get(client, other), self._get(client, other)] == [200, 200]
+
+    def test_tokens(self, client, app, admin, user):
+        app.state.t1_config.server_id = "00007-A1"
+        self._limit(client, admin, "00007-A1", tokens_per_window=100)
+        assert self._get(client, user.key) == 200
+        app.state.t1_usage_meter.record(key_id="someone-else", model_id="model-a", output_tokens=100)
+        assert self._get(client, user.key) == 429
+
+    def test_an_admin_can_always_take_it_off(self, client, app, admin, user):
+        app.state.t1_config.server_id = "00007-A1"
+        app.state.t1_config.admin_unlimited = False
+        self._limit(client, admin, "00007-A1", requests_per_window=1)
+        assert [self._get(client, admin.key), self._get(client, admin.key)] == [200, 429]
+        assert client.delete("/security/limits/server/00007-A1", headers=_auth(admin.key)).status_code == 200
+        assert self._get(client, user.key) == 200
+
+
 class TestJobsAndEventsNeedACredential:
     @pytest.fixture
     def job(self, app, user):

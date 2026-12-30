@@ -18,8 +18,9 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from ..audit import AuditCategory, AuditOutcome
 from ..auth import AuthContext
-from ..backup import BACKUP_SECTIONS, BackupStore
+from ..backup import BACKUP_SECTIONS, BackupStore, NotRestored
 from ..deps import get_audit_log, get_auth_context, get_client_ip, get_request_id, require_admin
+from ..errors import T1APIError, T1ErrorCode
 from ..schemas import (
     BackupCreateRequest,
     BackupListResponse,
@@ -58,6 +59,10 @@ def _collect(request: Request, ctx: AuthContext) -> dict[str, Any]:
             entry.to_dict() if hasattr(entry, "to_dict") else str(entry)
             for entry in registry.list()
         ]
+
+    policy = getattr(state, "t1_network_policy", None)
+    if policy is not None and hasattr(policy, "list_entries"):
+        sections["network_policy"] = [entry.to_dict() for entry in policy.list_entries()]
 
     engine = getattr(state, "t1_routing_engine", None)
     table = getattr(engine, "table", None) if engine is not None else None
@@ -208,28 +213,37 @@ def _make_applier(request: Request):
         if name == "model_registry":
             registry = getattr(state, "t1_registry", None)
             if registry is None or not hasattr(registry, "restore_from"):
-                return "model registry present but has no restore_from(); skipped"
-            count = registry.restore_from(payload)
+                return NotRestored("this server's model registry cannot be restored")
+            count, written = registry.restore_from(payload)
+            if written is None:
+                return f"restored {count} model entries until a restart: no registry file could be written"
             return f"restored {count} model entries"
         if name == "network_policy":
             policy = getattr(state, "t1_network_policy", None)
             if policy is None or not hasattr(policy, "restore_from"):
-                return "network policy present but has no restore_from(); skipped"
-            return f"restored {policy.restore_from(payload)} rules"
+                return NotRestored("this server's network policy cannot be restored")
+            return f"added back {policy.restore_from(payload)} missing rules; rules set since are kept"
         if name == "config":
             # Config comes from the environment, by design. Restoring it
             # would mean a backup could change how a server authenticates
             # itself, which is a much larger blast radius than "put the
             # model list back".
-            return "not restorable: configuration comes from the environment"
+            return NotRestored("not restorable: configuration comes from the environment")
         if name == "key_directory":
-            return (
+            return NotRestored(
                 "not restorable: key records are metadata only and key material is never "
                 "captured. Re-mint and re-distribute."
             )
-        return f"not restorable: no applier for {name!r}"
+        return NotRestored(f"not restorable: {name} is recorded for reference only")
 
-    return apply
+    def checked(name: str, payload: Any) -> str:
+        try:
+            return apply(name, payload)
+        except ValueError as exc:
+            raise T1APIError(T1ErrorCode.VALIDATION_ERROR, f"Nothing of {name} was restored: {exc}",
+                             http_status=422) from exc
+
+    return checked
 
 
 @router.delete("/{backup_id}")
