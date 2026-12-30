@@ -13,6 +13,14 @@
 
 **End-to-end toolkit for training ai models on modern or old devices, originaly for converting hypernix.1 into gguf, now for all around training**
 
+## What's new: 0.73.3.post1 — T1 security fixes
+
+Patch 1 closes seven security holes in the T1 API and fixes the bugs
+found beside them. If you run a T1 server that anyone else holds a key
+to, upgrade: `pip install -U hypernix`. See the
+[0.73.3.post1 changelog](wiki/Changelog.md#0733post1--patch-1---t1-api-security-fixes)
+and the [breaking changes](BROKEN.md#0733post1).
+
 ## What's fixed in this update
 
 The first section below covers 0.73.0 (published as `0.73.0a1`, then

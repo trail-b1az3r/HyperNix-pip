@@ -185,6 +185,15 @@ class TestRunning:
         assert "HF_TOKEN" not in result.stdout
         assert "HOME" in result.stdout
 
+    @POSIX
+    def test_a_background_process_does_not_outlive_its_run(self, store):
+        box = store.create("me", OPEN)
+        late = box.root / "late"
+        result = store.run(box, OPEN, language="bash", code="(sleep 1; touch late) & echo started")
+        assert result.stdout == "started\n" and not result.timed_out
+        time.sleep(1.5)
+        assert not late.exists()
+
     def test_a_run_past_its_timeout_is_killed(self, store):
         perms = cb.CodePerms(network=True, timeout=1)
         box = store.create("me", perms)

@@ -68,6 +68,7 @@ def _record_rotation(
     previous_key: str,
     new_meta: Any,
     previous_type: str = "",
+    previous_scopes: list[str] | None = None,
 ) -> None:
     """Write a rotation into the auth history so it can be undone.
 
@@ -93,6 +94,8 @@ def _record_rotation(
     if previous_type:
         payload["previous_type"] = previous_type
         payload["new_type"] = new_meta.key_type.value
+        payload["previous_scopes"] = sorted(previous_scopes or [])
+        payload["new_scopes"] = sorted(s.value for s in new_meta.scopes)
     try:
         history.record(
             AuthOp.ROTATE,
@@ -112,7 +115,20 @@ def rotate_own_key(
     svc: T1AuthService = Depends(get_auth_service),
     request_id: str = Depends(get_request_id),
 ) -> RotateResponse:
-    """A caller may always rotate the key/token they authenticated with."""
+    """Replace the key you authenticated with. The new key is in the response.
+
+    The answer is the whole key, so it goes only to a caller who already
+    holds the whole key. A scoped token, or a T2 spelling that narrows its
+    key (a T2S key), is refused: rotating with one traded a read-only,
+    short-lived credential for the permanent key behind it.
+    """
+    if ctx.via_scoped_token or not set(ctx.key_meta.scopes) <= set(ctx.scopes):
+        raise T1APIError(
+            T1ErrorCode.AUTH_INSUFFICIENT_SCOPE,
+            "Rotating returns the full key, so it needs the full key: authenticate with the key itself, "
+            "not a scoped token or a narrowed spelling of it.",
+            http_status=403,
+        )
     previous_key = ctx.key_meta.key
     new_meta = svc.rotate_own_key(ctx.key_id)
     _record_rotation(
@@ -141,6 +157,7 @@ def admin_rotate(
     target = keymaster.get(body.target_key_id) if keymaster is not None else None
     previous_key = target.key if target is not None else ""
     previous_type = target.key_type.value if target is not None else ""
+    previous_scopes = [s.value for s in target.scopes] if target is not None else []
     new_meta = svc.admin_rotate(
         requester=ctx, target_key_id=body.target_key_id, promote_to_admin=body.promote_to_admin
     )
@@ -151,6 +168,7 @@ def admin_rotate(
             previous_key=previous_key,
             new_meta=new_meta,
             previous_type=previous_type if body.promote_to_admin else "",
+            previous_scopes=previous_scopes,
         )
     return RotateResponse(
         key_id=new_meta.key_id,

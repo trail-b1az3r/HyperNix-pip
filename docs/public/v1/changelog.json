@@ -3,6 +3,248 @@
   "source": "wiki/Changelog.md",
   "entries": [
     {
+      "version": "0.73.3.post1",
+      "key": "0.73.3.post1",
+      "aliases": [
+        "0.73.3-post1",
+        "0.73.3.post1"
+      ],
+      "kind": "post",
+      "heading": "0.73.3.post1 \u2014 patch 1 - T1 API security fixes",
+      "date": "",
+      "title": "patch 1 - T1 API security fixes",
+      "summary": "T1 API security fixes",
+      "patch": 1,
+      "headline": "T1 API security fixes",
+      "highlights": [
+        "T1 is v1.2.26.12.0.2, in the same generation, so every 1.2 client still connects.",
+        "POST /auth/token answers 422 to an empty or unknown scopes. An empty list used to grant every scope.",
+        "New error code unsafe_repo for the git settings a /code sandbox refuses. [Error codes](Error-Codes.md) lists it.",
+        "A scoped token could become the key behind it. POST /auth/t1/rotate accepted any credential for a key and returned the whole new key, so a read-only, short-lived token made from an admin key, or a T2S spelling of one, could be traded for a permanent admin key, and the owner's\u2026",
+        "Undoing a promotion left an administrator behind. POST /t1/auth/undo after promote_to_admin put the old key string back on the promoted record, so the user's original key became an admin key. Undo now restores the key's type and scopes first; redo promotes it again.",
+        "Jobs and events needed no key. GET /jobs/{id}, POST /jobs/{id}/cancel, GET /events and GET /events/stream answered anyone who could reach the server. They now need a credential, and a job is its submitter's (or an admin's) to see and cancel."
+      ],
+      "changes": [
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "T1 is v1.2.26.12.0.2, in the same generation, so every 1.2 client still connects.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "POST /auth/token answers 422 to an empty or unknown scopes. An empty list used to grant every scope.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "API",
+          "category": "API",
+          "text": "New error code unsafe_repo for the git settings a /code sandbox refuses. [Error codes](Error-Codes.md) lists it.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "A scoped token could become the key behind it. POST /auth/t1/rotate accepted any credential for a key and returned the whole new key, so a read-only, short-lived token made from an admin key, or a T2S spelling of one, could be traded for a permanent admin key, and the owner's\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Undoing a promotion left an administrator behind. POST /t1/auth/undo after promote_to_admin put the old key string back on the promoted record, so the user's original key became an admin key. Undo now restores the key's type and scopes first; redo promotes it again.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Jobs and events needed no key. GET /jobs/{id}, POST /jobs/{id}/cancel, GET /events and GET /events/stream answered anyone who could reach the server. They now need a credential, and a job is its submitter's (or an admin's) to see and cancel.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Rotating a key dropped its restrictions. The new key had no assignment, so it lost its model list and plan, its forced limits and conceal setting, and started with a fresh quota; a web account could no longer see or revoke it. All of that now follows the key, through a\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "Operator-forced limits on a key were never enforced. POST /security/limits stored a limit under the key id, and the limiter looked it up under a hash of the credential. Request and token limits on a key now apply, to its scoped tokens as well.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "A bootstrap key worked through a tunnel. Its \"this machine only\" check took a request from cloudflared or caddy on the same machine for a local one, so the first-start admin key was usable from the internet. It is now refused when a forwarded header says the request came\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "security",
+          "category": "Security",
+          "text": "git in a /code sandbox ran what the sandbox told it to. A filter or textconv in the sandbox's own .git/config ran as the server, outside the sandbox's limits, even with running code or the network turned off. Only ordinary settings are accepted now, no other configuration is\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "Compacting a HyperLink chat no longer loses its history. The summary was dropped before the prompt reached the model whenever there was a system prompt, which on the built-in runner is always. It is now part of the system message.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "Editing a message after a compaction, or deleting the summary, gives the model back the messages the summary stood for. They stayed hidden with nothing in their place.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A CSV with a row longer than its header or a very long cell, and deeply nested JSON, are readable errors. They were a 500 on every later turn of the chat they were attached to. Uploaded .gz datasets are read decompressed.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "HyperLink files with names outside Latin-1 (Japanese, Cyrillic, emoji) can be downloaded.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A streamed /v1/messages reply's reasoning is counted when the backend reports no usage.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A slow MCP tool call, web summary or /web/v2 search no longer stops the server answering anyone else until it finishes.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A program that a /code run leaves in the background is stopped with the run. It used to outlive the run, its time limit and its sandbox.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "POST /code/create with malformed files is a 400 and no longer uses up one of the caller's eight sandboxes.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "The maintenance restart and update timers stop the runner's model server first, so the restarted server does not find its port and memory taken.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "A job that stops because it was cancelled is reported cancelled, not failed.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "GET /security/rate-limits reports the budget the caller is held to. It always showed a full one.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "In HyperLink on the web, an abbreviation inside another's definition no longer breaks the page's markup.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "Malformed input is a 4xx, not a 500: bodies that are not UTF-8, are nested too deeply or have the wrong shape on /v1/messages; bodies on /accounts/; a scoped token that is not ASCII; and out-of-range numbers and unknown filters on several routes.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
+          "text": "list_events in the SDK and waiter sends the key.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "[T1 API](T1-API.md) covers what rotation keeps and who may see a job. [SECURITY.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/SECURITY.md) names the supported versions again.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/t1api/test_credential_boundaries.py: rotation, undo and redo, what follows a rotated key, forced limits, jobs and events, malformed input, the restart timer and MCP off the event loop.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "New cases for datasets, downloads, sandbox git, background processes, compaction, abbreviations and /v1/messages. A T1 status test no longer depends on the machine's HF_TOKEN.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "HyperLink chats, files and memories owned by a key that has no web account stay with the old key id when that key is rotated.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "Forced limits on a server (subject_type: \"server\") are stored but not applied.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "POST /backup/restore?confirm=true reports the model registry as applied but does not change it.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "known issue",
+          "category": "Known Issues",
+          "text": "GET /code/sandbox/{id}/search?regex=true searches for the text as written, not as a regular expression.",
+          "details": []
+        }
+      ]
+    },
+    {
       "version": "0.73.3",
       "key": "0.73.3",
       "aliases": [
@@ -731,127 +973,7 @@
         "tvtop-max shows the machine's power and what the run costs, per hour, so far and to finish, at your location's electricity price.",
         "brew train fine-tunes a model on its own tokenizer's tokens."
       ],
-      "changes": [
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "HyperNix0xV4 and V4-MoE (experimental, brew new -E v4 / -E v4-moe): Gated DeltaNet-2 with sliding-window attention and an Engram n-gram memory that grows with the model, on its own 47,847-token tokenizer (hnx47847). They export to GGUF (hnx0xv4), run on Strife (a brewed folder\u2026",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "HyperNix0xV3-3 (experimental, brew new -E v3-3): V3-2 decoded one token at a time through a compact TurboQuant KV cache, and hnx-v3convert to move a model between V3, V3-2 and V3-3.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "HyperNix Lab (lab/): a desktop app and a terminal app for running models on any llama.cpp engine or Strife, with chat, MCP tools, a split view, model discovery and downloads, and a local OpenAI- and Anthropic-compatible API.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "hypernix.wrap (hnx-wrap): HyperNix's V3 family in Transformers and lm-eval; Benchie runs HyperNix models by name, folder or Hub repo.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "tvtop-max shows the machine's power and what the run costs, per hour, so far and to finish, at your location's electricity price.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "feature",
-          "category": "Features",
-          "text": "brew train fine-tunes a model on its own tokenizer's tokens.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "API",
-          "category": "API",
-          "text": "Nothing is removed or renamed.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "API",
-          "category": "API",
-          "text": "The llama.cpp pin is b13132 for the desktop fork, its submodule and the iOS build alike (it was b13056 during the dev cycle; the C API the iOS runner uses is the same at both).",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "The training ETA in tvtop-max, tvtop-pro and tvtop is measured from when the steps happened; it was divided by the time the dashboard had been open (0 s to 50 minutes as it stayed open).",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "The llama.cpp fork's submodule was pinned at a different version from the one build.sh builds, and llama-server did not build there.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "A percentage in a log line moved the dashboards' step, and NeoOven's learning rate was not read.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "fix",
-          "category": "Fixes",
-          "text": "The wiki's pages were symlinks, so the GitHub wiki got links, not pages.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "docs",
-          "category": "Documentation",
-          "text": "The pages are real files in wiki/ again; layer diagrams for V3-3, V4 and V4-MoE; pages for V4, V3-3, the Lab, Strife and TvTopMax.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "site",
-          "category": "Site",
-          "text": "The Pages site publishes the diagrams and edits pages in wiki/.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "tests",
-          "category": "Tests",
-          "text": "About 11,300 tests: the llama.cpp fork against PyTorch for V2, V3, V3-2, V3-3 and V4 at b13132; Strife against PyTorch for V4 and V4-MoE; the Lab's core against a real llama-server; TvTopMax's ETA on logs opened mid-run.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "HyperNix0xV4, V4-MoE and V3-3 are experimental: their checkpoint formats may change.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "The HyperLink DMGs for the Mac are still paused; the IPA and the Python package are unaffected.",
-          "details": []
-        }
-      ]
+      "changes": []
     },
     {
       "version": "0.73.2.dev1",

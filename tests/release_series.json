@@ -373,6 +373,7 @@
    "tests/system/test_cuda_cc61.py",
    "tests/system/test_launch_chain.py",
    "tests/system/test_pascal_accel.py",
+   "tests/t1api/test_credential_boundaries.py",
    "tests/t1api/test_key_promotion.py",
    "tests/t1api/test_maintenance.py",
    "tests/training/test_attention_integration.py",

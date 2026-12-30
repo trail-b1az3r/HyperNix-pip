@@ -26,7 +26,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from ..audit import AuditCategory, AuditOutcome
 from ..auth import AuthContext
@@ -82,6 +82,20 @@ def _applier(request: Request):
                 http_status=409,
             ) from exc
 
+    def _set_authority(entry: Any, payload: dict[str, Any], which: str) -> None:
+        key_type = payload.get(f"{which}_type")
+        if not key_type:
+            return                               # an ordinary rotation
+        scopes = payload.get(f"{which}_scopes")
+        if not scopes:
+            # Recorded before scopes were (up to 0.73.3): admin is
+            # the one scope a promotion adds.
+            meta = keymaster.get(entry.target_key_id)
+            held = {s.value for s in meta.scopes} if meta is not None else set()
+            scopes = (held | {"admin"}) if key_type == "admin" else (held - {"admin"}) or {"read"}
+        keymaster.set_key_type(entry.target_key_id, key_type)
+        keymaster.set_scopes(entry.target_key_id, scopes)
+
     def _apply_inner(entry: Any, *, direction: str) -> None:
         payload = entry.payload
         # "undo" restores the previous value; "redo" re-applies the new
@@ -100,7 +114,14 @@ def _applier(request: Request):
                     "manually with `gkey`.",
                     http_status=501,
                 )
+            # A rotation that also promoted the key: going back restores
+            # what the key could do as well as its material, and does so
+            # first, so the old key string is never an admin key.
+            if want_previous:
+                _set_authority(entry, payload, "previous")
             keymaster.restore_key(entry.target_key_id, target)
+            if not want_previous:
+                _set_authority(entry, payload, "new")
             return
 
         if entry.op is AuthOp.PROMOTE:
@@ -267,7 +288,7 @@ def redo(
 
 @router.get("/history", response_model=AuthHistoryResponse)
 def history_view(
-    limit: int = 50,
+    limit: int = Query(default=50, ge=1, le=1000),
     ctx: AuthContext = Depends(get_auth_context),
     history: AuthHistory = Depends(get_auth_history),
     request_id: str = Depends(get_request_id),

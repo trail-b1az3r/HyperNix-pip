@@ -34,7 +34,7 @@ from ..deps import (
 )
 from ..errors import T1APIError, T1ErrorCode
 from ..netpolicy import EntryKind, NetworkPolicy
-from ..ratelimit import RateLimiter, Subject
+from ..ratelimit import RateLimiter, Subject, credential_fingerprint
 from ..schemas import (
     ForcedLimitItem,
     ForcedLimitListResponse,
@@ -93,14 +93,14 @@ def _policy_response(policy: NetworkPolicy, config, request_id: str, kind: Entry
 
 @router.get("/network", response_model=NetworkPolicyResponse)
 def get_network_policy_entries(
-    kind: str | None = Query(default=None, description="'allow' or 'block'; omit for both."),
+    kind: EntryKind | None = Query(default=None, description="'allow' or 'block'; omit for both."),
     ctx: AuthContext = Depends(get_auth_context),
     policy: NetworkPolicy = Depends(get_network_policy),
     config=Depends(get_config),
     request_id: str = Depends(get_request_id),
 ) -> NetworkPolicyResponse:
     require_admin(ctx)
-    return _policy_response(policy, config, request_id, EntryKind(kind) if kind else None)
+    return _policy_response(policy, config, request_id, kind)
 
 
 @router.post("/network/blacklist", response_model=NetworkPolicyResponse)
@@ -340,6 +340,7 @@ def clear_forced_limit(
 
 @router.get("/rate-limits", response_model=RateLimitStatusResponse)
 def rate_limit_status(
+    request: Request,
     ctx: AuthContext = Depends(get_auth_context),
     limiter: RateLimiter = Depends(get_rate_limiter),
     request_id: str = Depends(get_request_id),
@@ -351,7 +352,7 @@ def rate_limit_status(
     than discovering the limit by hitting it.
     """
     return RateLimitStatusResponse(
-        rules=limiter.snapshot(Subject("key", ctx.key_id)),
+        rules=limiter.snapshot(Subject("key", credential_fingerprint(request) or ctx.key_id)),
         enabled=limiter.enabled,
         request_id=request_id,
     )

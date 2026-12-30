@@ -48,6 +48,7 @@ CASES = {
     "abbr": "*[T1]: The HyperNix server API\nT1 runs here; T10 does not.",
     "fence_attrs": "```{.python}\nx = 1\n```",
     # Safety
+    "abbr_in_abbr": "*[LONGER]: see API now\n*[API]: onmouseover=alert(1) x\n\nLONGER",
     "script": "<script>alert(1)</script>",
     "img_onerror": "<img src=x onerror=alert(1)>",
     "js_link": "[x](javascript:alert(1)) [y](JAVASCRIPT:alert(1)) [z](data:text/html,hi)",
@@ -161,6 +162,9 @@ class TestNothingRunsThatWasNotMadeHere:
 
     def test_an_address_cannot_break_out_of_its_attribute(self, html):
         assert 'onmouseover="' not in html["attr_breakout"]
+
+    def test_an_abbreviation_is_not_found_inside_anothers_title(self, html):
+        assert html["abbr_in_abbr"] == '<p><abbr title="see API now">LONGER</abbr></p>'
 
     def test_only_listed_inline_tags_and_none_with_attributes(self, html):
         out = html["allowed_inline"]

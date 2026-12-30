@@ -35,6 +35,7 @@ import weakref
 from pathlib import Path
 from queue import Queue
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
@@ -150,6 +151,9 @@ from ..schemas import (
 from ..version import T1_VERSION
 
 logger = logging.getLogger(__name__)
+
+#: The largest integer SQLite holds; a larger one is a 422, not an overflow.
+_MAX_ROW = 2**63 - 1
 
 router = APIRouter(prefix="/hyperlink", tags=["hyperlink"])
 
@@ -544,7 +548,7 @@ def revoke_device(
 def list_sessions(
     include_archived: bool = Query(default=False),
     limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=_MAX_ROW),
     principal: HyperLinkPrincipal = Depends(get_hyperlink_principal),
     store: ChatSessionStore = Depends(get_session_store),
     config: T1APIConfig = Depends(get_config),
@@ -746,7 +750,7 @@ def delete_message(
 @router.get("/sessions/{session_id}/messages", response_model=MessageListResponse)
 def list_messages(
     session_id: str,
-    after_seq: int = Query(default=0, ge=0, description="Incremental sync: only newer messages"),
+    after_seq: int = Query(default=0, ge=0, le=_MAX_ROW, description="Incremental sync: only newer messages"),
     limit: int = Query(default=0, ge=0, le=1000),
     principal: HyperLinkPrincipal = Depends(get_hyperlink_principal),
     store: ChatSessionStore = Depends(get_session_store),
@@ -1473,7 +1477,7 @@ def _relay_stream_chunks(envelope: dict[str, Any]):
 
 def _apply_preferences(
     wire: list[dict[str, Any]], preferences, session_prompt: str, memory_block: str,
-    default_prompt: str = "",
+    default_prompt: str = "", history: list[ChatMessage] | None = None,
 ) -> list[dict[str, Any]]:
     """Put the person's own settings in front of the conversation.
 
@@ -1487,7 +1491,12 @@ def _apply_preferences(
     the ordering: who the person is, how they want to be answered
     generally, what this conversation is for, then what is known about
     them.
+
+    Compaction summaries in *history* are system messages too, and they
+    stand for turns the model is no longer sent, so their text goes in
+    after the composed prompt instead of being replaced with it.
     """
+    from ...hyperlink.compaction import is_summary
     from ...hyperlink.preferences import system_prompt_for
 
     composed = system_prompt_for(
@@ -1496,8 +1505,9 @@ def _apply_preferences(
     )
     if not composed:
         return wire
+    summaries = [m.content for m in history or [] if m.role == "system" and m.content and is_summary(m)]
     body = [m for m in wire if m.get("role") != "system"]
-    return [{"role": "system", "content": composed}, *body]
+    return [{"role": "system", "content": "\n\n".join([composed, *summaries])}, *body]
 
 
 def _documents(tool_rounds: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
@@ -2217,6 +2227,7 @@ def chat_turn(
         session.system_prompt,
         memories.prompt_block(owner=principal.owner) if settings.auto_memory else "",
         default_prompt_for(config, backend),
+        history,
     )
     hypercompressed = _hypercompress(wire, settings, _model_context(config, runner, backend))
     wire = _vision(wire, backend, runner)
@@ -2416,6 +2427,7 @@ def chat_turn_stream(
         session.system_prompt,
         memories.prompt_block(owner=principal.owner) if settings.auto_memory else "",
         default_prompt_for(config, backend),
+        history,
     )
     hypercompressed = _hypercompress(wire, settings, _model_context(config, runner, backend))
     wire = _vision(wire, backend, runner)
@@ -3142,6 +3154,16 @@ def list_attachments(
     )
 
 
+def _attachment_header(filename: str) -> str:
+    """``Content-Disposition`` for any name: headers are Latin-1, so a name
+    outside ASCII goes in RFC 5987's ``filename*`` beside a plain fallback."""
+    plain = "".join(c if " " <= c <= "~" and c not in '"\\' else "_" for c in filename)
+    header = f'attachment; filename="{plain}"'
+    if plain != filename:
+        header += f"; filename*=UTF-8''{quote(filename, safe='', errors='replace')}"
+    return header
+
+
 @router.get("/files/{file_id}")
 def download_file(
     file_id: str,
@@ -3162,7 +3184,7 @@ def download_file(
         content=store.read(file_id, owner=principal.owner),
         media_type=record.content_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{record.filename}"',
+            "Content-Disposition": _attachment_header(record.filename),
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "private, max-age=31536000, immutable",
         },
@@ -3503,7 +3525,7 @@ def model_catalogue(
 
 @router.get("/sync", response_model=SyncPageResponse)
 def sync_changes(
-    cursor: int = Query(default=0, ge=0),
+    cursor: int = Query(default=0, ge=0, le=_MAX_ROW),
     limit: int = Query(default=100, ge=1, le=500),
     session_id: str | None = Query(default=None),
     entities: str | None = Query(
@@ -3689,7 +3711,7 @@ def _require_own_registration(
 @router.get("/notifications", response_model=dict)
 def list_notifications(
     request: Request,
-    after: int = Query(default=0, ge=0),
+    after: int = Query(default=0, ge=0, le=_MAX_ROW),
     limit: int = Query(default=50, ge=1, le=200),
     principal: HyperLinkPrincipal = Depends(get_hyperlink_principal),
     config: T1APIConfig = Depends(get_config),
@@ -3717,7 +3739,7 @@ def read_notifications(
     """Mark notifications read, up to ``upto`` (default: all of them)."""
     _require_enabled(config)
     upto = (body or {}).get("upto")
-    if upto is not None and (not isinstance(upto, int) or isinstance(upto, bool) or upto < 0):
+    if upto is not None and (not isinstance(upto, int) or isinstance(upto, bool) or not 0 <= upto <= _MAX_ROW):
         raise T1APIError(T1ErrorCode.VALIDATION_ERROR, "upto is a non-negative integer")
     marker = request.app.state.t1_inbox.mark_read(principal.owner, upto)
     return {"read_seq": marker, "request_id": request_id}

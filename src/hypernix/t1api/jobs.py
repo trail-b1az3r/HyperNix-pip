@@ -233,6 +233,10 @@ class JobQueue:
                 self._set_result(job_id, result)
                 self._publish(job_id, kind, JobStatus.SUCCEEDED)
         except Exception as exc:  # noqa: BLE001 - job failures are data, not a crash
+            if cancel_event.is_set():            # how a handler stops when it is told to
+                self._set_status(job_id, JobStatus.CANCELLED, finished=True)
+                self._publish(job_id, kind, JobStatus.CANCELLED)
+                return
             logger.warning("t1api.jobs: job %s failed: %s", job_id[:8], exc)
             self._set_error(job_id, f"{exc.__class__.__name__}: {exc}")
             self._publish(job_id, kind, JobStatus.FAILED, error=f"{exc.__class__.__name__}: {exc}")

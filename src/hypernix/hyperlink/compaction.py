@@ -54,6 +54,7 @@ __all__ = [
     "plan",
     "summarise_extractively",
     "SUMMARY_MARKER",
+    "is_summary",
     "COMPACTED_KEY",
 ]
 
@@ -122,7 +123,8 @@ class CompactionPlan:
         }
 
 
-def _is_summary(message: ChatMessage) -> bool:
+def is_summary(message: ChatMessage) -> bool:
+    """Whether this message is a compaction summary standing in for others."""
     metadata = message.metadata if isinstance(message.metadata, dict) else {}
     return bool(metadata.get(SUMMARY_MARKER))
 
@@ -140,7 +142,7 @@ def _eligible(messages: list[ChatMessage]) -> list[ChatMessage]:
     is how a conversation becomes a summary of a summary of a summary,
     losing a little more each time for less and less saving.
     """
-    return [m for m in messages if not _is_compacted(m) and not _is_summary(m)]
+    return [m for m in messages if not _is_compacted(m) and not is_summary(m)]
 
 
 def _dynamic_scope(messages: list[ChatMessage]) -> tuple[str, str]:

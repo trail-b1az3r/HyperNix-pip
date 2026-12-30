@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from hypernix.security.keymaster import KeyType
+
 from ..audit import AuditCategory, AuditLog, AuditOutcome
 from ..auth import AuthContext
 from ..deps import (
@@ -55,7 +57,7 @@ def _to_item(summary) -> KeyItem:
 
 @router.get("", response_model=KeyListResponse)
 def list_keys(
-    key_type: str | None = Query(default=None, description="Filter by 'user' | 'admin' | ..."),
+    key_type: KeyType | None = Query(default=None, description="Filter by 'user' | 'admin' | ..."),
     include_inactive: bool = Query(default=False),
     ctx: AuthContext = Depends(get_auth_context),
     directory: KeyDirectory = Depends(get_key_directory),

@@ -26,7 +26,7 @@
     "4": "critical",
     "5": "fatal"
   },
-  "count": 190,
+  "count": 191,
   "codes": [
     {
       "code": "M2-00015.a3",
@@ -1001,6 +1001,19 @@
       "explanation": "that language is not allowed in sandboxes",
       "remedy": "an admin adds it to s4",
       "kind_meaning": "configuration or environment",
+      "legacy": []
+    },
+    {
+      "code": "T2-05224.a3",
+      "domain": "T",
+      "tier": 2,
+      "number": 5224,
+      "kind": "a",
+      "severity": 3,
+      "severity_name": "error",
+      "explanation": "that repository's git settings are not allowed in a sandbox",
+      "remedy": "remove the settings the message names from its .git/config; filters, textconv, aliases and includes are refused",
+      "kind_meaning": "the caller's \u2014 what was asked cannot be done",
       "legacy": []
     },
     {

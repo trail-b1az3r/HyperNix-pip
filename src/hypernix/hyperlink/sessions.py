@@ -506,6 +506,7 @@ class ChatSessionStore:
                     "DELETE FROM hyperlink_messages WHERE session_id = ? AND seq > ?",
                     (session_id, original.seq),
                 )
+                _restore_uncovered(conn, session_id)
 
             metadata = dict(original.metadata)
             # Kept rather than overwritten: somebody reading the
@@ -543,6 +544,7 @@ class ChatSessionStore:
             )
             removed = cursor.rowcount > 0
             if removed:
+                _restore_uncovered(conn, session_id)
                 # `touched_at` only. Removing a pasted key from a chat
                 # from last Tuesday is housekeeping, not the chat
                 # replying, and sending it to the top of the list under
@@ -707,6 +709,28 @@ def _column(row: Any, name: str, default: Any = None) -> Any:
         return row[name]
     except (IndexError, KeyError):
         return default
+
+
+def _restore_uncovered(conn: Any, session_id: str) -> None:
+    """Give the model back messages whose compaction summary is gone.
+
+    ``compacted_by`` hides a message from the model because a summary
+    stands in for it. Once the summary is deleted nothing does.
+    """
+    rows = conn.execute(
+        "SELECT message_id, metadata FROM hyperlink_messages WHERE session_id = ?", (session_id,)
+    ).fetchall()
+    present = {row["message_id"] for row in rows}
+    for row in rows:
+        try:
+            metadata = json.loads(row["metadata"] or "{}")
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(metadata, dict) or metadata.get("compacted_by") in (None, "", *present):
+            continue
+        del metadata["compacted_by"]
+        conn.execute("UPDATE hyperlink_messages SET metadata = ? WHERE message_id = ?",
+                     (json.dumps(metadata), row["message_id"]))
 
 
 def _session_from_row(row: Any) -> ChatSession:

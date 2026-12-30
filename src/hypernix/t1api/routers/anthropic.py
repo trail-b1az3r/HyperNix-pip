@@ -152,11 +152,22 @@ def _meter(request: Request, ctx: Any, model: str, governed: bool, usage: dict[s
 def _body(raw: bytes) -> dict[str, Any]:
     try:
         body = json.loads(raw or b"{}")
-    except json.JSONDecodeError as exc:
-        raise _Refusal(400, "invalid_request_error", f"the body is not JSON: {exc.msg}") from exc
+    except (ValueError, RecursionError) as exc:  # bad JSON, bad UTF-8, or nested too deep
+        raise _Refusal(400, "invalid_request_error",
+                       f"the body is not JSON: {getattr(exc, 'msg', None) or type(exc).__name__}") from exc
     if not isinstance(body, dict):
         raise _Refusal(400, "invalid_request_error", "the body must be a JSON object")
     return body
+
+
+def _converted(body: dict[str, Any]) -> dict[str, Any]:
+    """The request in OpenAI's shape; a body of the wrong shape is a 400."""
+    try:
+        return wire.to_openai(body)
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        raise _Refusal(400, "invalid_request_error",
+                       "the request is malformed: messages must be objects whose content is a string or an "
+                       "array of blocks, tools an array, and thinking and tool_choice objects") from exc
 
 
 @router.post("/messages")
@@ -173,9 +184,9 @@ async def create_message(request: Request):
         body = _body(await request.body())
         if not isinstance(body.get("messages"), list) or not body["messages"]:
             raise _Refusal(400, "invalid_request_error", "messages: at least one message is required")
-        if not isinstance(body.get("max_tokens"), int) or body["max_tokens"] < 1:
+        if type(body.get("max_tokens")) is not int or body["max_tokens"] < 1:
             raise _Refusal(400, "invalid_request_error", "max_tokens: an integer of at least 1 is required")
-        converted = wire.to_openai(body)
+        converted = _converted(body)
         estimate = wire.estimate_tokens(wire.prompt_text(converted))
         try:
             model, governed, dispatch = _choose(request, str(body.get("model") or ""), ctx, estimate)
@@ -238,10 +249,10 @@ async def count_tokens(request: Request):
             _principal(request)
         except T1APIError as exc:
             raise _from_t1(exc) from exc
-        body = _body(await request.body())
+        converted = _converted(_body(await request.body()))
     except _Refusal as refusal:
         return _error(refusal.status, refusal.kind, refusal.message, request_id)
-    text = wire.prompt_text(wire.to_openai({**body, "messages": body.get("messages") or []}))
+    text = wire.prompt_text(converted)
     counted = _runner_count(request, text)
     return JSONResponse({"input_tokens": counted if counted is not None else wire.estimate_tokens(text)})
 

@@ -37,7 +37,9 @@ from __future__ import annotations
 
 import logging
 import urllib.parse
+from functools import partial
 
+import anyio
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
@@ -131,7 +133,7 @@ async def web_summarize(
         sentences = 5
 
     if not text and url:
-        text = _fetch_for_summary(url)
+        text = await anyio.to_thread.run_sync(_fetch_for_summary, url)
 
     if not text:
         raise T1APIError(
@@ -142,8 +144,8 @@ async def web_summarize(
     if len(text) > MAX_SUMMARIZE_CHARS:
         text = text[:MAX_SUMMARIZE_CHARS]
 
-    result = ws.summarize(text, sentences=sentences, query=query,
-                          model=_model_for(request))
+    result = await anyio.to_thread.run_sync(lambda: ws.summarize(
+        text, sentences=sentences, query=query, model=_model_for(request)))
     result["request_id"] = request_id
     result["chars_in"] = len(text)
     return JSONResponse(result)
@@ -356,19 +358,21 @@ async def web_search_v2(
             "no search text. Use `/web/v2/I?=your+query&q?=1&mx?=10&sq?=1&&kpd?=false`.",
             http_status=400,
         )
-    outcome = ws.search(wanted.query, depth=wanted.depth, settings=_settings(request))
+    outcome = await anyio.to_thread.run_sync(
+        lambda: ws.search(wanted.query, depth=wanted.depth, settings=_settings(request)))
     hits = outcome.hits[: wanted.max_items]
     sites = []
     for rank, hit in enumerate(hits[: wanted.read_sites], start=1):
         entry = {"rank": rank, "url": hit.url, "title": hit.title}
         try:
-            text = _fetch_for_summary(hit.url)
+            text = await anyio.to_thread.run_sync(_fetch_for_summary, hit.url)
         except T1APIError as exc:
             entry["error"] = exc.message
             sites.append(entry)
             continue
         text = text[:MAX_SUMMARIZE_CHARS]
-        entry["summary"] = ws.summarize(text, sentences=5, query=wanted.query, model=_model_for(request))
+        entry["summary"] = await anyio.to_thread.run_sync(partial(
+            ws.summarize, text, sentences=5, query=wanted.query, model=_model_for(request)))
         entry["chars"] = len(text)
         entry["_text"] = text
         sites.append(entry)

@@ -96,7 +96,7 @@ from .keys import KeyDirectory
 from .modules import ModuleRegistry
 from .mtls import ClientCertVerifier
 from .netpolicy import NetworkPolicy
-from .ratelimit import RateLimiter, Subject, rules_from_json
+from .ratelimit import RateLimiter, Subject, credential_fingerprint, rules_from_json
 from .registry import ModelRegistry
 from .routers import ALL_ROUTERS
 from .routing import RoutingEngine, RoutingTable
@@ -492,6 +492,7 @@ def create_app(
     app.state.t1_audit_log = audit
     app.state.t1_network_policy = policy
     app.state.t1_rate_limiter = limiter
+    meter.on_tokens = lambda key_id, tokens: limiter.record_tokens([Subject("key", key_id)], tokens)
     app.state.t1_key_directory = directory
     app.state.t1_cost_calculator = cost_calculator
     app.state.t1_transport = module_transport
@@ -518,7 +519,7 @@ def create_app(
     # T1 v1.2.26.12.0.1: /maintenance timers, /util connections and log.
     from .maintenance import ConnectionTracker, MaintenanceScheduler, log_ring
 
-    app.state.t1_maintenance = MaintenanceScheduler()
+    app.state.t1_maintenance = MaintenanceScheduler(before_restart=lambda: _stop_children(app))
     app.state.t1_connections = ConnectionTracker()
     log_ring()
     app.state.t1_memory_store = MemoryStore(db)
@@ -529,6 +530,9 @@ def create_app(
 
     app.state.t1_conceal = ConcealStore(db)
     audit.conceal = app.state.t1_conceal
+    from .rotation import follow_rotations
+
+    follow_rotations(km, db, conceal=app.state.t1_conceal, accounts=account_store)
     app.state.t1_retention = RetentionSweeper(db, app.state.t1_conceal, attachments=attachments)
     retention = app.state.t1_retention
     previous_lifespan = app.router.lifespan_context
@@ -573,21 +577,7 @@ def create_app(
             retention.stop()
             # A timer must not fire into a server that is shutting down.
             app.state.t1_maintenance.cancel_all()
-            hyperchat = getattr(lifespan_app.state, "t1_hyperchat", None)
-            if hyperchat is not None:
-                hyperchat.close()
-            # The model server the runner started dies with this server. Left
-            # running, it kept the runner's port: the next server's load
-            # started a second llama-server that could not bind, and the
-            # first one answered for it (`hypernix-t1 runner auto` loads
-            # the same model again after a restart).
-            runner = getattr(lifespan_app.state, "t1_runner", None)
-            unload = getattr(runner, "unload", None)
-            if callable(unload):
-                try:
-                    unload()
-                except Exception:  # noqa: BLE001 - shutting down regardless
-                    logger.warning("t1api: could not stop the runner's model server", exc_info=True)
+            _stop_children(lifespan_app)
 
     app.router.lifespan_context = _lifespan
     app.state.t1_preference_store = PreferenceStore(db)
@@ -641,7 +631,7 @@ def create_app(
             # the credential. An invalid credential still gets a bucket,
             # which is the point — unauthenticated floods are exactly what
             # a limiter is for.
-            credential = _credential_fingerprint(request)
+            credential = credential_fingerprint(request)
             if credential:
                 subjects.append(Subject("key", credential))
             try:
@@ -896,6 +886,24 @@ def _is_admin_key(km: Keymaster, key_id: str) -> bool:
     )
 
 
+def _stop_children(app: FastAPI) -> None:
+    """Stop the processes this server started, before it exits or restarts.
+
+    The model server the runner started dies with this server. Left
+    running, it kept the runner's port: the next server's load started a
+    second llama-server that could not bind, and the first one answered
+    for it (`hypernix-t1 runner auto` loads the same model again after a
+    restart).
+    """
+    for name, method in (("t1_hyperchat", "close"), ("t1_runner", "unload")):
+        stop = getattr(getattr(app.state, name, None), method, None)
+        if callable(stop):
+            try:
+                stop()
+            except Exception:  # noqa: BLE001 - shutting down regardless
+                logger.warning("t1api: could not stop %s", name, exc_info=True)
+
+
 def _credential_is_admin(auth_service: T1AuthService, request: Request) -> bool:
     """Whether the request's credential authenticates as an admin.
 
@@ -917,22 +925,6 @@ def _credential_is_admin(auth_service: T1AuthService, request: Request) -> bool:
     except Exception:  # noqa: BLE001 - any failure means "not a proven admin"
         return False
     return bool(ctx.is_admin)
-
-
-def _credential_fingerprint(request: Request) -> str:
-    """A stable, non-reversible per-credential bucket id.
-
-    SHA-256 of the Authorization header, truncated. Never stored, never
-    logged, never compared against anything but itself — its only job is
-    to give the same caller the same rate-limit bucket without this layer
-    handling the credential in any recoverable form.
-    """
-    header = request.headers.get("authorization", "")
-    if not header:
-        return ""
-    import hashlib
-
-    return hashlib.sha256(header.encode("utf-8")).hexdigest()[:32]
 
 
 def _transport_cert(request: Request) -> dict | None:

@@ -23,9 +23,9 @@ string, encryption at rest, rotation, revocation, expiry. This module
 owns T1-specific *assignment* — which plan, account, user, servers, and
 model subset a key is bound to — in its own table. Nothing here reaches
 into Keymaster's private state or writes its files; a key can be rotated
-by Keymaster without this module knowing, and an assignment survives
-because it is keyed by ``key_id``, which rotation preserves in
-``rotated_from`` lineage.
+by Keymaster without this module knowing. Rotation issues a new
+``key_id``, so :mod:`hypernix.t1api.rotation` moves the assignment (and
+the key's limits and usage) to it.
 
 Secrets
 -------

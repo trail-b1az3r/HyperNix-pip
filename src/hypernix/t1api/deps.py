@@ -260,7 +260,27 @@ def get_auth_context(
         ctx = svc.validate_key(credential)
     _enforce_local_only(request, ctx)
     _enforce_billing_policy(request, ctx)
+    _enforce_forced_limit(request, ctx)
     return ctx
+
+
+def _enforce_forced_limit(request: Request, ctx: AuthContext) -> None:
+    """Apply an operator's limit on this key (``POST /security/limits``).
+
+    The rate-limit middleware runs before authentication and knows a
+    caller only by a hash of their credential; these limits name a
+    ``key_id``. Once per request, however often it authenticates.
+    """
+    limiter = getattr(request.app.state, "t1_rate_limiter", None)
+    if limiter is None or getattr(request.state, "t1_forced_limit_checked", False):
+        return
+    request.state.t1_forced_limit_checked = True
+    config = getattr(request.app.state, "t1_config", None)
+    if ctx.is_admin and getattr(config, "admin_unlimited", False):
+        return
+    from .ratelimit import Subject
+
+    limiter.check_forced(Subject("key", ctx.key_id))
 
 
 def _enforce_billing_policy(request: Request, ctx: AuthContext) -> None:
@@ -481,7 +501,13 @@ def _enforce_local_only(request: Request, ctx: AuthContext) -> None:
     if not is_bootstrap_key(ctx.key_meta):
         return
     address = get_client_ip(request)
-    if is_loopback(address):
+    # Loopback by address is not enough: a tunnel or reverse proxy on
+    # this machine (cloudflared, caddy) makes the whole internet arrive
+    # from 127.0.0.1. nettrust already collapses such a request to public
+    # when its forwarded header can't be vouched for.
+    from ..system.nettrust import Trust
+
+    if is_loopback(address) and get_origin(request).trust is Trust.LOOPBACK:
         return
     raise T1APIError(
         T1ErrorCode.AUTH_INVALID_KEY,

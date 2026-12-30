@@ -121,6 +121,13 @@ class UsageMeter:
         # metered as before. Usage is still recorded for an unlimited key —
         # only the cap goes away, so statements and history stay complete.
         self.unlimited_resolver = unlimited_resolver
+        # (key_id, tokens) after each recording: how forced token limits
+        # learn what was spent. Wired by create_app.
+        self.on_tokens: Callable[[str, int], None] | None = None
+
+    def _spent(self, key_id: str, tokens: int) -> None:
+        if self.on_tokens is not None and tokens > 0:
+            self.on_tokens(key_id, tokens)
 
     def is_unlimited(self, key_id: str) -> bool:
         if self.unlimited_resolver is None:
@@ -201,6 +208,7 @@ class UsageMeter:
             units=units,
             unit=unit,
         )
+        self._spent(key_id, int(input_tokens) + int(output_tokens))
 
     def record_feature(
         self,
@@ -232,6 +240,7 @@ class UsageMeter:
             input_tokens=max(0, int(input_tokens)), output_tokens=max(0, int(output_tokens)),
             feature=feature, units=max(0.0, float(units)), unit=unit,
         )
+        self._spent(key_id, max(0, int(input_tokens)) + max(0, int(output_tokens)))
 
     def record_quietly(self, **kwargs: Any) -> None:
         """:meth:`record_feature`, logging rather than raising: a feature

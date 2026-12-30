@@ -69,12 +69,13 @@
     }
 
     text(s) {
-      let out = escapeHtml(s);
-      for (const [term, title] of this.doc.abbrs) {
-        const re = new RegExp(`(^|[^\\p{L}\\p{N}_])(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?=$|[^\\p{L}\\p{N}_])`, "gu");
-        out = out.replace(re, (_, pre, word) => `${pre}<abbr title="${escapeAttr(title)}">${word}</abbr>`);
-      }
-      return out;
+      const out = escapeHtml(s);
+      if (!this.doc.abbrs.length) return out;
+      // One pass over all the terms, longest first (Doc sorts them): a second pass would
+      // find terms inside the title="..." an earlier one just wrote.
+      const terms = this.doc.abbrs.map(([t]) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const re = new RegExp(`(^|[^\\p{L}\\p{N}_])(${terms.join("|")})(?=$|[^\\p{L}\\p{N}_])`, "gu");
+      return out.replace(re, (_, pre, word) => `${pre}<abbr title="${escapeAttr(this.doc.abbrs.find(([t]) => t === word)[1])}">${word}</abbr>`);
     }
 
     parse(src) {
