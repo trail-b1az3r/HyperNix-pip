@@ -53,7 +53,7 @@ class TestTheJobsExist:
         # tests, and test-complete waits for it.
         assert jobs["integration-ios"]["needs"] == ["triage", "test-macos"]
         assert workflow(CI)["jobs"]["test-complete"]["needs"] == [
-            "triage", "test-macos", "integration-ios", "linux-complete", "test-windows"
+            "triage", "macos-complete", "integration-ios", "linux-complete", "test-windows"
         ]
 
     def test_the_ios_job_runs_on_macos(self):

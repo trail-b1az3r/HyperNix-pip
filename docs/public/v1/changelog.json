@@ -20,7 +20,8 @@
         "Operator-forced limits apply to servers, and everywhere a key is used. A limit on a server (subject_type: \"server\") was stored and never looked up. On this server's own id (T1_SERVER_ID) it now covers every request the server authenticates; on another server's id, the requests\u2026",
         "POST /backup/restore?confirm=true restores the model registry. It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the\u2026",
         "A HyperLink disk image is checked again when the macOS runner is still holding the file, instead of failing the release.",
-        "CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub runs only a few macOS jobs at a time and dropped the ones that waited longest, so CI on main was red with no test failing.",
+        "CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub drops a macOS job that waits about 20 minutes for a runner, so CI on main was red with no test failing.",
+        "A macOS job GitHub never started is queued again, up to twice. One that ran and failed is not, and a Python that never got a Mac still fails CI.",
         "tests/t1api/test_credential_boundaries.py covers limits on servers and on HyperLink; tests/t1api/test_v0721_api_waiter.py covers restoring."
       ],
       "changes": [
@@ -49,7 +50,14 @@
           "symbol": "",
           "label": "tests",
           "category": "Tests",
-          "text": "CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub runs only a few macOS jobs at a time and dropped the ones that waited longest, so CI on main was red with no test failing.",
+          "text": "CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub drops a macOS job that waits about 20 minutes for a runner, so CI on main was red with no test failing.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "A macOS job GitHub never started is queued again, up to twice. One that ran and failed is not, and a Python that never got a Mac still fails CI.",
           "details": []
         },
         {

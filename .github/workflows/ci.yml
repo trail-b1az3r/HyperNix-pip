@@ -104,107 +104,99 @@ jobs:
   # finishes before Windows starts. always() lets the next OS run after a
   # failed matrix job too, so one platform's failure cannot hide another's.
   test-macos:
-    name: test all series (py${{ matrix.python-version }} on macOS)
+    name: test-macos
     needs: triage
     if: needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
-    runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # One job per Python, not one per series and Python as on Linux.
-        # GitHub runs a few macOS jobs at a time per account and drops the
-        # ones that queue too long ("not acquired by Runner"): 28 jobs
-        # lost four to eight every run, with no test failing.
-        # Python 3.13 remains supported in pyproject.toml; CI no longer
-        # spends a test slot on it.
-        python-version: ["3.11", "3.12", "3.14", "3.15"]
+    # One job per Python, not one per series and Python as on Linux: GitHub
+    # is short of Macs and drops a job that waits about 20 minutes for one,
+    # and of 28 jobs it dropped four to eight every run.
+    # Python 3.13 remains supported in pyproject.toml; CI no longer
+    # spends a test slot on it.
+    uses: ./.github/workflows/macos-tests.yml
+    with:
+      versions: '["3.11", "3.12", "3.14", "3.15"]'
+
+  # Four can be dropped too, so the ones that never started are queued
+  # again: once beside the Linux stage and once after it. A job that ran
+  # and failed is not, and a Python that never got a Mac fails
+  # macos-complete.
+  macos-missed:
+    name: macOS jobs GitHub never started
+    needs: [triage, test-macos]
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'"
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      versions: ${{ steps.missed.outputs.versions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ matrix.python-version }}
-          allow-prereleases: true
-          cache: pip
-      - name: Install torch (CPU wheels)
-        shell: bash
-        run: |
-          python -m pip install --upgrade pip
-          # PyTorch 2.15 is the first release with Python 3.15 wheels.
-          if [ "${{ matrix.python-version }}" = "3.15" ]; then spec="torch>=2.15"; else spec="torch"; fi
-          pip install --index-url https://download.pytorch.org/whl/cpu "$spec" || pip install "$spec"
-      - name: Install rich (required by tvtop / cli)
-        run: pip install "rich>=13"
-      - name: Editable install + dev extras
-        run: pip install -e ".[dev,security,t1api]"
-      - name: pytest
-        timeout-minutes: 100
+      - id: missed
         env:
-          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
-        # Each series in its own process, all of them even after one fails.
-        shell: bash
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs
         run: |
-          failed=""
-          for series in $(python -c "import json; print(*json.load(open('tests/release_series.json'))['series'])"); do
-            echo "::group::series $series"
-            pytest -q --series "$series" || failed="$failed $series"
-            echo "::endgroup::"
-          done
-          if [ -n "$failed" ]; then
-            echo "::error::series with failures:$failed"
-            exit 1
-          fi
-      - name: Show where pytest stopped
-        if: ${{ failure() || cancelled() }}
-        shell: bash
+          for page in 1 2 3; do gh api "$JOBS?per_page=100&page=$page"; done > jobs.json
+          versions=$(python3 .github/scripts/macos_jobs.py missed < jobs.json)
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+          [ "$versions" = "[]" ] || echo "::notice::GitHub never started these on macOS, queueing them again: $versions"
+
+  test-macos-again:
+    name: test-macos-again
+    needs: [triage, macos-missed]
+    if: "!cancelled() && needs.macos-missed.result == 'success' && needs.macos-missed.outputs.versions != '[]'"
+    uses: ./.github/workflows/macos-tests.yml
+    with:
+      versions: ${{ needs.macos-missed.outputs.versions }}
+
+  macos-missed-again:
+    name: macOS jobs GitHub never started (2)
+    needs: [triage, test-macos-again, linux-complete]
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'"
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      versions: ${{ steps.missed.outputs.versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: missed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs
         run: |
-          f="${{ runner.temp }}/tests-started.txt"
-          [ -f "$f" ] || exit 0
-          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
-          echo "Last tests started:"
-          grep '^START ' "$f" | tail -n 3
-          echo "Tests started: $(grep -c '^START ' "$f")"
-          echo "Python processes still running:"
-          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
-          if [ "$RUNNER_OS" != Windows ]; then
-            for pid in $(pgrep -f 'python' || true); do
-              # Which test started it: pytest exports the running test's id.
-              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
-                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
-            done
-            for pid in $(pgrep -f 'bin/pytest' || true); do
-              kill -USR1 "$pid" 2>/dev/null || true
-            done
-            sleep 3
-            echo "Python stacks of the running pytest:"
-            cat "$f.stacks" 2>/dev/null | head -n 200 || true
-          fi
-      - name: CLI smoke tests
+          for page in 1 2 3; do gh api "$JOBS?per_page=100&page=$page"; done > jobs.json
+          versions=$(python3 .github/scripts/macos_jobs.py missed < jobs.json)
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+          [ "$versions" = "[]" ] || echo "::notice::GitHub never started these on macOS, queueing them again: $versions"
+
+  test-macos-last:
+    name: test-macos-last
+    needs: [triage, macos-missed-again]
+    if: "!cancelled() && needs.macos-missed-again.result == 'success' && needs.macos-missed-again.outputs.versions != '[]'"
+    uses: ./.github/workflows/macos-tests.yml
+    with:
+      versions: ${{ needs.macos-missed-again.outputs.versions }}
+
+  macos-complete:
+    name: macOS stage (all Pythons)
+    needs: [triage, test-macos, test-macos-again, test-macos-last]
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'"
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Every Python passed in one of the tries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs
         run: |
-          hypernix --help
-          python -m hypernix --help
-          hypernix doctor || true
-      - name: CLI smoke test — tvtop
-        run: tvtop --help
-      - name: New module import checks (v0.70.0)
-        run: |
-          python -c "from hypernix.pressure_cooker_v3 import PressureCookerV3, PressureCookerV3Plus, PressureCookerV2Plus; print('pressure_cooker_v3 OK')"
-          python -c "from hypernix.compute_framework import ComputeFramework, ComputeArch; print('compute_framework OK')"
-          python -c "from hypernix.abbicus import Abbicus, AbbicusConfig; print('abbicus OK')"
-          python -c "from hypernix.tv import TVTop, Frame, LogTail, sparkline; print('tv OK')"
-          python -c "from hypernix.tvtop import TVTop, Frame, LogTail, cli_main; print('tvtop OK')"
-          python -c "from hypernix.ethanol import Ethanol, overclock; print('ethanol OK')"
-          python -c "from hypernix.ups import UPS, ThreatStatus; print('ups OK')"
-      - name: New module import checks (v0.71.0)
-        run: |
-          python -c "from hypernix.keymaster import Keymaster, T1KeyGenerator, KeyType, KeyScope, KeyMeta; print('keymaster OK')"
-          python -c "from hypernix.gatekeeper import Gatekeeper, Quota, QuotaViolation; print('gatekeeper OK')"
-          python -c "from hypernix.gkey_cli import main; print('gkey_cli OK')"
-          gkey --help
-      - name: setup.py compatibility
-        run: |
-          python -m pip install "setuptools>=77"
-          python setup.py --name
-          python setup.py --version
+          for page in 1 2 3; do gh api "$JOBS?per_page=100&page=$page"; done > jobs.json
+          python3 .github/scripts/macos_jobs.py verdict < jobs.json
 
   test-linux:
     name: test ${{ matrix.series }} (py${{ matrix.python-version }} on ${{ matrix.os }})
@@ -440,13 +432,13 @@ jobs:
   # It fails only after every OS stage has finished, if any stage failed.
   test-complete:
     name: cross-platform tests (all OS stages)
-    needs: [triage, test-macos, integration-ios, linux-complete, test-windows]
+    needs: [triage, macos-complete, integration-ios, linux-complete, test-windows]
     if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Report each OS result
         env:
-          MACOS_RESULT: ${{ needs.test-macos.result }}
+          MACOS_RESULT: ${{ needs.macos-complete.result }}
           IOS_RESULT: ${{ needs.integration-ios.result }}
           LINUX_RESULT: ${{ needs.linux-complete.result }}
           WINDOWS_RESULT: ${{ needs.test-windows.result }}

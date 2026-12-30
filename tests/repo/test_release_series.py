@@ -1,6 +1,7 @@
 """tests/release_series.json, which CI's per-series pytest jobs read."""
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -31,8 +32,45 @@ def test_ci_runs_every_series():
         assert f'"{name}"' in CI, f"ci.yml has no pytest job for series {name}"
 
 
-def test_macos_is_one_job_per_python_and_runs_every_series():
-    """28 macOS jobs queued past GitHub's limit and were dropped unrun."""
-    macos = CI[CI.index("  test-macos:\n"):CI.index("  test-linux:\n")]
-    assert "matrix.series" not in macos and 'python-version: ["3.11", "3.12", "3.14", "3.15"]' in macos
-    assert "tests/release_series.json" in macos and 'pytest -q --series "$series"' in macos
+class TestMacosJobs:
+    """GitHub drops macOS jobs that wait too long; CI queues those again."""
+
+    WORKFLOW = (ROOT / ".github" / "workflows" / "macos-tests.yml").read_text(encoding="utf-8")
+
+    @staticmethod
+    def _script():
+        path = ROOT / ".github" / "scripts" / "macos_jobs.py"
+        spec = importlib.util.spec_from_file_location("macos_jobs", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    @staticmethod
+    def _job(version, conclusion, runner="", call="test-macos"):
+        return {"name": f"{call} / test all series (py{version} on macOS)", "conclusion": conclusion,
+                "runner_name": runner}
+
+    def test_a_job_runs_every_series_and_has_the_name_the_script_knows(self):
+        script = self._script()
+        assert "tests/release_series.json" in self.WORKFLOW and 'pytest -q --series "$series"' in self.WORKFLOW
+        assert "name: test all series (py${{ matrix.python-version }} on macOS)" in self.WORKFLOW
+        assert f"versions: '{json.dumps(list(script.VERSIONS))}'" in CI
+
+    def test_only_a_job_that_never_started_is_tried_again(self):
+        assert self._script().outcomes([
+            self._job("3.11", "success", "mac-1"), self._job("3.12", "failure", "mac-2"),
+            self._job("3.14", "cancelled"), self._job("3.15", "cancelled", "mac-3"),
+        ]) == {"3.11": "passed", "3.12": "failed", "3.14": "missed", "3.15": "failed"}
+
+    def test_a_later_try_counts_but_never_hides_a_failure(self):
+        script = self._script()
+        dropped = [self._job(v, "cancelled") for v in script.VERSIONS]
+        later = [self._job(v, "success", "mac", "test-macos-again") for v in ("3.11", "3.12", "3.14")]
+        assert script.outcomes(dropped + later)["3.15"] == "missed"
+        failed = self._job("3.15", "failure", "mac", "test-macos-again")
+        passed = self._job("3.15", "success", "mac", "test-macos-last")
+        assert script.outcomes([*dropped, *later, failed, passed])["3.15"] == "failed"
+
+    def test_pages_are_read_one_after_another(self):
+        page = json.dumps({"jobs": [self._job("3.11", "success", "mac")]})
+        assert len(self._script().read_jobs(f"{page}\n{page}\n")) == 2
