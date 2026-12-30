@@ -57,10 +57,24 @@ class TestMacosJobs:
         assert f"versions: '{json.dumps(list(script.VERSIONS))}'" in CI
 
     def test_only_a_job_that_never_started_is_tried_again(self):
-        assert self._script().outcomes([
+        script = self._script()
+        simulator = {"name": "integration-ios / integration — iPhone simulator + live API", "conclusion": "cancelled"}
+        assert script.outcomes([
             self._job("3.11", "success", "mac-1"), self._job("3.12", "failure", "mac-2"),
-            self._job("3.14", "cancelled"), self._job("3.15", "cancelled", "mac-3"),
-        ]) == {"3.11": "passed", "3.12": "failed", "3.14": "missed", "3.15": "failed"}
+            self._job("3.14", "cancelled"), self._job("3.15", "cancelled", "mac-3"), simulator,
+        ]) == {"3.11": "passed", "3.12": "failed", "3.14": "missed", "3.15": "failed", script.IOS: "missed"}
+        ios = (ROOT / ".github" / "workflows" / "ios-integration.yml").read_text(encoding="utf-8")
+        assert "name: integration — iPhone simulator + live API" in ios
+
+    def test_the_jobs_that_ask_are_not_taken_for_the_ones_asked_about(self):
+        """macos-complete reads a job list it is itself on, still running."""
+        script = self._script()
+        import yaml
+
+        jobs = yaml.safe_load(CI)["jobs"]
+        asking = [{"name": job["name"], "conclusion": None} for key, job in jobs.items() if "steps" in job]
+        assert {"macOS stage (all Pythons, iPhone simulator)"} <= {job["name"] for job in asking}
+        assert set(script.outcomes(asking).values()) == {"missed"}
 
     def test_a_later_try_counts_but_never_hides_a_failure(self):
         script = self._script()
