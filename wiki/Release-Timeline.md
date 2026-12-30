@@ -1350,3 +1350,13 @@ timeline
         : 9bd5519c - chore- refresh generated docs data and release summaries
 ```
 
+## Release v0.73.3.post1 (2026-12-30)
+
+```mermaid
+timeline
+    title Release v0.73.3.post1 Commits
+    0.73.3.post1
+        : 6ed6de91 - Enforce forced limits on servers, and make a backup restore restore
+        : 49239fcb - 0.73.3.post1- the T1 security and bug fixes of 0.73.4.dev2, for 0.73.3
+```
+
