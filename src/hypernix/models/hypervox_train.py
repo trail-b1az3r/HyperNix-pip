@@ -183,9 +183,70 @@ def tinyvoca_clips(voice: str = TINYVOCA_FEMALE, max_wer: float = 0.1, cache_dir
             print(f"  tiny-voca file {n + 1}/{len(files)}: {kept} kept, {dropped} dropped (ASR)", file=sys.stderr)
 
 
+GENSHIN_REPO = "simon3000/genshin-voice"
+GENSHIN_REVISION = "a0982b9d17f494715a0dc4eb83d82e12423563e0"     # game version 7.2.0
+#: The English (US) speaker archives used, all merged into ONE voice: the model learns a blend and has
+#: no switch for any single character or actor. Lumine is the playable "Heroine"; "Ei" is Raiden
+#: Shogun's other self, voiced by the same actress. Credits: :data:`GENSHIN_CREDITS`.
+GENSHIN_ARCHIVES = (
+    "English(US)/501-plus/Heroine.zip",
+    "English(US)/501-plus/Amber.zip",
+    "English(US)/501-plus/Jean.zip",
+    "English(US)/501-plus/Raiden_Shogun.zip",
+    "English(US)/11-500/Ei.zip",
+)
+GENSHIN_CREDITS = (
+    "Voice lines from Genshin Impact, Copyright © COGNOSPHERE (HoYoverse). All rights reserved. "
+    "English voices: Lumine, Sarah Miller-Crews; Amber, Kelly Baskin; Jean, Stephanie Southerland; "
+    "Raiden Shogun / Ei, Anne Yatco (per the published English cast; some lines may be by other performers). "
+    "Collected in the simon3000/genshin-voice dataset (unpacked from the game by simon300000 and w4123)."
+)
+
+
+def _clean_line(text: str) -> str | None:
+    """A game transcription fit for TTS, or ``None``: markup stripped; placeholders and fragments skipped."""
+    import re
+    if "<color" in (text or ""):             # a coloured speaker label inside a multi-speaker line
+        return None
+    text = re.sub(r"<[^>]*>", "", text or "").replace("\\n", " ").strip()
+    if "{" in text or "#" in text:          # {NICKNAME}, {M#he}{F#she}: not read out as written
+        return None
+    if len(re.findall(r"[A-Za-z]{2,}", text)) < 2:
+        return None
+    return text
+
+
+def genshin_clips(archives: tuple[str, ...] = GENSHIN_ARCHIVES, cache_dir: str | None = None,
+                  revision: str = GENSHIN_REVISION, min_seconds: float = 0.8):
+    """Genshin Impact English lines of the chosen characters, as ONE speaker (``genshin-en-female``)."""
+    import zipfile
+
+    from huggingface_hub import hf_hub_download
+    for n, name in enumerate(archives):
+        path = hf_hub_download(GENSHIN_REPO, f"speaker-archives/{name}", repo_type="dataset",
+                               revision=revision, cache_dir=cache_dir)
+        kept = skipped = 0
+        with zipfile.ZipFile(path) as z:
+            for meta_name in sorted(m for m in z.namelist() if m.endswith(".json")):
+                meta = json.loads(z.read(meta_name))
+                text = _clean_line(meta.get("transcription", ""))
+                wav_name = meta_name[:-5] + ".wav"
+                if text is None or meta.get("language") != "English(US)" or wav_name not in z.namelist():
+                    skipped += 1
+                    continue
+                pcm, sr = _decode_wav(z.read(wav_name))
+                if len(pcm) < min_seconds * sr:
+                    skipped += 1
+                    continue
+                kept += 1
+                yield f"genshin-{wav_name[:-4]}", text, pcm, sr, "genshin-en-female"
+        print(f"  genshin {n + 1}/{len(archives)} {name}: {kept} kept, {skipped} skipped", file=sys.stderr)
+
+
 #: Female-voice sources ``prepare --datasets`` can combine.
 SOURCES: dict[str, Callable[..., Iterator[tuple[Any, ...]]]] = {"ljspeech": ljspeech_clips,
-                                                              "tiny-voca": tinyvoca_clips}
+                                                              "tiny-voca": tinyvoca_clips,
+                                                              "genshin": genshin_clips}
 
 
 def prepare(out: str | Path, datasets: list[str] | tuple[str, ...] = ("ljspeech",), val: int = 100,
@@ -531,7 +592,7 @@ class _Trainer:
 
 _CARD_HEAD = """---
 tags: [text-to-speech, hypervox, hypernix]
-datasets: [keithito/lj_speech, n4ze3m/tiny-voca]
+datasets: [keithito/lj_speech, n4ze3m/tiny-voca, simon3000/genshin-voice]
 language: [en]
 ---
 
@@ -555,7 +616,7 @@ the vocoder on its own. Each upload is also a commit, so any version can be load
 | --- | --- | --- | --- | --- | --- | --- |
 """
 
-_CARD_TAIL = """
+_CARD_TAIL = """{credits}
 ## Files
 
 - `ckpt.pt`: the full training state. Put it in `RUN/` and run
@@ -570,6 +631,9 @@ _DATA_NOTES = {
     "tiny-voca-F2": "[tiny-voca](https://huggingface.co/datasets/n4ze3m/tiny-voca) voice F2 (CC BY 4.0, n4ze3m; "
                     "synthetic, from LibriTTS-R text)",
     "default": "LJSpeech (public domain)",
+    "genshin-en-female": "[genshin-voice](https://huggingface.co/datasets/simon3000/genshin-voice) English lines of "
+                         "Lumine, Amber, Jean and Raiden Shogun, merged into one voice (**all rights reserved**, "
+                         "see Credits)",
 }
 
 
@@ -620,7 +684,11 @@ class HubPublisher:
         for v in reversed(self.versions):
             out += (f"| {v['step']:,} | {f(v, 'a_mel')} / {f(v, 'val_a_mel')} | {f(v, 'a_duration')} | "
                     f"{f(v, 'a_align')} | {f(v, 'v_mel')} | {self._tts_cell(v)} | {self._audio(v['vocoder'])} |\n")
-        return out + _CARD_TAIL.format(preset=self.preset)
+        credits = ""
+        if "genshin-en-female" in self.speakers:
+            credits = ("\n## Credits\n\n" + GENSHIN_CREDITS + "\n\nThis part of the training data is not openly "
+                       "licensed. Its rights belong to COGNOSPHERE. This repository is private.\n")
+        return out + _CARD_TAIL.format(preset=self.preset, credits=credits)
 
     def publish(self, step: int, log: dict[str, Any]) -> None:
         keys = ("a_mel", "a_duration", "a_align", "v_mel", "val_a_mel", "val_v_mel")

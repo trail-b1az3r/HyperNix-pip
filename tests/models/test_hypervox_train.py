@@ -161,3 +161,53 @@ def test_a_version_recorded_during_an_upload_goes_up_on_wait(tmp_path):
     pub.wait()
     assert [u["message"] for u in slow.uploads] == ["hyperVox-mini step 1", "hyperVox-mini step 2"]
     assert "| 2 |" in slow.uploads[-1]["card"] and "| 1 |" in slow.uploads[-1]["card"]
+
+
+def test_genshin_lines_are_cleaned_and_merged_into_one_voice(tmp_path, monkeypatch):
+    import io as _io
+    import zipfile
+
+    assert ht._clean_line("<color=#37FFFF>Hello there,</color> traveler.") is None   # '#' inside markup
+    assert ht._clean_line("<i>Hello there,</i> traveler.") == "Hello there, traveler."
+    assert ht._clean_line("{NICKNAME}, look!") is None
+    assert ht._clean_line("...") is None and ht._clean_line("Hah!") is None
+
+    def wav(seconds):
+        buf = _io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(48000)
+            w.writeframes((np.ones(int(48000 * seconds)) * 1000).astype("<i2").tobytes())
+        return buf.getvalue()
+
+    def archive(path, lines):
+        with zipfile.ZipFile(path, "w") as z:
+            for i, (text, secs) in enumerate(lines):
+                z.writestr(f"{i:04x}.json", json.dumps({"transcription": text, "language": "English(US)"}))
+                z.writestr(f"{i:04x}.wav", wav(secs))
+
+    archive(tmp_path / "a.zip", [("Let us go to Mondstadt.", 1.2), ("Hm.", 1.0), ("Too short a line.", 0.3)])
+    archive(tmp_path / "b.zip", [("The Shogun is eternal.", 1.5)])
+    import huggingface_hub
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download",
+                        lambda repo, name, **kw: str(tmp_path / name.rsplit("/", 1)[-1]))
+    clips = list(ht.genshin_clips(archives=("x/a.zip", "x/b.zip")))
+    assert [c[1] for c in clips] == ["Let us go to Mondstadt.", "The Shogun is eternal."]
+    assert {c[4] for c in clips} == {"genshin-en-female"} and clips[0][3] == 48000
+    root = ht.write_store(tmp_path / "d", clips, val=0)
+    meta = json.loads((root / "meta.json").read_text())
+    assert meta["speakers"] == ["genshin-en-female"] and meta["sample_rate"] == 22050
+    assert ht.ClipStore(root).rows[0]["length"] == round(1.2 * 22050)
+
+
+def test_the_card_credits_genshin_when_it_is_in_the_data(tmp_path):
+    (tmp_path / "samples").mkdir()
+    pub = ht.HubPublisher("me/hv", tmp_path, "mini", 1, 10, api=_FakeHub(),
+                          speakers=["ljspeech", "tiny-voca-F2", "genshin-en-female"])
+    pub.publish(1, {})
+    pub.wait()
+    card = (tmp_path / "README.md").read_text()
+    assert "## Credits" in card and "COGNOSPHERE" in card and "Anne Yatco" in card and "all rights reserved" in card
+    plain = ht.HubPublisher("me/hv", tmp_path, "mini", 1, 10, api=_FakeHub(), speakers=["ljspeech"]).card()
+    assert "## Credits" not in plain

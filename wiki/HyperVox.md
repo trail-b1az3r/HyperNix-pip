@@ -111,6 +111,15 @@ model gets a speaker embedding (`n_speakers`, 64 parameters per voice on
 | --- | --- | --- | --- |
 | `ljspeech` | `keithito/lj_speech` | Unlicense (public domain) | everything (one female speaker) |
 | `tiny-voca` | `n4ze3m/tiny-voca` | CC BY 4.0 | the female voice F2, and only clips whose ASR check scored a WER of 0.1 or less. It is synthetic speech made with Qwen3-TTS from LibriTTS-R text. |
+| `genshin` | `simon3000/genshin-voice` | **All rights reserved** (COGNOSPHERE) | the English (US) lines of Lumine ("Heroine"), Amber, Jean and Raiden Shogun (with "Ei"), merged into one voice. Lines with markup, placeholders or fewer than two words, and clips under 0.8 s, are dropped. |
+
+`genshin` is not openly licensed: the voice lines belong to the game's
+publisher. Use it only where you are entitled to. The four characters are
+merged into one speaker, so a trained model has no switch for any one
+character's voice. With `--hub-repo`, the model card gets a Credits section:
+Genshin Impact, © COGNOSPHERE (HoYoverse); English voices Sarah Miller-Crews
+(Lumine), Kelly Baskin (Amber), Stephanie Southerland (Jean) and Anne Yatco
+(Raiden Shogun / Ei), per the published cast; and the dataset's collectors.
 
 Audio at another rate (tiny-voca is 24 kHz) is resampled to 22,050 Hz with
 scipy's polyphase filter when scipy is installed. tiny-voca is FLAC, which
