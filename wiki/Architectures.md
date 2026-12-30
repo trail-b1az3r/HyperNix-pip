@@ -187,6 +187,7 @@ is read from the model code (built on PyTorch's `meta` device); run
 | HyperNix 0xV4.2 / 0xV4.2-MoE | `hypernix.models.hnx0xv4_2` | V4.1 with value residuals, gated attention, QK-norm, Canon layers and LayerNorm scaling (experimental, 0.73.4.dev1) | [HyperNix0xV4.2](HyperNix0xV4.2.md) |
 | HyperNix 0xV4.2.5 / 0xV4.2.5-MoE | `hypernix.models.hnx0xv4_2_5` | V4.2 for models under 15M parameters on the hnx-mini tokenizer: KDA+, grouped decay, Millennium Vector Attention, prompt anchors, loop renorm, LightMTP; fused GTX 1080 kernels (experimental, 0.73.4.dev1) | [HyperNix0xV4.2.5](HyperNix0xV4.2.5.md) |
 | HyperNix 0xV5 | `hypernix.models.hnx0xv5` | V4.2.5 whose coda is weight-shared dual-stream Retcon layers (chunk revision with one chunk of lookahead, exactly causal), under 15M parameters (experimental, 0.73.4.dev1) | [HyperNix0xV5](HyperNix0xV5.md) |
+| hyperVox | `hypernix.models.hypervox` | text-to-speech: a 1.175M-parameter character-to-waveform model (FastSpeech-style acoustic model, learned alignment, Vocos-style iSTFT vocoder) for open female-voice datasets, trainable on a GTX 1080; architecture only, untrained (experimental, 0.73.4.dev3) | [HyperVox](HyperVox.md) |
 | hyperNix0xv4ximage | `hypernix.models.hnx0xv4ximage` | images into V4.x: a Qwen3.8, Qwen4 or LFM3 vision encoder and an adapter in front of a V4 or V4.1 model | [HNX0xV4xImage](HNX0xV4xImage.md) |
 
 ### Brewer presets (`hnx brew`): hyperNix0x-v2

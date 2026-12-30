@@ -38,9 +38,15 @@ Historical wording and technical detail are retained during format normalization
 ## 0.73.4.dev3 — 2026-12-30
 
 Two T1 fixes left open by 0.73.4.dev2, and CI that is no longer red when
-GitHub is short of macOS runners.
+GitHub is short of macOS runners. Also the new hyperVox text-to-speech family.
 
 Breaking changes: none.
+
+
+
+### Features
+
+- **hyperVox, a text-to-speech model family (experimental, architecture only).** `hypernix.models.hypervox` turns text into 22.05 kHz audio with 1,175,339 inference parameters in the `1m` preset. It has a character encoder, a learned alignment (forward-sum loss plus monotonic alignment search, so no external aligner), a duration predictor, a mel decoder and a Vocos-style iSTFT vocoder. The acoustic, vocoder and discriminator losses are included. It is sized to train in fp32 on a GTX 1080 on open, non-gated female-voice datasets (LJSpeech, and the female speakers of LibriTTS-R and Hi-Fi TTS). No weights are trained yet. See [HyperVox](HyperVox.md).
 
 
 
@@ -57,12 +63,19 @@ Breaking changes: none.
 
 
 
+### Documentation
+
+- New [HyperVox](HyperVox.md) page; the hyperVox row is in [Architectures](Architectures.md).
+
+
+
 ### Tests
 
 - CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub drops a macOS job that waits about 20 minutes for a runner, so CI on main was red with no test failing.
 - A macOS job GitHub never started, the iPhone simulator's included, is queued again, up to twice. One that ran and failed is not, and a Python that never got a Mac still fails CI.
 - A CI run replaced by a newer push stops, instead of carrying on through every stage while the new run waits for it.
 - `tests/t1api/test_credential_boundaries.py` covers limits on servers and on HyperLink; `tests/t1api/test_v0721_api_waiter.py` covers restoring.
+- `tests/models/test_hypervox.py` checks the hyperVox parameter budget, checks alignment search against brute force, and covers training-pass gradients, the vocoder and discriminator losses, synthesis and checkpoint round-trips.
 
 
 
