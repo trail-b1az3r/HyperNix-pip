@@ -448,7 +448,8 @@ class _Trainer:
             s.load_state_dict(sd)
         self.step = int(state["step"])
         self.rng.setstate(state["rng_py"])
-        torch.set_rng_state(state["rng_torch"])
+        # map_location moves every tensor, the CPU RNG state included, onto the training device
+        torch.set_rng_state(state["rng_torch"].to("cpu", torch.uint8))
         print(f"resumed from step {self.step}", file=sys.stderr)
 
     # -- one step --------------------------------------------------------------

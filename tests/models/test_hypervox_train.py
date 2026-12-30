@@ -211,3 +211,23 @@ def test_the_card_credits_genshin_when_it_is_in_the_data(tmp_path):
     assert "## Credits" in card and "COGNOSPHERE" in card and "Anne Yatco" in card and "all rights reserved" in card
     plain = ht.HubPublisher("me/hv", tmp_path, "mini", 1, 10, api=_FakeHub(), speakers=["ljspeech"]).card()
     assert "## Credits" not in plain
+
+
+def test_resume_takes_the_rng_state_back_to_the_cpu(tmp_path, monkeypatch):
+    """On a GPU, torch.load(map_location=cuda) puts the saved CPU RNG state on the GPU; resume must not choke."""
+    root = _store(tmp_path)
+    out = tmp_path / "run"
+    tc = ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=1, batch_size=2,
+                        segment=4096, log_every=1, save_every=1, sample_every=100, warmup=1, val_batches=1,
+                        threads=1)
+    ht.train(tc)
+    real_load = torch.load
+
+    def load_moving_tensors(*a, **k):          # stand-in for a device map: every tensor comes back as a copy
+        state = real_load(*a, **k)
+        state["rng_torch"] = state["rng_torch"].to(torch.int64)
+        return state
+
+    monkeypatch.setattr(torch, "load", load_moving_tensors)
+    ht.train(ht.TrainConfig(**{**vars(tc), "steps": 2}))
+    assert real_load(out / "ckpt.pt", weights_only=False)["step"] == 2
