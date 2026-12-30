@@ -1,0 +1,94 @@
+# HyperVox
+
+New in 0.73.4.dev3, experimental. Module: `hypernix.models.hypervox`.
+
+hyperVox is a text-to-speech family. The `1m` preset turns text into 22.05 kHz
+audio with **1,175,339 parameters** on its inference path. It is sized to
+train in fp32 on one GTX 1080 (8 GB). This release has the architecture and the
+losses only: **no weights are trained yet**, and nothing here claims a
+quality level.
+
+```python
+import torch
+from hypernix.models import hypervox as hv
+
+cfg = hv.preset("1m")
+model = hv.HyperVoxModel(cfg)
+print(model.param_report())          # inference_total: 1175339
+
+tok = hv.HyperVoxTokenizer()
+ids = torch.tensor([tok.encode("Hello there.")])
+wav, mel = model.eval().synthesize(ids)   # noise until it is trained
+```
+
+## How it works
+
+```
+characters ─► TextEncoder ─► DurationPredictor ─► length regulator
+                 (FFT blocks)                          │
+                                                       ▼
+waveform ◄─ iSTFT ◄─ Vocoder (ConvNeXt) ◄─ log-mel ◄─ MelDecoder (FFT blocks)
+```
+
+| Part | What it is | Parameters (`1m`) |
+| --- | --- | --- |
+| `encoder` | character embedding and 3 feed-forward Transformer blocks (self-attention plus conv FFN), d = 96 | 338,976 |
+| `duration` | 2 conv layers predicting `log(1 + frames)` per character | 55,969 |
+| `decoder` | 3 feed-forward Transformer blocks and a projection to 80 mel bands | 342,896 |
+| `vocoder` | Vocos-style: 3 ConvNeXt blocks predict STFT magnitude and phase, inverse STFT (n_fft 1024, hop 256) | 437,498 |
+| **inference total** | | **1,175,339** |
+| `aligner` (training only) | RAD-TTS-style key/query convs scoring each (mel frame, character) pair | 128,848 |
+| `Discriminator` (training only, separate module) | multi-period (2, 3, 5, 7, 11) and multi-resolution spectrogram | 240,864 |
+
+- **Text is characters, not phonemes.** The model needs no espeak (GPL) or
+  other G2P tool. `HyperVoxTokenizer` strips accents, lower-cases, spells out
+  integers (including `1,205`) and turns any character outside its 40
+  symbols into a space. Abbreviations such as "Dr." are not expanded.
+- **Alignment is learned.** The aligner is trained with the forward-sum (CTC)
+  loss. `maximum_path` (monotonic alignment search) turns it into hard
+  durations, which train the duration predictor and expand the encoder output
+  for the decoder. `beta_binomial_prior` speeds up early alignment. No
+  external aligner or pre-computed durations are needed.
+- **The vocoder does not upsample.** It works at the mel frame rate and
+  lets the inverse STFT make the samples. That is what lets a vocoder this
+  small fit in the budget.
+- **Several voices.** `n_speakers > 1` adds a speaker embedding for training
+  on several female speakers at once. It adds `n_speakers × 96` parameters.
+
+## Losses
+
+- `acoustic_losses(out, mel, text_lens, mel_lens, bin_weight)`: mel L1,
+  log-duration MSE, forward-sum alignment, and the binarisation loss (set
+  `bin_weight` to 1 once alignments settle, as in RAD-TTS).
+- `vocoder_losses(fake, real, mel_fn, disc)`: mel L1 (weight 45) and a
+  multi-resolution STFT loss, plus LSGAN and feature matching when a
+  `Discriminator` is passed.
+- `discriminator_loss(disc, fake, real)`.
+
+`MelSpectrogram` computes the targets with the same HTK filterbank as
+`hypernix.audio.features`.
+
+## Datasets
+
+`hv.DATASETS` lists open, non-gated sets with permissive licences. The
+licences were checked on the Hugging Face dataset cards on 2026-12-30. Check
+them again before training.
+
+| Dataset | Licence | Use |
+| --- | --- | --- |
+| `keithito/lj_speech` | Unlicense (public domain) | one female speaker, about 24 h, 22.05 kHz. The natural first stage. |
+| `mythicinfinity/libritts_r` | CC BY 4.0 | keep the speakers marked F in its speaker list; resample from 24 kHz |
+| `MikhailT/hifi-tts` | CC BY 4.0 | keep the female speakers; resample from 44.1 kHz |
+
+CC BY 4.0 needs attribution in the model card.
+
+## Training on a GTX 1080 (planned)
+
+- Use fp32. Pascal has no tensor cores and runs fp16 slowly.
+- One acoustic step at batch 16 with 10-second clips peaked at about 1.7 GB of
+  process memory on CPU. It has not been measured on a GTX 1080 yet.
+- `maximum_path` runs on the CPU in a Python loop over frames. It is the
+  slowest part of a step and the first thing to move to a kernel or Numba
+  if it limits throughput.
+- Save and load with `save_pretrained(dir)` / `HyperVoxModel.from_pretrained(dir)`
+  (`config.json` plus `model.safetensors`).

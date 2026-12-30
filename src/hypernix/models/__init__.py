@@ -1,7 +1,7 @@
 """hypernix.models — Architectures, snapshot loading, generation and model utilities.
 
 Modules: ``arch``, ``download``, ``generate``, ``microwave``,
-``multilama``, ``nano_nano``, ``neo_oven``, ``old_oven``, ``stml``,
+``hypervox``, ``multilama``, ``nano_nano``, ``neo_oven``, ``old_oven``, ``stml``,
 ``whisk``, ``workshop``.
 
 Every module here is also reachable under its historical flat name
@@ -18,6 +18,7 @@ __all__ = [
     "arch",
     "download",
     "generate",
+    "hypervox",
     "microwave",
     "multilama",
     "nano_nano",
