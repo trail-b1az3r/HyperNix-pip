@@ -51,6 +51,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -478,41 +479,43 @@ def prior_batch(text_lens: torch.Tensor, mel_lens: torch.Tensor, max_mel: int, m
 def maximum_path(log_p: torch.Tensor, text_lens: torch.Tensor, mel_lens: torch.Tensor) -> torch.Tensor:
     """Monotonic alignment search (Glow-TTS): the best monotonic path, one character per frame.
 
-    ``log_p`` is ``(B, T_mel, T_text)``; returns a 0/1 tensor of the same shape
+    ``log_p`` is ``(B, T_mel, T_text)``; returns a 0/1 tensor of the same shape and device
     in which every real frame has exactly one character and every real
-    character at least one frame (when ``mel_len >= text_len``). The batch runs
-    together, one step per frame, on whatever device ``log_p`` is on.
+    character at least one frame (when ``mel_len >= text_len``).
+
+    The search is a sequential sweep over frames with tiny per-frame work, so it
+    runs in NumPy on the CPU for the whole batch at once: on a GTX 1080 the same
+    sweep as GPU kernels spent most of a training step on launch overhead
+    (0.47 s against 0.16 s here for 16 eight-second clips).
     """
     B, Tm, Tt = log_p.shape
-    dev = log_p.device
-    lp = log_p.float()
-    tl = text_lens.to(dev).long()[:, None]
-    ml = mel_lens.to(dev).long()
-    xs = torch.arange(Tt, device=dev)[None, :]
-    neg = torch.tensor(float("-inf"), device=dev)
-    value = torch.full((B, Tm, Tt), float("-inf"), device=dev)
-    for y in range(Tm):
-        if y == 0:
-            cur = torch.where(xs == 0, lp[:, 0], neg)
-        else:
-            prev = value[:, y - 1]
-            move = F.pad(prev[:, :-1], (1, 0), value=float("-inf"))
-            cur = lp[:, y] + torch.maximum(prev, move)
-        # frame y can only hold characters max(0, tl + y - ml) .. y
-        valid = (xs <= y) & (xs >= tl + y - ml[:, None]) & (xs < tl) & (y < ml)[:, None]
-        value[:, y] = torch.where(valid, cur, neg)
-    path = torch.zeros_like(log_p)
-    rows = torch.arange(B, device=dev)
-    x = (tl[:, 0] - 1).clamp_min(0)
+    lp = log_p.detach().float().cpu().numpy()
+    tl = text_lens.detach().cpu().numpy().astype(np.int64)[:, None, None]
+    ml = mel_lens.detach().cpu().numpy().astype(np.int64)[:, None, None]
+    xs = np.arange(Tt)[None, None, :]
+    ys = np.arange(Tm)[None, :, None]
+    # frame y can only hold characters max(0, tl + y - ml) .. y
+    valid = (xs <= ys) & (xs >= tl + ys - ml) & (xs < tl) & (ys < ml)
+    neg = np.float32(-np.inf)
+    value = np.full((B, Tm, Tt), neg, dtype=np.float32)
+    value[:, 0] = np.where(valid[:, 0] & (xs[:, 0] == 0), lp[:, 0], neg)
+    edge = np.full((B, 1), neg, dtype=np.float32)
+    for y in range(1, Tm):
+        prev = value[:, y - 1]
+        best = np.maximum(prev, np.concatenate([edge, prev[:, :-1]], axis=1))
+        value[:, y] = np.where(valid[:, y], lp[:, y] + best, neg)
+    path = np.zeros((B, Tm, Tt), dtype=np.float32)
+    rows = np.arange(B)
+    lens = ml[:, 0, 0]
+    x = np.maximum(tl[:, 0, 0] - 1, 0)
     for y in range(Tm - 1, -1, -1):
-        active = y < ml
+        active = y < lens
         path[rows[active], y, x[active]] = 1
         if y > 0:
             stay = value[rows, y - 1, x]
-            move = value[rows, y - 1, (x - 1).clamp_min(0)]
-            step = active & (x > 0) & ((x == y) | (stay < move))
-            x = x - step.long()
-    return path
+            move = value[rows, y - 1, np.maximum(x - 1, 0)]
+            x = x - (active & (x > 0) & ((x == y) | (stay < move)))
+    return torch.from_numpy(path).to(device=log_p.device, dtype=log_p.dtype)
 
 
 # ---------------------------------------------------------------------------
