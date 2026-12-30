@@ -67,7 +67,7 @@ jobs:
   lint:
     name: ruff lint
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +84,7 @@ jobs:
   typecheck:
     name: mypy (py${{ matrix.python-version }})
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -101,8 +101,10 @@ jobs:
 
   # Cross-platform tests are deliberately staged by operating system.
   # Every Python job on macOS finishes before Linux starts; Linux then
-  # finishes before Windows starts. always() lets the next OS run after a
-  # failed matrix job too, so one platform's failure cannot hide another's.
+  # finishes before Windows starts. !cancelled() lets the next OS run after a
+  # failed matrix job too, so one platform's failure cannot hide another's,
+  # and stops with the run: with always(), a run replaced by a newer push
+  # carried on through every stage while the new one waited for it.
   test-macos:
     name: test-macos
     needs: triage
@@ -201,7 +203,7 @@ jobs:
   test-linux:
     name: test ${{ matrix.series }} (py${{ matrix.python-version }} on ${{ matrix.os }})
     needs: [triage, test-macos, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped' && needs.integration-ios.result != 'skipped'"
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -297,7 +299,7 @@ jobs:
   test-windows:
     name: test ${{ matrix.series }} (py${{ matrix.python-version }} on Windows)
     needs: [triage, linux-complete]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.linux-complete.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.linux-complete.result != 'skipped'"
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -392,7 +394,7 @@ jobs:
   linux-complete:
     name: Linux stage (all Linux checks)
     needs: [triage, test-linux, lint, typecheck, python315, benchmarks, native, llamacpp, cuda, build-check, hyped-pro, tvtop-max, firefox-extension]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'"
     runs-on: ubuntu-latest
     steps:
       - name: Report all Linux-stage results
@@ -455,7 +457,7 @@ jobs:
   python315:
     name: Python 3.15 features (PEP 798/799/810/831)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -547,7 +549,7 @@ jobs:
   benchmarks:
     name: benchmarks (py${{ matrix.python-version }})
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -599,6 +601,9 @@ jobs:
   integration-api:
     name: integration — live API + fake model
     needs: test-complete
+    # Spelled out: without an `if`, a skipped job anywhere before this one
+    # (the macOS retries, which usually have nothing to do) skips it too.
+    if: "!cancelled() && needs.test-complete.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -668,7 +673,7 @@ jobs:
   integration-ios:
     name: integration — iPhone simulator + live API
     needs: [triage, test-macos]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped'"
     runs-on: macos-latest
     timeout-minutes: 40
     env:
@@ -771,7 +776,7 @@ jobs:
   native:
     name: native (ggml-hnx + studio core)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -858,7 +863,7 @@ jobs:
   llamacpp:
     name: patcher against real llama.cpp
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -972,7 +977,7 @@ jobs:
   cuda:
     name: cuda kernels
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1007,7 +1012,7 @@ jobs:
   build-check:
     name: build sdist + wheel (smoke)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1052,7 +1057,7 @@ jobs:
   hyped-pro:
     name: hyped-pro (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -1071,7 +1076,7 @@ jobs:
   tvtop-max:
     name: tvtop-max (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -1090,7 +1095,7 @@ jobs:
   benchie:
     name: benchie (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -1110,7 +1115,7 @@ jobs:
   firefox-extension:
     name: firefox extension (bun test)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     defaults:
       run:

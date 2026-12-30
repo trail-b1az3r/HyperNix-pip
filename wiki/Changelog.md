@@ -61,6 +61,7 @@ Breaking changes: none.
 
 - CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub drops a macOS job that waits about 20 minutes for a runner, so CI on main was red with no test failing.
 - A macOS job GitHub never started is queued again, up to twice. One that ran and failed is not, and a Python that never got a Mac still fails CI.
+- A CI run replaced by a newer push stops, instead of carrying on through every stage while the new run waits for it.
 - `tests/t1api/test_credential_boundaries.py` covers limits on servers and on HyperLink; `tests/t1api/test_v0721_api_waiter.py` covers restoring.
 
 

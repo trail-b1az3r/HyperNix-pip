@@ -56,6 +56,18 @@ class TestTheJobsExist:
             "triage", "macos-complete", "integration-ios", "linux-complete", "test-windows"
         ]
 
+    def test_a_skipped_retry_does_not_skip_the_live_test(self):
+        """A job with no ``if`` is skipped when anything before it was,
+        and the macOS retries are skipped whenever nothing was dropped."""
+        assert workflow(CI)["jobs"]["integration-api"]["if"] == (
+            "!cancelled() && needs.test-complete.result == 'success'")
+
+    def test_a_replaced_run_stops(self):
+        """``always()`` outlives a cancelled run: the old one kept the
+        runners and the new one waited. Only the final report may use it."""
+        jobs = workflow(CI)["jobs"]
+        assert [n for n, job in jobs.items() if "always()" in str(job.get("if", ""))] == ["test-complete"]
+
     def test_the_ios_job_runs_on_macos(self):
         """A simulator needs a Mac. Anywhere else the job would look
         green because xcodebuild never ran."""
