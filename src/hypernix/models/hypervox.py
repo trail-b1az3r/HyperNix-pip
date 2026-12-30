@@ -62,6 +62,7 @@ __all__ = [
     "DATASETS",
     "PRESETS",
     "TARGET_PARAMS",
+    "PRESET_TARGETS",
     "HyperVoxConfig",
     "HyperVoxTokenizer",
     "HyperVoxModel",
@@ -74,6 +75,7 @@ __all__ = [
     "Discriminator",
     "maximum_path",
     "beta_binomial_prior",
+    "prior_batch",
     "acoustic_losses",
     "vocoder_losses",
     "discriminator_loss",
@@ -170,7 +172,12 @@ class HyperVoxConfig:
 PRESETS: dict[str, dict[str, Any]] = {
     # 1.175M inference parameters; fp32 on a GTX 1080.
     "1m": {},
+    # hyperVox-mini: 563.8K inference parameters (target 563.5K).
+    "mini": dict(d_model=64, ffn_hidden=160, n_enc_layers=2, n_dec_layers=3, dur_hidden=64,
+                 voc_dim=80, voc_hidden=226, voc_layers=3),
 }
+#: Inference-parameter target of each preset.
+PRESET_TARGETS: dict[str, int] = {"1m": 1_175_000, "mini": 563_500}
 
 
 def preset(name: str, **changes: Any) -> HyperVoxConfig:
@@ -220,6 +227,7 @@ class HyperVoxTokenizer:
         text = re.sub(r"\d{1,12}", lambda m: " " + _number_words(int(m.group())) + " ", text)
         text = text.lower().replace("\u2014", ", ").replace("\u2013", "-")
         text = "".join(c if c in HyperVoxTokenizer._index else " " for c in text)
+        text = re.sub(r"\s+([.,!?;:])", r"\1", text)
         return re.sub(r"\s+", " ", text).strip()
 
     def encode(self, text: str) -> list[int]:
@@ -242,6 +250,9 @@ class MelSpectrogram(nn.Module):
     One definition serves the targets, the vocoder input and the vocoder's mel
     loss, so all three see the same spectrum.
     """
+
+    fb: torch.Tensor
+    window: torch.Tensor
 
     def __init__(self, cfg: HyperVoxConfig) -> None:
         super().__init__()
@@ -387,6 +398,8 @@ class _ConvNeXt(nn.Module):
 class Vocoder(nn.Module):
     """Vocos-style: ConvNeXt at frame rate predicts STFT magnitude and phase, then an inverse STFT."""
 
+    window: torch.Tensor
+
     def __init__(self, cfg: HyperVoxConfig) -> None:
         super().__init__()
         self.n_fft, self.hop, self.win = cfg.n_fft, cfg.hop_length, cfg.win_length
@@ -443,16 +456,22 @@ class Aligner(nn.Module):
 
 def beta_binomial_prior(text_len: int, mel_len: int, scale: float = 1.0) -> torch.Tensor:
     """``(mel_len, text_len)`` near-diagonal prior that speeds up early alignment learning."""
-    k = torch.arange(text_len, dtype=torch.float64)
-    n = text_len - 1
-    rows = []
-    for i in range(1, mel_len + 1):
-        a, b = scale * i, scale * (mel_len + 1 - i)
-        log_p = (torch.lgamma(torch.tensor(n + 1.0)) - torch.lgamma(k + 1) - torch.lgamma(n - k + 1)
-                 + torch.lgamma(k + a) + torch.lgamma(n - k + b) - torch.lgamma(torch.tensor(n + a + b))
-                 - torch.lgamma(torch.tensor(a)) - torch.lgamma(torch.tensor(b)) + torch.lgamma(torch.tensor(a + b)))
-        rows.append(log_p.exp())
-    return torch.stack(rows).float()
+    k = torch.arange(text_len, dtype=torch.float64)[None, :]
+    i = torch.arange(1, mel_len + 1, dtype=torch.float64)[:, None]
+    n = float(text_len - 1)
+    a, b = scale * i, scale * (mel_len + 1 - i)
+    lg = torch.lgamma
+    log_p = (math.lgamma(n + 1) - lg(k + 1) - lg(n - k + 1) + lg(k + a) + lg(n - k + b) - lg(n + a + b)
+             - lg(a) - lg(b) + lg(a + b))
+    return log_p.exp().float()
+
+
+def prior_batch(text_lens: torch.Tensor, mel_lens: torch.Tensor, max_mel: int, max_text: int) -> torch.Tensor:
+    """Padded ``(B, max_mel, max_text)`` stack of :func:`beta_binomial_prior`, zero outside each sample."""
+    out = torch.zeros(len(text_lens), max_mel, max_text)
+    for b, (tl, ml) in enumerate(zip(text_lens.tolist(), mel_lens.tolist(), strict=True)):
+        out[b, :ml, :tl] = beta_binomial_prior(int(tl), int(ml))
+    return out
 
 
 @torch.no_grad()
@@ -461,28 +480,38 @@ def maximum_path(log_p: torch.Tensor, text_lens: torch.Tensor, mel_lens: torch.T
 
     ``log_p`` is ``(B, T_mel, T_text)``; returns a 0/1 tensor of the same shape
     in which every real frame has exactly one character and every real
-    character at least one frame (when ``mel_len >= text_len``).
+    character at least one frame (when ``mel_len >= text_len``). The batch runs
+    together, one step per frame, on whatever device ``log_p`` is on.
     """
+    B, Tm, Tt = log_p.shape
+    dev = log_p.device
+    lp = log_p.float()
+    tl = text_lens.to(dev).long()[:, None]
+    ml = mel_lens.to(dev).long()
+    xs = torch.arange(Tt, device=dev)[None, :]
+    neg = torch.tensor(float("-inf"), device=dev)
+    value = torch.full((B, Tm, Tt), float("-inf"), device=dev)
+    for y in range(Tm):
+        if y == 0:
+            cur = torch.where(xs == 0, lp[:, 0], neg)
+        else:
+            prev = value[:, y - 1]
+            move = F.pad(prev[:, :-1], (1, 0), value=float("-inf"))
+            cur = lp[:, y] + torch.maximum(prev, move)
+        # frame y can only hold characters max(0, tl + y - ml) .. y
+        valid = (xs <= y) & (xs >= tl + y - ml[:, None]) & (xs < tl) & (y < ml)[:, None]
+        value[:, y] = torch.where(valid, cur, neg)
     path = torch.zeros_like(log_p)
-    neg = float("-inf")
-    for b in range(log_p.shape[0]):
-        tl, ml = int(text_lens[b]), int(mel_lens[b])
-        lp = log_p[b, :ml, :tl].double().cpu()
-        value = torch.full((ml, tl), neg, dtype=torch.float64)
-        xs = torch.arange(tl)
-        for y in range(ml):
-            if y == 0:
-                value[0, 0] = lp[0, 0]
-            else:
-                move = torch.cat([value.new_full((1,), neg), value[y - 1, :-1]])
-                value[y] = lp[y] + torch.maximum(value[y - 1], move)
-            # frame y can only hold characters max(0, tl + y - ml) .. y
-            value[y, (xs > y) | (xs < tl + y - ml)] = neg
-        x = tl - 1
-        for y in range(ml - 1, -1, -1):
-            path[b, y, x] = 1
-            if x > 0 and (x == y or value[y - 1, x] < value[y - 1, x - 1]):
-                x -= 1
+    rows = torch.arange(B, device=dev)
+    x = (tl[:, 0] - 1).clamp_min(0)
+    for y in range(Tm - 1, -1, -1):
+        active = y < ml
+        path[rows[active], y, x[active]] = 1
+        if y > 0:
+            stay = value[rows, y - 1, x]
+            move = value[rows, y - 1, (x - 1).clamp_min(0)]
+            step = active & (x > 0) & ((x == y) | (stay < move))
+            x = x - step.long()
     return path
 
 
@@ -629,6 +658,8 @@ class _PeriodDisc(nn.Module):
 
 
 class _SpecDisc(nn.Module):
+    window: torch.Tensor
+
     def __init__(self, n_fft: int, ch: int) -> None:
         super().__init__()
         self.n_fft, self.hop = n_fft, n_fft // 4
@@ -722,9 +753,9 @@ def vocoder_losses(fake: torch.Tensor, real: torch.Tensor, mel_fn: MelSpectrogra
         fake_logits, fake_maps = disc(fake)
         with torch.no_grad():
             _, real_maps = disc(real)
-        adv = sum(torch.mean((1 - lg) ** 2) for lg in fake_logits)
-        fm = sum(F.l1_loss(f, r) for fms, rms in zip(fake_maps, real_maps, strict=True)
-                 for f, r in zip(fms, rms, strict=True))
+        adv = torch.stack([torch.mean((1 - lg) ** 2) for lg in fake_logits]).sum()
+        fm = torch.stack([F.l1_loss(f, r) for fms, rms in zip(fake_maps, real_maps, strict=True)
+                          for f, r in zip(fms, rms, strict=True)]).sum()
         out.update(adv=adv, fm=fm)
         total = total + adv + 2.0 * fm
     out["loss"] = total
@@ -735,4 +766,5 @@ def discriminator_loss(disc: Discriminator, fake: torch.Tensor, real: torch.Tens
     n = min(fake.shape[-1], real.shape[-1])
     fake_logits, _ = disc(fake[..., :n].detach())
     real_logits, _ = disc(real[..., :n])
-    return sum(torch.mean((1 - r) ** 2) + torch.mean(f ** 2) for r, f in zip(real_logits, fake_logits, strict=True))
+    return torch.stack([torch.mean((1 - r) ** 2) + torch.mean(f ** 2)
+                        for r, f in zip(real_logits, fake_logits, strict=True)]).sum()

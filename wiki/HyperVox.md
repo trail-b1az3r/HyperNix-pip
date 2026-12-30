@@ -2,11 +2,17 @@
 
 New in 0.73.4.dev3, experimental. Module: `hypernix.models.hypervox`.
 
-hyperVox is a text-to-speech family. The `1m` preset turns text into 22.05 kHz
-audio with **1,175,339 parameters** on its inference path. It is sized to
-train in fp32 on one GTX 1080 (8 GB). This release has the architecture and the
-losses only: **no weights are trained yet**, and nothing here claims a
-quality level.
+hyperVox is a text-to-speech family with two presets. Both are sized to train
+in fp32 on one GTX 1080 (8 GB).
+
+| Preset | Inference parameters | Target |
+| --- | --- | --- |
+| `1m` (hyperVox) | 1,175,339 | 1.175M |
+| `mini` (hyperVox-mini) | 563,785 | 563.5K |
+
+`hypernix.models.hypervox_train` prepares LJSpeech and trains either preset
+(see [Training](#training)). No trained weights are published yet, and nothing
+here claims a quality level.
 
 ```python
 import torch
@@ -30,15 +36,15 @@ characters ─► TextEncoder ─► DurationPredictor ─► length regulator
 waveform ◄─ iSTFT ◄─ Vocoder (ConvNeXt) ◄─ log-mel ◄─ MelDecoder (FFT blocks)
 ```
 
-| Part | What it is | Parameters (`1m`) |
-| --- | --- | --- |
-| `encoder` | character embedding and 3 feed-forward Transformer blocks (self-attention plus conv FFN), d = 96 | 338,976 |
-| `duration` | 2 conv layers predicting `log(1 + frames)` per character | 55,969 |
-| `decoder` | 3 feed-forward Transformer blocks and a projection to 80 mel bands | 342,896 |
-| `vocoder` | Vocos-style: 3 ConvNeXt blocks predict STFT magnitude and phase, inverse STFT (n_fft 1024, hop 256) | 437,498 |
-| **inference total** | | **1,175,339** |
-| `aligner` (training only) | RAD-TTS-style key/query convs scoring each (mel frame, character) pair | 128,848 |
-| `Discriminator` (training only, separate module) | multi-period (2, 3, 5, 7, 11) and multi-resolution spectrogram | 240,864 |
+| Part | What it is | `1m` | `mini` |
+| --- | --- | --- | --- |
+| `encoder` | character embedding and feed-forward Transformer blocks (self-attention plus conv FFN): 3 at d = 96 (`1m`), 2 at d = 64 (`mini`) | 338,976 | 118,848 |
+| `duration` | 2 conv layers predicting `log(1 + frames)` per character | 55,969 | 25,025 |
+| `decoder` | 3 feed-forward Transformer blocks and a projection to 80 mel bands | 342,896 | 179,568 |
+| `vocoder` | Vocos-style: 3 ConvNeXt blocks (width 128 / 80) predict STFT magnitude and phase, inverse STFT (n_fft 1024, hop 256) | 437,498 | 240,344 |
+| **inference total** | | **1,175,339** | **563,785** |
+| `aligner` (training only) | RAD-TTS-style key/query convs scoring each (mel frame, character) pair | 128,848 | 92,944 |
+| `Discriminator` (training only, separate module) | multi-period (2, 3, 5, 7, 11) and multi-resolution spectrogram | 240,864 | 240,864 |
 
 - **Text is characters, not phonemes.** The model needs no espeak (GPL) or
   other G2P tool. `HyperVoxTokenizer` strips accents, lower-cases, spells out
@@ -82,13 +88,48 @@ them again before training.
 
 CC BY 4.0 needs attribution in the model card.
 
-## Training on a GTX 1080 (planned)
+## Training
+
+`pip install 'hypernix[tts]'` adds pyarrow, which reading the Hub's Parquet
+export needs. Then:
+
+```bash
+# once: download LJSpeech (about 3.8 GB) and write it as int16 audio plus an index
+python -m hypernix.models.hypervox_train prepare --out data/ljspeech
+
+# train hyperVox-mini on the GTX 1080; run the same command again to resume
+python -m hypernix.models.hypervox_train train --data data/ljspeech \
+    --out runs/hypervox-mini --preset mini --device cuda
+```
+
+One loop trains both halves from the same batches:
+
+- **Acoustic model** on whole utterances (up to `--max-seconds`, default 12).
+  The binarisation loss starts at `--bin-start` (5,000).
+- **Vocoder** on random `--segment`-sample crops of the real audio (8,192). The
+  discriminator and the GAN losses start at `--disc-start` (20,000), once the
+  vocoder already makes speech-like audio.
+
+The defaults are batch 16, 200,000 steps and AdamW. The acoustic learning
+rate is 1e-3 and the vocoder's 5e-4, each with a 2,000-step warmup and a
+cosine decay to 10%. Every option has a `--flag`; see `--help`.
+
+The run directory holds:
+
+- `ckpt.pt`: model, discriminator, optimisers, schedulers, step and RNG.
+  It is written atomically every `--save-every` steps and on Ctrl-C, and
+  `train` resumes from it.
+- `model/`: the latest weights (`HyperVoxModel.from_pretrained`).
+- `metrics.jsonl`: losses, learning rate and seconds per step. Validation
+  losses on the 100 held-out clips are added at each save.
+- `samples/`: every `--sample-every` steps, a synthesised sentence
+  (`*_tts.wav`) and a vocoder resynthesis of a held-out clip (`*_vocoder.wav`).
+
+GTX 1080 notes:
 
 - Use fp32. Pascal has no tensor cores and runs fp16 slowly.
-- One acoustic step at batch 16 with 10-second clips peaked at about 1.7 GB of
-  process memory on CPU. It has not been measured on a GTX 1080 yet.
-- `maximum_path` runs on the CPU in a Python loop over frames. It is the
-  slowest part of a step and the first thing to move to a kernel or Numba
-  if it limits throughput.
-- Save and load with `save_pretrained(dir)` / `HyperVoxModel.from_pretrained(dir)`
-  (`config.json` plus `model.safetensors`).
+- One `1m` acoustic step at batch 16 with 10-second clips peaked at about
+  1.7 GB of process memory on CPU. Neither preset has been measured on a
+  GTX 1080 yet.
+- `maximum_path` runs the whole batch together, one step per frame, on the
+  training device.

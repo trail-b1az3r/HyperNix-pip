@@ -1,0 +1,454 @@
+"""hypernix.models.hypervox_train — prepare data for and train a hyperVox model.
+
+New in 0.73.4.dev3, experimental. Two commands::
+
+    python -m hypernix.models.hypervox_train prepare --out data/ljspeech
+    python -m hypernix.models.hypervox_train train --data data/ljspeech --out runs/hypervox-mini \\
+        --preset mini --device cuda
+
+``prepare`` downloads LJSpeech (public domain, one female speaker) from the
+Hugging Face Hub's Parquet export and writes the audio once, as one int16
+memory-mapped file plus an ``index.jsonl``, so training reads clips without
+decoding anything. The last ``--val`` clips are held out.
+
+``train`` trains the acoustic model and the vocoder in the same loop, from
+the same batches:
+
+* **Acoustic model** (encoder, aligner, duration predictor, decoder) on whole
+  utterances: mel L1, duration, forward-sum alignment and, from
+  ``--bin-start``, the binarisation loss.
+* **Vocoder** on random ``--segment``-sample crops of the real audio (as Vocos
+  does: the mel is computed from the crop): mel L1 and multi-resolution STFT,
+  then from ``--disc-start`` the GAN losses against :class:`~hypernix.models.hypervox.Discriminator`.
+
+Everything runs in fp32, which is what a GTX 1080 runs fast. Checkpoints
+(``ckpt.pt``: model, discriminator, optimisers, schedulers, step, RNG) are
+written atomically every ``--save-every`` steps and on Ctrl-C, and training
+resumes from them on its own. ``metrics.jsonl`` gets one line per
+``--log-every`` steps; ``samples/`` gets a synthesised sentence and a vocoder
+resynthesis every ``--sample-every`` steps; ``model/`` is always the latest
+weights in :meth:`~hypernix.models.hypervox.HyperVoxModel.save_pretrained` form.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import math
+import os
+import random
+import signal
+import sys
+import time
+import wave
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+from . import hypervox as hv
+
+__all__ = ["ClipStore", "TrainConfig", "prepare_ljspeech", "train", "main"]
+
+LJSPEECH_REPO = "keithito/lj_speech"
+LJSPEECH_SHARDS = 8
+SAMPLE_TEXT = "The quick brown fox jumps over the lazy dog, and then it rests."
+
+
+# ---------------------------------------------------------------------------
+# Data
+# ---------------------------------------------------------------------------
+
+def _decode_wav(data: bytes) -> tuple[np.ndarray, int]:
+    with wave.open(io.BytesIO(data)) as w:
+        if w.getsampwidth() != 2:
+            raise ValueError("only 16-bit PCM WAV is supported")
+        pcm = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2")
+        if w.getnchannels() > 1:
+            pcm = pcm.reshape(-1, w.getnchannels()).mean(1).astype(np.int16)
+        return pcm, w.getframerate()
+
+
+def write_store(out: str | Path, clips: Any, val: int = 100) -> Path:
+    """Write ``(id, text, int16 samples, rate)`` clips as ``audio.i16`` + ``index.jsonl``."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    offset = 0
+    rate = None
+    with open(out / "audio.i16.tmp", "wb") as f:
+        for cid, text, pcm, sr in clips:
+            if rate is None:
+                rate = sr
+            elif sr != rate:
+                raise ValueError(f"mixed sample rates ({rate} and {sr}); resample first")
+            pcm = np.ascontiguousarray(pcm, dtype="<i2")
+            f.write(pcm.tobytes())
+            rows.append({"id": cid, "text": text, "offset": offset, "length": int(pcm.shape[0])})
+            offset += int(pcm.shape[0])
+    os.replace(out / "audio.i16.tmp", out / "audio.i16")
+    split = max(0, len(rows) - val)
+    with open(out / "index.jsonl", "w", encoding="utf-8") as f:
+        for i, row in enumerate(rows):
+            f.write(json.dumps({**row, "split": "train" if i < split else "val"}) + "\n")
+    (out / "meta.json").write_text(json.dumps({"sample_rate": rate, "clips": len(rows), "samples": offset}),
+                                   encoding="utf-8")
+    return out
+
+
+def prepare_ljspeech(out: str | Path, shards: int = LJSPEECH_SHARDS, val: int = 100,
+                     cache_dir: str | None = None) -> Path:
+    """Download LJSpeech's Parquet export and write it as a :class:`ClipStore`."""
+    try:
+        import pyarrow.parquet as pq
+    except ImportError as exc:  # pragma: no cover - depends on the environment
+        raise SystemExit("hyperVox data preparation needs pyarrow: pip install 'hypernix[tts]'") from exc
+    from huggingface_hub import hf_hub_download
+
+    def clips():
+        for shard in range(shards):
+            path = hf_hub_download(LJSPEECH_REPO, f"main/train/{shard:04d}.parquet", repo_type="dataset",
+                                   revision="refs/convert/parquet", cache_dir=cache_dir)
+            table = pq.ParquetFile(path)
+            for g in range(table.num_row_groups):
+                for row in table.read_row_group(g, columns=["id", "audio", "normalized_text"]).to_pylist():
+                    pcm, sr = _decode_wav(row["audio"]["bytes"])
+                    yield row["id"], row["normalized_text"], pcm, sr
+            print(f"  shard {shard + 1}/{shards} done", file=sys.stderr)
+
+    return write_store(out, clips(), val=val)
+
+
+class ClipStore:
+    """Clips from :func:`write_store`, read straight from a memory map."""
+
+    def __init__(self, root: str | Path, split: str = "train") -> None:
+        self.root = Path(root)
+        meta = json.loads((self.root / "meta.json").read_text(encoding="utf-8"))
+        self.sample_rate = int(meta["sample_rate"])
+        self.audio = np.memmap(self.root / "audio.i16", dtype="<i2", mode="r")
+        with open(self.root / "index.jsonl", encoding="utf-8") as f:
+            self.rows = [r for r in map(json.loads, f) if r["split"] == split]
+        self.tok = hv.HyperVoxTokenizer()
+        self.tokens = [self.tok.encode(r["text"]) for r in self.rows]
+
+    def __len__(self) -> int:
+        return len(self.rows)
+
+    def wav(self, i: int) -> np.ndarray:
+        r = self.rows[i]
+        return np.asarray(self.audio[r["offset"]: r["offset"] + r["length"]], dtype=np.float32) / 32768.0
+
+    def batches(self, batch_size: int, rng: random.Random, max_seconds: float = 12.0):
+        """Endless length-bucketed batches of indices: similar lengths together, order shuffled."""
+        limit = int(max_seconds * self.sample_rate)
+        usable = [i for i, r in enumerate(self.rows) if r["length"] <= limit and len(self.tokens[i]) > 0]
+        while True:
+            order = usable[:]
+            rng.shuffle(order)
+            pool = batch_size * 32
+            batches = []
+            for start in range(0, len(order), pool):
+                chunk = sorted(order[start: start + pool], key=lambda i: self.rows[i]["length"])
+                batches += [chunk[j: j + batch_size] for j in range(0, len(chunk), batch_size)]
+            rng.shuffle(batches)
+            yield from (b for b in batches if len(b) == batch_size)
+
+
+def collate(store: ClipStore, idx: list[int], cfg: hv.HyperVoxConfig, segment: int,
+            rng: random.Random) -> dict[str, torch.Tensor]:
+    toks = [store.tokens[i] for i in idx]
+    wavs = [store.wav(i) for i in idx]
+    text_lens = torch.tensor([len(t) for t in toks])
+    tokens = torch.zeros(len(idx), int(text_lens.max()), dtype=torch.long)
+    for b, t in enumerate(toks):
+        tokens[b, : len(t)] = torch.tensor(t)
+    wav_lens = torch.tensor([len(w) for w in wavs])
+    audio = torch.zeros(len(idx), int(wav_lens.max()))
+    crops = torch.zeros(len(idx), segment)
+    for b, w in enumerate(wavs):
+        audio[b, : len(w)] = torch.from_numpy(w)
+        start = rng.randrange(0, max(1, len(w) - segment))
+        piece = torch.from_numpy(w[start: start + segment])
+        crops[b, : piece.shape[0]] = piece
+    mel_lens = wav_lens // cfg.hop_length + 1
+    return {"tokens": tokens, "text_lens": text_lens, "audio": audio, "mel_lens": mel_lens, "crops": crops}
+
+
+# ---------------------------------------------------------------------------
+# Training
+# ---------------------------------------------------------------------------
+
+@dataclass
+class TrainConfig:
+    data: str
+    out: str
+    preset: str = "mini"
+    device: str = "auto"
+    steps: int = 200_000
+    batch_size: int = 16
+    segment: int = 8192
+    max_seconds: float = 12.0
+    lr: float = 1e-3
+    voc_lr: float = 5e-4
+    warmup: int = 2000
+    bin_start: int = 5000
+    disc_start: int = 20_000
+    grad_clip: float = 1.0
+    log_every: int = 50
+    save_every: int = 1000
+    sample_every: int = 5000
+    val_batches: int = 4
+    threads: int = 0
+    seed: int = 1234
+
+
+def _schedule(warmup: int, total: int, floor: float = 0.1):
+    def f(step: int) -> float:
+        if step < warmup:
+            return (step + 1) / warmup
+        t = min(1.0, (step - warmup) / max(1, total - warmup))
+        return floor + (1 - floor) * 0.5 * (1 + math.cos(math.pi * t))
+    return f
+
+
+def _write_wav(path: Path, wav: torch.Tensor, rate: int) -> None:
+    pcm = (wav.detach().cpu().clamp(-1, 1).numpy() * 32767).astype("<i2")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm.tobytes())
+
+
+class _Trainer:
+    def __init__(self, tc: TrainConfig) -> None:
+        self.tc = tc
+        if tc.threads:
+            torch.set_num_threads(tc.threads)
+        dev = tc.device
+        if dev == "auto":
+            dev = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device = torch.device(dev)
+        self.out = Path(tc.out)
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.train_set = ClipStore(tc.data, "train")
+        self.val_set = ClipStore(tc.data, "val")
+        self.cfg = hv.preset(tc.preset)
+        if self.train_set.sample_rate != self.cfg.sample_rate:
+            raise SystemExit(f"data is {self.train_set.sample_rate} Hz; hyperVox expects {self.cfg.sample_rate} Hz")
+        torch.manual_seed(tc.seed)
+        self.rng = random.Random(tc.seed)
+        self.model = hv.HyperVoxModel(self.cfg).to(self.device)
+        self.disc = hv.Discriminator().to(self.device)
+        self.mel_fn = hv.MelSpectrogram(self.cfg).to(self.device)
+        acoustic = [p for n, p in self.model.named_parameters() if not n.startswith("vocoder.")]
+        self.opt_a = torch.optim.AdamW(acoustic, lr=tc.lr, betas=(0.9, 0.98), weight_decay=1e-6)
+        self.opt_v = torch.optim.AdamW(self.model.vocoder.parameters(), lr=tc.voc_lr, betas=(0.8, 0.99))
+        self.opt_d = torch.optim.AdamW(self.disc.parameters(), lr=tc.voc_lr, betas=(0.8, 0.99))
+        sched = _schedule(tc.warmup, tc.steps)
+        self.scheds = [torch.optim.lr_scheduler.LambdaLR(o, sched) for o in (self.opt_a, self.opt_v, self.opt_d)]
+        self.step = 0
+        self.batches = None
+        self._resume()
+
+    # -- checkpoints -----------------------------------------------------------
+
+    def _state(self) -> dict[str, Any]:
+        return {"step": self.step, "model": self.model.state_dict(), "disc": self.disc.state_dict(),
+                "opt_a": self.opt_a.state_dict(), "opt_v": self.opt_v.state_dict(),
+                "opt_d": self.opt_d.state_dict(), "scheds": [s.state_dict() for s in self.scheds],
+                "config": self.cfg.to_dict(), "train": vars(self.tc), "rng_py": self.rng.getstate(),
+                "rng_torch": torch.get_rng_state()}
+
+    def save(self) -> None:
+        tmp = self.out / "ckpt.pt.tmp"
+        torch.save(self._state(), tmp)
+        os.replace(tmp, self.out / "ckpt.pt")
+        self.model.save_pretrained(self.out / "model")
+
+    def _resume(self) -> None:
+        path = self.out / "ckpt.pt"
+        if not path.exists():
+            return
+        state = torch.load(path, map_location=self.device, weights_only=False)
+        if state["config"] != self.cfg.to_dict():
+            raise SystemExit(f"{path} is a different model config; use another --out")
+        self.model.load_state_dict(state["model"])
+        self.disc.load_state_dict(state["disc"])
+        for name in ("opt_a", "opt_v", "opt_d"):
+            getattr(self, name).load_state_dict(state[name])
+        for s, sd in zip(self.scheds, state["scheds"], strict=True):
+            s.load_state_dict(sd)
+        self.step = int(state["step"])
+        self.rng.setstate(state["rng_py"])
+        torch.set_rng_state(state["rng_torch"])
+        print(f"resumed from step {self.step}", file=sys.stderr)
+
+    # -- one step --------------------------------------------------------------
+
+    def _to(self, batch: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+        return {k: v.to(self.device, non_blocking=True) for k, v in batch.items()}
+
+    def _acoustic(self, b: dict[str, torch.Tensor], train: bool) -> dict[str, torch.Tensor]:
+        with torch.no_grad():
+            mel = self.mel_fn(b["audio"])
+            mel_lens = b["mel_lens"].clamp(max=mel.shape[-1])
+            prior = hv.prior_batch(b["text_lens"].cpu(), mel_lens.cpu(), mel.shape[-1],
+                                   b["tokens"].shape[1]).to(self.device)
+        out = self.model(b["tokens"], b["text_lens"], mel, mel_lens, prior=prior)
+        bin_w = 1.0 if (not train or self.step >= self.tc.bin_start) else 0.0
+        return hv.acoustic_losses(out, mel, b["text_lens"], mel_lens, bin_weight=bin_w)
+
+    def train_step(self, b: dict[str, torch.Tensor]) -> dict[str, float]:
+        self.model.train()
+        log: dict[str, float] = {}
+        la = self._acoustic(b, True)
+        self.opt_a.zero_grad(set_to_none=True)
+        la["loss"].backward()
+        nn.utils.clip_grad_norm_([p for g in self.opt_a.param_groups for p in g["params"]], self.tc.grad_clip)
+        self.opt_a.step()
+        log.update({f"a_{k}": float(v.detach()) for k, v in la.items()})
+
+        gan = self.step >= self.tc.disc_start
+        real = b["crops"]
+        fake = self.model.vocoder(self.mel_fn(real))
+        if gan:
+            ld = hv.discriminator_loss(self.disc, fake, real)
+            self.opt_d.zero_grad(set_to_none=True)
+            ld.backward()
+            nn.utils.clip_grad_norm_(self.disc.parameters(), self.tc.grad_clip * 10)
+            self.opt_d.step()
+            log["d_loss"] = float(ld.detach())
+        lv = hv.vocoder_losses(fake, real, self.mel_fn, self.disc if gan else None)
+        self.opt_v.zero_grad(set_to_none=True)
+        lv["loss"].backward()
+        nn.utils.clip_grad_norm_(self.model.vocoder.parameters(), self.tc.grad_clip * 10)
+        self.opt_v.step()
+        log.update({f"v_{k}": float(v.detach()) for k, v in lv.items()})
+        self.scheds[0].step()
+        self.scheds[1].step()
+        if gan:                               # the discriminator's schedule starts at disc_start
+            self.scheds[2].step()
+        return log
+
+    @torch.no_grad()
+    def validate(self) -> dict[str, float]:
+        self.model.eval()
+        rng = random.Random(0)
+        gen = self.val_set.batches(min(self.tc.batch_size, max(1, len(self.val_set))), rng, self.tc.max_seconds)
+        totals: dict[str, float] = {}
+        n = 0
+        for _ in range(self.tc.val_batches):
+            try:
+                idx = next(gen)
+            except StopIteration:
+                break
+            b = self._to(collate(self.val_set, idx, self.cfg, self.tc.segment, rng))
+            la = self._acoustic(b, False)
+            lv = hv.vocoder_losses(self.model.vocoder(self.mel_fn(b["crops"])), b["crops"], self.mel_fn)
+            for k, v in {**{f"val_a_{k}": v for k, v in la.items()}, "val_v_mel": lv["mel"]}.items():
+                totals[k] = totals.get(k, 0.0) + float(v)
+            n += 1
+        return {k: v / max(1, n) for k, v in totals.items()}
+
+    @torch.no_grad()
+    def sample(self) -> None:
+        self.model.eval()
+        tok = hv.HyperVoxTokenizer()
+        ids = torch.tensor([tok.encode(SAMPLE_TEXT)], device=self.device)
+        wav, _ = self.model.synthesize(ids)
+        _write_wav(self.out / "samples" / f"step{self.step:07d}_tts.wav", wav[0], self.cfg.sample_rate)
+        if len(self.val_set):
+            real = torch.from_numpy(self.val_set.wav(0)).to(self.device)[None]
+            _write_wav(self.out / "samples" / f"step{self.step:07d}_vocoder.wav",
+                       self.model.vocoder(self.mel_fn(real))[0], self.cfg.sample_rate)
+
+    # -- loop ------------------------------------------------------------------
+
+    def run(self) -> None:
+        tc = self.tc
+        stop = {"now": False}
+
+        def _sigint(*_: Any) -> None:
+            stop["now"] = True
+            print("\nstopping after this step; saving a checkpoint", file=sys.stderr)
+
+        old = signal.signal(signal.SIGINT, _sigint)
+        report = self.model.param_report()
+        print(f"hyperVox-{tc.preset}: {report['inference_total']:,} inference parameters; "
+              f"{len(self.train_set)} train / {len(self.val_set)} val clips; device {self.device}", file=sys.stderr)
+        batches = self.train_set.batches(tc.batch_size, self.rng, tc.max_seconds)
+        metrics = open(self.out / "metrics.jsonl", "a", encoding="utf-8")
+        t0, seen = time.time(), 0
+        try:
+            while self.step < tc.steps and not stop["now"]:
+                b = self._to(collate(self.train_set, next(batches), self.cfg, tc.segment, self.rng))
+                log = self.train_step(b)
+                self.step += 1
+                seen += int(b["audio"].shape[0])
+                if self.step % tc.log_every == 0 or self.step == 1:
+                    dt = time.time() - t0
+                    log.update(step=self.step, lr=float(self.scheds[0].get_last_lr()[0]), sec_per_step=dt / max(1, seen) *
+                               tc.batch_size)
+                    if self.step % tc.save_every == 0:
+                        log.update(self.validate())
+                    metrics.write(json.dumps(log) + "\n")
+                    metrics.flush()
+                    print(f"step {self.step:>7}  mel {log['a_mel']:.3f}  dur {log['a_duration']:.3f}  "
+                          f"align {log['a_align']:.3f}  voc {log['v_mel']:.3f}  "
+                          f"{log['sec_per_step']:.2f}s/step", file=sys.stderr, flush=True)
+                    t0, seen = time.time(), 0
+                if self.step % tc.save_every == 0:
+                    self.save()
+                if self.step % tc.sample_every == 0:
+                    self.sample()
+        finally:
+            signal.signal(signal.SIGINT, old)
+            metrics.close()
+            if self.step:
+                self.save()
+                print(f"saved step {self.step} to {self.out}", file=sys.stderr)
+
+
+def train(tc: TrainConfig) -> Path:
+    trainer = _Trainer(tc)
+    trainer.run()
+    return trainer.out
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m hypernix.models.hypervox_train", description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare", help="download LJSpeech and write it for training")
+    p.add_argument("--out", required=True)
+    p.add_argument("--shards", type=int, default=LJSPEECH_SHARDS, help="Parquet shards to use (1-8)")
+    p.add_argument("--val", type=int, default=100, help="clips held out for validation")
+    t = sub.add_parser("train", help="train (resumes from OUT/ckpt.pt when it exists)")
+    defaults = TrainConfig(data="", out="")
+    t.add_argument("--data", required=True)
+    t.add_argument("--out", required=True)
+    for f, v in vars(defaults).items():
+        if f in ("data", "out"):
+            continue
+        t.add_argument("--" + f.replace("_", "-"), type=type(v), default=v)
+    args = ap.parse_args(argv)
+    if args.cmd == "prepare":
+        out = prepare_ljspeech(args.out, shards=args.shards, val=args.val)
+        print(json.loads((out / "meta.json").read_text(encoding="utf-8")))
+        return 0
+    known = set(vars(defaults))
+    train(TrainConfig(**{k: v for k, v in vars(args).items() if k in known}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

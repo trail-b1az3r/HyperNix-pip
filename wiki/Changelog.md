@@ -47,6 +47,8 @@ Breaking changes: none.
 ### Features
 
 - **hyperVox, a text-to-speech model family (experimental, architecture only).** `hypernix.models.hypervox` turns text into 22.05 kHz audio with 1,175,339 inference parameters in the `1m` preset. It has a character encoder, a learned alignment (forward-sum loss plus monotonic alignment search, so no external aligner), a duration predictor, a mel decoder and a Vocos-style iSTFT vocoder. The acoustic, vocoder and discriminator losses are included. It is sized to train in fp32 on a GTX 1080 on open, non-gated female-voice datasets (LJSpeech, and the female speakers of LibriTTS-R and Hi-Fi TTS). No weights are trained yet. See [HyperVox](HyperVox.md).
+- **hyperVox-mini and a hyperVox trainer.** `hv.preset("mini")` has 563,785 inference parameters (target 563.5K). `python -m hypernix.models.hypervox_train prepare` downloads LJSpeech into an int16 memory-mapped store. `train` trains the acoustic model and the vocoder together in fp32, with length-bucketed batches, warmup and cosine schedules, a GAN discriminator from `--disc-start`, validation, audio samples and resumable atomic checkpoints. See [HyperVox](HyperVox.md#training).
+- Monotonic alignment search now runs the whole batch together on the training device, and the alignment prior is vectorised.
 
 
 
@@ -63,6 +65,12 @@ Breaking changes: none.
 
 
 
+### Packaging
+
+- New `tts` extra (`pyarrow`), which `hypervox_train prepare` needs to read the Hub's Parquet export.
+
+
+
 ### Documentation
 
 - New [HyperVox](HyperVox.md) page; the hyperVox row is in [Architectures](Architectures.md).
@@ -75,6 +83,7 @@ Breaking changes: none.
 - A macOS job GitHub never started, the iPhone simulator's included, is queued again, up to twice. One that ran and failed is not, and a Python that never got a Mac still fails CI.
 - A CI run replaced by a newer push stops, instead of carrying on through every stage while the new run waits for it.
 - `tests/t1api/test_credential_boundaries.py` covers limits on servers and on HyperLink; `tests/t1api/test_v0721_api_waiter.py` covers restoring.
+- `tests/models/test_hypervox_train.py` runs the trainer on synthetic clips: the store, a few real steps with the discriminator starting, validation, samples, the checkpoint and resume.
 - `tests/models/test_hypervox.py` checks the hyperVox parameter budget, checks alignment search against brute force, and covers training-pass gradients, the vocoder and discriminator losses, synthesis and checkpoint round-trips.
 
 
@@ -82,7 +91,7 @@ Breaking changes: none.
 <details>
 <summary>0.73.4.dev3 — In-development bug-fix log</summary>
 
-- No in-development bug fixes or update-created regressions are currently tracked for this release.
+- FIXED DURING DEVELOPMENT: the hyperVox tokenizer put a space before punctuation that followed a spelled-out number ("0." became "zero ."); it no longer does.
 
 </details>
 

@@ -52,7 +52,7 @@ def test_config_round_trips_and_checks():
 
 def test_tokenizer_normalises_and_spells_numbers():
     tok = hv.HyperVoxTokenizer()
-    assert tok.normalize("  Café  costs 1,205 — ok ") == "cafe costs one thousand two hundred five , ok"
+    assert tok.normalize("  Café  costs 1,205 — ok ") == "cafe costs one thousand two hundred five, ok"
     assert tok.normalize("2024") == "two thousand twenty four"
     ids = tok.encode("Hello there!")
     assert 0 not in ids and 1 not in ids and tok.decode(ids) == "hello there!"
