@@ -39,6 +39,7 @@ import os
 import random
 import signal
 import sys
+import threading
 import time
 import wave
 from dataclasses import dataclass
@@ -51,7 +52,7 @@ import torch.nn as nn
 
 from . import hypervox as hv
 
-__all__ = ["ClipStore", "TrainConfig", "prepare_ljspeech", "train", "main"]
+__all__ = ["ClipStore", "HubPublisher", "TrainConfig", "prepare_ljspeech", "train", "main"]
 
 LJSPEECH_REPO = "keithito/lj_speech"
 LJSPEECH_SHARDS = 8
@@ -207,6 +208,7 @@ class TrainConfig:
     val_batches: int = 4
     threads: int = 0
     seed: int = 1234
+    hub_repo: str = ""            # e.g. "you/hypervox-mini": upload every checkpoint, with samples, to this repo
 
 
 def _schedule(warmup: int, total: int, floor: float = 0.1):
@@ -257,7 +259,10 @@ class _Trainer:
         self.scheds = [torch.optim.lr_scheduler.LambdaLR(o, sched) for o in (self.opt_a, self.opt_v, self.opt_d)]
         self.step = 0
         self.batches = None
+        self.last_log: dict[str, Any] = {}
         self._resume()
+        self.hub = (HubPublisher(tc.hub_repo, self.out, tc.preset, self.model.num_params(), tc.steps)
+                    if tc.hub_repo else None)
 
     # -- checkpoints -----------------------------------------------------------
 
@@ -407,16 +412,135 @@ class _Trainer:
                           f"align {log['a_align']:.3f}  voc {log['v_mel']:.3f}  "
                           f"{log['sec_per_step']:.2f}s/step", file=sys.stderr, flush=True)
                     t0, seen = time.time(), 0
-                if self.step % tc.save_every == 0:
-                    self.save()
-                if self.step % tc.sample_every == 0:
-                    self.sample()
+                    self.last_log = log
+                saving = self.step % tc.save_every == 0
+                if self.step % tc.sample_every == 0 or (saving and self.hub is not None):
+                    self.sample()                # with --hub-repo every version gets its own samples
+                if saving:
+                    self.checkpoint()
         finally:
             signal.signal(signal.SIGINT, old)
             metrics.close()
             if self.step:
-                self.save()
+                if self.hub is not None and self.step % tc.save_every:
+                    self.sample()
+                self.checkpoint()
                 print(f"saved step {self.step} to {self.out}", file=sys.stderr)
+                if self.hub is not None:
+                    self.hub.wait()
+
+    def checkpoint(self) -> None:
+        self.save()
+        if self.hub is not None:
+            self.hub.publish(self.step, self.last_log)
+
+
+_CARD_HEAD = """---
+tags: [text-to-speech, hypervox, hypernix]
+datasets: [keithito/lj_speech]
+language: [en]
+---
+
+# hyperVox-{preset} (training in progress)
+
+Checkpoints of a hyperVox-{preset} run: a {params:,}-parameter character-to-waveform TTS model from
+[HyperNix](https://github.com/trail-b1az3r/HyperNix-pip) (`hypernix.models.hypervox`, preset `{preset}`),
+trained on LJSpeech (public domain, one female speaker).
+
+**This is an unfinished run.** Its quality has not been measured.
+
+Latest: step **{step:,}** of {total:,}.
+
+## Versions
+
+Every checkpoint is uploaded with two samples synthesised at that step, newest first. *TTS* reads
+"{text}" from text alone. *Vocoder* rebuilds a held-out recording from its mel spectrogram, which tests
+the vocoder on its own. Each upload is also a commit, so any version can be loaded with `revision=`.
+
+| Step | Mel L1 (train / val) | Duration | Alignment | Vocoder mel | TTS sample | Vocoder sample |
+| --- | --- | --- | --- | --- | --- | --- |
+"""
+
+_CARD_TAIL = """
+## Files
+
+- `ckpt.pt`: the full training state. Put it in `RUN/` and run
+  `python -m hypernix.models.hypervox_train train --data DATA --out RUN --preset {preset}` to resume.
+- `model/`: weights only, for `hypervox.HyperVoxModel.from_pretrained(...)`.
+- `metrics.jsonl`: the training log. `versions.json`: the table above as data. `samples/`: the audio.
+"""
+
+
+class HubPublisher:
+    """Uploads a run directory to a Hub repo after every checkpoint, one version per checkpoint.
+
+    Uploads run on a background thread so training never waits for the network. A checkpoint that
+    arrives while the previous upload is still going is recorded in ``versions.json`` and goes up
+    with the next upload.
+    """
+
+    PATTERNS = ["ckpt.pt", "model/*", "metrics.jsonl", "versions.json", "samples/*", "README.md"]
+
+    def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, api: Any = None) -> None:
+        if api is None:
+            from huggingface_hub import HfApi
+            api = HfApi()
+        self.repo, self.out, self.preset, self.params, self.total, self.api = repo, out, preset, params, total, api
+        self.thread: threading.Thread | None = None
+        self.errors: list[str] = []
+        self.pending: int | None = None    # a version recorded while an upload was running
+        path = out / "versions.json"
+        self.versions: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+    def _audio(self, name: str) -> str:
+        if not (self.out / "samples" / name).exists():
+            return "-"
+        return f'<audio controls src="https://huggingface.co/{self.repo}/resolve/main/samples/{name}"></audio>'
+
+    def card(self) -> str:
+        latest = self.versions[-1]["step"] if self.versions else 0
+        out = _CARD_HEAD.format(preset=self.preset, params=self.params, step=latest, total=self.total, text=SAMPLE_TEXT)
+
+        def f(v: dict[str, Any], key: str) -> str:
+            return f"{v[key]:.3f}" if isinstance(v.get(key), (int, float)) else "-"
+
+        for v in reversed(self.versions):
+            out += (f"| {v['step']:,} | {f(v, 'a_mel')} / {f(v, 'val_a_mel')} | {f(v, 'a_duration')} | "
+                    f"{f(v, 'a_align')} | {f(v, 'v_mel')} | {self._audio(v['tts'])} | {self._audio(v['vocoder'])} |\n")
+        return out + _CARD_TAIL.format(preset=self.preset)
+
+    def publish(self, step: int, log: dict[str, Any]) -> None:
+        keys = ("a_mel", "a_duration", "a_align", "v_mel", "val_a_mel", "val_v_mel")
+        entry = {"step": step, "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                 **{k: float(log[k]) for k in keys if k in log},
+                 "tts": f"step{step:07d}_tts.wav", "vocoder": f"step{step:07d}_vocoder.wav"}
+        self.versions = [v for v in self.versions if v["step"] != step] + [entry]
+        (self.out / "versions.json").write_text(json.dumps(self.versions, indent=1), encoding="utf-8")
+        (self.out / "README.md").write_text(self.card(), encoding="utf-8")
+        if self.thread is not None and self.thread.is_alive():
+            self.pending = step          # the next upload (or wait()) carries this version
+            return
+        self.pending = None
+        self.thread = threading.Thread(target=self._upload, args=(step,), daemon=True)
+        self.thread.start()
+
+    def _upload(self, step: int) -> None:
+        try:
+            self.api.upload_folder(repo_id=self.repo, folder_path=str(self.out), allow_patterns=self.PATTERNS,
+                                   commit_message=f"hyperVox-{self.preset} step {step}")
+            print(f"uploaded step {step} to {self.repo}", file=sys.stderr, flush=True)
+        except Exception as exc:  # noqa: BLE001 - a failed upload must not stop training
+            self.errors.append(f"step {step}: {type(exc).__name__}: {exc}")
+            print(f"upload of step {step} failed ({type(exc).__name__}); the next checkpoint retries",
+                  file=sys.stderr, flush=True)
+
+    def wait(self) -> None:
+        """Finish uploading, including a version recorded while the last upload was running."""
+        if self.thread is not None:
+            self.thread.join()
+        if self.pending is not None:
+            step, self.pending = self.pending, None
+            self._upload(step)
 
 
 def train(tc: TrainConfig) -> Path:

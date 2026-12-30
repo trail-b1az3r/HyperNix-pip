@@ -125,6 +125,14 @@ The run directory holds:
 - `samples/`: every `--sample-every` steps, a synthesised sentence
   (`*_tts.wav`) and a vocoder resynthesis of a held-out clip (`*_vocoder.wav`).
 
+With `--hub-repo you/hypervox-mini`, every checkpoint is also uploaded to that
+Hub repo as a new version, in a background thread so training does not wait.
+Each version gets its own samples, synthesised at that step: the test sentence
+and a vocoder resynthesis of a held-out clip. The model card shows every version
+newest first, with its losses and audio players, and `versions.json` holds the
+same table as data. Create the repo first (private is fine) and log in with
+`hf auth login`.
+
 GTX 1080 notes:
 
 - Use fp32. Pascal has no tensor cores and runs fp16 slowly.

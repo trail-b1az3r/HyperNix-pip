@@ -78,3 +78,61 @@ def test_cli_parses_every_train_option(tmp_path, monkeypatch):
                     "--disc-start", "7", "--lr", "0.002"]) == 0
     tc = seen["tc"]
     assert (tc.batch_size, tc.disc_start, tc.lr, tc.preset) == (8, 7, 0.002, "mini")
+
+
+class _FakeHub:
+    def __init__(self):
+        self.uploads = []
+
+    def upload_folder(self, repo_id, folder_path, allow_patterns, commit_message):
+        from pathlib import Path
+        root = Path(folder_path)
+        files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()
+                       and any(p.match(pat) or str(p.relative_to(root)) == pat for pat in allow_patterns))
+        self.uploads.append({"repo": repo_id, "message": commit_message, "files": files,
+                             "card": (root / "README.md").read_text()})
+
+
+def test_every_checkpoint_is_a_version_with_its_own_samples(tmp_path, monkeypatch):
+    root = _store(tmp_path)
+    out = tmp_path / "run"
+    fake = _FakeHub()
+    real_init = ht.HubPublisher.__init__
+    monkeypatch.setattr(ht.HubPublisher, "__init__",
+                        lambda self, *a, **k: real_init(self, *a, **{**k, "api": fake}))
+    tc = ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=4, batch_size=2,
+                        segment=4096, log_every=1, save_every=2, sample_every=1000, bin_start=1, disc_start=100,
+                        warmup=2, val_batches=1, threads=1, hub_repo="me/hv")
+    ht.train(tc)
+    versions = json.loads((out / "versions.json").read_text())
+    assert [v["step"] for v in versions] == [2, 4]
+    for v in versions:                                   # samples exist for every version, not only sample_every
+        assert (out / "samples" / v["tts"]).exists() and (out / "samples" / v["vocoder"]).exists()
+        assert "val_a_mel" in v and "a_mel" in v
+    last = fake.uploads[-1]
+    assert last["repo"] == "me/hv" and "step 4" in last["message"]
+    assert {"ckpt.pt", "README.md", "versions.json", "metrics.jsonl", "samples/step0000004_tts.wav"} <= set(last["files"])
+    card = last["card"]
+    assert card.index("| 4 |") < card.index("| 2 |")            # newest first
+    assert card.count("<audio controls") == 4
+    assert "https://huggingface.co/me/hv/resolve/main/samples/step0000002_vocoder.wav" in card
+
+
+def test_a_version_recorded_during_an_upload_goes_up_on_wait(tmp_path):
+    import threading
+    gate = threading.Event()
+
+    class Slow(_FakeHub):
+        def upload_folder(self, **kw):
+            gate.wait(5)
+            super().upload_folder(**kw)
+
+    (tmp_path / "samples").mkdir()
+    slow = Slow()
+    pub = ht.HubPublisher("me/hv", tmp_path, "mini", 563785, 10, api=slow)
+    pub.publish(1, {"a_mel": 1.0})
+    pub.publish(2, {"a_mel": 0.9})                      # first upload still running
+    gate.set()
+    pub.wait()
+    assert [u["message"] for u in slow.uploads] == ["hyperVox-mini step 1", "hyperVox-mini step 2"]
+    assert "| 2 |" in slow.uploads[-1]["card"] and "| 1 |" in slow.uploads[-1]["card"]
