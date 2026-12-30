@@ -1350,3 +1350,26 @@ timeline
         : 9bd5519c - chore- refresh generated docs data and release summaries
 ```
 
+## Release v0.73.4.dev2 (2026-12-30)
+
+```mermaid
+timeline
+    title Release v0.73.4.dev2 Commits
+    0.73.4.dev2
+        : 8e6e825d - chore- refresh generated docs data and release summaries
+        : 9612b381 - Refuse a non-ASCII scoped token before hashing it; generate the test's secret
+        : e986d40e - Give the sandbox's unsafe_repo refusal an error code
+        : c7d1106d - 0.73.4.dev2- T1 API security fixes, and the bugs found beside them
+        : b58e7a54 - chore- refresh generated docs data and release summaries
+        : 4a31c3d5 - chore- refresh generated docs data and release summaries
+        : 95556735 - chore- update JSON stats (scheduled)
+        : 83715228 - chore- refresh generated docs data and release summaries
+        : d60bc6e4 - chore- refresh generated docs data and release summaries
+        : 0f6dce30 - chore- refresh generated docs data and release summaries
+        : 0a3af544 - chore- update JSON stats (scheduled)
+        : bed9255f - chore- refresh generated docs data and release summaries
+        : 337accc6 - chore- refresh generated docs data and release summaries
+        : 3e64c806 - chore- refresh generated docs data and release summaries
+        : 10cbbd34 - chore- refresh generated docs data and release summaries
+```
+
