@@ -42,6 +42,7 @@ import sys
 import threading
 import time
 import wave
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -52,13 +53,16 @@ import torch.nn as nn
 
 from . import hypervox as hv
 
-__all__ = ["ClipStore", "HubPublisher", "TrainConfig", "prepare_ljspeech", "train", "main"]
+__all__ = ["ClipStore", "HubPublisher", "SOURCES", "TrainConfig", "prepare", "prepare_ljspeech", "train", "main"]
 
 LJSPEECH_REPO = "keithito/lj_speech"
 LJSPEECH_SHARDS = 8
 #: The Hub's Parquet export of LJSpeech (refs/convert/parquet), pinned to a commit so every
 #: download gets the same bytes. Override with ``prepare_ljspeech(revision=...)``.
 LJSPEECH_REVISION = "e4450fcb46f8e8decabfb1f7311406e36f3b6596"
+TINYVOCA_REPO = "n4ze3m/tiny-voca"
+TINYVOCA_REVISION = "a01a924e5bf67ff395591fc7e14b3c7779b5adf0"   # refs/convert/parquet
+TINYVOCA_FEMALE = "F2"
 SAMPLE_TEXT = "The quick brown fox jumps over the lazy dog, and then it rests."
 
 
@@ -76,54 +80,132 @@ def _decode_wav(data: bytes) -> tuple[np.ndarray, int]:
         return pcm, w.getframerate()
 
 
-def write_store(out: str | Path, clips: Any, val: int = 100) -> Path:
-    """Write ``(id, text, int16 samples, rate)`` clips as ``audio.i16`` + ``index.jsonl``."""
+def _resample(pcm: np.ndarray, src: int, dst: int) -> np.ndarray:
+    """int16 → int16 at ``dst`` Hz: polyphase (scipy) when it is installed, else linear interpolation."""
+    if src == dst:
+        return pcm
+    x = pcm.astype(np.float32)
+    try:
+        from math import gcd
+
+        from scipy.signal import resample_poly
+        g = gcd(src, dst)
+        y = resample_poly(x, dst // g, src // g)
+    except ImportError:
+        n = int(round(len(x) * dst / src))
+        y = np.interp(np.arange(n) * (src / dst), np.arange(len(x)), x)
+    return np.clip(np.round(y), -32768, 32767).astype(np.int16)
+
+
+def write_store(out: str | Path, clips: Any, val: int = 100, rate: int = 22050) -> Path:
+    """Write clips as ``audio.i16`` + ``index.jsonl`` + ``meta.json``.
+
+    Each clip is ``(id, text, int16 samples, sample rate)`` or the same with a fifth item, the speaker
+    name. Clips at another rate are resampled to ``rate``. The last ``val`` clips *of each speaker* are
+    held out, so validation covers every voice.
+    """
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     rows = []
+    speakers: list[str] = []
     offset = 0
-    rate = None
     with open(out / "audio.i16.tmp", "wb") as f:
-        for cid, text, pcm, sr in clips:
-            if rate is None:
-                rate = sr
-            elif sr != rate:
-                raise ValueError(f"mixed sample rates ({rate} and {sr}); resample first")
-            pcm = np.ascontiguousarray(pcm, dtype="<i2")
+        for clip in clips:
+            cid, text, pcm, sr = clip[:4]
+            name = clip[4] if len(clip) > 4 else "default"
+            if name not in speakers:
+                speakers.append(name)
+            pcm = np.ascontiguousarray(_resample(np.asarray(pcm, dtype=np.int16), int(sr), rate), dtype="<i2")
             f.write(pcm.tobytes())
-            rows.append({"id": cid, "text": text, "offset": offset, "length": int(pcm.shape[0])})
+            rows.append({"id": cid, "text": text, "offset": offset, "length": int(pcm.shape[0]),
+                         "speaker": speakers.index(name)})
             offset += int(pcm.shape[0])
     os.replace(out / "audio.i16.tmp", out / "audio.i16")
-    split = max(0, len(rows) - val)
+    held: set[int] = set()
+    for spk in range(len(speakers)):
+        mine = [i for i, r in enumerate(rows) if r["speaker"] == spk]
+        held.update(mine[max(0, len(mine) - val):])
     with open(out / "index.jsonl", "w", encoding="utf-8") as f:
         for i, row in enumerate(rows):
-            f.write(json.dumps({**row, "split": "train" if i < split else "val"}) + "\n")
-    (out / "meta.json").write_text(json.dumps({"sample_rate": rate, "clips": len(rows), "samples": offset}),
-                                   encoding="utf-8")
+            f.write(json.dumps({**row, "split": "val" if i in held else "train"}) + "\n")
+    (out / "meta.json").write_text(json.dumps({"sample_rate": rate, "clips": len(rows), "samples": offset,
+                                               "speakers": speakers}), encoding="utf-8")
     return out
+
+
+def _parquet():
+    try:
+        import pyarrow.parquet as pq
+    except ImportError as exc:  # pragma: no cover - depends on the environment
+        raise SystemExit("hyperVox data preparation needs pyarrow: pip install 'hypernix[tts]'") from exc
+    return pq
+
+
+def ljspeech_clips(shards: int = LJSPEECH_SHARDS, cache_dir: str | None = None, revision: str = LJSPEECH_REVISION):
+    """LJSpeech (public domain, one female speaker), as clips for :func:`write_store`."""
+    pq = _parquet()
+    from huggingface_hub import hf_hub_download
+    for shard in range(shards):
+        path = hf_hub_download(LJSPEECH_REPO, f"main/train/{shard:04d}.parquet", repo_type="dataset",
+                               revision=revision, cache_dir=cache_dir)
+        table = pq.ParquetFile(path)
+        for g in range(table.num_row_groups):
+            for row in table.read_row_group(g, columns=["id", "audio", "normalized_text"]).to_pylist():
+                pcm, sr = _decode_wav(row["audio"]["bytes"])
+                yield row["id"], row["normalized_text"], pcm, sr, "ljspeech"
+        print(f"  ljspeech shard {shard + 1}/{shards} done", file=sys.stderr)
+
+
+def tinyvoca_clips(voice: str = TINYVOCA_FEMALE, max_wer: float = 0.1, cache_dir: str | None = None,
+                   revision: str = TINYVOCA_REVISION):
+    """tiny-voca's female voice (CC BY 4.0, synthetic), skipping clips whose ASR check was off."""
+    pq = _parquet()
+    import soundfile as sf
+    from huggingface_hub import HfApi, hf_hub_download
+    files = sorted(f for f in HfApi().list_repo_files(TINYVOCA_REPO, repo_type="dataset", revision=revision)
+                   if f.endswith(".parquet"))
+    kept = dropped = 0
+    for n, name in enumerate(files):
+        path = hf_hub_download(TINYVOCA_REPO, name, repo_type="dataset", revision=revision, cache_dir=cache_dir)
+        table = pq.ParquetFile(path)
+        cols = ["id", "voice_id", "text", "normalized_wer", "audio"]
+        for g in range(table.num_row_groups):
+            for row in table.read_row_group(g, columns=cols).to_pylist():
+                if row["voice_id"] != voice:
+                    continue
+                if row["normalized_wer"] is not None and row["normalized_wer"] > max_wer:
+                    dropped += 1
+                    continue
+                data, sr = sf.read(io.BytesIO(row["audio"]["bytes"]), dtype="int16", always_2d=True)
+                kept += 1
+                yield row["id"], row["text"], data.mean(1).astype(np.int16), sr, f"tiny-voca-{voice}"
+        if (n + 1) % 40 == 0 or n + 1 == len(files):
+            print(f"  tiny-voca file {n + 1}/{len(files)}: {kept} kept, {dropped} dropped (ASR)", file=sys.stderr)
+
+
+#: Female-voice sources ``prepare --datasets`` can combine.
+SOURCES: dict[str, Callable[..., Iterator[tuple[Any, ...]]]] = {"ljspeech": ljspeech_clips,
+                                                              "tiny-voca": tinyvoca_clips}
+
+
+def prepare(out: str | Path, datasets: list[str] | tuple[str, ...] = ("ljspeech",), val: int = 100,
+            cache_dir: str | None = None) -> Path:
+    """Download the named :data:`SOURCES` and write them as one :class:`ClipStore`, one speaker each."""
+    unknown = [d for d in datasets if d not in SOURCES]
+    if unknown:
+        raise SystemExit(f"unknown dataset(s) {unknown}; choose from {', '.join(SOURCES)}")
+
+    def clips():
+        for name in datasets:
+            yield from SOURCES[name](cache_dir=cache_dir)
+
+    return write_store(out, clips(), val=val)
 
 
 def prepare_ljspeech(out: str | Path, shards: int = LJSPEECH_SHARDS, val: int = 100,
                      cache_dir: str | None = None, revision: str = LJSPEECH_REVISION) -> Path:
     """Download LJSpeech's Parquet export and write it as a :class:`ClipStore`."""
-    try:
-        import pyarrow.parquet as pq
-    except ImportError as exc:  # pragma: no cover - depends on the environment
-        raise SystemExit("hyperVox data preparation needs pyarrow: pip install 'hypernix[tts]'") from exc
-    from huggingface_hub import hf_hub_download
-
-    def clips():
-        for shard in range(shards):
-            path = hf_hub_download(LJSPEECH_REPO, f"main/train/{shard:04d}.parquet", repo_type="dataset",
-                                   revision=revision, cache_dir=cache_dir)
-            table = pq.ParquetFile(path)
-            for g in range(table.num_row_groups):
-                for row in table.read_row_group(g, columns=["id", "audio", "normalized_text"]).to_pylist():
-                    pcm, sr = _decode_wav(row["audio"]["bytes"])
-                    yield row["id"], row["normalized_text"], pcm, sr
-            print(f"  shard {shard + 1}/{shards} done", file=sys.stderr)
-
-    return write_store(out, clips(), val=val)
+    return write_store(out, ljspeech_clips(shards, cache_dir, revision), val=val)
 
 
 class ClipStore:
@@ -133,11 +215,13 @@ class ClipStore:
         self.root = Path(root)
         meta = json.loads((self.root / "meta.json").read_text(encoding="utf-8"))
         self.sample_rate = int(meta["sample_rate"])
+        self.speakers: list[str] = list(meta.get("speakers") or ["default"])
         self.audio = np.memmap(self.root / "audio.i16", dtype="<i2", mode="r")
         with open(self.root / "index.jsonl", encoding="utf-8") as f:
             self.rows = [r for r in map(json.loads, f) if r["split"] == split]
         self.tok = hv.HyperVoxTokenizer()
         self.tokens = [self.tok.encode(r["text"]) for r in self.rows]
+        self.speaker_ids = [int(r.get("speaker", 0)) for r in self.rows]
 
     def __len__(self) -> int:
         return len(self.rows)
@@ -179,7 +263,9 @@ def collate(store: ClipStore, idx: list[int], cfg: hv.HyperVoxConfig, segment: i
         piece = torch.from_numpy(w[start: start + segment])
         crops[b, : piece.shape[0]] = piece
     mel_lens = wav_lens // cfg.hop_length + 1
-    return {"tokens": tokens, "text_lens": text_lens, "audio": audio, "mel_lens": mel_lens, "crops": crops}
+    speakers = torch.tensor([store.speaker_ids[i] for i in idx])
+    return {"tokens": tokens, "text_lens": text_lens, "audio": audio, "mel_lens": mel_lens, "crops": crops,
+            "speakers": speakers}
 
 
 # ---------------------------------------------------------------------------
@@ -243,7 +329,13 @@ class _Trainer:
         self.out.mkdir(parents=True, exist_ok=True)
         self.train_set = ClipStore(tc.data, "train")
         self.val_set = ClipStore(tc.data, "val")
-        self.cfg = hv.preset(tc.preset)
+        if self.device.type == "cuda" and torch.cuda.get_device_capability(self.device) < (7, 5):
+            # cuDNN 9.x refuses GPUs below compute capability 7.5 (Pascal: GTX 10xx); PyTorch's own
+            # CUDA kernels still run there.
+            torch.backends.cudnn.enabled = False
+            print("cuDNN off: this GPU is below compute capability 7.5", file=sys.stderr)
+        n_spk = len(self.train_set.speakers)
+        self.cfg = hv.preset(tc.preset, **({"n_speakers": n_spk} if n_spk > 1 else {}))
         if self.train_set.sample_rate != self.cfg.sample_rate:
             raise SystemExit(f"data is {self.train_set.sample_rate} Hz; hyperVox expects {self.cfg.sample_rate} Hz")
         torch.manual_seed(tc.seed)
@@ -261,8 +353,8 @@ class _Trainer:
         self.batches = None
         self.last_log: dict[str, Any] = {}
         self._resume()
-        self.hub = (HubPublisher(tc.hub_repo, self.out, tc.preset, self.model.num_params(), tc.steps)
-                    if tc.hub_repo else None)
+        self.hub = (HubPublisher(tc.hub_repo, self.out, tc.preset, self.model.num_params(), tc.steps,
+                                 speakers=self.train_set.speakers) if tc.hub_repo else None)
 
     # -- checkpoints -----------------------------------------------------------
 
@@ -309,7 +401,7 @@ class _Trainer:
             mel_lens = b["mel_lens"].clamp(max=mel.shape[-1])
             prior = hv.prior_batch(b["text_lens"].cpu(), mel_lens.cpu(), mel.shape[-1],
                                    b["tokens"].shape[1]).to(self.device)
-        out = self.model(b["tokens"], b["text_lens"], mel, mel_lens, prior=prior)
+        out = self.model(b["tokens"], b["text_lens"], mel, mel_lens, speakers=b["speakers"], prior=prior)
         bin_w = 1.0 if (not train or self.step >= self.tc.bin_start) else 0.0
         return hv.acoustic_losses(out, mel, b["text_lens"], mel_lens, bin_weight=bin_w)
 
@@ -370,8 +462,10 @@ class _Trainer:
         self.model.eval()
         tok = hv.HyperVoxTokenizer()
         ids = torch.tensor([tok.encode(SAMPLE_TEXT)], device=self.device)
-        wav, _ = self.model.synthesize(ids)
-        _write_wav(self.out / "samples" / f"step{self.step:07d}_tts.wav", wav[0], self.cfg.sample_rate)
+        for spk in range(self.cfg.n_speakers):        # one TTS sample per voice: _tts.wav, _tts_s1.wav, ...
+            wav, _ = self.model.synthesize(ids, speakers=torch.tensor([spk], device=self.device))
+            name = f"step{self.step:07d}_tts{'' if spk == 0 else f'_s{spk}'}.wav"
+            _write_wav(self.out / "samples" / name, wav[0], self.cfg.sample_rate)
         if len(self.val_set):
             real = torch.from_numpy(self.val_set.wav(0)).to(self.device)[None]
             _write_wav(self.out / "samples" / f"step{self.step:07d}_vocoder.wav",
@@ -437,7 +531,7 @@ class _Trainer:
 
 _CARD_HEAD = """---
 tags: [text-to-speech, hypervox, hypernix]
-datasets: [keithito/lj_speech]
+datasets: [keithito/lj_speech, n4ze3m/tiny-voca]
 language: [en]
 ---
 
@@ -445,7 +539,7 @@ language: [en]
 
 Checkpoints of a hyperVox-{preset} run: a {params:,}-parameter character-to-waveform TTS model from
 [HyperNix](https://github.com/trail-b1az3r/HyperNix-pip) (`hypernix.models.hypervox`, preset `{preset}`),
-trained on LJSpeech (public domain, one female speaker).
+trained on open female-voice data: {data}.
 
 **This is an unfinished run.** Its quality has not been measured.
 
@@ -471,6 +565,14 @@ _CARD_TAIL = """
 """
 
 
+_DATA_NOTES = {
+    "ljspeech": "[LJSpeech](https://huggingface.co/datasets/keithito/lj_speech) (public domain)",
+    "tiny-voca-F2": "[tiny-voca](https://huggingface.co/datasets/n4ze3m/tiny-voca) voice F2 (CC BY 4.0, n4ze3m; "
+                    "synthetic, from LibriTTS-R text)",
+    "default": "LJSpeech (public domain)",
+}
+
+
 class HubPublisher:
     """Uploads a run directory to a Hub repo after every checkpoint, one version per checkpoint.
 
@@ -481,7 +583,9 @@ class HubPublisher:
 
     PATTERNS = ["ckpt.pt", "model/*", "metrics.jsonl", "versions.json", "samples/*", "README.md"]
 
-    def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, api: Any = None) -> None:
+    def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, api: Any = None,
+                 speakers: list[str] | None = None) -> None:
+        self.speakers = speakers or ["default"]
         if api is None:
             from huggingface_hub import HfApi
             api = HfApi()
@@ -492,6 +596,13 @@ class HubPublisher:
         path = out / "versions.json"
         self.versions: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
 
+    def _tts_cell(self, v: dict[str, Any]) -> str:
+        names = [v["tts"], *v.get("tts_more", [])]
+        if len(names) == 1:
+            return self._audio(names[0])
+        return "<br>".join(f"{self.speakers[i] if i < len(self.speakers) else i}: {self._audio(n)}"
+                           for i, n in enumerate(names))
+
     def _audio(self, name: str) -> str:
         if not (self.out / "samples" / name).exists():
             return "-"
@@ -499,21 +610,24 @@ class HubPublisher:
 
     def card(self) -> str:
         latest = self.versions[-1]["step"] if self.versions else 0
-        out = _CARD_HEAD.format(preset=self.preset, params=self.params, step=latest, total=self.total, text=SAMPLE_TEXT)
+        data = ", ".join(_DATA_NOTES.get(sp, sp) for sp in self.speakers)
+        out = _CARD_HEAD.format(preset=self.preset, params=self.params, step=latest, total=self.total,
+                                text=SAMPLE_TEXT, data=data)
 
         def f(v: dict[str, Any], key: str) -> str:
             return f"{v[key]:.3f}" if isinstance(v.get(key), (int, float)) else "-"
 
         for v in reversed(self.versions):
             out += (f"| {v['step']:,} | {f(v, 'a_mel')} / {f(v, 'val_a_mel')} | {f(v, 'a_duration')} | "
-                    f"{f(v, 'a_align')} | {f(v, 'v_mel')} | {self._audio(v['tts'])} | {self._audio(v['vocoder'])} |\n")
+                    f"{f(v, 'a_align')} | {f(v, 'v_mel')} | {self._tts_cell(v)} | {self._audio(v['vocoder'])} |\n")
         return out + _CARD_TAIL.format(preset=self.preset)
 
     def publish(self, step: int, log: dict[str, Any]) -> None:
         keys = ("a_mel", "a_duration", "a_align", "v_mel", "val_a_mel", "val_v_mel")
         entry = {"step": step, "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                  **{k: float(log[k]) for k in keys if k in log},
-                 "tts": f"step{step:07d}_tts.wav", "vocoder": f"step{step:07d}_vocoder.wav"}
+                 "tts": f"step{step:07d}_tts.wav", "vocoder": f"step{step:07d}_vocoder.wav",
+                 "tts_more": [f"step{step:07d}_tts_s{k}.wav" for k in range(1, len(self.speakers))]}
         self.versions = [v for v in self.versions if v["step"] != step] + [entry]
         (self.out / "versions.json").write_text(json.dumps(self.versions, indent=1), encoding="utf-8")
         (self.out / "README.md").write_text(self.card(), encoding="utf-8")
@@ -556,10 +670,10 @@ def train(tc: TrainConfig) -> Path:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m hypernix.models.hypervox_train", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("prepare", help="download LJSpeech and write it for training")
+    p = sub.add_parser("prepare", help="download female-voice datasets and write them for training")
     p.add_argument("--out", required=True)
-    p.add_argument("--shards", type=int, default=LJSPEECH_SHARDS, help="Parquet shards to use (1-8)")
-    p.add_argument("--val", type=int, default=100, help="clips held out for validation")
+    p.add_argument("--datasets", default="ljspeech", help=f"comma-separated, from: {', '.join(SOURCES)}")
+    p.add_argument("--val", type=int, default=100, help="clips held out for validation, per speaker")
     t = sub.add_parser("train", help="train (resumes from OUT/ckpt.pt when it exists)")
     defaults = TrainConfig(data="", out="")
     t.add_argument("--data", required=True)
@@ -570,7 +684,7 @@ def main(argv: list[str] | None = None) -> int:
         t.add_argument("--" + f.replace("_", "-"), type=type(v), default=v)
     args = ap.parse_args(argv)
     if args.cmd == "prepare":
-        out = prepare_ljspeech(args.out, shards=args.shards, val=args.val)
+        out = prepare(args.out, [d.strip() for d in args.datasets.split(",") if d.strip()], val=args.val)
         print(json.loads((out / "meta.json").read_text(encoding="utf-8")))
         return 0
     known = set(vars(defaults))

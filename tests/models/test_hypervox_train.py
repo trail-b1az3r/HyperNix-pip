@@ -38,10 +38,35 @@ def test_store_round_trips_audio_and_splits(tmp_path):
                                                                        (len(train.wav(i)) for i in batch)]
 
 
-def test_mixed_rates_are_refused(tmp_path):
-    clips = [("a", "a", np.zeros(100, np.int16), 22050), ("b", "b", np.zeros(100, np.int16), 16000)]
-    with pytest.raises(ValueError):
-        ht.write_store(tmp_path / "d", clips)
+def test_speakers_are_labelled_resampled_and_held_out_each(tmp_path):
+    t = np.arange(24000) / 24000
+    tone = (0.3 * np.sin(2 * np.pi * 220 * t) * 32767).astype(np.int16)
+    clips = [(f"a{i}", "one.", np.zeros(22050, np.int16), 22050, "ljspeech") for i in range(4)]
+    clips += [(f"b{i}", "two.", tone, 24000, "tiny-voca-F2") for i in range(3)]
+    root = ht.write_store(tmp_path / "d", clips, val=1)
+    meta = json.loads((root / "meta.json").read_text())
+    assert meta["speakers"] == ["ljspeech", "tiny-voca-F2"] and meta["sample_rate"] == 22050
+    train, val = ht.ClipStore(root, "train"), ht.ClipStore(root, "val")
+    assert sorted(val.speaker_ids) == [0, 1]                   # one held out per voice
+    assert train.speaker_ids.count(1) == 2
+    b_wav = train.wav(train.speaker_ids.index(1))
+    assert len(b_wav) == 22050                                 # 1 s at 24 kHz is 22050 samples here
+    spectrum = np.abs(np.fft.rfft(b_wav))
+    assert abs(np.argmax(spectrum) * 22050 / len(b_wav) - 220) < 2   # the tone survived resampling
+
+
+def test_two_voices_train_with_a_speaker_embedding_and_sample_each(tmp_path):
+    rng = np.random.default_rng(1)
+    clips = [(f"c{i}", f"clip {i}.", (rng.standard_normal(9000) * 3000).astype(np.int16), 22050,
+              "ljspeech" if i % 2 else "tiny-voca-F2") for i in range(8)]
+    root = ht.write_store(tmp_path / "d", clips, val=1)
+    out = tmp_path / "run"
+    ht.train(ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=2, batch_size=2,
+                            segment=4096, log_every=1, save_every=2, sample_every=2, warmup=1, val_batches=1,
+                            threads=1, disc_start=100))
+    model = hv.HyperVoxModel.from_pretrained(out / "model")
+    assert model.cfg.n_speakers == 2 and model.speaker is not None
+    assert (out / "samples" / "step0000002_tts.wav").exists() and (out / "samples" / "step0000002_tts_s1.wav").exists()
 
 
 def test_training_steps_checkpoint_and_resume(tmp_path):

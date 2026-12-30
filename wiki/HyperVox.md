@@ -102,6 +102,24 @@ python -m hypernix.models.hypervox_train train --data data/ljspeech \
     --out runs/hypervox-mini --preset mini --device cuda
 ```
 
+To train on more than one voice, name the sets:
+`prepare --datasets ljspeech,tiny-voca`. Each becomes its own speaker, the
+model gets a speaker embedding (`n_speakers`, 64 parameters per voice on
+`mini`), and validation holds out `--val` clips per speaker.
+
+| `--datasets` name | Source | Licence | What is kept |
+| --- | --- | --- | --- |
+| `ljspeech` | `keithito/lj_speech` | Unlicense (public domain) | everything (one female speaker) |
+| `tiny-voca` | `n4ze3m/tiny-voca` | CC BY 4.0 | the female voice F2, and only clips whose ASR check scored a WER of 0.1 or less. It is synthetic speech made with Qwen3-TTS from LibriTTS-R text. |
+
+Audio at another rate (tiny-voca is 24 kHz) is resampled to 22,050 Hz with
+scipy's polyphase filter when scipy is installed. tiny-voca is FLAC, which
+`soundfile` reads.
+
+On a GPU below compute capability 7.5, such as the GTX 1080, the trainer
+switches cuDNN off. cuDNN 9.x refuses those cards, while PyTorch's own CUDA
+kernels still run on them.
+
 One loop trains both halves from the same batches:
 
 - **Acoustic model** on whole utterances (up to `--max-seconds`, default 12).
