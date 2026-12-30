@@ -13,20 +13,20 @@
       "vendors"
     ]
   },
-  "total_lines": 353166,
-  "code_files": 1327,
+  "total_lines": 353479,
+  "code_files": 1328,
   "by_area": [
     {
       "area": "src",
-      "lines": 196046
+      "lines": 196134
     },
     {
       "area": "tests",
-      "lines": 94019
+      "lines": 94166
     },
     {
       "area": "ios",
-      "lines": 20228
+      "lines": 20237
     },
     {
       "area": "lab",
@@ -57,12 +57,12 @@
       "lines": 1572
     },
     {
-      "area": "browser",
-      "lines": 1405
+      "area": ".github",
+      "lines": 1458
     },
     {
-      "area": ".github",
-      "lines": 1389
+      "area": "browser",
+      "lines": 1405
     },
     {
       "area": "benchmarks",
@@ -80,7 +80,7 @@
   "by_language": [
     {
       "language": "Python",
-      "lines": 286974
+      "lines": 287278
     },
     {
       "language": "Swift",
@@ -104,7 +104,7 @@
     },
     {
       "language": "Shell",
-      "lines": 2734
+      "lines": 2743
     },
     {
       "language": "Rust",
@@ -248,11 +248,11 @@
   "contributors": [
     {
       "author": "Claude",
-      "additions": 588077,
-      "deletions": 29067,
-      "net": 559010,
-      "changes": 617144,
-      "commits": 485,
+      "additions": 588396,
+      "deletions": 29110,
+      "net": 559286,
+      "changes": 617506,
+      "commits": 489,
       "files": 2045
     },
     {
@@ -329,6 +329,6 @@
     }
   ],
   "history_available": true,
-  "commit": "7a77ab2212df7ba8f5c7696831e69bcc6552c2e0",
+  "commit": "fb0b7794dd5f6f6a1418575781efee2903a36f49",
   "generated_at": null
 }

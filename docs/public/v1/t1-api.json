@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-t1-api",
   "generated_at": "2026-10-07T05:12:17Z",
-  "commit": "7a77ab2212df7ba8f5c7696831e69bcc6552c2e0",
+  "commit": "fb0b7794dd5f6f6a1418575781efee2903a36f49",
   "history_available": true,
   "server_extra": "pip install 'hypernix[t1api]'",
   "client_install": "pip install hypernix",
@@ -793,7 +793,7 @@
     {
       "module": "hypernix.t1api.app",
       "source": "src/hypernix/t1api/app.py",
-      "line_count": 844,
+      "line_count": 845,
       "summary": "t1api.app \u2014 ``create_app()``, the T1 API's FastAPI factory.",
       "api": [
         {
@@ -817,6 +817,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "e3c6d3f0",
+          "date": "2026-12-30",
+          "author": "Claude",
+          "subject": "0.73.4.dev3: server limits, backup restore, and macOS CI in 4 jobs",
+          "api_changes": []
+        },
         {
           "sha": "c7d1106d",
           "date": "2026-12-29",
@@ -882,13 +889,6 @@
           "date": "2026-12-12",
           "author": "Claude",
           "subject": "HyperLink for iOS: T1 1.2.26.12.0.1, Tailscale fix, Live Activities",
-          "api_changes": []
-        },
-        {
-          "sha": "af5f2127",
-          "date": "2026-11-06",
-          "author": "Rayla",
-          "subject": "merge: preserve 0.73.0 base and HyperLink Relay work",
           "api_changes": []
         }
       ]
@@ -1485,7 +1485,7 @@
     {
       "module": "hypernix.t1api.backup",
       "source": "src/hypernix/t1api/backup.py",
-      "line_count": 363,
+      "line_count": 365,
       "summary": "t1api.backup \u2014 snapshot and restore a T1 deployment's state.",
       "api": [
         {
@@ -1526,51 +1526,59 @@
         },
         {
           "kind": "class",
+          "name": "NotRestored",
+          "signature": "class NotRestored",
+          "line": 149,
+          "doc": "What an applier returns for a section it left alone: why.",
+          "methods": []
+        },
+        {
+          "kind": "class",
           "name": "BackupStore",
           "signature": "class BackupStore",
-          "line": 149,
+          "line": 153,
           "doc": "Snapshots in a directory, newest first.",
           "methods": [
             {
               "name": "create",
               "signature": "def createself, sections: dict[str, Any], *, label: str='', created_by: str='', attachment_hashes: list[str] | None=None, t1_version: str='', hypernix_version: str='' -> BackupRecord",
-              "line": 159,
+              "line": 163,
               "doc": "Write a snapshot from already-collected *sections*."
             },
             {
               "name": "list_backups",
               "signature": "def list_backupsself -> list[BackupRecord]",
-              "line": 240,
+              "line": 244,
               "doc": "Every readable snapshot, newest first."
             },
             {
               "name": "get",
               "signature": "def getself, backup_id: str -> BackupRecord",
-              "line": 265,
+              "line": 269,
               "doc": ""
             },
             {
               "name": "read_sections",
               "signature": "def read_sectionsself, backup_id: str -> dict[str, Any]",
-              "line": 280,
+              "line": 284,
               "doc": "Load a snapshot's section payloads, verifying checksums."
             },
             {
               "name": "restore",
               "signature": "def restoreself, backup_id: str, applier: Any=None, *, dry_run: bool=True, confirm: bool=False, sections: list[str] | None=None -> dict[str, Any]",
-              "line": 311,
+              "line": 315,
               "doc": "Restore a snapshot through *applier*."
             },
             {
               "name": "delete",
               "signature": "def deleteself, backup_id: str -> bool",
-              "line": 394,
+              "line": 398,
               "doc": ""
             },
             {
               "name": "export_to",
               "signature": "def export_toself, backup_id: str, destination: str | Path -> Path",
-              "line": 404,
+              "line": 408,
               "doc": "Copy a snapshot out of the store, for off-machine storage."
             }
           ]
@@ -1589,6 +1597,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "e3c6d3f0",
+          "date": "2026-12-30",
+          "author": "Claude",
+          "subject": "0.73.4.dev3: server limits, backup restore, and macOS CI in 4 jobs",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "class NotRestored(str):"
+            }
+          ]
+        },
         {
           "sha": "370119db",
           "date": "2026-08-26",
@@ -3636,7 +3656,7 @@
     {
       "module": "hypernix.t1api.deps",
       "source": "src/hypernix/t1api/deps.py",
-      "line_count": 738,
+      "line_count": 756,
       "summary": "t1api.deps \u2014 FastAPI ``Depends()`` wiring.",
       "api": [
         {
@@ -3809,126 +3829,133 @@
         },
         {
           "kind": "function",
+          "name": "forced_limit_subjects",
+          "signature": "def forced_limit_subjectsstate: Any, key_id: str -> list[Any]",
+          "line": 268,
+          "doc": "What a request from *key_id* counts against: the key, this server (``T1_SERVER_ID``), and each server the key is assigned to."
+        },
+        {
+          "kind": "function",
           "name": "get_payment_binding",
           "signature": "def get_payment_bindingrequest: Request -> Any | None",
-          "line": 350,
+          "line": 366,
           "doc": "The billing binding that should pay for this request, if any."
         },
         {
           "kind": "function",
           "name": "get_origin",
           "signature": "def get_originrequest: Request",
-          "line": 386,
+          "line": 402,
           "doc": "How this request arrived, classified once and cached."
         },
         {
           "kind": "function",
           "name": "get_trust_policy",
           "signature": "def get_trust_policyrequest: Request",
-          "line": 417,
+          "line": 433,
           "doc": "This server's stance on keyless access from trusted origins."
         },
         {
           "kind": "function",
           "name": "trusted_network_context",
           "signature": "def trusted_network_contextrequest: Request -> AuthContext | None",
-          "line": 430,
+          "line": 446,
           "doc": "An :class:`AuthContext` for a keyless request, or None."
         },
         {
           "kind": "function",
           "name": "require_admin",
           "signature": "def require_adminctx: AuthContext -> AuthContext",
-          "line": 528,
+          "line": 544,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_device_registry",
           "signature": "def get_device_registryrequest: Request",
-          "line": 571,
+          "line": 587,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_session_store",
           "signature": "def get_session_storerequest: Request",
-          "line": 575,
+          "line": 591,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_attachment_store",
           "signature": "def get_attachment_storerequest: Request",
-          "line": 579,
+          "line": 595,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_sync_store",
           "signature": "def get_sync_storerequest: Request",
-          "line": 583,
+          "line": 599,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_notification_store",
           "signature": "def get_notification_storerequest: Request",
-          "line": 587,
+          "line": 603,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_search_index",
           "signature": "def get_search_indexrequest: Request",
-          "line": 591,
+          "line": 607,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "get_runner",
           "signature": "def get_runnerrequest: Request",
-          "line": 595,
+          "line": 611,
           "doc": "The llama.cpp process this server owns, if any."
         },
         {
           "kind": "function",
           "name": "get_memory_store",
           "signature": "def get_memory_storerequest: Request",
-          "line": 600,
+          "line": 616,
           "doc": "Durable per-owner facts, outside any session."
         },
         {
           "kind": "function",
           "name": "get_preference_store",
           "signature": "def get_preference_storerequest: Request",
-          "line": 605,
+          "line": 621,
           "doc": "Per-person settings: profile, system prompt, effort, bounds."
         },
         {
           "kind": "function",
           "name": "get_generation_registry",
           "signature": "def get_generation_registryrequest: Request",
-          "line": 616,
+          "line": 632,
           "doc": "In-flight streamed generations, so Stop has something to stop."
         },
         {
           "kind": "class",
           "name": "HyperLinkPrincipal",
           "signature": "class HyperLinkPrincipal",
-          "line": 622,
+          "line": 638,
           "doc": "Who is making a HyperLink request: a paired device, or a T1 key.",
           "methods": [
             {
               "name": "is_device",
               "signature": "def is_deviceself -> bool",
-              "line": 645,
+              "line": 661,
               "doc": ""
             },
             {
               "name": "label",
               "signature": "def labelself -> str",
-              "line": 649,
+              "line": 665,
               "doc": "What the audit log records. A device is named, not just hashed."
             }
           ]
@@ -3937,21 +3964,21 @@
           "kind": "function",
           "name": "get_hyperlink_principal",
           "signature": "def get_hyperlink_principalrequest: Request, authorization: str | None=Header(default=None) -> HyperLinkPrincipal",
-          "line": 656,
+          "line": 672,
           "doc": "Accept a device token, a **T2S key**, or any normal T1 credential."
         },
         {
           "kind": "function",
           "name": "require_hyperlink_operator",
           "signature": "def require_hyperlink_operatorprincipal: HyperLinkPrincipal=Depends(get_hyperlink_principal) -> HyperLinkPrincipal",
-          "line": 821,
+          "line": 841,
           "doc": "Admin, or partial admin. For reading the server rather than steering it."
         },
         {
           "kind": "function",
           "name": "require_hyperlink_admin",
           "signature": "def require_hyperlink_adminprincipal: HyperLinkPrincipal -> HyperLinkPrincipal",
-          "line": 856,
+          "line": 876,
           "doc": "Pairing and device management are operator actions, not device ones."
         }
       ],
@@ -3967,6 +3994,26 @@
         }
       ],
       "changes": [
+        {
+          "sha": "e3c6d3f0",
+          "date": "2026-12-30",
+          "author": "Claude",
+          "subject": "0.73.4.dev3: server limits, backup restore, and macOS CI in 4 jobs",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def _enforce_forced_limit(request: Request, ctx: AuthContext) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def forced_limit_subjects(state: Any, key_id: str) -> list[Any]:"
+            },
+            {
+              "kind": "added",
+              "text": "def _enforce_forced_limit(request: Request, key_id: str, *, is_admin: bool) -> None:"
+            }
+          ]
+        },
         {
           "sha": "c7d1106d",
           "date": "2026-12-29",
@@ -4032,18 +4079,6 @@
             {
               "kind": "added",
               "text": "def _refuse_keyless_chats(request: Request) -> None:"
-            }
-          ]
-        },
-        {
-          "sha": "faee5534",
-          "date": "2026-09-16",
-          "author": "Claude",
-          "subject": "A HyperNix model runner, settings, memory and tool calling",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def get_preference_store(request: Request):"
             }
           ]
         }
@@ -7520,7 +7555,7 @@
     {
       "module": "hypernix.t1api.netpolicy",
       "source": "src/hypernix/t1api/netpolicy.py",
-      "line_count": 460,
+      "line_count": 477,
       "summary": "t1api.netpolicy \u2014 IP allowlists, blocklists, and forced per-subject limits.",
       "api": [
         {
@@ -7627,46 +7662,53 @@
               "doc": "``waiter -a`` \u2014 appeal: drop an entry entirely."
             },
             {
+              "name": "restore_from",
+              "signature": "def restore_fromself, payload: Any -> int",
+              "line": 379,
+              "doc": "Add the rules of a backup that are missing now; returns how many."
+            },
+            {
               "name": "list_entries",
               "signature": "def list_entriesself, *, kind: EntryKind | None=None -> list[PolicyEntry]",
-              "line": 379,
+              "line": 398,
               "doc": ""
             },
             {
               "name": "set_allow_unlisted",
               "signature": "def set_allow_unlistedself, value: bool -> None",
-              "line": 387,
+              "line": 406,
               "doc": "Flip \"does this server accept non-allowlisted clients at all\"."
             },
             {
               "name": "set_limit",
               "signature": "def set_limitself, subject_type: str, subject_id: str, *, requests_per_window: int | None=None, tokens_per_window: int | None=None, window_seconds: float=60.0, reason: str='', created_by: str='' -> ForcedLimit",
-              "line": 404,
+              "line": 423,
               "doc": ""
             },
             {
               "name": "get_limit",
               "signature": "def get_limitself, subject_type: str, subject_id: str -> ForcedLimit | None",
-              "line": 463,
+              "line": 482,
               "doc": ""
             },
             {
               "name": "clear_limit",
               "signature": "def clear_limitself, subject_type: str, subject_id: str -> bool",
-              "line": 471,
+              "line": 490,
               "doc": ""
             },
             {
               "name": "list_limits",
               "signature": "def list_limitsself -> list[ForcedLimit]",
-              "line": 483,
+              "line": 502,
               "doc": ""
             }
           ]
         }
       ],
       "errors": [
-        "T1APIError"
+        "T1APIError",
+        "ValueError"
       ],
       "deprecations": [],
       "required_modules": [
@@ -7677,6 +7719,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "e3c6d3f0",
+          "date": "2026-12-30",
+          "author": "Claude",
+          "subject": "0.73.4.dev3: server limits, backup restore, and macOS CI in 4 jobs",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def restore_from(self, payload: Any) -> int:"
+            }
+          ]
+        },
         {
           "sha": "604a8342",
           "date": "2026-08-22",
@@ -8252,7 +8306,7 @@
     {
       "module": "hypernix.t1api.ratelimit",
       "source": "src/hypernix/t1api/ratelimit.py",
-      "line_count": 442,
+      "line_count": 444,
       "summary": "t1api.ratelimit \u2014 advanced, configuration-driven rate limiting.",
       "api": [
         {
@@ -8312,26 +8366,26 @@
             },
             {
               "name": "check_forced",
-              "signature": "def check_forcedself, subject: Subject -> None",
+              "signature": "def check_forcedself, *subjects: Subject -> None",
               "line": 329,
-              "doc": "Consume one request from *subject*'s operator-forced limit, or raise. For the caller's ``key_id``, which is what those limits are filed under and is known only once the request is authenticated."
+              "doc": "Consume one request from each subject's operator-forced limit, or raise. For the caller's ``key_id`` and the servers it counts against, which are known only once the request is authenticated."
             },
             {
               "name": "record_tokens",
               "signature": "def record_tokensself, subjects: list[Subject], tokens: int -> None",
-              "line": 336,
+              "line": 338,
               "doc": "Record token consumption against forced token caps."
             },
             {
               "name": "snapshot",
               "signature": "def snapshotself, subject: Subject -> list[dict[str, Any]]",
-              "line": 433,
+              "line": 435,
               "doc": "Remaining budget per rule for *subject* \u2014 powers the waiter TUI's limits pane and the ``X-RateLimit-*`` response headers."
             },
             {
               "name": "reset",
               "signature": "def resetself -> None",
-              "line": 458,
+              "line": 460,
               "doc": "Drop all state. Test helper and an operator escape hatch."
             }
           ]
@@ -8340,14 +8394,14 @@
           "kind": "function",
           "name": "credential_fingerprint",
           "signature": "def credential_fingerprintrequest: Any -> str",
-          "line": 465,
+          "line": 467,
           "doc": "A stable, non-reversible per-credential bucket id."
         },
         {
           "kind": "function",
           "name": "rules_from_json",
           "signature": "def rules_from_jsonraw: Any -> tuple[RateRule, ...]",
-          "line": 481,
+          "line": 483,
           "doc": "Build rules from parsed JSON (``T1_RATE_LIMIT_RULES`` or a file)."
         }
       ],
@@ -8363,6 +8417,22 @@
         }
       ],
       "changes": [
+        {
+          "sha": "e3c6d3f0",
+          "date": "2026-12-30",
+          "author": "Claude",
+          "subject": "0.73.4.dev3: server limits, backup restore, and macOS CI in 4 jobs",
+          "api_changes": [
+            {
+              "kind": "removed",
+              "text": "def check_forced(self, subject: Subject) -> None:"
+            },
+            {
+              "kind": "added",
+              "text": "def check_forced(self, *subjects: Subject) -> None:"
+            }
+          ]
+        },
         {
           "sha": "c7d1106d",
           "date": "2026-12-29",
@@ -8519,7 +8589,7 @@
     {
       "module": "hypernix.t1api.registry",
       "source": "src/hypernix/t1api/registry.py",
-      "line_count": 503,
+      "line_count": 536,
       "summary": "t1api.registry \u2014 the Model Registry service.",
       "api": [
         {
@@ -8658,28 +8728,35 @@
               "doc": ""
             },
             {
+              "name": "restore_from",
+              "signature": "def restore_fromself, payload: Any -> tuple[int, Path | None]",
+              "line": 510,
+              "doc": "Put the models of a backup back in place of the current ones."
+            },
+            {
               "name": "get",
               "signature": "def getself, model_id: str -> ModelEntry | None",
-              "line": 519,
+              "line": 554,
               "doc": "Return the entry for *model_id*, or None. Does NOT raise \u2014 use :meth:`require` when an unregistered model should be a hard error (e.g. in an API handler)."
             },
             {
               "name": "require",
               "signature": "def requireself, model_id: str -> ModelEntry",
-              "line": 530,
+              "line": 565,
               "doc": "Return the entry for *model_id* or raise ``MODEL_NOT_SUPPORTED``."
             },
             {
               "name": "list",
               "signature": "def listself, *, status: ModelStatus | None=None, plan: str | None=None, routable_only: bool=False -> list[ModelEntry]",
-              "line": 547,
+              "line": 582,
               "doc": ""
             }
           ]
         }
       ],
       "errors": [
-        "T1APIError"
+        "T1APIError",
+        "ValueError"
       ],
       "deprecations": [],
       "required_modules": [
@@ -8690,6 +8767,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "e3c6d3f0",
+          "date": "2026-12-30",
+          "author": "Claude",
+          "subject": "0.73.4.dev3: server limits, backup restore, and macOS CI in 4 jobs",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def restore_from(self, payload: Any) -> tuple[int, Path | None]:"
+            }
+          ]
+        },
         {
           "sha": "04c7c61a",
           "date": "2026-12-15",
@@ -9921,46 +10010,48 @@
     {
       "module": "hypernix.t1api.routers.backup",
       "source": "src/hypernix/t1api/routers/backup.py",
-      "line_count": 211,
+      "line_count": 223,
       "summary": "``/backup/list`` and ``/backup/restore``.",
       "api": [
         {
           "kind": "function",
           "name": "get_backup_store",
           "signature": "def get_backup_storerequest: Request -> BackupStore",
-          "line": 37,
+          "line": 38,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "list_backups",
           "signature": "def list_backupsctx: AuthContext=Depends(get_auth_context), store: BackupStore=Depends(get_backup_store), request_id: str=Depends(get_request_id) -> BackupListResponse",
-          "line": 100,
+          "line": 105,
           "doc": "Every snapshot on this server, newest first. Admin only."
         },
         {
           "kind": "function",
           "name": "create_backup",
           "signature": "def create_backuppayload: BackupCreateRequest, request: Request, ctx: AuthContext=Depends(get_auth_context), store: BackupStore=Depends(get_backup_store), request_id: str=Depends(get_request_id), audit=Depends(get_audit_log) -> BackupSummary",
-          "line": 122,
+          "line": 127,
           "doc": "Take a snapshot now."
         },
         {
           "kind": "function",
           "name": "restore_backup",
           "signature": "def restore_backuppayload: BackupRestoreRequest, request: Request, confirm: bool=Query(default=False, description='Required for a live restore'), ctx: AuthContext=Depends(get_auth_context), store: BackupStore=Depends(get_backup_store), request_id: str=Depends(get_request_id), audit=Depends(get_audit_log) -> BackupRestoreResponse",
-          "line": 156,
+          "line": 161,
           "doc": "Restore a snapshot. Dry run unless ``?confirm=true``."
         },
         {
           "kind": "function",
           "name": "delete_backup",
           "signature": "def delete_backupbackup_id: str, request: Request, ctx: AuthContext=Depends(get_auth_context), store: BackupStore=Depends(get_backup_store), request_id: str=Depends(get_request_id) -> dict[str, Any]",
-          "line": 236,
+          "line": 250,
           "doc": ""
         }
       ],
-      "errors": [],
+      "errors": [
+        "T1APIError"
+      ],
       "deprecations": [],
       "required_modules": [
         {
@@ -9970,6 +10061,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "e3c6d3f0",
+          "date": "2026-12-30",
+          "author": "Claude",
+          "subject": "0.73.4.dev3: server limits, backup restore, and macOS CI in 4 jobs",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def checked(name: str, payload: Any) -> str:"
+            }
+          ]
+        },
         {
           "sha": "370119db",
           "date": "2026-08-26",
@@ -13826,7 +13929,7 @@
     {
       "module": "hypernix.t1api.routers.security",
       "source": "src/hypernix/t1api/routers/security.py",
-      "line_count": 319,
+      "line_count": 322,
       "summary": "Network policy and forced limits \u2014 the server side of ``waiter``'s ``-B`` / ``-W`` / ``-a`` / ``-r`` flags.",
       "api": [
         {
@@ -13882,14 +13985,14 @@
           "kind": "function",
           "name": "clear_forced_limit",
           "signature": "def clear_forced_limitsubject_type: str, subject_id: str, request: Request, ctx: AuthContext=Depends(get_auth_context), policy: NetworkPolicy=Depends(get_network_policy), audit: AuditLog=Depends(get_audit_log), request_id: str=Depends(get_request_id) -> GenericOkResponse",
-          "line": 310,
+          "line": 314,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "rate_limit_status",
           "signature": "def rate_limit_statusrequest: Request, ctx: AuthContext=Depends(get_auth_context), limiter: RateLimiter=Depends(get_rate_limiter), request_id: str=Depends(get_request_id) -> RateLimitStatusResponse",
-          "line": 342,
+          "line": 346,
           "doc": "The caller's own remaining rate-limit budget."
         }
       ],
@@ -13905,6 +14008,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "e3c6d3f0",
+          "date": "2026-12-30",
+          "author": "Claude",
+          "subject": "0.73.4.dev3: server limits, backup restore, and macOS CI in 4 jobs",
+          "api_changes": []
+        },
         {
           "sha": "c7d1106d",
           "date": "2026-12-29",
@@ -21104,7 +21214,7 @@
       "handler": "create_backup",
       "response_model": "BackupSummary",
       "source": "src/hypernix/t1api/routers/backup.py",
-      "line": 121,
+      "line": 126,
       "tag": "backup"
     },
     {
@@ -21114,7 +21224,7 @@
       "handler": "list_backups",
       "response_model": "BackupListResponse",
       "source": "src/hypernix/t1api/routers/backup.py",
-      "line": 99,
+      "line": 104,
       "tag": "backup"
     },
     {
@@ -21124,7 +21234,7 @@
       "handler": "restore_backup",
       "response_model": "BackupRestoreResponse",
       "source": "src/hypernix/t1api/routers/backup.py",
-      "line": 155,
+      "line": 160,
       "tag": "backup"
     },
     {
@@ -21134,7 +21244,7 @@
       "handler": "delete_backup",
       "response_model": null,
       "source": "src/hypernix/t1api/routers/backup.py",
-      "line": 235,
+      "line": 249,
       "tag": "backup"
     },
     {
@@ -22974,7 +23084,7 @@
       "handler": "clear_forced_limit",
       "response_model": "GenericOkResponse",
       "source": "src/hypernix/t1api/routers/security.py",
-      "line": 309,
+      "line": 313,
       "tag": "security"
     },
     {
@@ -23034,7 +23144,7 @@
       "handler": "rate_limit_status",
       "response_model": "RateLimitStatusResponse",
       "source": "src/hypernix/t1api/routers/security.py",
-      "line": 341,
+      "line": 345,
       "tag": "security"
     },
     {
@@ -23631,6 +23741,10 @@
     },
     {
       "name": "T1APIError",
+      "module": "hypernix.t1api.routers.backup"
+    },
+    {
+      "name": "T1APIError",
       "module": "hypernix.t1api.routers.bridge"
     },
     {
@@ -23864,6 +23978,14 @@
     {
       "name": "ValueError",
       "module": "hypernix.t1api.modelsync"
+    },
+    {
+      "name": "ValueError",
+      "module": "hypernix.t1api.netpolicy"
+    },
+    {
+      "name": "ValueError",
+      "module": "hypernix.t1api.registry"
     },
     {
       "name": "ValueError",
