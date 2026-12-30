@@ -157,5 +157,10 @@ GTX 1080 notes:
 - One `1m` acoustic step at batch 16 with 10-second clips peaked at about
   1.7 GB of process memory on CPU. Neither preset has been measured on a
   GTX 1080 yet.
-- `maximum_path` runs the whole batch together, one step per frame, on the
-  training device.
+- `maximum_path` runs in NumPy on the CPU for the whole batch at once. As GPU
+  kernels it spent most of each step on launch overhead.
+- Measured on a GTX 1080 with cuDNN off, `mini` with 2 speakers, batch 16 of
+  8-second clips: **0.20 s per step** before the discriminator starts and
+  **0.65 s** after (`--disc-start`, 20,000 steps by default), at 1.8 GB peak
+  GPU memory. The discriminator's 2-D convolutions are what slow the GAN phase
+  without cuDNN.
