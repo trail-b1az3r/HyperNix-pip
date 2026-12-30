@@ -547,8 +547,8 @@ Latest: step **{step:,}** of {total:,}.
 
 ## Versions
 
-Every checkpoint is uploaded with two samples synthesised at that step, newest first. *TTS* reads
-"{text}" from text alone. *Vocoder* rebuilds a held-out recording from its mel spectrogram, which tests
+Every checkpoint is uploaded with samples synthesised at that step, newest first. *TTS* reads
+"{text}" from text alone, once per voice. *Vocoder* rebuilds a held-out recording from its mel spectrogram, which tests
 the vocoder on its own. Each upload is also a commit, so any version can be loaded with `revision=`.
 
 | Step | Mel L1 (train / val) | Duration | Alignment | Vocoder mel | TTS sample | Vocoder sample |
