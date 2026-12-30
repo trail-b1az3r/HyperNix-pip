@@ -8,8 +8,8 @@ not patched; upgrade to get a fix.
 | Version | Supported |
 | --- | --- |
 | 0.73.4 (pre-releases, and the release when it ships) | ✅ |
-| 0.73.3 | ✅ until 0.73.4 is released |
-| 0.73.2 and older | ❌ |
+| 0.73.3.post1 | ✅ until 0.73.4 is released |
+| 0.73.3 and older | ❌ |
 
 The T1 API is versioned separately (`GET /version`); a fix to it ships in
 the next package release and raises the T1 version.

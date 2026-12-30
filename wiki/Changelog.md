@@ -35,6 +35,45 @@ Historical wording and technical detail are retained during format normalization
 
 > Format normalized to `wiki/Changelog-guide.md`; release wording and historical detail are preserved.
 
+## 0.73.4.dev3 — 2026-12-30
+
+Two T1 fixes left open by 0.73.4.dev2, and CI that is no longer red when
+GitHub is short of macOS runners.
+
+Breaking changes: none.
+
+
+
+### Security
+
+- **Operator-forced limits apply to servers, and everywhere a key is used.** A limit on a server (`subject_type: "server"`) was stored and never looked up. On this server's own id (`T1_SERVER_ID`) it now covers every request the server authenticates; on another server's id, the requests here of the keys assigned to it. A limit on a key now also counts HyperLink requests made with a T2 key or from a phone the key paired. An admin can always reach `/security/limits` to take a limit off.
+
+
+
+### Fixes
+
+- **`POST /backup/restore?confirm=true` restores the model registry.** It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the documentation said, and a restore adds back rules that are gone without un-blocking anything. A section that is not restored says `"applied": false`.
+- A HyperLink disk image is checked again when the macOS runner is still holding the file, instead of failing the release.
+
+
+
+### Tests
+
+- CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub drops a macOS job that waits about 20 minutes for a runner, so CI on main was red with no test failing.
+- A macOS job GitHub never started, the iPhone simulator's included, is queued again, up to twice. One that ran and failed is not, and a Python that never got a Mac still fails CI.
+- A CI run replaced by a newer push stops, instead of carrying on through every stage while the new run waits for it.
+- `tests/t1api/test_credential_boundaries.py` covers limits on servers and on HyperLink; `tests/t1api/test_v0721_api_waiter.py` covers restoring.
+
+
+
+<details>
+<summary>0.73.4.dev3 — In-development bug-fix log</summary>
+
+- No in-development bug fixes or update-created regressions are currently tracked for this release.
+
+</details>
+
+
 ## 0.73.4.dev2 — 2026-12-29
 
 A security and bug-fix pre-release, from a review of the T1 API. If
@@ -203,6 +242,84 @@ Breaking changes: none.
 
 <details>
 <summary>0.73.4.dev1 — In-development bug-fix log</summary>
+
+- No in-development bug fixes or update-created regressions are currently tracked for this release.
+
+</details>
+
+
+## 0.73.3.post1 — patch 1 - T1 API security fixes
+
+The security and bug fixes of 0.73.4.dev2 for 0.73.3, with working
+server limits and backup restores, and nothing else from 0.73.4. If
+anyone else holds a key to your T1 server, upgrade.
+
+Breaking changes: 3, listed in [BROKEN.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/BROKEN.md#0733post1).
+
+
+
+### API
+
+- T1 is v1.2.26.12.0.2, in the same generation, so every 1.2 client still connects.
+- `POST /auth/token` answers `422` to an empty or unknown `scopes`. An empty list used to grant every scope.
+- New error code `unsafe_repo` for the git settings a `/code` sandbox refuses. [Error codes](Error-Codes.md) lists it.
+
+
+
+### Security
+
+- **A scoped token could become the key behind it.** `POST /auth/t1/rotate` accepted any credential for a key and returned the whole new key, so a read-only, short-lived token made from an admin key, or a T2S spelling of one, could be traded for a permanent admin key, and the owner's key was revoked. Rotating now needs the key itself.
+- **Undoing a promotion left an administrator behind.** `POST /t1/auth/undo` after `promote_to_admin` put the old key string back on the promoted record, so the user's original key became an admin key. Undo now restores the key's type and scopes first; redo promotes it again.
+- **Jobs and events needed no key.** `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `GET /events` and `GET /events/stream` answered anyone who could reach the server. They now need a credential, and a job is its submitter's (or an admin's) to see and cancel.
+- **Rotating a key dropped its restrictions.** The new key had no assignment, so it lost its model list and plan, its forced limits and conceal setting, and started with a fresh quota; a web account could no longer see or revoke it. All of that now follows the key, through a promotion too.
+- **Operator-forced limits were never enforced.** `POST /security/limits` stored a limit on a key under its id, and the limiter looked it up under a hash of the credential; a limit on a server was never looked up at all. Request and token limits now apply: on a key, to its scoped tokens and the phones it paired as well; on a server, to every request it authenticates, or to the keys assigned to another server. An admin can always reach `/security/limits` to take one off.
+- **A bootstrap key worked through a tunnel.** Its "this machine only" check took a request from cloudflared or caddy on the same machine for a local one, so the first-start admin key was usable from the internet. It is now refused when a forwarded header says the request came through a proxy.
+- **git in a `/code` sandbox ran what the sandbox told it to.** A `filter` or `textconv` in the sandbox's own `.git/config` ran as the server, outside the sandbox's limits, even with running code or the network turned off. Only ordinary settings are accepted now, no other configuration is read, and a repository outside the sandbox is not opened. Needs `T1_CODE_SANDBOX=1` and a key that can write.
+
+
+
+### Fixes
+
+- **Compacting a HyperLink chat no longer loses its history.** The summary was dropped before the prompt reached the model whenever there was a system prompt, which on the built-in runner is always. It is now part of the system message.
+- Editing a message after a compaction, or deleting the summary, gives the model back the messages the summary stood for. They stayed hidden with nothing in their place.
+- A CSV with a row longer than its header or a very long cell, and deeply nested JSON, are readable errors. They were a 500 on every later turn of the chat they were attached to. Uploaded `.gz` datasets are read decompressed.
+- HyperLink files with names outside Latin-1 (Japanese, Cyrillic, emoji) can be downloaded.
+- A streamed `/v1/messages` reply's reasoning is counted when the backend reports no usage.
+- A slow MCP tool call, web summary or `/web/v2` search no longer stops the server answering anyone else until it finishes.
+- A program that a `/code` run leaves in the background is stopped with the run. It used to outlive the run, its time limit and its sandbox.
+- `POST /code/create` with malformed `files` is a `400` and no longer uses up one of the caller's eight sandboxes.
+- The maintenance restart and update timers stop the runner's model server first, so the restarted server does not find its port and memory taken.
+- **`POST /backup/restore?confirm=true` restores the model registry.** It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the documentation said, and a restore adds back rules that are gone without un-blocking anything. A section that is not restored says `"applied": false`.
+- A job that stops because it was cancelled is reported `cancelled`, not `failed`.
+- `GET /security/rate-limits` reports the budget the caller is held to. It always showed a full one.
+- In HyperLink on the web, an abbreviation inside another's definition no longer breaks the page's markup.
+- Malformed input is a 4xx, not a 500: bodies that are not UTF-8, are nested too deeply or have the wrong shape on `/v1/messages`; bodies on `/accounts/*`; a scoped token that is not ASCII; and out-of-range numbers and unknown filters on several routes.
+- `list_events` in the SDK and waiter sends the key.
+
+
+
+### Documentation
+
+- [T1 API](T1-API.md) covers what rotation keeps and who may see a job. [SECURITY.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/SECURITY.md) names the supported versions again.
+
+
+
+### Tests
+
+- `tests/t1api/test_credential_boundaries.py`: rotation, undo and redo, what follows a rotated key, forced limits, jobs and events, malformed input, the restart timer and MCP off the event loop.
+- New cases for datasets, downloads, sandbox git, background processes, compaction, abbreviations and `/v1/messages`. A T1 status test no longer depends on the machine's `HF_TOKEN`.
+
+
+
+### Known Issues
+
+- HyperLink chats, files and memories owned by a key that has no web account stay with the old key id when that key is rotated.
+- `GET /code/sandbox/{id}/search?regex=true` searches for the text as written, not as a regular expression.
+
+
+
+<details>
+<summary>0.73.3.post1 — In-development bug-fix log</summary>
 
 - No in-development bug fixes or update-created regressions are currently tracked for this release.
 

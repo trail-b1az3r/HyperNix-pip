@@ -250,6 +250,7 @@ def get_auth_context(
     if not authorization:
         keyless = trusted_network_context(request)
         if keyless is not None:
+            _enforce_forced_limit(request, keyless.key_id, is_admin=False)
             return keyless
         raise _keyless_refusal(request)
 
@@ -260,27 +261,42 @@ def get_auth_context(
         ctx = svc.validate_key(credential)
     _enforce_local_only(request, ctx)
     _enforce_billing_policy(request, ctx)
-    _enforce_forced_limit(request, ctx)
+    _enforce_forced_limit(request, ctx.key_id, is_admin=ctx.is_admin)
     return ctx
 
 
-def _enforce_forced_limit(request: Request, ctx: AuthContext) -> None:
-    """Apply an operator's limit on this key (``POST /security/limits``).
+def forced_limit_subjects(state: Any, key_id: str) -> list[Any]:
+    """What a request from *key_id* counts against: the key, this server
+    (``T1_SERVER_ID``), and each server the key is assigned to."""
+    from .ratelimit import Subject
+
+    servers = [getattr(getattr(state, "t1_config", None), "server_id", "") or ""]
+    directory = getattr(state, "t1_key_directory", None)
+    assignment = directory.get_assignment(key_id) if directory is not None else None
+    if assignment is not None:
+        servers += assignment.server_ids
+    return [Subject("key", key_id), *(Subject("server", s) for s in dict.fromkeys(servers) if s)]
+
+
+def _enforce_forced_limit(request: Request, key_id: str, *, is_admin: bool) -> None:
+    """Apply an operator's limits on this key and on servers
+    (``POST /security/limits``).
 
     The rate-limit middleware runs before authentication and knows a
     caller only by a hash of their credential; these limits name a
-    ``key_id``. Once per request, however often it authenticates.
+    ``key_id`` or a ``server_id``. Once per request, however often it
+    authenticates.
     """
     limiter = getattr(request.app.state, "t1_rate_limiter", None)
     if limiter is None or getattr(request.state, "t1_forced_limit_checked", False):
         return
     request.state.t1_forced_limit_checked = True
     config = getattr(request.app.state, "t1_config", None)
-    if ctx.is_admin and getattr(config, "admin_unlimited", False):
+    if is_admin and (getattr(config, "admin_unlimited", False) or "/security/limits" in request.url.path):
+        # An admin can always reach the limits, or one set too low on the
+        # whole server could not be taken off again.
         return
-    from .ratelimit import Subject
-
-    limiter.check_forced(Subject("key", ctx.key_id))
+    limiter.check_forced(*forced_limit_subjects(request.app.state, key_id))
 
 
 def _enforce_billing_policy(request: Request, ctx: AuthContext) -> None:
@@ -687,6 +703,7 @@ def get_hyperlink_principal(
         keyless = trusted_network_context(request)
         if keyless is not None:
             _refuse_keyless_chats(request)
+            _enforce_forced_limit(request, keyless.key_id, is_admin=False)
             return HyperLinkPrincipal(
                 owner=keyless.key_id,
                 scopes=tuple(scope.value for scope in keyless.scopes),
@@ -706,6 +723,8 @@ def get_hyperlink_principal(
     if credential.startswith("HLNK_"):
         registry = get_device_registry(request)
         record = registry.authenticate(credential, address=get_client_ip(request))
+        # A phone spends the budget of the key that paired it.
+        _enforce_forced_limit(request, record.paired_by, is_admin=False)
         return HyperLinkPrincipal(
             owner=_owner(request, record.paired_by),
             scopes=tuple(record.scopes),
@@ -804,6 +823,7 @@ def _principal_from_t2(request: Request, credential: str) -> HyperLinkPrincipal:
     # path too. A restriction enforced on one of two routes into the same
     # key store is not a restriction.
     _enforce_local_only(request, ctx)
+    _enforce_forced_limit(request, ctx.key_id, is_admin=ctx.is_admin)
 
     scopes = tuple(scope.value for scope in ctx.scopes)
     if parsed.family is T2Type.T2S:

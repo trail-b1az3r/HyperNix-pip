@@ -36,7 +36,13 @@ _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def workflow(path: Path) -> dict:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if path == CI:
+        # ci.yml calls the simulator job from its own file, so that it can
+        # be queued again: show the job and the call as one.
+        called = yaml.safe_load((CI.parent / "ios-integration.yml").read_text(encoding="utf-8"))
+        data["jobs"]["integration-ios"] |= called["jobs"]["integration-ios"]
+    return data
 
 
 class TestTheJobsExist:
@@ -50,11 +56,25 @@ class TestTheJobsExist:
         jobs = workflow(CI)["jobs"]
         assert jobs["integration-api"]["needs"] == "test-complete"
         # The simulator job is part of the gate itself: it waits for the macOS
-        # tests, and test-complete waits for it.
+        # tests, and test-complete waits for it through macos-complete.
         assert jobs["integration-ios"]["needs"] == ["triage", "test-macos"]
         assert workflow(CI)["jobs"]["test-complete"]["needs"] == [
-            "triage", "test-macos", "integration-ios", "linux-complete", "test-windows"
+            "triage", "macos-complete", "linux-complete", "test-windows"
         ]
+        assert {"integration-ios", "integration-ios-again", "integration-ios-last"} <= set(
+            jobs["macos-complete"]["needs"])
+
+    def test_a_skipped_retry_does_not_skip_the_live_test(self):
+        """A job with no ``if`` is skipped when anything before it was,
+        and the macOS retries are skipped whenever nothing was dropped."""
+        assert workflow(CI)["jobs"]["integration-api"]["if"] == (
+            "!cancelled() && needs.test-complete.result == 'success'")
+
+    def test_a_replaced_run_stops(self):
+        """``always()`` outlives a cancelled run: the old one kept the
+        runners and the new one waited. Only the final report may use it."""
+        jobs = workflow(CI)["jobs"]
+        assert [n for n, job in jobs.items() if "always()" in str(job.get("if", ""))] == ["test-complete"]
 
     def test_the_ios_job_runs_on_macos(self):
         """A simulator needs a Mac. Anywhere else the job would look

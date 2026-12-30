@@ -180,6 +180,54 @@ class TestNewEndpoints:
         assert "key_material" in excluded
         assert "audit_log" in excluded
 
+    @staticmethod
+    def _entry(model_id):
+        from hypernix.t1api.registry import ModelEntry
+
+        return ModelEntry.from_dict({
+            "model_id": model_id, "display_name": model_id, "version": "1", "architecture": "dense",
+            "total_parameters": 1.0, "input_token_limit": 8192, "context_limit": 8192})
+
+    def test_a_restore_puts_the_models_and_missing_rules_back(self, client, admin_key, tmp_path):
+        import dataclasses
+        import json
+
+        state, auth_ = client.app.state, auth(admin_key)
+        registry, policy = state.t1_registry, state.t1_network_policy
+        for name in ("model-a", "model-b"):
+            registry.register(self._entry(name))
+        models = registry.list()
+        source = tmp_path / "models.json"
+        registry.to_json_file(source)
+        registry.follow(source)
+        policy.block("198.51.100.7", reason="then")
+        policy.allow("198.51.100.8")
+        backup_id = client.post("/backup", json={}, headers=auth_).json()["backup_id"]
+
+        registry.register(dataclasses.replace(models[0], input_token_limit=1))
+        registry.register(dataclasses.replace(models[0], model_id="added-since"))
+        policy.remove("198.51.100.7")
+        policy.block("198.51.100.8", reason="blocked since")
+        body = client.post("/backup/restore?confirm=true", json={"backup_id": backup_id}, headers=auth_).json()
+
+        assert registry.list() == models
+        written = {e["model_id"]: e for e in json.loads(source.read_text())}
+        assert "added-since" not in written and written["model-a"]["input_token_limit"] == 8192
+        rules = {e.cidr: (e.kind.value, e.reason) for e in policy.list_entries()}
+        assert rules["198.51.100.7/32"] == ("block", "then")
+        assert rules["198.51.100.8/32"] == ("block", "blocked since"), "a restore never un-blocks"
+        applied = {s["section"]: s["applied"] for s in body["sections"]}
+        assert {name for name, done in applied.items() if done} == {"model_registry", "network_policy"}
+        assert applied["config"] is False
+
+    def test_a_registry_that_cannot_be_read_changes_nothing(self, client, admin_key):
+        registry = client.app.state.t1_registry
+        registry.register(self._entry("model-a"))
+        before = registry.list()
+        record = client.app.state.t1_backup_store.create({"model_registry": [before[0].to_dict(), {"model_id": "x"}]})
+        r = client.post("/backup/restore?confirm=true", json={"backup_id": record.backup_id}, headers=auth(admin_key))
+        assert r.status_code == 422 and registry.list() == before
+
     def test_restore_is_a_dry_run_unless_confirmed(self, client, admin_key):
         backup_id = client.post("/backup", json={}, headers=auth(admin_key)).json()["backup_id"]
         dry = client.post("/backup/restore", json={"backup_id": backup_id}, headers=auth(admin_key))

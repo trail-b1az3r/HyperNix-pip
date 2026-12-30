@@ -106,7 +106,16 @@ ln -s /Applications "$stage/Applications"
 dmg="$out_dir/HyperLink-$version-macos-$label.dmg"
 rm -f "$dmg"
 hdiutil create -volname "HyperLink $version" -srcfolder "$stage" -ov -format UDZO "$dmg"
-hdiutil verify "$dmg"
+# The runner can still be holding the new image ("Resource temporarily
+# unavailable"), so a failed check is tried again before it counts.
+for attempt in 1 2 3 4 5 6; do
+  if hdiutil verify "$dmg"; then break; fi
+  if [ "$attempt" = 6 ]; then
+    echo "error: $dmg did not verify" >&2
+    exit 1
+  fi
+  sleep $((attempt * 5))
+done
 
 (cd "$out_dir" && shasum -a 256 "$(basename "$dmg")" >> SHA256SUMS.macos)
 echo "$dmg"

@@ -6,7 +6,7 @@ server decides what exists, what's available, and how much is left — see
 [Design principle](#design-principle).
 
 **Status: T1 v1.2.26.12.0.2** (long form `1.2.2026.12.0.2`) in
-`0.73.4.dev2` (pre-alpha 1): the 1.2 generation. It is new because
+`0.73.4.dev3` (pre-alpha 1): the 1.2 generation. It is new because
 `/web/v1` was removed (it answers `410` with its `/web/v2` successor),
 and it adds [ATC](#atc-api-traffic-control), with end-to-end encryption.
 Before it came the 1.1 generation, which began with T1 v1.1.26.9.0.0 in
@@ -1303,6 +1303,12 @@ budget than ten `GET /health`s.
 
 Forced limits (`waiter -r`, `POST /security/limits`) apply *in addition
 to* the configured rules, so `-r` can only ever tighten.
+A limit on a key covers its scoped tokens and the phones it paired. A
+limit on a server is shared: on this server's own id (`T1_SERVER_ID`) it
+covers every authenticated request, and on another server's id the
+requests here of the keys assigned to it. `/health` and other routes that
+need no key are not counted, and an admin can always reach
+`/security/limits` to take a limit off.
 
 Callers can see their own remaining budget at `GET /security/rate-limits`
 and back off before a 429 rather than after one.
@@ -1926,7 +1932,7 @@ and runs T1 v1.1.26.10.1.0 or newer sends one heartbeat an hour, unless
 `T1_PUBLIC_COUNTER=0`:
 
 ```json
-{"id": "<32 hex>", "t1_version": "1.2.26.12.0.2", "version": "0.73.4.dev2"}
+{"id": "<32 hex>", "t1_version": "1.2.26.12.0.2", "version": "0.73.4.dev3"}
 ```
 
 `id` is a SHA-256 of a random value the server made once and keeps in
@@ -1970,7 +1976,13 @@ and the key directory's *metadata*. It never holds key material (a
 restore re-creates key records; the keys are re-minted and handed out
 again), usage counters, the audit log (an audit trail you can roll back
 is not one) or attachment blobs (their hashes are recorded, so a restore
-says what is missing). A restore is a dry run reporting what would change
+says what is missing).
+
+A restore replaces the model registry with the snapshot's, in memory and
+in the registry file, and adds back network rules that are gone; a rule
+set since stays, so a restore never un-blocks an address. The other
+sections are for reference: each section's `applied` says whether it was
+restored, and `result` why not. A restore is a dry run reporting what would change
 unless `confirm=true`, and both are audited. Snapshots live in
 `T1_BACKUP_DIR` (default `~/.hypernix/t1api/backups`), and past
 `T1_BACKUP_MAX_COUNT` (20) the oldest are deleted.

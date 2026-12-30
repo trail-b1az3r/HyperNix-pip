@@ -1,0 +1,112 @@
+name: macos-tests
+
+# The Python tests on macOS, one job per version in `versions`. ci.yml
+# calls this, and calls it again for the versions GitHub never started
+# (.github/scripts/macos_jobs.py, which knows the jobs by their name).
+
+on:
+  workflow_call:
+    inputs:
+      versions:
+        description: "JSON list of Python versions"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test all series (py${{ matrix.python-version }} on macOS)
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ${{ fromJSON(inputs.versions) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+          cache: pip
+      - name: Install torch (CPU wheels)
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          # PyTorch 2.15 is the first release with Python 3.15 wheels.
+          if [ "${{ matrix.python-version }}" = "3.15" ]; then spec="torch>=2.15"; else spec="torch"; fi
+          pip install --index-url https://download.pytorch.org/whl/cpu "$spec" || pip install "$spec"
+      - name: Install rich (required by tvtop / cli)
+        run: pip install "rich>=13"
+      - name: Editable install + dev extras
+        run: pip install -e ".[dev,security,t1api]"
+      - name: pytest
+        timeout-minutes: 100
+        env:
+          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
+        # Each series in its own process, all of them even after one fails.
+        shell: bash
+        run: |
+          failed=""
+          for series in $(python -c "import json; print(*json.load(open('tests/release_series.json'))['series'])"); do
+            echo "::group::series $series"
+            pytest -q --series "$series" || failed="$failed $series"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::series with failures:$failed"
+            exit 1
+          fi
+      - name: Show where pytest stopped
+        if: ${{ failure() || cancelled() }}
+        shell: bash
+        run: |
+          f="${{ runner.temp }}/tests-started.txt"
+          [ -f "$f" ] || exit 0
+          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
+          echo "Last tests started:"
+          grep '^START ' "$f" | tail -n 3
+          echo "Tests started: $(grep -c '^START ' "$f")"
+          echo "Python processes still running:"
+          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
+          if [ "$RUNNER_OS" != Windows ]; then
+            for pid in $(pgrep -f 'python' || true); do
+              # Which test started it: pytest exports the running test's id.
+              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
+                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
+            done
+            for pid in $(pgrep -f 'bin/pytest' || true); do
+              kill -USR1 "$pid" 2>/dev/null || true
+            done
+            sleep 3
+            echo "Python stacks of the running pytest:"
+            cat "$f.stacks" 2>/dev/null | head -n 200 || true
+          fi
+      - name: CLI smoke tests
+        run: |
+          hypernix --help
+          python -m hypernix --help
+          hypernix doctor || true
+      - name: CLI smoke test — tvtop
+        run: tvtop --help
+      - name: New module import checks (v0.70.0)
+        run: |
+          python -c "from hypernix.pressure_cooker_v3 import PressureCookerV3, PressureCookerV3Plus, PressureCookerV2Plus; print('pressure_cooker_v3 OK')"
+          python -c "from hypernix.compute_framework import ComputeFramework, ComputeArch; print('compute_framework OK')"
+          python -c "from hypernix.abbicus import Abbicus, AbbicusConfig; print('abbicus OK')"
+          python -c "from hypernix.tv import TVTop, Frame, LogTail, sparkline; print('tv OK')"
+          python -c "from hypernix.tvtop import TVTop, Frame, LogTail, cli_main; print('tvtop OK')"
+          python -c "from hypernix.ethanol import Ethanol, overclock; print('ethanol OK')"
+          python -c "from hypernix.ups import UPS, ThreatStatus; print('ups OK')"
+      - name: New module import checks (v0.71.0)
+        run: |
+          python -c "from hypernix.keymaster import Keymaster, T1KeyGenerator, KeyType, KeyScope, KeyMeta; print('keymaster OK')"
+          python -c "from hypernix.gatekeeper import Gatekeeper, Quota, QuotaViolation; print('gatekeeper OK')"
+          python -c "from hypernix.gkey_cli import main; print('gkey_cli OK')"
+          gkey --help
+      - name: setup.py compatibility
+        run: |
+          python -m pip install "setuptools>=77"
+          python setup.py --name
+          python setup.py --version

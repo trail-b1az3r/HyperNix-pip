@@ -275,6 +275,10 @@ def set_forced_limit(
     A forced limit only ever tightens: it is applied *in addition to* the
     configured rate-limit rules, so it cannot be used to hand a subject
     more throughput than the defaults allow.
+
+    A limit on a server covers every authenticated request to it when it
+    is this server (``T1_SERVER_ID``), and otherwise the requests here of
+    the keys assigned to it, taken together.
     """
     require_admin(ctx)
     limit = policy.set_limit(

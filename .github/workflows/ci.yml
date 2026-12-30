@@ -67,7 +67,7 @@ jobs:
   lint:
     name: ruff lint
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +84,7 @@ jobs:
   typecheck:
     name: mypy (py${{ matrix.python-version }})
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -101,109 +101,127 @@ jobs:
 
   # Cross-platform tests are deliberately staged by operating system.
   # Every Python job on macOS finishes before Linux starts; Linux then
-  # finishes before Windows starts. always() lets the next OS run after a
-  # failed matrix job too, so one platform's failure cannot hide another's.
+  # finishes before Windows starts. !cancelled() lets the next OS run after a
+  # failed matrix job too, so one platform's failure cannot hide another's,
+  # and stops with the run: with always(), a run replaced by a newer push
+  # carried on through every stage while the new one waited for it.
   test-macos:
-    name: test ${{ matrix.series }} (py${{ matrix.python-version }} on macOS)
+    name: test-macos
     needs: triage
     if: needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
-    runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # One pytest job per release series: tests/release_series.json says
-        # which series added each test file (pytest --series NAME).
-        series: ["older", "0.5x", "0.6x", "0.70", "0.71", "0.72", "0.73"]
-        # Python 3.13 remains supported in pyproject.toml; CI no longer
-        # spends a test slot on it.
-        python-version: ["3.11", "3.12", "3.14", "3.15"]
+    # One job per Python, not one per series and Python as on Linux: GitHub
+    # is short of Macs and drops a job that waits about 20 minutes for one,
+    # and of 28 jobs it dropped four to eight every run.
+    # Python 3.13 remains supported in pyproject.toml; CI no longer
+    # spends a test slot on it.
+    uses: ./.github/workflows/macos-tests.yml
+    with:
+      versions: '["3.11", "3.12", "3.14", "3.15"]'
+
+  # Four can be dropped too, so the ones that never started are queued
+  # again: once beside the Linux stage and once after it. A job that ran
+  # and failed is not, and a Python that never got a Mac fails
+  # macos-complete.
+  macos-missed:
+    name: macOS jobs GitHub never started
+    needs: [triage, test-macos, integration-ios]
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'"
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      versions: ${{ steps.missed.outputs.versions }}
+      ios: ${{ steps.missed.outputs.ios }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ matrix.python-version }}
-          allow-prereleases: true
-          cache: pip
-      - name: Install torch (CPU wheels)
-        shell: bash
-        run: |
-          python -m pip install --upgrade pip
-          # PyTorch 2.15 is the first release with Python 3.15 wheels.
-          if [ "${{ matrix.python-version }}" = "3.15" ]; then spec="torch>=2.15"; else spec="torch"; fi
-          pip install --index-url https://download.pytorch.org/whl/cpu "$spec" || pip install "$spec"
-      - name: Install rich (required by tvtop / cli)
-        run: pip install "rich>=13"
-      - name: Editable install + dev extras
-        run: pip install -e ".[dev,security,t1api]"
-      - name: pytest
-        timeout-minutes: 100
+      - id: missed
         env:
-          HNX_TEST_TRACE: ${{ runner.temp }}/tests-started.txt
-        run: pytest -q --series ${{ matrix.series }}
-      - name: Show where pytest stopped
-        if: ${{ failure() || cancelled() }}
-        shell: bash
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs
         run: |
-          f="${{ runner.temp }}/tests-started.txt"
-          [ -f "$f" ] || exit 0
-          grep -A40 '^FAILED ' "$f" | grep -v '^START ' || true
-          echo "Last tests started:"
-          grep '^START ' "$f" | tail -n 3
-          echo "Tests started: $(grep -c '^START ' "$f")"
-          echo "Python processes still running:"
-          ps -axo pid,ppid,stat,etime,command | grep -i '[p]ython' | cut -c1-300 || true
-          if [ "$RUNNER_OS" != Windows ]; then
-            for pid in $(pgrep -f 'python' || true); do
-              # Which test started it: pytest exports the running test's id.
-              ps -E -ww -o command= -p "$pid" 2>/dev/null | tr ' ' '\n' \
-                | grep '^PYTEST_CURRENT_TEST=' | sed "s/^/$pid started by /" || true
-            done
-            for pid in $(pgrep -f 'bin/pytest' || true); do
-              kill -USR1 "$pid" 2>/dev/null || true
-            done
-            sleep 3
-            echo "Python stacks of the running pytest:"
-            cat "$f.stacks" 2>/dev/null | head -n 200 || true
-          fi
-      # The checks below are per interpreter, not per series: once each,
-      # in the newest series' job.
-      - name: CLI smoke tests
-        if: matrix.series == '0.73'
+          for page in 1 2 3; do gh api "$JOBS?per_page=100&page=$page"; done > jobs.json
+          versions=$(python3 .github/scripts/macos_jobs.py missed < jobs.json)
+          ios=$(python3 .github/scripts/macos_jobs.py missed-ios < jobs.json)
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+          echo "::notice::never started on macOS, queued again: Python $versions, iPhone simulator: $ios"
+
+  integration-ios-again:
+    name: integration-ios-again
+    needs: [triage, macos-missed]
+    if: "!cancelled() && needs.macos-missed.result == 'success' && needs.macos-missed.outputs.ios == 'true'"
+    uses: ./.github/workflows/ios-integration.yml
+
+  test-macos-again:
+    name: test-macos-again
+    needs: [triage, macos-missed]
+    if: "!cancelled() && needs.macos-missed.result == 'success' && needs.macos-missed.outputs.versions != '[]'"
+    uses: ./.github/workflows/macos-tests.yml
+    with:
+      versions: ${{ needs.macos-missed.outputs.versions }}
+
+  macos-missed-again:
+    name: macOS jobs GitHub never started (2)
+    needs: [triage, test-macos-again, integration-ios-again, linux-complete]
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'"
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      versions: ${{ steps.missed.outputs.versions }}
+      ios: ${{ steps.missed.outputs.ios }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: missed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs
         run: |
-          hypernix --help
-          python -m hypernix --help
-          hypernix doctor || true
-      - name: CLI smoke test — tvtop
-        if: matrix.series == '0.73'
-        run: tvtop --help
-      - name: New module import checks (v0.70.0)
-        if: matrix.series == '0.73'
+          for page in 1 2 3; do gh api "$JOBS?per_page=100&page=$page"; done > jobs.json
+          versions=$(python3 .github/scripts/macos_jobs.py missed < jobs.json)
+          ios=$(python3 .github/scripts/macos_jobs.py missed-ios < jobs.json)
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+          echo "::notice::never started on macOS, queued again: Python $versions, iPhone simulator: $ios"
+
+  integration-ios-last:
+    name: integration-ios-last
+    needs: [triage, macos-missed-again]
+    if: "!cancelled() && needs.macos-missed-again.result == 'success' && needs.macos-missed-again.outputs.ios == 'true'"
+    uses: ./.github/workflows/ios-integration.yml
+
+  test-macos-last:
+    name: test-macos-last
+    needs: [triage, macos-missed-again]
+    if: "!cancelled() && needs.macos-missed-again.result == 'success' && needs.macos-missed-again.outputs.versions != '[]'"
+    uses: ./.github/workflows/macos-tests.yml
+    with:
+      versions: ${{ needs.macos-missed-again.outputs.versions }}
+
+  macos-complete:
+    name: macOS stage (all Pythons, iPhone simulator)
+    needs: [triage, test-macos, test-macos-again, test-macos-last, integration-ios, integration-ios-again, integration-ios-last]
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'"
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Every Python and the simulator passed in one of the tries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs
         run: |
-          python -c "from hypernix.pressure_cooker_v3 import PressureCookerV3, PressureCookerV3Plus, PressureCookerV2Plus; print('pressure_cooker_v3 OK')"
-          python -c "from hypernix.compute_framework import ComputeFramework, ComputeArch; print('compute_framework OK')"
-          python -c "from hypernix.abbicus import Abbicus, AbbicusConfig; print('abbicus OK')"
-          python -c "from hypernix.tv import TVTop, Frame, LogTail, sparkline; print('tv OK')"
-          python -c "from hypernix.tvtop import TVTop, Frame, LogTail, cli_main; print('tvtop OK')"
-          python -c "from hypernix.ethanol import Ethanol, overclock; print('ethanol OK')"
-          python -c "from hypernix.ups import UPS, ThreatStatus; print('ups OK')"
-      - name: New module import checks (v0.71.0)
-        if: matrix.series == '0.73'
-        run: |
-          python -c "from hypernix.keymaster import Keymaster, T1KeyGenerator, KeyType, KeyScope, KeyMeta; print('keymaster OK')"
-          python -c "from hypernix.gatekeeper import Gatekeeper, Quota, QuotaViolation; print('gatekeeper OK')"
-          python -c "from hypernix.gkey_cli import main; print('gkey_cli OK')"
-          gkey --help
-      - name: setup.py compatibility
-        if: matrix.series == '0.73'
-        run: |
-          python -m pip install "setuptools>=77"
-          python setup.py --name
-          python setup.py --version
+          for page in 1 2 3; do gh api "$JOBS?per_page=100&page=$page"; done > jobs.json
+          python3 .github/scripts/macos_jobs.py verdict < jobs.json
 
   test-linux:
     name: test ${{ matrix.series }} (py${{ matrix.python-version }} on ${{ matrix.os }})
     needs: [triage, test-macos, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped' && needs.integration-ios.result != 'skipped'"
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -299,7 +317,7 @@ jobs:
   test-windows:
     name: test ${{ matrix.series }} (py${{ matrix.python-version }} on Windows)
     needs: [triage, linux-complete]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.linux-complete.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.linux-complete.result != 'skipped'"
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -394,7 +412,7 @@ jobs:
   linux-complete:
     name: Linux stage (all Linux checks)
     needs: [triage, test-linux, lint, typecheck, python315, benchmarks, native, llamacpp, cuda, build-check, hyped-pro, tvtop-max, firefox-extension]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'"
     runs-on: ubuntu-latest
     steps:
       - name: Report all Linux-stage results
@@ -434,22 +452,20 @@ jobs:
   # It fails only after every OS stage has finished, if any stage failed.
   test-complete:
     name: cross-platform tests (all OS stages)
-    needs: [triage, test-macos, integration-ios, linux-complete, test-windows]
+    needs: [triage, macos-complete, linux-complete, test-windows]
     if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Report each OS result
         env:
-          MACOS_RESULT: ${{ needs.test-macos.result }}
-          IOS_RESULT: ${{ needs.integration-ios.result }}
+          MACOS_RESULT: ${{ needs.macos-complete.result }}
           LINUX_RESULT: ${{ needs.linux-complete.result }}
           WINDOWS_RESULT: ${{ needs.test-windows.result }}
         run: |
-          echo "macOS Python matrix: $MACOS_RESULT"
-          echo "macOS iOS integration: $IOS_RESULT"
+          echo "macOS stage (Python and iPhone simulator): $MACOS_RESULT"
           echo "Linux stage: $LINUX_RESULT"
           echo "Windows stage: $WINDOWS_RESULT"
-          test "$MACOS_RESULT" = "success" && test "$IOS_RESULT" = "success" && test "$LINUX_RESULT" = "success" && test "$WINDOWS_RESULT" = "success"
+          test "$MACOS_RESULT" = "success" && test "$LINUX_RESULT" = "success" && test "$WINDOWS_RESULT" = "success"
 
   # The four Python 3.15 features hyperNix-pip uses (PEP 798, 799, 810,
   # 831), verbosely, on 3.15 itself; the same suite also runs inside every
@@ -457,7 +473,7 @@ jobs:
   python315:
     name: Python 3.15 features (PEP 798/799/810/831)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -549,7 +565,7 @@ jobs:
   benchmarks:
     name: benchmarks (py${{ matrix.python-version }})
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -601,6 +617,9 @@ jobs:
   integration-api:
     name: integration — live API + fake model
     needs: test-complete
+    # Spelled out: without an `if`, a skipped job anywhere before this one
+    # (the macOS retries, which usually have nothing to do) skips it too.
+    if: "!cancelled() && needs.test-complete.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -668,96 +687,11 @@ jobs:
           echo '--- fake model ---'; tail -n 40 fake-model.log || true
 
   integration-ios:
-    name: integration — iPhone simulator + live API
+    name: integration-ios
     needs: [triage, test-macos]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped'
-    runs-on: macos-latest
-    timeout-minutes: 40
-    env:
-      T1_KEYMASTER_DIR: ${{ github.workspace }}/.ci-keys
-      T1_DB_PATH: ${{ github.workspace }}/.ci-t1.sqlite3
-      T1_HYPERLINK_ENABLED: "1"
-      T1_LMSTUDIO_ENABLED: "1"
-      T1_LMSTUDIO_URL: http://127.0.0.1:1234
-      T1_ENVIRONMENT: development
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.test-macos.result != 'skipped'"
+    uses: ./.github/workflows/ios-integration.yml
 
-      - name: Install with the server extra
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e '.[t1api]'
-
-      - name: Start the fake model and the T1 API
-        run: |
-          nohup python scripts/ci/fake_model_server.py --port 1234 > fake-model.log 2>&1 &
-          export T1_TOKEN_SECRET="$(python -c 'import secrets;print(secrets.token_hex(32))')"
-          echo "T1_TOKEN_SECRET=$T1_TOKEN_SECRET" >> "$GITHUB_ENV"
-          nohup python -m uvicorn hypernix.t1api.app:create_app --factory \
-            --host 127.0.0.1 --port 8000 > t1api.log 2>&1 &
-          # Both, not just the API. This job used to wait only for port
-          # 8000, and a macOS runner is slow enough starting a Python
-          # process that the probe reached the bridge before the fake
-          # model was listening — which fails as MODEL_UNAVAILABLE and
-          # reads as a broken bridge rather than a race.
-          python scripts/ci/wait_for_http.py http://127.0.0.1:1234/v1/models \
-            --timeout 90 --name "the fake model" --log fake-model.log
-          python scripts/ci/wait_for_http.py http://127.0.0.1:8000/health \
-            --timeout 90 --name "the T1 API" --log t1api.log
-
-      - name: Mint this job's own key and check the API from outside
-        run: python scripts/ci/integration_probe.py --url http://127.0.0.1:8000
-
-      - name: Generate the Xcode project
-        run: |
-          brew install xcodegen
-          cd ios && xcodegen generate
-
-      - name: Boot an iPhone simulator
-        id: sim
-        run: |
-          device="$(python3 ios/scripts/pick_simulator.py)"
-          echo "device=$device" >> "$GITHUB_OUTPUT"
-          echo "picked: $device"
-          xcrun simctl boot "$device" || true
-          xcrun simctl bootstatus "$device" -b || true
-
-      - name: Build and test the app on the simulator
-        run: |
-          cd ios
-          xcodebuild test \
-            -project HyperLink.xcodeproj \
-            -scheme HyperLink \
-            -destination "id=${{ steps.sim.outputs.device }}" \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcpretty || xcodebuild test \
-            -project HyperLink.xcodeproj \
-            -scheme HyperLink \
-            -destination "id=${{ steps.sim.outputs.device }}" \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Shut it all down and delete the keys
-        if: always()
-        run: |
-          xcrun simctl shutdown all || true
-          pkill -f 'uvicorn hypernix.t1api' || true
-          pkill -f fake_model_server || true
-          remaining="$(ls -1 "$T1_KEYMASTER_DIR"/*.json 2>/dev/null | wc -l | tr -d ' ')"
-          echo "keys still in the store: $remaining"
-          if [ "$remaining" -gt 1 ]; then
-            echo "::error::the probe left ${remaining} keys behind"
-            exit 1
-          fi
-          rm -rf "$T1_KEYMASTER_DIR" "$T1_DB_PATH"
-
-      - name: Logs (on failure)
-        if: failure()
-        run: |
-          echo '--- t1api ---'; tail -n 100 t1api.log || true
-          echo '--- fake model ---'; tail -n 40 fake-model.log || true
 
   # The two C/C++ pieces: the ggml sub-bit decoder and Studio's tool
   # policy. Both are deliberately free of their heavy dependency -- the
@@ -773,7 +707,7 @@ jobs:
   native:
     name: native (ggml-hnx + studio core)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -860,7 +794,7 @@ jobs:
   llamacpp:
     name: patcher against real llama.cpp
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -974,7 +908,7 @@ jobs:
   cuda:
     name: cuda kernels
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1009,7 +943,7 @@ jobs:
   build-check:
     name: build sdist + wheel (smoke)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1054,7 +988,7 @@ jobs:
   hyped-pro:
     name: hyped-pro (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -1073,7 +1007,7 @@ jobs:
   tvtop-max:
     name: tvtop-max (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -1092,7 +1026,7 @@ jobs:
   benchie:
     name: benchie (bun test + tsc)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -1112,7 +1046,7 @@ jobs:
   firefox-extension:
     name: firefox extension (bun test)
     needs: [triage, integration-ios]
-    if: always() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'
+    if: "!cancelled() && needs.triage.result == 'success' && needs.triage.outputs.narrow != 'true' && needs.triage.outputs.quick != 'true' && needs.integration-ios.result != 'skipped'"
     runs-on: ubuntu-latest
     defaults:
       run:

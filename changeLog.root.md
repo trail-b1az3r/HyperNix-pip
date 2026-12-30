@@ -1,6 +1,26 @@
 ### non web and non python package and non hyperlink changelog here (mainly for security issues and breaking changes)
 ### empty as of public release of 0.72.7.post1
 
+## 0.73.4.dev3
+
+<details>
+<summary>0.73.4.dev3 — pre-release: breaking changes and security</summary>
+
+- **Breaking:** none.
+- **Security:** operator-forced limits apply to servers, and to T2 keys and paired phones on HyperLink.
+
+</details>
+
+## 0.73.3.post1
+
+<details>
+<summary>0.73.3.post1 — patch 1: breaking changes and security</summary>
+
+- **Breaking:** the 3 of 0.73.4.dev2, in [BROKEN.md](BROKEN.md#0734dev2).
+- **Security:** the six fixes of 0.73.4.dev2, the bootstrap-key fix of 0.73.4.dev1 and the forced-limit fix of 0.73.4.dev3, for 0.73.3.
+
+</details>
+
 ## 0.73.4.dev2
 
 <details>
