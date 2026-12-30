@@ -55,6 +55,9 @@ __all__ = ["ClipStore", "TrainConfig", "prepare_ljspeech", "train", "main"]
 
 LJSPEECH_REPO = "keithito/lj_speech"
 LJSPEECH_SHARDS = 8
+#: The Hub's Parquet export of LJSpeech (refs/convert/parquet), pinned to a commit so every
+#: download gets the same bytes. Override with ``prepare_ljspeech(revision=...)``.
+LJSPEECH_REVISION = "e4450fcb46f8e8decabfb1f7311406e36f3b6596"
 SAMPLE_TEXT = "The quick brown fox jumps over the lazy dog, and then it rests."
 
 
@@ -100,7 +103,7 @@ def write_store(out: str | Path, clips: Any, val: int = 100) -> Path:
 
 
 def prepare_ljspeech(out: str | Path, shards: int = LJSPEECH_SHARDS, val: int = 100,
-                     cache_dir: str | None = None) -> Path:
+                     cache_dir: str | None = None, revision: str = LJSPEECH_REVISION) -> Path:
     """Download LJSpeech's Parquet export and write it as a :class:`ClipStore`."""
     try:
         import pyarrow.parquet as pq
@@ -111,7 +114,7 @@ def prepare_ljspeech(out: str | Path, shards: int = LJSPEECH_SHARDS, val: int = 
     def clips():
         for shard in range(shards):
             path = hf_hub_download(LJSPEECH_REPO, f"main/train/{shard:04d}.parquet", repo_type="dataset",
-                                   revision="refs/convert/parquet", cache_dir=cache_dir)
+                                   revision=revision, cache_dir=cache_dir)
             table = pq.ParquetFile(path)
             for g in range(table.num_row_groups):
                 for row in table.read_row_group(g, columns=["id", "audio", "normalized_text"]).to_pylist():
@@ -242,7 +245,7 @@ class _Trainer:
         if self.train_set.sample_rate != self.cfg.sample_rate:
             raise SystemExit(f"data is {self.train_set.sample_rate} Hz; hyperVox expects {self.cfg.sample_rate} Hz")
         torch.manual_seed(tc.seed)
-        self.rng = random.Random(tc.seed)
+        self.rng = random.Random(tc.seed)  # nosec B311 - seeded for reproducibility (shuffles, splits, jitter); nothing secret
         self.model = hv.HyperVoxModel(self.cfg).to(self.device)
         self.disc = hv.Discriminator().to(self.device)
         self.mel_fn = hv.MelSpectrogram(self.cfg).to(self.device)
@@ -275,7 +278,8 @@ class _Trainer:
         path = self.out / "ckpt.pt"
         if not path.exists():
             return
-        state = torch.load(path, map_location=self.device, weights_only=False)
+        # tensors, numbers, strings and the RNG state tuples only: no pickled objects to run
+        state = torch.load(path, map_location=self.device, weights_only=True)
         if state["config"] != self.cfg.to_dict():
             raise SystemExit(f"{path} is a different model config; use another --out")
         self.model.load_state_dict(state["model"])
@@ -339,7 +343,7 @@ class _Trainer:
     @torch.no_grad()
     def validate(self) -> dict[str, float]:
         self.model.eval()
-        rng = random.Random(0)
+        rng = random.Random(0)  # nosec B311 - seeded for reproducibility (shuffles, splits, jitter); nothing secret
         gen = self.val_set.batches(min(self.tc.batch_size, max(1, len(self.val_set))), rng, self.tc.max_seconds)
         totals: dict[str, float] = {}
         n = 0
