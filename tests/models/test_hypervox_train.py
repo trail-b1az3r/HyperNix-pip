@@ -112,8 +112,8 @@ class _FakeHub:
     def upload_folder(self, repo_id, folder_path, allow_patterns, commit_message):
         from pathlib import Path
         root = Path(folder_path)
-        files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()
-                       and any(p.match(pat) or str(p.relative_to(root)) == pat for pat in allow_patterns))
+        files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()   # "/" on Windows too
+                       and any(p.match(pat) or p.relative_to(root).as_posix() == pat for pat in allow_patterns))
         self.uploads.append({"repo": repo_id, "message": commit_message, "files": files,
                              "card": (root / "README.md").read_text()})
 
