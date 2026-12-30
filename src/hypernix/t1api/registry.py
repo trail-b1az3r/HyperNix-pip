@@ -507,6 +507,41 @@ class ModelRegistry:
             self._entries.pop(model_id, None)
         logger.info("t1api.registry: deregistered model_id=%s", model_id)
 
+    def restore_from(self, payload: Any) -> tuple[int, Path | None]:
+        """Put the models of a backup back in place of the current ones.
+
+        All or nothing: an entry that cannot be read refuses the restore
+        before anything changes. Written to the registry file as well, so
+        it outlives a restart; returns ``(entries, file written)``, the
+        file None when there is none or it is read-only. Example entries
+        this registry hides are not in a backup and stay as they are.
+        """
+        if not isinstance(payload, list):
+            raise ValueError("the model registry section is not a list")
+        try:
+            fresh = {entry.model_id: entry for entry in map(ModelEntry.from_dict, payload)}
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"the model registry section has an entry that cannot be read: {exc}") from exc
+        with self._lock:
+            hidden = {k: e for k, e in self._entries.items() if not self._visible(e)}
+            self._entries = {**hidden, **fresh}
+            source, written = self._source, None
+            if source is not None:
+                tmp = source.with_name(source.name + ".tmp")
+                body = [e.to_dict() for e in self._entries.values()]
+                text = ("".join(json.dumps(e) + "\n" for e in body) if source.suffix == ".jsonl"
+                        else json.dumps(body, indent=2) + "\n")
+                try:
+                    tmp.write_text(text, encoding="utf-8")
+                    tmp.replace(source)
+                    written = source
+                    self._stamp = _stamp_of(source)
+                    self._from_file = set(self._entries)
+                except OSError:
+                    logger.warning("t1api.registry: restored, but %s could not be written", source)
+        logger.info("t1api.registry: restored %d entries from a backup", len(fresh))
+        return len(fresh), written
+
     # ------------------------------------------------------------------
     # Read paths — used by every router and (later) the routing engine
     # ------------------------------------------------------------------

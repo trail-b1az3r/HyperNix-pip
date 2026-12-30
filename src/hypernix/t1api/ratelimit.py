@@ -326,12 +326,14 @@ class RateLimiter:
                         http_status=429,
                     )
 
-    def check_forced(self, subject: Subject) -> None:
-        """Consume one request from *subject*'s operator-forced limit, or
-        raise. For the caller's ``key_id``, which is what those limits are
-        filed under and is known only once the request is authenticated."""
+    def check_forced(self, *subjects: Subject) -> None:
+        """Consume one request from each subject's operator-forced limit, or
+        raise. For the caller's ``key_id`` and the servers it counts
+        against, which are known only once the request is authenticated."""
         if self.enabled:
-            self._check_forced(subject, now=self._clock(), tokens=0)
+            now = self._clock()
+            for subject in subjects:
+                self._check_forced(subject, now=now, tokens=0)
 
     def record_tokens(self, subjects: list[Subject], tokens: int) -> None:
         """Record token consumption against forced token caps.

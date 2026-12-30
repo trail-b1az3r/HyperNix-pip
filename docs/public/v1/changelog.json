@@ -78,7 +78,7 @@
           "symbol": "",
           "label": "security",
           "category": "Security",
-          "text": "Operator-forced limits on a key were never enforced. POST /security/limits stored a limit under the key id, and the limiter looked it up under a hash of the credential. Request and token limits on a key now apply, to its scoped tokens as well.",
+          "text": "Operator-forced limits were never enforced. POST /security/limits stored a limit on a key under its id, and the limiter looked it up under a hash of the credential; a limit on a server was never looked up at all. Request and token limits now apply: on a key, to its scoped\u2026",
           "details": []
         },
         {
@@ -162,6 +162,13 @@
           "symbol": "",
           "label": "fix",
           "category": "Fixes",
+          "text": "POST /backup/restore?confirm=true restores the model registry. It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the\u2026",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "fix",
+          "category": "Fixes",
           "text": "A job that stops because it was cancelled is reported cancelled, not failed.",
           "details": []
         },
@@ -219,20 +226,6 @@
           "label": "known issue",
           "category": "Known Issues",
           "text": "HyperLink chats, files and memories owned by a key that has no web account stay with the old key id when that key is rotated.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "Forced limits on a server (subject_type: \"server\") are stored but not applied.",
-          "details": []
-        },
-        {
-          "symbol": "",
-          "label": "known issue",
-          "category": "Known Issues",
-          "text": "POST /backup/restore?confirm=true reports the model registry as applied but does not change it.",
           "details": []
         },
         {

@@ -376,6 +376,25 @@ class NetworkPolicy:
         self._refresh(force=True)
         return int(existing["n"]) > 0
 
+    def restore_from(self, payload: Any) -> int:
+        """Add the rules of a backup that are missing now; returns how many.
+
+        Only adds. An address with a rule today keeps it, so a restore
+        never un-blocks one blocked since, and expired rules stay gone.
+        """
+        if not isinstance(payload, list):
+            raise ValueError("the network policy section is not a list")
+        held = {entry.cidr for entry in self.list_entries()}
+        try:
+            rules = [(str(parse_cidr(r["cidr"])), EntryKind(r["kind"]), str(r.get("reason") or ""),
+                      str(r.get("created_by") or ""), r.get("expires_at")) for r in payload]
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"the network policy section has a rule that cannot be read: {exc}") from exc
+        missing = [r for r in rules if r[0] not in held and (r[4] is None or r[4] > time.time())]
+        for cidr, kind, reason, created_by, expires_at in missing:
+            self._upsert(cidr, kind, reason=reason, created_by=created_by, expires_at=expires_at)
+        return len(missing)
+
     def list_entries(self, *, kind: EntryKind | None = None) -> list[PolicyEntry]:
         self._refresh(force=True)
         with self._lock:

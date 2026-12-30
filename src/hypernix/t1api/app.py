@@ -492,7 +492,9 @@ def create_app(
     app.state.t1_audit_log = audit
     app.state.t1_network_policy = policy
     app.state.t1_rate_limiter = limiter
-    meter.on_tokens = lambda key_id, tokens: limiter.record_tokens([Subject("key", key_id)], tokens)
+    from .deps import forced_limit_subjects
+
+    meter.on_tokens = lambda key_id, tokens: limiter.record_tokens(forced_limit_subjects(app.state, key_id), tokens)
     app.state.t1_key_directory = directory
     app.state.t1_cost_calculator = cost_calculator
     app.state.t1_transport = module_transport

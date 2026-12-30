@@ -37,8 +37,8 @@ Historical wording and technical detail are retained during format normalization
 
 ## 0.73.3.post1 — patch 1 - T1 API security fixes
 
-The security and bug fixes of 0.73.4.dev2 for 0.73.3, and nothing else
-from 0.73.4. If
+The security and bug fixes of 0.73.4.dev2 for 0.73.3, with working
+server limits and backup restores, and nothing else from 0.73.4. If
 anyone else holds a key to your T1 server, upgrade.
 
 Breaking changes: 3, listed in [BROKEN.md](https://github.com/trail-b1az3r/HyperNix-pip/blob/main/BROKEN.md#0733post1).
@@ -59,7 +59,7 @@ Breaking changes: 3, listed in [BROKEN.md](https://github.com/trail-b1az3r/Hyper
 - **Undoing a promotion left an administrator behind.** `POST /t1/auth/undo` after `promote_to_admin` put the old key string back on the promoted record, so the user's original key became an admin key. Undo now restores the key's type and scopes first; redo promotes it again.
 - **Jobs and events needed no key.** `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `GET /events` and `GET /events/stream` answered anyone who could reach the server. They now need a credential, and a job is its submitter's (or an admin's) to see and cancel.
 - **Rotating a key dropped its restrictions.** The new key had no assignment, so it lost its model list and plan, its forced limits and conceal setting, and started with a fresh quota; a web account could no longer see or revoke it. All of that now follows the key, through a promotion too.
-- **Operator-forced limits on a key were never enforced.** `POST /security/limits` stored a limit under the key id, and the limiter looked it up under a hash of the credential. Request and token limits on a key now apply, to its scoped tokens as well.
+- **Operator-forced limits were never enforced.** `POST /security/limits` stored a limit on a key under its id, and the limiter looked it up under a hash of the credential; a limit on a server was never looked up at all. Request and token limits now apply: on a key, to its scoped tokens and the phones it paired as well; on a server, to every request it authenticates, or to the keys assigned to another server. An admin can always reach `/security/limits` to take one off.
 - **A bootstrap key worked through a tunnel.** Its "this machine only" check took a request from cloudflared or caddy on the same machine for a local one, so the first-start admin key was usable from the internet. It is now refused when a forwarded header says the request came through a proxy.
 - **git in a `/code` sandbox ran what the sandbox told it to.** A `filter` or `textconv` in the sandbox's own `.git/config` ran as the server, outside the sandbox's limits, even with running code or the network turned off. Only ordinary settings are accepted now, no other configuration is read, and a repository outside the sandbox is not opened. Needs `T1_CODE_SANDBOX=1` and a key that can write.
 
@@ -76,6 +76,7 @@ Breaking changes: 3, listed in [BROKEN.md](https://github.com/trail-b1az3r/Hyper
 - A program that a `/code` run leaves in the background is stopped with the run. It used to outlive the run, its time limit and its sandbox.
 - `POST /code/create` with malformed `files` is a `400` and no longer uses up one of the caller's eight sandboxes.
 - The maintenance restart and update timers stop the runner's model server first, so the restarted server does not find its port and memory taken.
+- **`POST /backup/restore?confirm=true` restores the model registry.** It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the documentation said, and a restore adds back rules that are gone without un-blocking anything. A section that is not restored says `"applied": false`.
 - A job that stops because it was cancelled is reported `cancelled`, not `failed`.
 - `GET /security/rate-limits` reports the budget the caller is held to. It always showed a full one.
 - In HyperLink on the web, an abbreviation inside another's definition no longer breaks the page's markup.
@@ -100,8 +101,6 @@ Breaking changes: 3, listed in [BROKEN.md](https://github.com/trail-b1az3r/Hyper
 ### Known Issues
 
 - HyperLink chats, files and memories owned by a key that has no web account stay with the old key id when that key is rotated.
-- Forced limits on a server (`subject_type: "server"`) are stored but not applied.
-- `POST /backup/restore?confirm=true` reports the model registry as applied but does not change it.
 - `GET /code/sandbox/{id}/search?regex=true` searches for the text as written, not as a regular expression.
 
 

@@ -146,6 +146,10 @@ class BackupRecord:
         }
 
 
+class NotRestored(str):
+    """What an applier returns for a section it left alone: why."""
+
+
 class BackupStore:
     """Snapshots in a directory, newest first."""
 
@@ -376,7 +380,7 @@ class BackupStore:
                 )
             else:
                 result = applier(name, payload)
-                changes.append({"section": name, "applied": True, "result": result})
+                changes.append({"section": name, "applied": not isinstance(result, NotRestored), "result": result})
 
         return {
             "backup_id": backup_id,
