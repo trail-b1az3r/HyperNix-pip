@@ -124,3 +124,71 @@ def test_synthesis_and_checkpoint_round_trip(tmp_path):
     again = hv.HyperVoxModel.from_pretrained(model.save_pretrained(tmp_path / "ckpt")).eval()
     assert again.cfg == cfg
     assert torch.allclose(again.synthesize(tokens, lens, speakers=torch.tensor([0, 2]))[0], wav)
+
+
+def test_every_preset_is_on_its_parameter_target():
+    for name, target in hv.PRESET_TARGETS.items():
+        cfg = hv.preset(name)
+        assert cfg.variance, name                                   # both presets have pitch and energy
+        n = cfg.approx_params()
+        assert abs(n - target) / target < 0.005, (name, n)
+
+
+def test_configs_saved_before_pitch_and_energy_load_unchanged():
+    old = {k: v for k, v in hv.HyperVoxConfig(**TINY).to_dict().items()
+           if k not in ("variance", "var_hidden", "var_kernel", "f0_min", "f0_max")}
+    cfg = hv.HyperVoxConfig.from_dict(old)
+    assert cfg.variance is False and hv.HyperVoxModel(cfg).variance is None
+
+
+@pytest.mark.parametrize("parts,f0", [((1.0,), 220.0), ((1.0, 0.8, 0.6), 200.0), ((0.3, 1.0, 0.7), 180.0),
+                                      ((1.0, 0.5), 310.0)])
+def test_pitch_track_finds_the_fundamental(parts, f0):
+    import math
+    cfg = hv.HyperVoxConfig()
+    t = torch.arange(22050) / 22050
+    wav = sum(a * torch.sin(2 * math.pi * f0 * (k + 1) * t) for k, a in enumerate(parts))
+    track = hv.pitch_track(wav[None], cfg)[0]
+    assert track.shape[0] == hv.MelSpectrogram(cfg)(wav[None]).shape[-1]
+    mid = track[5:-5]
+    assert (mid > 0).all() and abs(float(mid.median()) - f0) / f0 < 0.02     # no octave errors
+
+
+def test_pitch_track_calls_noise_and_silence_unvoiced():
+    cfg = hv.HyperVoxConfig()
+    torch.manual_seed(0)
+    assert float((hv.pitch_track(torch.randn(1, 22050) * 0.3, cfg) > 0).float().mean()) < 0.05
+    assert float(hv.pitch_track(torch.zeros(1, 22050), cfg).abs().sum()) == 0.0
+
+
+def test_pitch_and_energy_are_learned_and_steer_synthesis():
+    import math
+    cfg = hv.HyperVoxConfig(**{**TINY, "variance": True, "var_hidden": 16, "sample_rate": 8000,
+                                "f0_min": 65.0, "f0_max": 600.0})
+    torch.manual_seed(0)
+    model = hv.HyperVoxModel(cfg)
+    assert isinstance(model.variance, hv.VarianceAdaptor) and model.param_report()["variance"] > 0
+    tokens, lens, mel, mel_lens, wav, _ = _batch(cfg)
+    t = torch.arange(wav.shape[-1]) / cfg.sample_rate
+    wav = torch.sin(2 * math.pi * 200 * t).expand(2, -1).clone()
+    mel = hv.MelSpectrogram(cfg)(wav)
+    mel_lens = torch.tensor([mel.shape[-1], mel.shape[-1] - 5])
+    with pytest.raises(ValueError):
+        model(tokens, lens, mel, mel_lens)                          # f0 is required with variance on
+    f0 = hv.pitch_track(wav, cfg)
+    out = model(tokens, lens, mel, mel_lens, f0=f0)
+    tgt = out["pitch_tgt"][0, : lens[0]]
+    expected = (math.log(200) - hv._LF0_MEAN) / hv._LF0_STD
+    voiced = tgt != 0                       # characters aligned only to the padded edge frames read unvoiced
+    assert int(voiced.sum()) >= len(tgt) // 2
+    assert torch.allclose(tgt[voiced], torch.full_like(tgt[voiced], expected), atol=0.1)   # voiced ones at 200 Hz
+    assert float(out["pitch_tgt"][1, lens[1]:].abs().sum()) == 0            # padding stays empty
+    losses = hv.acoustic_losses(out, mel, lens, mel_lens)
+    assert {"pitch", "energy"} <= set(losses)
+    losses["loss"].backward()
+    assert all(p.grad is not None and p.grad.abs().sum() > 0 for p in model.variance.parameters())
+    model.eval()
+    a, _ = model.synthesize(tokens, lens)
+    b, _ = model.synthesize(tokens, lens, pitch_shift=4.0)
+    c, _ = model.synthesize(tokens, lens, pitch_range=0.0)
+    assert a.shape == b.shape and not torch.allclose(a, b) and not torch.allclose(a, c)

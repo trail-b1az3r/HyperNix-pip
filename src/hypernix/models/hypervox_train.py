@@ -347,7 +347,7 @@ class TrainConfig:
     voc_lr: float = 5e-4
     warmup: int = 2000
     bin_start: int = 5000
-    disc_start: int = 20_000
+    disc_start: int = 0             # the GAN from the first step, as HiFi-GAN and Vocos train
     grad_clip: float = 1.0
     log_every: int = 50
     save_every: int = 1000
@@ -463,7 +463,8 @@ class _Trainer:
             mel_lens = b["mel_lens"].clamp(max=mel.shape[-1])
             prior = hv.prior_batch(b["text_lens"].cpu(), mel_lens.cpu(), mel.shape[-1],
                                    b["tokens"].shape[1]).to(self.device)
-        out = self.model(b["tokens"], b["text_lens"], mel, mel_lens, speakers=b["speakers"], prior=prior)
+            f0 = hv.pitch_track(b["audio"], self.cfg) if self.cfg.variance else None
+        out = self.model(b["tokens"], b["text_lens"], mel, mel_lens, speakers=b["speakers"], prior=prior, f0=f0)
         bin_w = 1.0 if (not train or self.step >= self.tc.bin_start) else 0.0
         return hv.acoustic_losses(out, mel, b["text_lens"], mel_lens, bin_weight=bin_w)
 
@@ -565,7 +566,9 @@ class _Trainer:
                     metrics.write(json.dumps(log) + "\n")
                     metrics.flush()
                     print(f"step {self.step:>7}  mel {log['a_mel']:.3f}  dur {log['a_duration']:.3f}  "
-                          f"align {log['a_align']:.3f}  voc {log['v_mel']:.3f}  "
+                          f"align {log['a_align']:.3f}  "
+                          + (f"pitch {log['a_pitch']:.3f}  " if "a_pitch" in log else "")
+                          + f"voc {log['v_mel']:.3f}  "
                           f"{log['sec_per_step']:.2f}s/step", file=sys.stderr, flush=True)
                     t0, seen = time.time(), 0
                     self.last_log = log
@@ -613,8 +616,8 @@ Every checkpoint is uploaded with samples synthesised at that step, newest first
 "{text}" from text alone, once per voice. *Vocoder* rebuilds a held-out recording from its mel spectrogram, which tests
 the vocoder on its own. Each upload is also a commit, so any version can be loaded with `revision=`.
 
-| Step | Mel L1 (train / val) | Duration | Alignment | Vocoder mel | TTS sample | Vocoder sample |
-| --- | --- | --- | --- | --- | --- | --- |
+| Step | Mel L1 (train / val) | Duration | Alignment | Pitch | Vocoder mel | TTS sample | Vocoder sample |
+| --- | --- | --- | --- | --- | --- | --- | --- |
 """
 
 _CARD_TAIL = """{credits}
@@ -684,7 +687,7 @@ class HubPublisher:
 
         for v in reversed(self.versions):
             out += (f"| {v['step']:,} | {f(v, 'a_mel')} / {f(v, 'val_a_mel')} | {f(v, 'a_duration')} | "
-                    f"{f(v, 'a_align')} | {f(v, 'v_mel')} | {self._tts_cell(v)} | {self._audio(v['vocoder'])} |\n")
+                    f"{f(v, 'a_align')} | {f(v, 'a_pitch')} | {f(v, 'v_mel')} | {self._tts_cell(v)} | {self._audio(v['vocoder'])} |\n")
         credits = ""
         if "genshin-en-female" in self.speakers:
             credits = ("\n## Credits\n\n" + GENSHIN_CREDITS + "\n\nThis part of the training data is not openly "
@@ -692,7 +695,7 @@ class HubPublisher:
         return out + _CARD_TAIL.format(preset=self.preset, credits=credits)
 
     def publish(self, step: int, log: dict[str, Any]) -> None:
-        keys = ("a_mel", "a_duration", "a_align", "v_mel", "val_a_mel", "val_v_mel")
+        keys = ("a_mel", "a_duration", "a_align", "a_pitch", "a_energy", "v_mel", "val_a_mel", "val_v_mel")
         entry = {"step": step, "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                  **{k: float(log[k]) for k in keys if k in log},
                  "tts": f"step{step:07d}_tts.wav", "vocoder": f"step{step:07d}_vocoder.wav",

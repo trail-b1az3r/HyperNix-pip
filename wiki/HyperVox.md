@@ -7,8 +7,8 @@ in fp32 on one GTX 1080 (8 GB).
 
 | Preset | Inference parameters | Target |
 | --- | --- | --- |
-| `1m` (hyperVox) | 1,175,339 | 1.175M |
-| `mini` (hyperVox-mini) | 563,785 | 563.5K |
+| `1m` (hyperVox) | 1,175,453 | 1.175M |
+| `mini` (hyperVox-mini) | 562,869 | 563.5K |
 
 `hypernix.models.hypervox_train` prepares LJSpeech and trains either preset
 (see [Training](#training)). No trained weights are published yet, and nothing
@@ -30,22 +30,35 @@ wav, mel = model.eval().synthesize(ids)   # noise until it is trained
 ## How it works
 
 ```
-characters ─► TextEncoder ─► DurationPredictor ─► length regulator
-                 (FFT blocks)                          │
-                                                       ▼
+characters ─► TextEncoder ─► DurationPredictor ─┐
+                 (FFT blocks)  pitch + energy ─────┴─► length regulator
+                               (VarianceAdaptor)              │
+                                                              ▼
 waveform ◄─ iSTFT ◄─ Vocoder (ConvNeXt) ◄─ log-mel ◄─ MelDecoder (FFT blocks)
 ```
 
 | Part | What it is | `1m` | `mini` |
 | --- | --- | --- | --- |
-| `encoder` | character embedding and feed-forward Transformer blocks (self-attention plus conv FFN): 3 at d = 96 (`1m`), 2 at d = 64 (`mini`) | 338,976 | 118,848 |
+| `encoder` | character embedding and feed-forward Transformer blocks (self-attention plus conv FFN): 3 at d = 96 (`1m`), 2 at d = 64 (`mini`) | 302,016 | 102,400 |
 | `duration` | 2 conv layers predicting `log(1 + frames)` per character | 55,969 | 25,025 |
-| `decoder` | 3 feed-forward Transformer blocks and a projection to 80 mel bands | 342,896 | 179,568 |
-| `vocoder` | Vocos-style: 3 ConvNeXt blocks (width 128 / 80) predict STFT magnitude and phase, inverse STFT (n_fft 1024, hop 256) | 437,498 | 240,344 |
-| **inference total** | | **1,175,339** | **563,785** |
+| `variance` | pitch and energy predictors (2 conv layers each) and their embeddings, added back to the encoder output | 86,370 | 33,442 |
+| `decoder` | 3 feed-forward Transformer blocks and a projection to 80 mel bands | 305,936 | 154,896 |
+| `vocoder` | Vocos-style: 3 ConvNeXt blocks (width 128 / 80) predict STFT magnitude and phase, inverse STFT (n_fft 1024, hop 256) | 425,162 | 247,106 |
+| **inference total** | | **1,175,453** | **562,869** |
 | `aligner` (training only) | RAD-TTS-style key/query convs scoring each (mel frame, character) pair | 128,848 | 92,944 |
 | `Discriminator` (training only, separate module) | multi-period (2, 3, 5, 7, 11) and multi-resolution spectrogram | 240,864 | 240,864 |
 
+- **Pitch and energy (intonation).** Without them the decoder has to guess
+  the melody of a sentence, and speech comes out flat. `pitch_track` measures
+  the pitch of every frame during training, on the GPU (YIN: the first dip of
+  the normalised difference function under 0.25, refined to its minimum, so
+  there are no octave errors). Frame pitch and loudness are averaged per
+  character over the learned alignment. Two predictors learn them from text,
+  and their values are embedded and added to the encoder output, as in
+  FastPitch / FastSpeech 2. Training feeds the measured values in; synthesis
+  uses the predicted ones. `synthesize(pitch_shift=semitones,
+  pitch_range=factor)` moves or widens the voice's pitch. Configs saved
+  before this have `variance: false` and load as they were.
 - **Text is characters, not phonemes.** The model needs no espeak (GPL) or
   other G2P tool. `HyperVoxTokenizer` strips accents, lower-cases, spells out
   integers (including `1,205`) and turns any character outside its 40
@@ -134,8 +147,9 @@ One loop trains both halves from the same batches:
 - **Acoustic model** on whole utterances (up to `--max-seconds`, default 12).
   The binarisation loss starts at `--bin-start` (5,000).
 - **Vocoder** on random `--segment`-sample crops of the real audio (8,192). The
-  discriminator and the GAN losses start at `--disc-start` (20,000), once the
-  vocoder already makes speech-like audio.
+  discriminator and the GAN losses run from the first step (`--disc-start 0`),
+  as HiFi-GAN and Vocos train. A later start trains faster at first, but the
+  vocoder sounds buzzy until the GAN begins.
 
 The defaults are batch 16, 200,000 steps and AdamW. The acoustic learning
 rate is 1e-3 and the vocoder's 5e-4, each with a 2,000-step warmup and a
@@ -169,7 +183,7 @@ GTX 1080 notes:
 - `maximum_path` runs in NumPy on the CPU for the whole batch at once. As GPU
   kernels it spent most of each step on launch overhead.
 - Measured on a GTX 1080 with cuDNN off, `mini` with 2 speakers, batch 16 of
-  8-second clips: **0.20 s per step** before the discriminator starts and
-  **0.65 s** after (`--disc-start`, 20,000 steps by default), at 1.8 GB peak
+  8-second clips, before pitch and energy were added: **0.20 s per step**
+  without the discriminator and **0.65 s** with it, at 1.8 GB peak
   GPU memory. The discriminator's 2-D convolutions are what slow the GAN phase
   without cuDNN.

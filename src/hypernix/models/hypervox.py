@@ -75,6 +75,8 @@ __all__ = [
     "Aligner",
     "Discriminator",
     "maximum_path",
+    "pitch_track",
+    "VarianceAdaptor",
     "beta_binomial_prior",
     "prior_batch",
     "acoustic_losses",
@@ -127,6 +129,14 @@ class HyperVoxConfig:
     n_dec_layers: int = 3
     dur_hidden: int = 96
     dur_kernel: int = 3
+    # pitch + energy (FastPitch / FastSpeech 2 style): per-character predictors whose values are fed
+    # back into the encoder output, so the decoder is told the intonation instead of guessing it.
+    # Off by default so configs saved before 0.73.4.dev3 load unchanged; both presets turn it on.
+    variance: bool = False
+    var_hidden: int = 64
+    var_kernel: int = 3
+    f0_min: float = 65.0
+    f0_max: float = 800.0
     dropout: float = 0.1
     # vocoder
     voc_dim: int = 128
@@ -171,11 +181,11 @@ class HyperVoxConfig:
 
 
 PRESETS: dict[str, dict[str, Any]] = {
-    # 1.175M inference parameters; fp32 on a GTX 1080.
-    "1m": {},
-    # hyperVox-mini: 563.8K inference parameters (target 563.5K).
-    "mini": dict(d_model=64, ffn_hidden=160, n_enc_layers=2, n_dec_layers=3, dur_hidden=64,
-                 voc_dim=80, voc_hidden=226, voc_layers=3),
+    # 1.175M inference parameters (1,175,453), with pitch and energy; fp32 on a GTX 1080.
+    "1m": dict(variance=True, var_hidden=80, voc_hidden=280, ffn_hidden=160),
+    # hyperVox-mini: 562,869 inference parameters (target 563.5K), with pitch and energy.
+    "mini": dict(d_model=64, ffn_hidden=128, n_enc_layers=2, n_dec_layers=3, dur_hidden=64,
+                 variance=True, var_hidden=48, voc_dim=80, voc_hidden=240, voc_layers=3),
 }
 #: Inference-parameter target of each preset.
 PRESET_TARGETS: dict[str, int] = {"1m": 1_175_000, "mini": 563_500}
@@ -365,6 +375,92 @@ class DurationPredictor(nn.Module):
         return self.proj(h).squeeze(-1) * mask
 
 
+#: log-F0 and frame-energy normalisation: centred near a female voice (220 Hz) and a mid-loud frame.
+_LF0_MEAN, _LF0_STD = 5.4, 0.3
+_EN_MEAN, _EN_STD = -5.0, 2.0
+
+
+@torch.no_grad()
+def pitch_track(wav: torch.Tensor, cfg: HyperVoxConfig, threshold: float = 0.25) -> torch.Tensor:
+    """F0 in Hz per mel frame, 0 where unvoiced: ``(B, T)`` samples → ``(B, T // hop + 1)``.
+
+    YIN (de Cheveigné & Kawahara, 2002) on the GPU: the cumulative-mean-normalised difference
+    function from an FFT autocorrelation, the *first* lag under ``threshold`` (which avoids
+    octave-down errors), refined to its local minimum. Frames line up with :class:`MelSpectrogram`.
+    """
+    w, hop, sr = cfg.win_length, cfg.hop_length, cfg.sample_rate
+    x = F.pad(wav.float()[:, None, :], (w // 2, w // 2), mode="reflect")[:, 0]
+    frames = x.unfold(-1, w, hop)                                    # B, T, W
+    frames = frames - frames.mean(-1, keepdim=True)
+    spec = torch.fft.rfft(frames, n=2 * w)
+    r = torch.fft.irfft(spec.real ** 2 + spec.imag ** 2, n=2 * w)[..., : w // 2 + 1]
+    d = (2 * (r[..., :1] - r)).clamp_min(0)                          # difference function
+    tau = torch.arange(d.shape[-1], device=d.device, dtype=d.dtype)
+    cmnd = d * tau / d.cumsum(-1).clamp_min(1e-8)
+    cmnd[..., 0] = 1.0
+    lo, hi = max(2, int(sr / cfg.f0_max)), min(d.shape[-1] - 1, int(sr / cfg.f0_min))
+    band = cmnd[..., lo: hi + 1]
+    below = band < threshold
+    first = below.float().argmax(-1)                                 # first dip under the threshold
+    lags = torch.arange(band.shape[-1], device=d.device)
+    window = (lags >= first[..., None]) & (lags <= (first[..., None] * 1.5 + 2))
+    best = torch.where(window, band, torch.full_like(band, 9.0)).argmin(-1) + lo
+    voiced = below.any(-1) & (frames.pow(2).mean(-1) > 1e-6)
+    return torch.where(voiced, sr / best.float(), torch.zeros_like(best, dtype=torch.float32))
+
+
+def _token_average(hard: torch.Tensor, frames: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
+    """Mean of ``frames`` ``(B, T_mel)`` over each character's frames where ``valid``; 0 where none."""
+    w = valid.to(frames.dtype)
+    total = (hard * (frames * w)[..., None]).sum(1)
+    count = (hard * w[..., None]).sum(1)
+    return torch.where(count > 0, total / count.clamp_min(1e-8), torch.zeros_like(total))
+
+
+class VariancePredictor(nn.Module):
+    """Two conv layers → one value per character (pitch or energy, normalised)."""
+
+    def __init__(self, cfg: HyperVoxConfig) -> None:
+        super().__init__()
+        k, h = cfg.var_kernel, cfg.var_hidden
+        self.conv1 = nn.Conv1d(cfg.d_model, h, k, padding=k // 2)
+        self.norm1 = nn.LayerNorm(h)
+        self.conv2 = nn.Conv1d(h, h, k, padding=k // 2)
+        self.norm2 = nn.LayerNorm(h)
+        self.proj = nn.Linear(h, 1)
+        self.drop = nn.Dropout(cfg.dropout)
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        m = mask[..., None].to(x.dtype)
+        h = self.drop(self.norm1(F.relu(self.conv1((x * m).transpose(1, 2)).transpose(1, 2))))
+        h = self.drop(self.norm2(F.relu(self.conv2((h * m).transpose(1, 2)).transpose(1, 2))))
+        return self.proj(h).squeeze(-1) * mask
+
+
+class VarianceAdaptor(nn.Module):
+    """Pitch and energy per character: predicted from the encoder, embedded and added back to it."""
+
+    def __init__(self, cfg: HyperVoxConfig) -> None:
+        super().__init__()
+        self.pitch = VariancePredictor(cfg)
+        self.energy = VariancePredictor(cfg)
+        self.pitch_embed = nn.Conv1d(1, cfg.d_model, 3, padding=1)
+        self.energy_embed = nn.Conv1d(1, cfg.d_model, 3, padding=1)
+
+    def forward(self, enc: torch.Tensor, mask: torch.Tensor, pitch: torch.Tensor | None = None,
+                energy: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Returns (encoder output with pitch and energy added, predicted pitch, predicted energy).
+
+        Training passes the measured per-character values (teacher forcing); synthesis leaves them
+        ``None`` and the predictions are used.
+        """
+        p_pred, e_pred = self.pitch(enc, mask), self.energy(enc, mask)
+        p = p_pred if pitch is None else pitch
+        e = e_pred if energy is None else energy
+        add = self.pitch_embed(p[:, None, :]) + self.energy_embed(e[:, None, :])
+        return (enc + add.transpose(1, 2)) * mask[..., None], p_pred, e_pred
+
+
 class MelDecoder(nn.Module):
     def __init__(self, cfg: HyperVoxConfig) -> None:
         super().__init__()
@@ -537,7 +633,7 @@ def _regulate(x: torch.Tensor, durations: torch.Tensor) -> tuple[torch.Tensor, t
 class HyperVoxModel(nn.Module):
     """hyperVox text-to-speech. :meth:`synthesize` runs text → waveform; :meth:`forward` is the training pass."""
 
-    INFERENCE_PARTS = ("encoder", "speaker", "duration", "decoder", "vocoder")
+    INFERENCE_PARTS = ("encoder", "speaker", "duration", "variance", "decoder", "vocoder")
 
     def __init__(self, cfg: HyperVoxConfig) -> None:
         super().__init__()
@@ -545,6 +641,7 @@ class HyperVoxModel(nn.Module):
         self.encoder = TextEncoder(cfg)
         self.speaker = nn.Embedding(cfg.n_speakers, cfg.d_model) if cfg.n_speakers > 1 else None
         self.duration = DurationPredictor(cfg)
+        self.variance = VarianceAdaptor(cfg) if cfg.variance else None
         self.decoder = MelDecoder(cfg)
         self.vocoder = Vocoder(cfg)
         self.aligner = Aligner(cfg)
@@ -577,8 +674,13 @@ class HyperVoxModel(nn.Module):
         return enc, emb, mask
 
     def forward(self, tokens: torch.Tensor, text_lens: torch.Tensor, mel: torch.Tensor, mel_lens: torch.Tensor,
-                speakers: torch.Tensor | None = None, prior: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
-        """Training pass on ground-truth mels ``(B, n_mels, T_mel)``. Durations come from the aligner."""
+                speakers: torch.Tensor | None = None, prior: torch.Tensor | None = None,
+                f0: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
+        """Training pass on ground-truth mels ``(B, n_mels, T_mel)``. Durations come from the aligner.
+
+        With ``variance`` on, ``f0`` is the frame pitch from :func:`pitch_track` (0 = unvoiced); the
+        per-character pitch and energy targets are averaged over each character's aligned frames.
+        """
         enc, emb, text_mask = self._encode(tokens, text_lens, speakers)
         soft, logits = self.aligner(emb, mel, text_mask, prior)
         mel_mask = _mask(mel_lens, mel.shape[-1])
@@ -586,21 +688,41 @@ class HyperVoxModel(nn.Module):
         hard = maximum_path(torch.log(soft.clamp_min(1e-8)), text_lens, mel_lens).to(soft.dtype)
         durations = hard.sum(1)                                        # B, T_text
         log_dur_pred = self.duration(enc, text_mask)
+        extra: dict[str, torch.Tensor] = {}
+        if self.variance is not None:
+            if f0 is None:
+                raise ValueError("this hyperVox config has pitch and energy: pass f0=pitch_track(audio, cfg)")
+            f0 = f0[:, : mel.shape[-1]]
+            voiced = (f0 > 0) & mel_mask
+            lf0 = torch.where(f0 > 0, (torch.log(f0.clamp_min(1.0)) - _LF0_MEAN) / _LF0_STD, torch.zeros_like(f0))
+            pitch_tgt = _token_average(hard, lf0, voiced) * text_mask
+            energy_tgt = _token_average(hard, (mel.mean(1) - _EN_MEAN) / _EN_STD, mel_mask) * text_mask
+            enc, p_pred, e_pred = self.variance(enc, text_mask, pitch_tgt, energy_tgt)
+            extra = {"pitch_pred": p_pred, "pitch_tgt": pitch_tgt, "energy_pred": e_pred, "energy_tgt": energy_tgt}
         frames = hard @ enc                                            # B, T_mel, D
         mel_pred = self.decoder(frames, mel_mask)
         return {"mel_pred": mel_pred, "log_dur_pred": log_dur_pred, "durations": durations,
                 "attn_soft": soft, "attn_hard": hard, "attn_logits": logits,
-                "text_mask": text_mask, "mel_mask": mel_mask}
+                "text_mask": text_mask, "mel_mask": mel_mask, **extra}
 
     @torch.no_grad()
     def synthesize(self, tokens: torch.Tensor, text_lens: torch.Tensor | None = None,
-                   speakers: torch.Tensor | None = None, length_scale: float = 1.0
+                   speakers: torch.Tensor | None = None, length_scale: float = 1.0,
+                   pitch_shift: float = 0.0, pitch_range: float = 1.0
                    ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Text ids ``(B, T)`` → (waveform ``(B, samples)``, mel ``(B, n_mels, T_mel)``)."""
+        """Text ids ``(B, T)`` → (waveform ``(B, samples)``, mel ``(B, n_mels, T_mel)``).
+
+        With pitch and energy, ``pitch_shift`` moves the voice by that many semitones and
+        ``pitch_range`` widens (> 1) or flattens (< 1) its intonation.
+        """
         if text_lens is None:
             text_lens = (tokens != 0).sum(1).clamp_min(1)
         enc, _, text_mask = self._encode(tokens, text_lens, speakers)
         dur = torch.clamp(torch.round((torch.exp(self.duration(enc, text_mask)) - 1) * length_scale), min=0)
+        if self.variance is not None:
+            p = self.variance.pitch(enc, text_mask)
+            p = (p * pitch_range + pitch_shift * math.log(2) / 12 / _LF0_STD) * text_mask
+            enc, _, _ = self.variance(enc, text_mask, pitch=p)
         dur = dur * text_mask
         dur[:, 0] = torch.where(dur.sum(1) == 0, torch.ones_like(dur[:, 0]), dur[:, 0])
         frames, mel_lens = _regulate(enc, dur)
@@ -733,7 +855,12 @@ def acoustic_losses(out: dict[str, torch.Tensor], mel: torch.Tensor, text_lens: 
     hard = out["attn_hard"]
     binl = -(torch.log(out["attn_soft"].clamp_min(1e-8)) * hard).sum() / hard.sum().clamp_min(1)
     total = mel_l1 + dur + align + bin_weight * binl
-    return {"loss": total, "mel": mel_l1, "duration": dur, "align": align, "bin": binl}
+    losses = {"mel": mel_l1, "duration": dur, "align": align, "bin": binl}
+    if "pitch_pred" in out:
+        losses["pitch"] = ((out["pitch_pred"] - out["pitch_tgt"]) ** 2 * tm).sum() / tm.sum()
+        losses["energy"] = ((out["energy_pred"] - out["energy_tgt"]) ** 2 * tm).sum() / tm.sum()
+        total = total + 0.1 * (losses["pitch"] + losses["energy"])
+    return {"loss": total, **losses}
 
 
 def _stft_mag(x: torch.Tensor, n_fft: int) -> torch.Tensor:
