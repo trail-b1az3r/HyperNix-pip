@@ -1,0 +1,233 @@
+"""hyperVox trainer: the clip store, a few real training steps, checkpoints and resume."""
+from __future__ import annotations
+
+import json
+import random
+import wave
+
+import pytest
+
+torch = pytest.importorskip("torch")
+np = pytest.importorskip("numpy")
+
+from hypernix.models import hypervox as hv  # noqa: E402
+from hypernix.models import hypervox_train as ht  # noqa: E402
+
+
+def _store(tmp_path, n=6, val=2):
+    rng = np.random.default_rng(0)
+    clips = []
+    for i in range(n):
+        length = int(22050 * (0.4 + 0.1 * i))
+        t = np.arange(length) / 22050
+        pcm = (0.3 * np.sin(2 * np.pi * (180 + 20 * i) * t) + 0.02 * rng.standard_normal(length)) * 32767
+        clips.append((f"c{i}", f"clip number {i}.", pcm.astype(np.int16), 22050))
+    return ht.write_store(tmp_path / "data", clips, val=val)
+
+
+def test_store_round_trips_audio_and_splits(tmp_path):
+    root = _store(tmp_path)
+    train, val = ht.ClipStore(root, "train"), ht.ClipStore(root, "val")
+    assert (len(train), len(val)) == (4, 2)
+    assert train.tokens[0] == hv.HyperVoxTokenizer().encode("clip number zero.")
+    assert train.wav(1).dtype == np.float32 and len(train.wav(1)) == int(22050 * 0.5)
+    batch = next(train.batches(2, random.Random(0)))
+    assert len(batch) == 2
+    b = ht.collate(train, batch, hv.preset("mini"), 4096, random.Random(0))
+    assert b["crops"].shape == (2, 4096) and b["mel_lens"].tolist() == [n // 256 + 1 for n in
+                                                                       (len(train.wav(i)) for i in batch)]
+
+
+def test_speakers_are_labelled_resampled_and_held_out_each(tmp_path):
+    t = np.arange(24000) / 24000
+    tone = (0.3 * np.sin(2 * np.pi * 220 * t) * 32767).astype(np.int16)
+    clips = [(f"a{i}", "one.", np.zeros(22050, np.int16), 22050, "ljspeech") for i in range(4)]
+    clips += [(f"b{i}", "two.", tone, 24000, "tiny-voca-F2") for i in range(3)]
+    root = ht.write_store(tmp_path / "d", clips, val=1)
+    meta = json.loads((root / "meta.json").read_text())
+    assert meta["speakers"] == ["ljspeech", "tiny-voca-F2"] and meta["sample_rate"] == 22050
+    train, val = ht.ClipStore(root, "train"), ht.ClipStore(root, "val")
+    assert sorted(val.speaker_ids) == [0, 1]                   # one held out per voice
+    assert train.speaker_ids.count(1) == 2
+    b_wav = train.wav(train.speaker_ids.index(1))
+    assert len(b_wav) == 22050                                 # 1 s at 24 kHz is 22050 samples here
+    spectrum = np.abs(np.fft.rfft(b_wav))
+    assert abs(np.argmax(spectrum) * 22050 / len(b_wav) - 220) < 2   # the tone survived resampling
+
+
+def test_two_voices_train_with_a_speaker_embedding_and_sample_each(tmp_path):
+    rng = np.random.default_rng(1)
+    clips = [(f"c{i}", f"clip {i}.", (rng.standard_normal(9000) * 3000).astype(np.int16), 22050,
+              "ljspeech" if i % 2 else "tiny-voca-F2") for i in range(8)]
+    root = ht.write_store(tmp_path / "d", clips, val=1)
+    out = tmp_path / "run"
+    ht.train(ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=2, batch_size=2,
+                            segment=4096, log_every=1, save_every=2, sample_every=2, warmup=1, val_batches=1,
+                            threads=1, disc_start=100))
+    model = hv.HyperVoxModel.from_pretrained(out / "model")
+    assert model.cfg.n_speakers == 2 and model.speaker is not None
+    assert (out / "samples" / "step0000002_tts.wav").exists() and (out / "samples" / "step0000002_tts_s1.wav").exists()
+
+
+def test_training_steps_checkpoint_and_resume(tmp_path):
+    root = _store(tmp_path)
+    out = tmp_path / "run"
+    tc = ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=3, batch_size=2,
+                        segment=4096, log_every=1, save_every=2, sample_every=2, bin_start=1, disc_start=2,
+                        warmup=2, val_batches=1, threads=1)
+    ht.train(tc)
+    lines = [json.loads(x) for x in (out / "metrics.jsonl").read_text().splitlines()]
+    assert [x["step"] for x in lines] == [1, 2, 3]
+    assert "d_loss" not in lines[0] and "d_loss" in lines[2]          # the discriminator starts at disc_start
+    assert "val_a_mel" in lines[1]
+    assert all(np.isfinite(v) for x in lines for v in x.values())
+    with wave.open(str(out / "samples" / "step0000002_tts.wav")) as w:
+        assert w.getframerate() == 22050 and w.getnframes() > 0
+    assert (out / "samples" / "step0000002_vocoder.wav").exists()
+    model = hv.HyperVoxModel.from_pretrained(out / "model")
+    assert model.cfg == hv.preset("mini")
+
+    before = torch.load(out / "ckpt.pt", weights_only=False)
+    assert before["step"] == 3
+    ht.train(ht.TrainConfig(**{**vars(tc), "steps": 4}))
+    after = torch.load(out / "ckpt.pt", weights_only=False)
+    assert after["step"] == 4 and after["opt_a"]["state"]               # resumed, not restarted
+    lines = [json.loads(x) for x in (out / "metrics.jsonl").read_text().splitlines()]
+    assert lines[-1]["step"] == 4
+
+
+def test_cli_parses_every_train_option(tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(ht, "train", lambda tc: seen.setdefault("tc", tc))
+    assert ht.main(["train", "--data", "d", "--out", "o", "--preset", "mini", "--batch-size", "8",
+                    "--disc-start", "7", "--lr", "0.002"]) == 0
+    tc = seen["tc"]
+    assert (tc.batch_size, tc.disc_start, tc.lr, tc.preset) == (8, 7, 0.002, "mini")
+
+
+class _FakeHub:
+    def __init__(self):
+        self.uploads = []
+
+    def upload_folder(self, repo_id, folder_path, allow_patterns, commit_message):
+        from pathlib import Path
+        root = Path(folder_path)
+        files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()   # "/" on Windows too
+                       and any(p.match(pat) or p.relative_to(root).as_posix() == pat for pat in allow_patterns))
+        self.uploads.append({"repo": repo_id, "message": commit_message, "files": files,
+                             "card": (root / "README.md").read_text()})
+
+
+def test_every_checkpoint_is_a_version_with_its_own_samples(tmp_path, monkeypatch):
+    root = _store(tmp_path)
+    out = tmp_path / "run"
+    fake = _FakeHub()
+    real_init = ht.HubPublisher.__init__
+    monkeypatch.setattr(ht.HubPublisher, "__init__",
+                        lambda self, *a, **k: real_init(self, *a, **{**k, "api": fake}))
+    tc = ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=4, batch_size=2,
+                        segment=4096, log_every=1, save_every=2, sample_every=1000, bin_start=1, disc_start=100,
+                        warmup=2, val_batches=1, threads=1, hub_repo="me/hv")
+    ht.train(tc)
+    versions = json.loads((out / "versions.json").read_text())
+    assert [v["step"] for v in versions] == [2, 4]
+    for v in versions:                                   # samples exist for every version, not only sample_every
+        assert (out / "samples" / v["tts"]).exists() and (out / "samples" / v["vocoder"]).exists()
+        assert "val_a_mel" in v and "a_mel" in v
+    last = fake.uploads[-1]
+    assert last["repo"] == "me/hv" and "step 4" in last["message"]
+    assert {"ckpt.pt", "README.md", "versions.json", "metrics.jsonl", "samples/step0000004_tts.wav"} <= set(last["files"])
+    card = last["card"]
+    assert card.index("| 4 |") < card.index("| 2 |")            # newest first
+    assert card.count("<audio controls") == 4
+    assert "https://huggingface.co/me/hv/resolve/main/samples/step0000002_vocoder.wav" in card
+
+
+def test_a_version_recorded_during_an_upload_goes_up_on_wait(tmp_path):
+    import threading
+    gate = threading.Event()
+
+    class Slow(_FakeHub):
+        def upload_folder(self, **kw):
+            gate.wait(5)
+            super().upload_folder(**kw)
+
+    (tmp_path / "samples").mkdir()
+    slow = Slow()
+    pub = ht.HubPublisher("me/hv", tmp_path, "mini", 563785, 10, api=slow)
+    pub.publish(1, {"a_mel": 1.0})
+    pub.publish(2, {"a_mel": 0.9})                      # first upload still running
+    gate.set()
+    pub.wait()
+    assert [u["message"] for u in slow.uploads] == ["hyperVox-mini step 1", "hyperVox-mini step 2"]
+    assert "| 2 |" in slow.uploads[-1]["card"] and "| 1 |" in slow.uploads[-1]["card"]
+
+
+def test_genshin_lines_are_cleaned_and_merged_into_one_voice(tmp_path, monkeypatch):
+    import io as _io
+    import zipfile
+
+    assert ht._clean_line("<color=#37FFFF>Hello there,</color> traveler.") is None   # '#' inside markup
+    assert ht._clean_line("<i>Hello there,</i> traveler.") == "Hello there, traveler."
+    assert ht._clean_line("{NICKNAME}, look!") is None
+    assert ht._clean_line("...") is None and ht._clean_line("Hah!") is None
+
+    def wav(seconds):
+        buf = _io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(48000)
+            w.writeframes((np.ones(int(48000 * seconds)) * 1000).astype("<i2").tobytes())
+        return buf.getvalue()
+
+    def archive(path, lines):
+        with zipfile.ZipFile(path, "w") as z:
+            for i, (text, secs) in enumerate(lines):
+                z.writestr(f"{i:04x}.json", json.dumps({"transcription": text, "language": "English(US)"}))
+                z.writestr(f"{i:04x}.wav", wav(secs))
+
+    archive(tmp_path / "a.zip", [("Let us go to Mondstadt.", 1.2), ("Hm.", 1.0), ("Too short a line.", 0.3)])
+    archive(tmp_path / "b.zip", [("The Shogun is eternal.", 1.5)])
+    import huggingface_hub
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download",
+                        lambda repo, name, **kw: str(tmp_path / name.rsplit("/", 1)[-1]))
+    clips = list(ht.genshin_clips(archives=("x/a.zip", "x/b.zip")))
+    assert [c[1] for c in clips] == ["Let us go to Mondstadt.", "The Shogun is eternal."]
+    assert {c[4] for c in clips} == {"genshin-en-female"} and clips[0][3] == 48000
+    root = ht.write_store(tmp_path / "d", clips, val=0)
+    meta = json.loads((root / "meta.json").read_text())
+    assert meta["speakers"] == ["genshin-en-female"] and meta["sample_rate"] == 22050
+    assert ht.ClipStore(root).rows[0]["length"] == round(1.2 * 22050)
+
+
+def test_the_card_credits_genshin_when_it_is_in_the_data(tmp_path):
+    (tmp_path / "samples").mkdir()
+    pub = ht.HubPublisher("me/hv", tmp_path, "mini", 1, 10, api=_FakeHub(),
+                          speakers=["ljspeech", "tiny-voca-F2", "genshin-en-female"])
+    pub.publish(1, {})
+    pub.wait()
+    card = (tmp_path / "README.md").read_text()
+    assert "## Credits" in card and "COGNOSPHERE" in card and "Anne Yatco" in card and "all rights reserved" in card
+    plain = ht.HubPublisher("me/hv", tmp_path, "mini", 1, 10, api=_FakeHub(), speakers=["ljspeech"]).card()
+    assert "## Credits" not in plain
+
+
+def test_resume_takes_the_rng_state_back_to_the_cpu(tmp_path, monkeypatch):
+    """On a GPU, torch.load(map_location=cuda) puts the saved CPU RNG state on the GPU; resume must not choke."""
+    root = _store(tmp_path)
+    out = tmp_path / "run"
+    tc = ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=1, batch_size=2,
+                        segment=4096, log_every=1, save_every=1, sample_every=100, warmup=1, val_batches=1,
+                        threads=1)
+    ht.train(tc)
+    real_load = torch.load
+
+    def load_moving_tensors(*a, **k):          # stand-in for a device map: every tensor comes back as a copy
+        state = real_load(*a, **k)
+        state["rng_torch"] = state["rng_torch"].to(torch.int64)
+        return state
+
+    monkeypatch.setattr(torch, "load", load_moving_tensors)
+    ht.train(ht.TrainConfig(**{**vars(tc), "steps": 2}))
+    assert real_load(out / "ckpt.pt", weights_only=False)["step"] == 2

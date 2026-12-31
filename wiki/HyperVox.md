@@ -2,11 +2,17 @@
 
 New in 0.73.4.dev3, experimental. Module: `hypernix.models.hypervox`.
 
-hyperVox is a text-to-speech family. The `1m` preset turns text into 22.05 kHz
-audio with **1,175,339 parameters** on its inference path. It is sized to
-train in fp32 on one GTX 1080 (8 GB). This release has the architecture and the
-losses only: **no weights are trained yet**, and nothing here claims a
-quality level.
+hyperVox is a text-to-speech family with two presets. Both are sized to train
+in fp32 on one GTX 1080 (8 GB).
+
+| Preset | Inference parameters | Target |
+| --- | --- | --- |
+| `1m` (hyperVox) | 1,175,453 | 1.175M |
+| `mini` (hyperVox-mini) | 562,869 | 563.5K |
+
+`hypernix.models.hypervox_train` prepares LJSpeech and trains either preset
+(see [Training](#training)). No trained weights are published yet, and nothing
+here claims a quality level.
 
 ```python
 import torch
@@ -24,22 +30,35 @@ wav, mel = model.eval().synthesize(ids)   # noise until it is trained
 ## How it works
 
 ```
-characters ─► TextEncoder ─► DurationPredictor ─► length regulator
-                 (FFT blocks)                          │
-                                                       ▼
+characters ─► TextEncoder ─► DurationPredictor ─┐
+                 (FFT blocks)  pitch + energy ─────┴─► length regulator
+                               (VarianceAdaptor)              │
+                                                              ▼
 waveform ◄─ iSTFT ◄─ Vocoder (ConvNeXt) ◄─ log-mel ◄─ MelDecoder (FFT blocks)
 ```
 
-| Part | What it is | Parameters (`1m`) |
-| --- | --- | --- |
-| `encoder` | character embedding and 3 feed-forward Transformer blocks (self-attention plus conv FFN), d = 96 | 338,976 |
-| `duration` | 2 conv layers predicting `log(1 + frames)` per character | 55,969 |
-| `decoder` | 3 feed-forward Transformer blocks and a projection to 80 mel bands | 342,896 |
-| `vocoder` | Vocos-style: 3 ConvNeXt blocks predict STFT magnitude and phase, inverse STFT (n_fft 1024, hop 256) | 437,498 |
-| **inference total** | | **1,175,339** |
-| `aligner` (training only) | RAD-TTS-style key/query convs scoring each (mel frame, character) pair | 128,848 |
-| `Discriminator` (training only, separate module) | multi-period (2, 3, 5, 7, 11) and multi-resolution spectrogram | 240,864 |
+| Part | What it is | `1m` | `mini` |
+| --- | --- | --- | --- |
+| `encoder` | character embedding and feed-forward Transformer blocks (self-attention plus conv FFN): 3 at d = 96 (`1m`), 2 at d = 64 (`mini`) | 302,016 | 102,400 |
+| `duration` | 2 conv layers predicting `log(1 + frames)` per character | 55,969 | 25,025 |
+| `variance` | pitch and energy predictors (2 conv layers each) and their embeddings, added back to the encoder output | 86,370 | 33,442 |
+| `decoder` | 3 feed-forward Transformer blocks and a projection to 80 mel bands | 305,936 | 154,896 |
+| `vocoder` | Vocos-style: 3 ConvNeXt blocks (width 128 / 80) predict STFT magnitude and phase, inverse STFT (n_fft 1024, hop 256) | 425,162 | 247,106 |
+| **inference total** | | **1,175,453** | **562,869** |
+| `aligner` (training only) | RAD-TTS-style key/query convs scoring each (mel frame, character) pair | 128,848 | 92,944 |
+| `Discriminator` (training only, separate module) | multi-period (2, 3, 5, 7, 11) and multi-resolution spectrogram | 240,864 | 240,864 |
 
+- **Pitch and energy (intonation).** Without them the decoder has to guess
+  the melody of a sentence, and speech comes out flat. `pitch_track` measures
+  the pitch of every frame during training, on the GPU (YIN: the first dip of
+  the normalised difference function under 0.25, refined to its minimum, so
+  there are no octave errors). Frame pitch and loudness are averaged per
+  character over the learned alignment. Two predictors learn them from text,
+  and their values are embedded and added to the encoder output, as in
+  FastPitch / FastSpeech 2. Training feeds the measured values in; synthesis
+  uses the predicted ones. `synthesize(pitch_shift=semitones,
+  pitch_range=factor)` moves or widens the voice's pitch. Configs saved
+  before this have `variance: false` and load as they were.
 - **Text is characters, not phonemes.** The model needs no espeak (GPL) or
   other G2P tool. `HyperVoxTokenizer` strips accents, lower-cases, spells out
   integers (including `1,205`) and turns any character outside its 40
@@ -82,13 +101,89 @@ them again before training.
 
 CC BY 4.0 needs attribution in the model card.
 
-## Training on a GTX 1080 (planned)
+## Training
+
+`pip install 'hypernix[tts]'` adds pyarrow, which reading the Hub's Parquet
+export needs. Then:
+
+```bash
+# once: download LJSpeech (about 3.8 GB) and write it as int16 audio plus an index
+python -m hypernix.models.hypervox_train prepare --out data/ljspeech
+
+# train hyperVox-mini on the GTX 1080; run the same command again to resume
+python -m hypernix.models.hypervox_train train --data data/ljspeech \
+    --out runs/hypervox-mini --preset mini --device cuda
+```
+
+To train on more than one voice, name the sets:
+`prepare --datasets ljspeech,tiny-voca`. Each becomes its own speaker, the
+model gets a speaker embedding (`n_speakers`, 64 parameters per voice on
+`mini`), and validation holds out `--val` clips per speaker.
+
+| `--datasets` name | Source | Licence | What is kept |
+| --- | --- | --- | --- |
+| `ljspeech` | `keithito/lj_speech` | Unlicense (public domain) | everything (one female speaker) |
+| `tiny-voca` | `n4ze3m/tiny-voca` | CC BY 4.0 | the female voice F2, and only clips whose ASR check scored a WER of 0.1 or less. It is synthetic speech made with Qwen3-TTS from LibriTTS-R text. |
+| `genshin` | `simon3000/genshin-voice` | **All rights reserved** (COGNOSPHERE) | the English (US) lines of Lumine ("Heroine"), Amber, Jean and Raiden Shogun (with "Ei"), merged into one voice. Lines with markup, placeholders or fewer than two words, and clips under 0.8 s, are dropped. |
+
+`genshin` is not openly licensed: the voice lines belong to the game's
+publisher. Use it only where you are entitled to. The four characters are
+merged into one speaker, so a trained model has no switch for any one
+character's voice. With `--hub-repo`, the model card gets a Credits section:
+Genshin Impact, © COGNOSPHERE (HoYoverse); English voices Sarah Miller-Crews
+(Lumine), Kelly Baskin (Amber), Stephanie Southerland (Jean) and Anne Yatco
+(Raiden Shogun / Ei), per the published cast; and the dataset's collectors.
+
+Audio at another rate (tiny-voca is 24 kHz) is resampled to 22,050 Hz with
+scipy's polyphase filter when scipy is installed. tiny-voca is FLAC, which
+`soundfile` reads.
+
+On a GPU below compute capability 7.5, such as the GTX 1080, the trainer
+switches cuDNN off. cuDNN 9.x refuses those cards, while PyTorch's own CUDA
+kernels still run on them.
+
+One loop trains both halves from the same batches:
+
+- **Acoustic model** on whole utterances (up to `--max-seconds`, default 12).
+  The binarisation loss starts at `--bin-start` (5,000).
+- **Vocoder** on random `--segment`-sample crops of the real audio (8,192). The
+  discriminator and the GAN losses run from the first step (`--disc-start 0`),
+  as HiFi-GAN and Vocos train. A later start trains faster at first, but the
+  vocoder sounds buzzy until the GAN begins.
+
+The defaults are batch 16, 200,000 steps and AdamW. The acoustic learning
+rate is 1e-3 and the vocoder's 5e-4, each with a 2,000-step warmup and a
+cosine decay to 10%. Every option has a `--flag`; see `--help`.
+
+The run directory holds:
+
+- `ckpt.pt`: model, discriminator, optimisers, schedulers, step and RNG.
+  It is written atomically every `--save-every` steps and on Ctrl-C, and
+  `train` resumes from it.
+- `model/`: the latest weights (`HyperVoxModel.from_pretrained`).
+- `metrics.jsonl`: losses, learning rate and seconds per step. Validation
+  losses on the 100 held-out clips are added at each save.
+- `samples/`: every `--sample-every` steps, a synthesised sentence
+  (`*_tts.wav`) and a vocoder resynthesis of a held-out clip (`*_vocoder.wav`).
+
+With `--hub-repo you/hypervox-mini`, every checkpoint is also uploaded to that
+Hub repo as a new version, in a background thread so training does not wait.
+Each version gets its own samples, synthesised at that step: the test sentence
+and a vocoder resynthesis of a held-out clip. The model card shows every version
+newest first, with its losses and audio players, and `versions.json` holds the
+same table as data. Create the repo first (private is fine) and log in with
+`hf auth login`.
+
+GTX 1080 notes:
 
 - Use fp32. Pascal has no tensor cores and runs fp16 slowly.
-- One acoustic step at batch 16 with 10-second clips peaked at about 1.7 GB of
-  process memory on CPU. It has not been measured on a GTX 1080 yet.
-- `maximum_path` runs on the CPU in a Python loop over frames. It is the
-  slowest part of a step and the first thing to move to a kernel or Numba
-  if it limits throughput.
-- Save and load with `save_pretrained(dir)` / `HyperVoxModel.from_pretrained(dir)`
-  (`config.json` plus `model.safetensors`).
+- One `1m` acoustic step at batch 16 with 10-second clips peaked at about
+  1.7 GB of process memory on CPU. Neither preset has been measured on a
+  GTX 1080 yet.
+- `maximum_path` runs in NumPy on the CPU for the whole batch at once. As GPU
+  kernels it spent most of each step on launch overhead.
+- Measured on a GTX 1080 with cuDNN off, `mini` with 2 speakers, batch 16 of
+  8-second clips, before pitch and energy were added: **0.20 s per step**
+  without the discriminator and **0.65 s** with it, at 1.8 GB peak
+  GPU memory. The discriminator's 2-D convolutions are what slow the GAN phase
+  without cuDNN.
