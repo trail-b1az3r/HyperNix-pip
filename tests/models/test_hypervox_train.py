@@ -404,3 +404,21 @@ def test_anispeech_keeps_voices_by_pitch(tmp_path, monkeypatch):
     clips = list(ht.anispeech_clips(shards=1))
     assert [c[1] for c in clips] == [f"high {i}." for i in range(5)]    # low voice and the 1-clip voice dropped
     assert {c[4] for c in clips} == {"anispeech-female"}
+
+
+def test_a_new_learning_rate_takes_effect_on_resume(tmp_path):
+    root = _store(tmp_path)
+    out = tmp_path / "run"
+    common = dict(data=str(root), out=str(out), preset="mini", device="cpu", batch_size=2, segment=4096,
+                  log_every=1, save_every=100, sample_every=100, warmup=1, val_batches=1, threads=1)
+    ht.train(ht.TrainConfig(steps=2, lr=1e-3, voc_lr=5e-4, **common))
+    trainer = ht._Trainer(ht.TrainConfig(steps=10, lr=3e-4, voc_lr=1.5e-4, **common))
+    assert trainer.step == 2
+    assert trainer.scheds[0].base_lrs == [3e-4] and trainer.scheds[1].base_lrs == [1.5e-4]
+    factor = trainer.scheds[0].lr_lambdas[0](trainer.scheds[0].last_epoch)
+    assert abs(trainer.opt_a.param_groups[0]["lr"] - 3e-4 * factor) < 1e-12
+    trainer.run()                                                   # and training goes on with it
+    lr_logged = [json.loads(x)["lr"] for x in (out / "metrics.jsonl").read_text().splitlines()][-1]
+    assert lr_logged <= 3e-4 + 1e-12
+    same = ht._Trainer(ht.TrainConfig(steps=10, lr=3e-4, voc_lr=1.5e-4, **common))   # unchanged: left alone
+    assert same.scheds[0].base_lrs == [3e-4]

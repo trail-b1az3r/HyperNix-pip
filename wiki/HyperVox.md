@@ -168,6 +168,17 @@ The run directory holds:
 - `samples/`: every `--sample-every` steps, a synthesised sentence
   (`*_tts.wav`) and a vocoder resynthesis of a held-out clip (`*_vocoder.wav`).
 
+**Changing the learning rate on resume.** `--lr` and `--voc-lr` take effect
+when a run resumes, keeping the schedule's shape and position. Before this,
+the scheduler restored its saved base rates and ignored them. On the GTX 1080
+run of `mini` with 3 voices, validation mel loss went from 1.03 to 0.65 in the
+first 20,000 steps and only to 0.62 over the next 29,000. Every part's weights
+still moved 13–27% per 10,000 steps, and the TTS samples wandered from version
+to version instead of converging: the cosine schedule had the acoustic rate
+still near its 1e-3 peak. That run resumed at step 49,000 with `--lr 3e-4
+--voc-lr 1.5e-4`. A 563K-parameter model will still plateau earlier than a
+large one.
+
 **Phases.** `--init-from RUN` starts a new run from a finished one: its
 weights (from `model-merged/` when it merged), its discriminator, fresh
 optimisers with their own warmup, and its step count and version history, so
