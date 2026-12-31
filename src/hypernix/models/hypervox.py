@@ -47,7 +47,7 @@ import json
 import math
 import re
 import unicodedata
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -83,6 +83,7 @@ __all__ = [
     "vocoder_losses",
     "discriminator_loss",
     "preset",
+    "merge_voices",
 ]
 
 ARCH = "hypervox"
@@ -747,6 +748,29 @@ class HyperVoxModel(nn.Module):
         model = cls(cfg)
         model.load_state_dict(load_file(str(path / "model.safetensors"), device=str(device)))
         return model.to(device)
+
+
+@torch.no_grad()
+def merge_voices(model: HyperVoxModel, weights: list[float] | None = None) -> HyperVoxModel:
+    """A one-voice copy of a multi-speaker model: its voices blended into a single voice.
+
+    The speaker vector is added straight after the encoder's final LayerNorm, so a weighted mean
+    of the speaker embeddings folds exactly into that LayerNorm's bias. The copy has
+    ``n_speakers=1`` and no speaker embedding, and speaks exactly as the original would with the
+    blended speaker vector. ``weights`` (one per voice, default equal) set the blend.
+    """
+    if model.speaker is None:
+        raise ValueError("this model has one voice already")
+    table = model.speaker.weight
+    w = torch.ones(table.shape[0]) if weights is None else torch.tensor(weights, dtype=torch.float32)
+    if w.shape != (table.shape[0],) or bool((w < 0).any()) or float(w.sum()) <= 0:
+        raise ValueError(f"need {table.shape[0]} non-negative weights that are not all zero")
+    blend = (w.to(table) / w.sum()) @ table
+    merged = HyperVoxModel(replace(model.cfg, n_speakers=1, name=model.cfg.name + "-merged"))
+    state = {k: v for k, v in model.state_dict().items() if not k.startswith("speaker.")}
+    merged.load_state_dict(state)
+    merged.encoder.norm.bias.add_(blend)
+    return merged.to(table.device).train(model.training)
 
 
 # ---------------------------------------------------------------------------
