@@ -348,6 +348,7 @@ class TrainConfig:
     warmup: int = 2000
     bin_start: int = 5000
     disc_start: int = 0             # the GAN from the first step, as HiFi-GAN and Vocos train
+    disc_every: int = 1             # GAN losses and the discriminator update on every k-th step only
     grad_clip: float = 1.0
     log_every: int = 50
     save_every: int = 1000
@@ -478,7 +479,11 @@ class _Trainer:
         self.opt_a.step()
         log.update({f"a_{k}": float(v.detach()) for k, v in la.items()})
 
-        gan = self.step >= self.tc.disc_start
+        # the discriminator is most of a step's cost on a GPU without cuDNN (its 2-D convolutions fall
+        # back to PyTorch's own kernels); --disc-every k runs it, and the adversarial and
+        # feature-matching losses, on every k-th step, while mel and STFT losses run on all of them
+        gan = (self.step >= self.tc.disc_start
+               and (self.step - self.tc.disc_start) % max(1, self.tc.disc_every) == 0)
         real = b["crops"]
         fake = self.model.vocoder(self.mel_fn(real))
         if gan:
