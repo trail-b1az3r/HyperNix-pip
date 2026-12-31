@@ -293,3 +293,114 @@ def test_an_interrupted_run_does_not_merge(tmp_path):
     trainer.train_step = stop_after_two
     trainer.run()
     assert trainer.step == 2 and not (out / "model-merged").exists()
+
+
+def _voice_clips(prefix, speaker, n=6, f0=220.0, seconds=0.5, rate=22050):
+    t = np.arange(int(rate * seconds)) / rate
+    tone = (0.3 * np.sin(2 * np.pi * f0 * t) + 0.15 * np.sin(4 * np.pi * f0 * t)) * 32767
+    return [(f"{prefix}{i}", f"{prefix} clip {i}.", tone.astype(np.int16), rate, speaker) for i in range(n)]
+
+
+def test_a_phase_continues_a_finished_merged_run(tmp_path, monkeypatch):
+    base = ht.write_store(tmp_path / "base", _voice_clips("a", "ljspeech") + _voice_clips("b", "genshin-en-female"),
+                          val=1)
+    fake = _FakeHub()
+    real_init = ht.HubPublisher.__init__
+    monkeypatch.setattr(ht.HubPublisher, "__init__", lambda self, *a, **k: real_init(self, *a, **{**k, "api": fake}))
+    common = dict(preset="mini", device="cpu", batch_size=2, segment=4096, log_every=1, sample_every=100,
+                  warmup=1, val_batches=1, threads=1, hub_repo="me/hv")
+    ht.train(ht.TrainConfig(data=str(base), out=str(tmp_path / "run1"), steps=2, save_every=2, **common))
+    assert (tmp_path / "run1" / "model-merged").exists()
+
+    phase = ht.write_store(tmp_path / "phase", _voice_clips("c", "librivox-characters-female"), val=1)
+    ht.train(ht.TrainConfig(data=str(phase), out=str(tmp_path / "run2"), steps=2, save_every=1,
+                            init_from=str(tmp_path / "run1"), **common))
+    versions = json.loads((tmp_path / "run2" / "versions.json").read_text())
+    assert [v["step"] for v in versions] == [2, 3, 4]                     # history carried on, numbering continues
+    assert (tmp_path / "run2" / "samples" / "step0000004_tts.wav").exists()
+    state = torch.load(tmp_path / "run2" / "ckpt.pt", weights_only=True)
+    assert state["step"] == 2 and state["step_offset"] == 2
+    assert state["sources"] == ["ljspeech", "genshin-en-female", "librivox-characters-female"]
+    card = fake.uploads[-1]["card"]
+    assert "COGNOSPHERE" in card and "LibriVox volunteers" in card and "librivox-character-voices" in card
+    assert "step **4**" in card and "of 4" in card
+    # it really started from the merged weights, not from scratch
+    merged = hv.HyperVoxModel.from_pretrained(tmp_path / "run1" / "model-merged")
+    fresh = hv.HyperVoxModel(hv.preset("mini"))
+    phase_model = hv.HyperVoxModel.from_pretrained(tmp_path / "run2" / "model")
+    w = "encoder.embed.weight"
+    assert (phase_model.state_dict()[w] - merged.state_dict()[w]).abs().mean() < \
+        (phase_model.state_dict()[w] - fresh.state_dict()[w]).abs().mean()
+    # resuming the phase keeps its numbering
+    ht.train(ht.TrainConfig(data=str(phase), out=str(tmp_path / "run2"), steps=3, save_every=1,
+                            init_from=str(tmp_path / "run1"), **common))
+    assert [v["step"] for v in json.loads((tmp_path / "run2" / "versions.json").read_text())][-1] == 5
+
+
+def test_a_phase_refuses_a_run_with_several_unmerged_voices(tmp_path):
+    base = ht.write_store(tmp_path / "base", _voice_clips("a", "x") + _voice_clips("b", "y"), val=1)
+    common = dict(preset="mini", device="cpu", batch_size=2, segment=4096, log_every=1, sample_every=100,
+                  warmup=1, val_batches=1, threads=1)
+    trainer = ht._Trainer(ht.TrainConfig(data=str(base), out=str(tmp_path / "run1"), steps=5, **common))
+    trainer.save()                                   # a 2-voice run that has not finished, so has no model-merged/
+    phase = ht.write_store(tmp_path / "phase", _voice_clips("c", "z"), val=1)
+    with pytest.raises(SystemExit, match="n_speakers"):
+        ht._Trainer(ht.TrainConfig(data=str(phase), out=str(tmp_path / "run2"), steps=2,
+                                   init_from=str(tmp_path / "run1"), **common))
+
+
+def test_librivox_keeps_female_clips_up_to_30_seconds(tmp_path, monkeypatch):
+    import huggingface_hub
+    rows = [
+        {"file_name": "data/a.wav", "id": "a", "gender": "female", "transcript": "Good morning, sir.", "duration_s": 1.0},
+        {"file_name": "data/b.wav", "id": "b", "gender": "male", "transcript": "Hello.", "duration_s": 1.0},
+        {"file_name": "data/c.wav", "id": "c", "gender": "female", "transcript": "Far too long.", "duration_s": 31.0},
+    ]
+    (tmp_path / "data").mkdir()
+    (tmp_path / "metadata.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+    for r in rows:
+        with wave.open(str(tmp_path / r["file_name"]), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(24000)
+            w.writeframes(np.zeros(24000, "<i2").tobytes())
+    seen = {}
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda repo, name, **kw: str(tmp_path / name))
+
+    def snap(repo, **kw):
+        seen["patterns"] = kw["allow_patterns"]
+        return str(tmp_path)
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", snap)
+    clips = list(ht.librivox_clips())
+    assert [c[1] for c in clips] == ["Good morning, sir."] and clips[0][4] == "librivox-characters-female"
+    assert seen["patterns"] == ["data/a.wav"]                       # only the female clip is downloaded
+
+
+def test_anispeech_keeps_voices_by_pitch(tmp_path, monkeypatch):
+    pa = pytest.importorskip("pyarrow")
+    import io as _io
+
+    import huggingface_hub
+    import pyarrow.parquet as pq
+
+    def wav_bytes(f0):
+        t = np.arange(16000) / 16000
+        pcm = ((0.3 * np.sin(2 * np.pi * f0 * t) + 0.15 * np.sin(4 * np.pi * f0 * t)) * 32767).astype("<i2")
+        buf = _io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(pcm.tobytes())
+        return buf.getvalue()
+
+    rows = ([{"audio": {"bytes": wav_bytes(260), "path": None}, "caption": f"high {i}.", "voice": "7"} for i in range(5)]
+            + [{"audio": {"bytes": wav_bytes(120), "path": None}, "caption": f"low {i}.", "voice": "3"} for i in range(5)]
+            + [{"audio": {"bytes": wav_bytes(250), "path": None}, "caption": "few.", "voice": "9"}])
+    (tmp_path / "data").mkdir()
+    pq.write_table(pa.Table.from_pylist(rows), tmp_path / "data" / "ENGLISH-00000-of-00038.parquet")
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda repo, name, **kw: str(tmp_path / name))
+    clips = list(ht.anispeech_clips(shards=1))
+    assert [c[1] for c in clips] == [f"high {i}." for i in range(5)]    # low voice and the 1-clip voice dropped
+    assert {c[4] for c in clips} == {"anispeech-female"}
