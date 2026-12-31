@@ -231,3 +231,16 @@ def test_resume_takes_the_rng_state_back_to_the_cpu(tmp_path, monkeypatch):
     monkeypatch.setattr(torch, "load", load_moving_tensors)
     ht.train(ht.TrainConfig(**{**vars(tc), "steps": 2}))
     assert real_load(out / "ckpt.pt", weights_only=False)["step"] == 2
+
+
+def test_disc_every_runs_the_gan_on_every_kth_step_only(tmp_path):
+    root = _store(tmp_path)
+    out = tmp_path / "run"
+    ht.train(ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=5, batch_size=2,
+                            segment=4096, log_every=1, save_every=100, sample_every=100, warmup=1, val_batches=1,
+                            threads=1, disc_start=1, disc_every=2))
+    lines = [json.loads(x) for x in (out / "metrics.jsonl").read_text().splitlines()]
+    # the step counter is 0-based inside train_step: logged step n ran with step n - 1
+    assert [("d_loss" in x, "v_adv" in x) for x in lines] == [(False, False), (True, True), (False, False),
+                                                             (True, True), (False, False)]
+    assert all("v_mel" in x and "v_stft" in x for x in lines)        # the reconstruction losses run every step

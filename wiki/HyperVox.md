@@ -187,3 +187,12 @@ GTX 1080 notes:
   without the discriminator and **0.65 s** with it, at 1.8 GB peak
   GPU memory. The discriminator's 2-D convolutions are what slow the GAN phase
   without cuDNN.
+- Profiled on a GTX 1080 with real batches (`mini` with pitch and energy, 3
+  voices, batch 16), the discriminator is **86% of a step**: 0.94 s for its
+  update and 0.68 s for the vocoder's adversarial and feature-matching losses,
+  against 0.26 s for everything else. The spectrogram discriminators cost
+  most (0.13 s a pass at n_fft 2048); the period ones cost 0.006 s each.
+  `--disc-every 4` runs the GAN on every 4th step, and the mel and STFT
+  losses on every step, for about 0.66 s a step instead of 1.88 s at the same
+  clock. It is a training option, so a run can resume with it from its
+  checkpoint. The discriminator then gets a quarter as many updates.
