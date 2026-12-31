@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "4489b041a0b348cb4dfb1a42f871b8f71ac1a73c",
+  "commit": "c94aaa16af1cc434fa5c0d05bce24da57ec97e53",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -32202,7 +32202,7 @@
     {
       "module": "hypernix.models.hypervox_train",
       "source": "src/hypernix/models/hypervox_train.py",
-      "line_count": 700,
+      "line_count": 813,
       "summary": "hypernix.models.hypervox_train \u2014 prepare data for and train a hyperVox model.",
       "api": [
         {
@@ -32235,35 +32235,49 @@
         },
         {
           "kind": "function",
+          "name": "librivox_clips",
+          "signature": "def librivox_clipscache_dir: str | None=None, revision: str=LIBRIVOX_REVISION, max_seconds: float=30.0",
+          "line": 265,
+          "doc": "librivox-character-voices' female clips (CC0 / CC BY 4.0), as ONE voice (``librivox-characters-female``)."
+        },
+        {
+          "kind": "function",
+          "name": "anispeech_clips",
+          "signature": "def anispeech_clipsshards: int=8, min_f0: float=185.0, min_clips: int=5, cache_dir: str | None=None, revision: str=ANISPEECH_REVISION",
+          "line": 289,
+          "doc": "Part of AniSpeech (the first ``shards`` of its 38 Parquet files), female voices only, as ONE voice."
+        },
+        {
+          "kind": "function",
           "name": "prepare",
           "signature": "def prepareout: str | Path, datasets: list[str] | tuple[str, ...]=('ljspeech',), val: int=100, cache_dir: str | None=None -> Path",
-          "line": 252,
+          "line": 334,
           "doc": "Download the named :data:`SOURCES` and write them as one :class:`ClipStore`, one speaker each."
         },
         {
           "kind": "function",
           "name": "prepare_ljspeech",
           "signature": "def prepare_ljspeechout: str | Path, shards: int=LJSPEECH_SHARDS, val: int=100, cache_dir: str | None=None, revision: str=LJSPEECH_REVISION -> Path",
-          "line": 266,
+          "line": 348,
           "doc": "Download LJSpeech's Parquet export and write it as a :class:`ClipStore`."
         },
         {
           "kind": "class",
           "name": "ClipStore",
           "signature": "class ClipStore",
-          "line": 272,
+          "line": 354,
           "doc": "Clips from :func:`write_store`, read straight from a memory map.",
           "methods": [
             {
               "name": "wav",
               "signature": "def wavself, i: int -> np.ndarray",
-              "line": 290,
+              "line": 372,
               "doc": ""
             },
             {
               "name": "batches",
               "signature": "def batchesself, batch_size: int, rng: random.Random, max_seconds: float=12.0",
-              "line": 294,
+              "line": 376,
               "doc": "Endless length-bucketed batches of indices: similar lengths together, order shuffled."
             }
           ]
@@ -32272,14 +32286,14 @@
           "kind": "function",
           "name": "collate",
           "signature": "def collatestore: ClipStore, idx: list[int], cfg: hv.HyperVoxConfig, segment: int, rng: random.Random -> dict[str, torch.Tensor]",
-          "line": 310,
+          "line": 392,
           "doc": ""
         },
         {
           "kind": "class",
           "name": "TrainConfig",
           "signature": "class TrainConfig",
-          "line": 337,
+          "line": 419,
           "doc": "",
           "methods": []
         },
@@ -32287,25 +32301,25 @@
           "kind": "class",
           "name": "HubPublisher",
           "signature": "class HubPublisher",
-          "line": 669,
+          "line": 789,
           "doc": "Uploads a run directory to a Hub repo after every checkpoint, one version per checkpoint.",
           "methods": [
             {
               "name": "card",
               "signature": "def cardself -> str",
-              "line": 704,
+              "line": 825,
               "doc": ""
             },
             {
               "name": "publish",
               "signature": "def publishself, step: int, log: dict[str, Any] -> None",
-              "line": 728,
+              "line": 854,
               "doc": ""
             },
             {
               "name": "wait",
               "signature": "def waitself -> None",
-              "line": 754,
+              "line": 880,
               "doc": "Finish uploading, including a version recorded while the last upload was running."
             }
           ]
@@ -32314,14 +32328,14 @@
           "kind": "function",
           "name": "train",
           "signature": "def traintc: TrainConfig -> Path",
-          "line": 763,
+          "line": 889,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 773,
+          "line": 899,
           "doc": ""
         }
       ],
@@ -32342,6 +32356,38 @@
         }
       ],
       "changes": [
+        {
+          "sha": "a2cd4ab6",
+          "date": "2026-12-31",
+          "author": "Claude",
+          "subject": "hyperVox trainer: phases (--init-from), librivox-characters and anispeech",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def librivox_clips(cache_dir: str | None = None, revision: str = LIBRIVOX_REVISION, max_seconds: float = 30.0):"
+            },
+            {
+              "kind": "added",
+              "text": "def _median_pitch(pcm: np.ndarray, sr: int) -> float:"
+            },
+            {
+              "kind": "added",
+              "text": "def anispeech_clips(shards: int = 8, min_f0: float = 185.0, min_clips: int = 5, cache_dir: str | None = None,"
+            },
+            {
+              "kind": "added",
+              "text": "def rows():"
+            },
+            {
+              "kind": "added",
+              "text": "def shown_step(self) -> int:"
+            },
+            {
+              "kind": "added",
+              "text": "def _init_from(self, run: Path) -> None:"
+            }
+          ]
+        },
         {
           "sha": "08f3592c",
           "date": "2026-12-31",
@@ -32451,50 +32497,6 @@
             {
               "kind": "added",
               "text": "def _tts_cell(self, v: dict[str, Any]) -> str:"
-            }
-          ]
-        },
-        {
-          "sha": "7f6625c1",
-          "date": "2026-12-30",
-          "author": "Claude",
-          "subject": "hyperVox trainer: --hub-repo uploads every checkpoint as a version with samples",
-          "api_changes": [
-            {
-              "kind": "added",
-              "text": "def checkpoint(self) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "class HubPublisher:"
-            },
-            {
-              "kind": "added",
-              "text": "def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, api: Any = None) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def _audio(self, name: str) -> str:"
-            },
-            {
-              "kind": "added",
-              "text": "def card(self) -> str:"
-            },
-            {
-              "kind": "added",
-              "text": "def f(v: dict[str, Any], key: str) -> str:"
-            },
-            {
-              "kind": "added",
-              "text": "def publish(self, step: int, log: dict[str, Any]) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def _upload(self, step: int) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def wait(self) -> None:"
             }
           ]
         }
