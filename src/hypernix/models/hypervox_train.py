@@ -562,6 +562,19 @@ class _Trainer:
             getattr(self, name).load_state_dict(state[name])
         for s, sd in zip(self.scheds, state["scheds"], strict=True):
             s.load_state_dict(sd)
+        # a scheduler restores the base rates it was built with, so a changed --lr / --voc-lr would
+        # be ignored on resume; set the new peaks (the schedule's shape and position are kept)
+        saved = state.get("train", {})
+        for sched, key in ((self.scheds[0], "lr"), (self.scheds[1], "voc_lr"), (self.scheds[2], "voc_lr")):
+            new = float(getattr(self.tc, key))
+            if key in saved and abs(float(saved[key]) - new) > 1e-12:
+                sched.base_lrs = [new for _ in sched.base_lrs]
+                factor = sched.lr_lambdas[0](sched.last_epoch)
+                for group in sched.optimizer.param_groups:
+                    group["lr"] = new * factor
+        if any(k in saved and abs(float(saved[k]) - float(getattr(self.tc, k))) > 1e-12 for k in ("lr", "voc_lr")):
+            print(f"learning rates changed on resume: lr {saved.get('lr')} -> {self.tc.lr}, "
+                  f"voc_lr {saved.get('voc_lr')} -> {self.tc.voc_lr}", file=sys.stderr)
         self.step = int(state["step"])
         self.step_offset = int(state.get("step_offset", 0))
         self.sources = list(state.get("sources", self.sources))
