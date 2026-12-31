@@ -76,10 +76,10 @@ dependencies = [
 llama-cpp = ["llama-cpp-python>=0.2.90"]
 # tokenizers is named so it stays below 1: 1.0 removed the API HyperNix uses
 # (Tokenizer.encode/decode, trainers). See hypernix.system.deps.TOKENIZERS_SPEC.
-train = ["transformers>=5.10", "tokenizers>=0.20,<1", "accelerate>=0.33"]
+train = ["transformers>=5.10", "tokenizers>=0.20,<2", "accelerate>=0.33"]
 # 0.73.2: `benchie lm-eval` (EleutherAI's lm-evaluation-harness on HyperNix models).
 lmeval = ["lm-eval>=0.4.5"]
-wrap = ["transformers>=5.10", "tokenizers>=0.20,<1", "safetensors>=0.4"]
+wrap = ["transformers>=5.10", "tokenizers>=0.20,<2", "safetensors>=0.4"]
 # 0.73.4.dev3: hyperVox TTS data preparation reads the Hub's Parquet export
 # (hypernix.models.hypervox_train prepare). The model and the trainer need only torch.
 tts = ["pyarrow>=15"]
