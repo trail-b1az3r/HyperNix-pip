@@ -13,18 +13,25 @@
       "heading": "0.73.4.dev3 \u2014 2026-12-30",
       "date": "2026-12-30",
       "title": "",
-      "summary": "Two T1 fixes left open by 0.73.4.dev2, and CI that is no longer red when GitHub is short of macOS runners.",
+      "summary": "Two T1 fixes left open by 0.73.4.dev2, and CI that is no longer red when GitHub is short of macOS runners. Also the new hyperVox text-to-speech family.",
       "patch": null,
       "headline": "",
       "highlights": [
+        "hyperVox, a text-to-speech model family (experimental, architecture only). hypernix.models.hypervox turns text into 22.05 kHz audio with 1,175,339 inference parameters in the 1m preset. It has a character encoder, a learned alignment (forward-sum loss plus monotonic alignment\u2026",
         "Operator-forced limits apply to servers, and everywhere a key is used. A limit on a server (subject_type: \"server\") was stored and never looked up. On this server's own id (T1_SERVER_ID) it now covers every request the server authenticates; on another server's id, the requests\u2026",
         "POST /backup/restore?confirm=true restores the model registry. It reported success and changed nothing. The models go back in memory and in the registry file, and a snapshot with an entry that cannot be read is refused whole. Snapshots now hold the network policy, as the\u2026",
         "A HyperLink disk image is checked again when the macOS runner is still holding the file, instead of failing the release.",
-        "CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub drops a macOS job that waits about 20 minutes for a runner, so CI on main was red with no test failing.",
-        "A macOS job GitHub never started, the iPhone simulator's included, is queued again, up to twice. One that ran and failed is not, and a Python that never got a Mac still fails CI.",
-        "A CI run replaced by a newer push stops, instead of carrying on through every stage while the new run waits for it."
+        "New [HyperVox](HyperVox.md) page; the hyperVox row is in [Architectures](Architectures.md).",
+        "CI runs the macOS tests in 4 jobs, one per Python version, instead of 28. The same tests run, each series still in its own pytest process. GitHub drops a macOS job that waits about 20 minutes for a runner, so CI on main was red with no test failing."
       ],
       "changes": [
+        {
+          "symbol": "",
+          "label": "feature",
+          "category": "Features",
+          "text": "hyperVox, a text-to-speech model family (experimental, architecture only). hypernix.models.hypervox turns text into 22.05 kHz audio with 1,175,339 inference parameters in the 1m preset. It has a character encoder, a learned alignment (forward-sum loss plus monotonic alignment\u2026",
+          "details": []
+        },
         {
           "symbol": "",
           "label": "security",
@@ -44,6 +51,13 @@
           "label": "fix",
           "category": "Fixes",
           "text": "A HyperLink disk image is checked again when the macOS runner is still holding the file, instead of failing the release.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "docs",
+          "category": "Documentation",
+          "text": "New [HyperVox](HyperVox.md) page; the hyperVox row is in [Architectures](Architectures.md).",
           "details": []
         },
         {
@@ -72,6 +86,13 @@
           "label": "tests",
           "category": "Tests",
           "text": "tests/t1api/test_credential_boundaries.py covers limits on servers and on HyperLink; tests/t1api/test_v0721_api_waiter.py covers restoring.",
+          "details": []
+        },
+        {
+          "symbol": "",
+          "label": "tests",
+          "category": "Tests",
+          "text": "tests/models/test_hypervox.py checks the hyperVox parameter budget, checks alignment search against brute force, and covers training-pass gradients, the vocoder and discriminator losses, synthesis and checkpoint round-trips.",
           "details": []
         }
       ]
