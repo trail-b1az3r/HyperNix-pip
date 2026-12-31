@@ -243,10 +243,92 @@ def genshin_clips(archives: tuple[str, ...] = GENSHIN_ARCHIVES, cache_dir: str |
         print(f"  genshin {n + 1}/{len(archives)} {name}: {kept} kept, {skipped} skipped", file=sys.stderr)
 
 
+LIBRIVOX_REPO = "RPGForgeAI/librivox-character-voices"
+LIBRIVOX_REVISION = "ef2ee86e4fb6884c62fcd26aa11908a174304bc5"
+ANISPEECH_REPO = "ShoukanLabs/AniSpeech"
+ANISPEECH_REVISION = "a920e2242afeea39557fc7185997e850adb634eb"
+ANISPEECH_SHARDS = 38
+LIBRIVOX_CREDITS = (
+    "LibriVox Character Voices (RPGForgeAI): its LibriVox drama clips are CC0, cut from LibriVox full-cast "
+    "readings, with thanks to the LibriVox volunteers (the dataset names each clip's book and reader). Its "
+    "LibriTTS-R clips (Koizumi et al., 2023) and VCTK clips (Yamagishi, Veaux and MacDonald, University of "
+    "Edinburgh, 2019) are CC BY 4.0. Only the female voices are used, blended into one voice and not to "
+    "impersonate any reader."
+)
+ANISPEECH_CREDITS = (
+    "AniSpeech (ShoukanLabs), released under the MIT licence according to its dataset card. Its clips are English "
+    "anime voice acting, and the rights in that audio belong to its owners. Only part of it is used: voices "
+    "whose median pitch is 185 Hz or more, as a stand-in for female voices, since it has no gender labels."
+)
+
+
+def librivox_clips(cache_dir: str | None = None, revision: str = LIBRIVOX_REVISION, max_seconds: float = 30.0):
+    """librivox-character-voices' female clips (CC0 / CC BY 4.0), as ONE voice (``librivox-characters-female``)."""
+    from huggingface_hub import hf_hub_download, snapshot_download
+    meta = hf_hub_download(LIBRIVOX_REPO, "metadata.jsonl", repo_type="dataset", revision=revision,
+                           cache_dir=cache_dir)
+    with open(meta, encoding="utf-8") as f:
+        rows = [r for r in map(json.loads, f) if r.get("gender") == "female" and r.get("transcript")
+                and float(r.get("duration_s") or 0) <= max_seconds]
+    root = Path(snapshot_download(LIBRIVOX_REPO, repo_type="dataset", revision=revision, cache_dir=cache_dir,
+                                  allow_patterns=[r["file_name"] for r in rows], max_workers=8))
+    for r in rows:
+        pcm, sr = _decode_wav((root / r["file_name"]).read_bytes())
+        yield f"librivox-{r['id']}", r["transcript"], pcm, sr, "librivox-characters-female"
+    print(f"  librivox-character-voices: {len(rows)} female clips", file=sys.stderr)
+
+
+def _median_pitch(pcm: np.ndarray, sr: int) -> float:
+    """Median F0 of the voiced frames of one clip, 0 if it is barely voiced."""
+    wav = torch.from_numpy(_resample(pcm, sr, 22050).astype(np.float32) / 32768.0)[None]
+    f0 = hv.pitch_track(wav, hv.HyperVoxConfig())[0]
+    voiced = f0[f0 > 0]
+    return float(voiced.median()) if voiced.numel() >= max(5, f0.numel() // 10) else 0.0
+
+
+def anispeech_clips(shards: int = 8, min_f0: float = 185.0, min_clips: int = 5, cache_dir: str | None = None,
+                    revision: str = ANISPEECH_REVISION):
+    """Part of AniSpeech (the first ``shards`` of its 38 Parquet files), female voices only, as ONE voice.
+
+    AniSpeech has no gender labels, so a voice counts as female when the median of its clips'
+    median pitch is at least ``min_f0`` Hz, over at least ``min_clips`` clips. It is a stand-in:
+    it misses low female voices and lets high male ones in.
+    """
+    pq = _parquet()
+    from huggingface_hub import hf_hub_download
+    paths = [hf_hub_download(ANISPEECH_REPO, f"data/ENGLISH-{i:05d}-of-{ANISPEECH_SHARDS:05d}.parquet",
+                             repo_type="dataset", revision=revision, cache_dir=cache_dir) for i in range(shards)]
+
+    def rows():
+        for path in paths:
+            table = pq.ParquetFile(path)
+            for g in range(table.num_row_groups):
+                yield from table.read_row_group(g, columns=["audio", "caption", "voice"]).to_pylist()
+
+    pitches: dict[str, list[float]] = {}
+    for row in rows():                                          # pass 1: each voice's pitch
+        pcm, sr = _decode_wav(row["audio"]["bytes"])
+        f0 = _median_pitch(pcm, sr)
+        if f0 > 0:
+            pitches.setdefault(str(row["voice"]), []).append(f0)
+    keep = {v for v, fs in pitches.items() if len(fs) >= min_clips and float(np.median(fs)) >= min_f0}
+    print(f"  anispeech: {len(keep)} of {len(pitches)} voices kept (median pitch >= {min_f0:g} Hz)",
+          file=sys.stderr)
+    kept = 0
+    for i, row in enumerate(rows()):                            # pass 2: their clips
+        if str(row["voice"]) in keep and (row.get("caption") or "").strip():
+            pcm, sr = _decode_wav(row["audio"]["bytes"])
+            kept += 1
+            yield f"anispeech-{i}", row["caption"], pcm, sr, "anispeech-female"
+    print(f"  anispeech: {kept} clips kept", file=sys.stderr)
+
+
 #: Female-voice sources ``prepare --datasets`` can combine.
 SOURCES: dict[str, Callable[..., Iterator[tuple[Any, ...]]]] = {"ljspeech": ljspeech_clips,
                                                               "tiny-voca": tinyvoca_clips,
-                                                              "genshin": genshin_clips}
+                                                              "genshin": genshin_clips,
+                                                              "librivox-characters": librivox_clips,
+                                                              "anispeech": anispeech_clips}
 
 
 def prepare(out: str | Path, datasets: list[str] | tuple[str, ...] = ("ljspeech",), val: int = 100,
@@ -358,6 +440,7 @@ class TrainConfig:
     seed: int = 1234
     hub_repo: str = ""            # e.g. "you/hypervox-mini": upload every checkpoint, with samples, to this repo
     merge_weights: str = ""       # at the end of a multi-voice run, blend weights per voice ("1,1,2"); "" = equal
+    init_from: str = ""           # a finished run to continue from as a new phase (its model-merged/ if any)
 
 
 def _schedule(warmup: int, total: int, floor: float = 0.1):
@@ -413,11 +496,42 @@ class _Trainer:
         sched = _schedule(tc.warmup, tc.steps)
         self.scheds = [torch.optim.lr_scheduler.LambdaLR(o, sched) for o in (self.opt_a, self.opt_v, self.opt_d)]
         self.step = 0
+        self.step_offset = 0              # steps of the runs this one continues (--init-from), for numbering
+        self.sources: list[str] = list(self.train_set.speakers)
         self.batches = None
         self.last_log: dict[str, Any] = {}
+        if tc.init_from and not (self.out / "ckpt.pt").exists():
+            self._init_from(Path(tc.init_from))
         self._resume()
-        self.hub = (HubPublisher(tc.hub_repo, self.out, tc.preset, self.model.num_params(), tc.steps,
-                                 speakers=self.train_set.speakers) if tc.hub_repo else None)
+        self.hub = (HubPublisher(tc.hub_repo, self.out, tc.preset, self.model.num_params(), self.step_offset + tc.steps,
+                                 speakers=self.train_set.speakers, sources=self.sources) if tc.hub_repo else None)
+
+    @property
+    def shown_step(self) -> int:
+        """The step counted over every phase, for sample names, versions and the card."""
+        return self.step_offset + self.step
+
+    def _init_from(self, run: Path) -> None:
+        """Start a new phase from a finished run: its weights (merged if it merged) and discriminator."""
+        src = run / "model-merged" if (run / "model-merged" / "config.json").exists() else run / "model"
+        prev = hv.HyperVoxModel.from_pretrained(src, device=self.device)
+        mine, theirs = self.cfg.to_dict(), prev.cfg.to_dict()
+        for key in ("name",):
+            mine.pop(key)
+            theirs.pop(key)
+        if mine != theirs:
+            diff = sorted(k for k in mine if mine[k] != theirs.get(k))
+            raise SystemExit(f"{src} has a different model config ({', '.join(diff)}); with several voices there, "
+                             "let that run finish so it merges them, or prepare this data as one voice")
+        self.model.load_state_dict(prev.state_dict())
+        if (run / "ckpt.pt").exists():
+            state = torch.load(run / "ckpt.pt", map_location=self.device, weights_only=True)
+            self.disc.load_state_dict(state["disc"])
+            self.step_offset = int(state.get("step_offset", 0)) + int(state["step"])
+            self.sources = [*state.get("sources", []), *(s for s in self.sources if s not in state.get("sources", []))]
+        if (run / "versions.json").exists():
+            (self.out / "versions.json").write_bytes((run / "versions.json").read_bytes())
+        print(f"phase starts from {src} (step {self.step_offset})", file=sys.stderr, flush=True)
 
     # -- checkpoints -----------------------------------------------------------
 
@@ -426,7 +540,7 @@ class _Trainer:
                 "opt_a": self.opt_a.state_dict(), "opt_v": self.opt_v.state_dict(),
                 "opt_d": self.opt_d.state_dict(), "scheds": [s.state_dict() for s in self.scheds],
                 "config": self.cfg.to_dict(), "train": vars(self.tc), "rng_py": self.rng.getstate(),
-                "rng_torch": torch.get_rng_state()}
+                "rng_torch": torch.get_rng_state(), "step_offset": self.step_offset, "sources": self.sources}
 
     def save(self) -> None:
         tmp = self.out / "ckpt.pt.tmp"
@@ -449,6 +563,8 @@ class _Trainer:
         for s, sd in zip(self.scheds, state["scheds"], strict=True):
             s.load_state_dict(sd)
         self.step = int(state["step"])
+        self.step_offset = int(state.get("step_offset", 0))
+        self.sources = list(state.get("sources", self.sources))
         self.rng.setstate(state["rng_py"])
         # map_location moves every tensor, the CPU RNG state included, onto the training device
         torch.set_rng_state(state["rng_torch"].to("cpu", torch.uint8))
@@ -533,11 +649,11 @@ class _Trainer:
         ids = torch.tensor([tok.encode(SAMPLE_TEXT)], device=self.device)
         for spk in range(self.cfg.n_speakers):        # one TTS sample per voice: _tts.wav, _tts_s1.wav, ...
             wav, _ = self.model.synthesize(ids, speakers=torch.tensor([spk], device=self.device))
-            name = f"step{self.step:07d}_tts{'' if spk == 0 else f'_s{spk}'}.wav"
+            name = f"step{self.shown_step:07d}_tts{'' if spk == 0 else f'_s{spk}'}.wav"
             _write_wav(self.out / "samples" / name, wav[0], self.cfg.sample_rate)
         if len(self.val_set):
             real = torch.from_numpy(self.val_set.wav(0)).to(self.device)[None]
-            _write_wav(self.out / "samples" / f"step{self.step:07d}_vocoder.wav",
+            _write_wav(self.out / "samples" / f"step{self.shown_step:07d}_vocoder.wav",
                        self.model.vocoder(self.mel_fn(real))[0], self.cfg.sample_rate)
 
     # -- loop ------------------------------------------------------------------
@@ -565,7 +681,7 @@ class _Trainer:
                 seen += int(b["audio"].shape[0])
                 if self.step % tc.log_every == 0 or self.step == 1:
                     dt = time.time() - t0
-                    log.update(step=self.step, lr=float(self.scheds[0].get_last_lr()[0]), sec_per_step=dt / max(1, seen) *
+                    log.update(step=self.step, global_step=self.shown_step, lr=float(self.scheds[0].get_last_lr()[0]), sec_per_step=dt / max(1, seen) *
                                tc.batch_size)
                     if self.step % tc.save_every == 0:
                         log.update(self.validate())
@@ -608,7 +724,7 @@ class _Trainer:
         blend = ", ".join(f"{n} {w:g}" for n, w in zip(self.train_set.speakers, weights or
                                                         [1.0] * self.cfg.n_speakers, strict=True))
         (self.out / "model-merged" / "MERGED.txt").write_text(
-            f"Voices blended at step {self.step}: {blend} (relative weights).\n", encoding="utf-8")
+            f"Voices blended at step {self.shown_step}: {blend} (relative weights).\n", encoding="utf-8")
         print(f"merged {self.cfg.n_speakers} voices into one: {path} ({merged.num_params():,} parameters)",
               file=sys.stderr, flush=True)
         return path
@@ -616,7 +732,7 @@ class _Trainer:
     def checkpoint(self) -> None:
         self.save()
         if self.hub is not None:
-            self.hub.publish(self.step, self.last_log)
+            self.hub.publish(self.shown_step, self.last_log)
 
 
 _CARD_HEAD = """---
@@ -660,6 +776,10 @@ _DATA_NOTES = {
     "tiny-voca-F2": "[tiny-voca](https://huggingface.co/datasets/n4ze3m/tiny-voca) voice F2 (CC BY 4.0, n4ze3m; "
                     "synthetic, from LibriTTS-R text)",
     "default": "LJSpeech (public domain)",
+    "librivox-characters-female": "[librivox-character-voices](https://huggingface.co/datasets/RPGForgeAI/"
+                                  "librivox-character-voices) female voices (CC0 / CC BY 4.0, see Credits)",
+    "anispeech-female": "part of [AniSpeech](https://huggingface.co/datasets/ShoukanLabs/AniSpeech), "
+                        "higher-pitched voices (MIT per its card; anime audio, see Credits)",
     "genshin-en-female": "[genshin-voice](https://huggingface.co/datasets/simon3000/genshin-voice) English lines of "
                          "Lumine, Amber, Jean and Raiden Shogun, merged into one voice (**all rights reserved**, "
                          "see Credits)",
@@ -677,8 +797,9 @@ class HubPublisher:
     PATTERNS = ["ckpt.pt", "model/*", "model-merged/*", "metrics.jsonl", "versions.json", "samples/*", "README.md"]
 
     def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, api: Any = None,
-                 speakers: list[str] | None = None) -> None:
+                 speakers: list[str] | None = None, sources: list[str] | None = None) -> None:
         self.speakers = speakers or ["default"]
+        self.sources = sources or self.speakers     # every data source the model has learned from, for credits
         if api is None:
             from huggingface_hub import HfApi
             api = HfApi()
@@ -703,7 +824,7 @@ class HubPublisher:
 
     def card(self) -> str:
         latest = self.versions[-1]["step"] if self.versions else 0
-        data = ", ".join(_DATA_NOTES.get(sp, sp) for sp in self.speakers)
+        data = ", ".join(_DATA_NOTES.get(sp, sp) for sp in self.sources)
         out = _CARD_HEAD.format(preset=self.preset, params=self.params, step=latest, total=self.total,
                                 text=SAMPLE_TEXT, data=data)
 
@@ -719,10 +840,15 @@ class HubPublisher:
                     "(load it with `HyperVoxModel.from_pretrained`). It has a single voice and no speaker switch. "
                     + (note.read_text(encoding="utf-8").strip() if note.exists() else "") + "\n\n"
                     + self._audio("merged_tts.wav") + "\n")
-        credits = ""
-        if "genshin-en-female" in self.speakers:
-            credits = ("\n## Credits\n\n" + GENSHIN_CREDITS + "\n\nThis part of the training data is not openly "
-                       "licensed. Its rights belong to COGNOSPHERE. This repository is private.\n")
+        parts = []
+        if "genshin-en-female" in self.sources:
+            parts.append(GENSHIN_CREDITS + " This part of the training data is not openly licensed: its rights "
+                         "belong to COGNOSPHERE. This repository is private.")
+        if "librivox-characters-female" in self.sources:
+            parts.append(LIBRIVOX_CREDITS)
+        if "anispeech-female" in self.sources:
+            parts.append(ANISPEECH_CREDITS)
+        credits = ("\n## Credits\n\n" + "\n\n".join(parts) + "\n") if parts else ""
         return out + _CARD_TAIL.format(preset=self.preset, credits=credits)
 
     def publish(self, step: int, log: dict[str, Any]) -> None:

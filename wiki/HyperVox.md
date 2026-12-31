@@ -125,6 +125,8 @@ model gets a speaker embedding (`n_speakers`, 64 parameters per voice on
 | `ljspeech` | `keithito/lj_speech` | Unlicense (public domain) | everything (one female speaker) |
 | `tiny-voca` | `n4ze3m/tiny-voca` | CC BY 4.0 | the female voice F2, and only clips whose ASR check scored a WER of 0.1 or less. It is synthetic speech made with Qwen3-TTS from LibriTTS-R text. |
 | `genshin` | `simon3000/genshin-voice` | **All rights reserved** (COGNOSPHERE) | the English (US) lines of Lumine ("Heroine"), Amber, Jean and Raiden Shogun (with "Ei"), merged into one voice. Lines with markup, placeholders or fewer than two words, and clips under 0.8 s, are dropped. |
+| `librivox-characters` | `RPGForgeAI/librivox-character-voices` | CC0 (LibriVox drama) / CC BY 4.0 (LibriTTS-R, VCTK) | the 1,855 female clips (its `gender` label), 5–30 s each, one acted or read voice per clip; train with `--max-seconds 30` and a smaller batch |
+| `anispeech` | `ShoukanLabs/AniSpeech` | MIT per its card; the clips are anime voice acting, whose rights belong to their owners | the first 8 of 38 shards, and only voices whose median pitch is 185 Hz or more, as a stand-in for female (it has no gender labels) |
 
 `genshin` is not openly licensed: the voice lines belong to the game's
 publisher. Use it only where you are entitled to. The four characters are
@@ -165,6 +167,23 @@ The run directory holds:
   losses on the 100 held-out clips are added at each save.
 - `samples/`: every `--sample-every` steps, a synthesised sentence
   (`*_tts.wav`) and a vocoder resynthesis of a held-out clip (`*_vocoder.wav`).
+
+**Phases.** `--init-from RUN` starts a new run from a finished one: its
+weights (from `model-merged/` when it merged), its discriminator, fresh
+optimisers with their own warmup, and its step count and version history, so
+samples and the card carry on numbering. The new data must have the model's
+number of voices, one after a merge. For example, after the 200,000-step run:
+
+```bash
+python -m hypernix.models.hypervox_train prepare --datasets librivox-characters --out data/librivox-f
+python -m hypernix.models.hypervox_train train --data data/librivox-f --out runs/phase-librivox \
+    --init-from runs/hypervox-mini-v2 --steps 17500 --max-seconds 30 --batch-size 6 --lr 3e-4 --voc-lr 1.5e-4 \
+    --warmup 500 --disc-every 4 --device cuda --hub-repo you/hypervox-mini
+```
+
+One batch of eight 30-second clips peaked at 5.5 GB of process memory on CPU
+(four: 2.9 GB), so on an 8 GB card that also drives a desktop, use batch 6 or
+less for librivox-character-voices.
 
 When a run with several voices reaches `--steps`, it **merges them into
 one**. `merge_voices` takes the weighted mean of the speaker embeddings
