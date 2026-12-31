@@ -166,6 +166,18 @@ The run directory holds:
 - `samples/`: every `--sample-every` steps, a synthesised sentence
   (`*_tts.wav`) and a vocoder resynthesis of a held-out clip (`*_vocoder.wav`).
 
+When a run with several voices reaches `--steps`, it **merges them into
+one**. `merge_voices` takes the weighted mean of the speaker embeddings
+(`--merge-weights 1,1,2`, equal by default) and folds it into the bias of the
+encoder's final LayerNorm, where the speaker vector is added. That is exact:
+the merged model speaks as the original would with the blended speaker
+vector, has one voice and no speaker embedding, and is back at the preset's
+size. It is saved as `RUN/model-merged/` with a sample in
+`samples/merged_tts.wav`, and with `--hub-repo` the card gets a "Merged voice"
+section. A run stopped before `--steps` does not merge. To merge any saved
+model by hand, run
+`python -m hypernix.models.hypervox_train merge --model RUN/model --out merged/ [--weights 1,1,2]`.
+
 With `--hub-repo you/hypervox-mini`, every checkpoint is also uploaded to that
 Hub repo as a new version, in a background thread so training does not wait.
 Each version gets its own samples, synthesised at that step: the test sentence

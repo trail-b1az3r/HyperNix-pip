@@ -244,3 +244,52 @@ def test_disc_every_runs_the_gan_on_every_kth_step_only(tmp_path):
     assert [("d_loss" in x, "v_adv" in x) for x in lines] == [(False, False), (True, True), (False, False),
                                                              (True, True), (False, False)]
     assert all("v_mel" in x and "v_stft" in x for x in lines)        # the reconstruction losses run every step
+
+
+def test_a_finished_multi_voice_run_merges_its_voices(tmp_path, monkeypatch):
+    rng = np.random.default_rng(2)
+    clips = [(f"c{i}", f"clip {i}.", (rng.standard_normal(9000) * 3000).astype(np.int16), 22050,
+              ("ljspeech", "tiny-voca-F2", "genshin-en-female")[i % 3]) for i in range(9)]
+    root = ht.write_store(tmp_path / "d", clips, val=1)
+    out = tmp_path / "run"
+    fake = _FakeHub()
+    real_init = ht.HubPublisher.__init__
+    monkeypatch.setattr(ht.HubPublisher, "__init__", lambda self, *a, **k: real_init(self, *a, **{**k, "api": fake}))
+    tc = ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=2, batch_size=2,
+                        segment=4096, log_every=1, save_every=1, sample_every=100, warmup=1, val_batches=1,
+                        threads=1, hub_repo="me/hv", merge_weights="1,1,2")
+    ht.train(tc)
+    merged = hv.HyperVoxModel.from_pretrained(out / "model-merged")
+    assert merged.cfg.n_speakers == 1 and merged.speaker is None
+    assert merged.num_params() == hv.preset("mini").approx_params()       # back to the preset's size
+    assert (out / "samples" / "merged_tts.wav").exists()
+    assert "genshin-en-female 2" in (out / "model-merged" / "MERGED.txt").read_text()
+    last = fake.uploads[-1]
+    assert "model-merged/model.safetensors" in last["files"] and "## Merged voice" in last["card"]
+    # the CLI merges a saved model the same way
+    assert ht.main(["merge", "--model", str(out / "model"), "--out", str(tmp_path / "m2")]) == 0
+    assert hv.HyperVoxModel.from_pretrained(tmp_path / "m2").speaker is None
+
+
+def test_an_interrupted_run_does_not_merge(tmp_path):
+    rng = np.random.default_rng(3)
+    clips = [(f"c{i}", f"clip {i}.", (rng.standard_normal(9000) * 3000).astype(np.int16), 22050,
+              ("a", "b")[i % 2]) for i in range(6)]
+    root = ht.write_store(tmp_path / "d", clips, val=1)
+    out = tmp_path / "run"
+    trainer = ht._Trainer(ht.TrainConfig(data=str(root), out=str(out), preset="mini", device="cpu", steps=50,
+                                         batch_size=2, segment=4096, log_every=1, save_every=100,
+                                         sample_every=100, warmup=1, val_batches=1, threads=1))
+    real = trainer.train_step
+    calls = {"n": 0}
+
+    def stop_after_two(b):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            import signal as _signal
+            _signal.raise_signal(_signal.SIGINT)
+        return real(b)
+
+    trainer.train_step = stop_after_two
+    trainer.run()
+    assert trainer.step == 2 and not (out / "model-merged").exists()

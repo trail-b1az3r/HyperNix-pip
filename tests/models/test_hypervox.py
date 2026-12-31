@@ -192,3 +192,28 @@ def test_pitch_and_energy_are_learned_and_steer_synthesis():
     b, _ = model.synthesize(tokens, lens, pitch_shift=4.0)
     c, _ = model.synthesize(tokens, lens, pitch_range=0.0)
     assert a.shape == b.shape and not torch.allclose(a, b) and not torch.allclose(a, c)
+
+
+def test_merge_voices_blends_the_speakers_exactly():
+    cfg = hv.HyperVoxConfig(**{**TINY, "n_speakers": 3})
+    torch.manual_seed(3)
+    model = hv.HyperVoxModel(cfg).eval()
+    with torch.no_grad():
+        model.speaker.weight.normal_(0, 0.5)
+    tokens, lens, *_ = _batch(cfg)
+    for weights in (None, [1.0, 0.0, 3.0]):
+        merged = hv.merge_voices(model, weights)
+        assert merged.cfg.n_speakers == 1 and merged.speaker is None
+        assert merged.num_params() == model.num_params() - 3 * cfg.d_model
+        w = torch.tensor(weights or [1.0, 1.0, 1.0])
+        reference = hv.HyperVoxModel(cfg).eval()
+        reference.load_state_dict(model.state_dict())
+        with torch.no_grad():
+            reference.speaker.weight[:] = (w / w.sum()) @ model.speaker.weight
+        expect, _ = reference.synthesize(tokens, lens, speakers=torch.zeros(2, dtype=torch.long))
+        got, _ = merged.synthesize(tokens, lens)
+        assert torch.allclose(got, expect, atol=1e-5)
+    with pytest.raises(ValueError):
+        hv.merge_voices(model, [1.0, 1.0])
+    with pytest.raises(ValueError):
+        hv.merge_voices(hv.merge_voices(model))                      # one voice already

@@ -357,6 +357,7 @@ class TrainConfig:
     threads: int = 0
     seed: int = 1234
     hub_repo: str = ""            # e.g. "you/hypervox-mini": upload every checkpoint, with samples, to this repo
+    merge_weights: str = ""       # at the end of a multi-voice run, blend weights per voice ("1,1,2"); "" = equal
 
 
 def _schedule(warmup: int, total: int, floor: float = 0.1):
@@ -588,10 +589,29 @@ class _Trainer:
             if self.step:
                 if self.hub is not None and self.step % tc.save_every:
                     self.sample()
+                if self.step >= tc.steps and self.cfg.n_speakers > 1:
+                    self.merge()                 # the run is done: blend its voices into one
                 self.checkpoint()
                 print(f"saved step {self.step} to {self.out}", file=sys.stderr)
                 if self.hub is not None:
                     self.hub.wait()
+
+    @torch.no_grad()
+    def merge(self) -> Path:
+        """Blend the trained voices into one: ``model-merged/`` and ``samples/merged_tts.wav``."""
+        weights = [float(x) for x in self.tc.merge_weights.split(",")] if self.tc.merge_weights else None
+        merged = hv.merge_voices(self.model, weights).eval()
+        path = merged.save_pretrained(self.out / "model-merged")
+        ids = torch.tensor([hv.HyperVoxTokenizer().encode(SAMPLE_TEXT)], device=self.device)
+        wav, _ = merged.synthesize(ids)
+        _write_wav(self.out / "samples" / "merged_tts.wav", wav[0], self.cfg.sample_rate)
+        blend = ", ".join(f"{n} {w:g}" for n, w in zip(self.train_set.speakers, weights or
+                                                        [1.0] * self.cfg.n_speakers, strict=True))
+        (self.out / "model-merged" / "MERGED.txt").write_text(
+            f"Voices blended at step {self.step}: {blend} (relative weights).\n", encoding="utf-8")
+        print(f"merged {self.cfg.n_speakers} voices into one: {path} ({merged.num_params():,} parameters)",
+              file=sys.stderr, flush=True)
+        return path
 
     def checkpoint(self) -> None:
         self.save()
@@ -654,7 +674,7 @@ class HubPublisher:
     with the next upload.
     """
 
-    PATTERNS = ["ckpt.pt", "model/*", "metrics.jsonl", "versions.json", "samples/*", "README.md"]
+    PATTERNS = ["ckpt.pt", "model/*", "model-merged/*", "metrics.jsonl", "versions.json", "samples/*", "README.md"]
 
     def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, api: Any = None,
                  speakers: list[str] | None = None) -> None:
@@ -693,6 +713,12 @@ class HubPublisher:
         for v in reversed(self.versions):
             out += (f"| {v['step']:,} | {f(v, 'a_mel')} / {f(v, 'val_a_mel')} | {f(v, 'a_duration')} | "
                     f"{f(v, 'a_align')} | {f(v, 'a_pitch')} | {f(v, 'v_mel')} | {self._tts_cell(v)} | {self._audio(v['vocoder'])} |\n")
+        if (self.out / "model-merged" / "config.json").exists():
+            note = (self.out / "model-merged" / "MERGED.txt")
+            out += ("\n## Merged voice\n\nTraining is done, and its voices are blended into one: `model-merged/` "
+                    "(load it with `HyperVoxModel.from_pretrained`). It has a single voice and no speaker switch. "
+                    + (note.read_text(encoding="utf-8").strip() if note.exists() else "") + "\n\n"
+                    + self._audio("merged_tts.wav") + "\n")
         credits = ""
         if "genshin-en-female" in self.speakers:
             credits = ("\n## Credits\n\n" + GENSHIN_CREDITS + "\n\nThis part of the training data is not openly "
@@ -751,6 +777,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", required=True)
     p.add_argument("--datasets", default="ljspeech", help=f"comma-separated, from: {', '.join(SOURCES)}")
     p.add_argument("--val", type=int, default=100, help="clips held out for validation, per speaker")
+    mg = sub.add_parser("merge", help="blend a saved multi-voice model's voices into one")
+    mg.add_argument("--model", required=True, help="a save_pretrained folder, e.g. RUN/model")
+    mg.add_argument("--out", required=True)
+    mg.add_argument("--weights", default="", help='one per voice, e.g. "1,1,2"; default equal')
     t = sub.add_parser("train", help="train (resumes from OUT/ckpt.pt when it exists)")
     defaults = TrainConfig(data="", out="")
     t.add_argument("--data", required=True)
@@ -763,6 +793,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "prepare":
         out = prepare(args.out, [d.strip() for d in args.datasets.split(",") if d.strip()], val=args.val)
         print(json.loads((out / "meta.json").read_text(encoding="utf-8")))
+        return 0
+    if args.cmd == "merge":
+        weights = [float(x) for x in args.weights.split(",")] if args.weights else None
+        merged = hv.merge_voices(hv.HyperVoxModel.from_pretrained(args.model), weights)
+        print(merged.save_pretrained(args.out), f"{merged.num_params():,} parameters")
         return 0
     known = set(vars(defaults))
     train(TrainConfig(**{k: v for k, v in vars(args).items() if k in known}))
