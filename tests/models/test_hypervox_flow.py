@@ -103,7 +103,8 @@ def test_a_short_run_trains_checkpoints_samples_resumes_and_publishes(tmp_path):
 
     inject = dict(codec=FakeCodec(), tokenizer=FakeTokenizer(), api=Api())
     tc = hf.FlowTrainConfig(data=str(out), out=str(tmp_path / "run"), preset="7m", device="cpu", steps=2,
-                            max_frames=60, log_every=1, save_every=2, warmup=1, val_batches=1, threads=1, hub_repo="me/hv2")
+                            max_frames=60, log_every=1, save_every=2, warmup=1, val_batches=1, threads=1, hub_repo="me/hv2",
+                            name="Tessa")
     hf.train(tc, **inject)
     run = tmp_path / "run"
     lines = [json.loads(x) for x in (run / "metrics.jsonl").read_text().splitlines()]
@@ -111,8 +112,9 @@ def test_a_short_run_trains_checkpoints_samples_resumes_and_publishes(tmp_path):
     assert all(np.isfinite(x["loss"]) for x in lines)
     with wave.open(str(run / "samples" / "step0000002.wav")) as w:
         assert w.getframerate() == 24000
-    assert (run / "model" / "config.json").exists() and uploads[-1] == "hyperVox v2 7m step 2"
+    assert (run / "model" / "config.json").exists() and uploads[-1] == "Tessa 7m step 2"
     card = (run / "README.md").read_text()
+    assert card.splitlines()[5] == "# Tessa (7m, training in progress)"
     assert "Phonon" in card and "Pocket TTS" in card and "CC BY 4.0" in card and "| 2 |" in card
     hf.train(hf.FlowTrainConfig(**{**vars(tc), "steps": 3}), **inject)      # resumes, not restarts
     assert torch.load(run / "ckpt.pt", weights_only=True)["step"] == 3

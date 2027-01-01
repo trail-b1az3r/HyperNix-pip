@@ -324,6 +324,7 @@ class FlowTrainConfig:
     save_every: int = 1000
     val_batches: int = 4
     hub_repo: str = ""
+    name: str = "hyperVox v2"        # the model's name on its Hub card and in upload commits
     seed: int = 1234
     threads: int = 0
 
@@ -353,7 +354,8 @@ class FlowPublisher:
     PATTERNS = ["ckpt.pt", "model/*", "metrics.jsonl", "versions.json", "samples/*", "README.md"]
 
     def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, sources: list[str],
-                 api: Any = None) -> None:
+                 api: Any = None, name: str = "hyperVox v2") -> None:
+        self.name = name
         if api is None:
             from huggingface_hub import HfApi
             api = HfApi()
@@ -374,8 +376,8 @@ class FlowPublisher:
         latest = self.versions[-1]["step"] if self.versions else 0
         data = ", ".join(_DATA_NOTES.get(s, s) for s in self.sources)
         out = (f"---\ntags: [text-to-speech, hypervox, hypernix, flow-matching]\nlanguage: [en]\n---\n\n"
-               f"# hyperVox v2 ({self.preset}, training in progress)\n\n"
-               f"A {self.params:,}-parameter flow-matching TTS model with the architecture of "
+               f"# {self.name} ({self.preset}, training in progress)\n\n"
+               f"{self.name} is a {self.params:,}-parameter flow-matching TTS model (hyperVox v2) with the architecture of "
                f"[Phonon](https://huggingface.co/gradium/phonon-31m-en) (Apache 2.0), which builds on Kyutai's "
                f"Pocket TTS, trained from scratch in [HyperNix](https://github.com/trail-b1az3r/HyperNix-pip) "
                f"(`hypernix.models.hypervox_flow`) on one blended female voice from: {data}.\n\n"
@@ -423,7 +425,7 @@ class FlowPublisher:
     def _upload(self, step: int) -> None:
         try:
             self.api.upload_folder(repo_id=self.repo, folder_path=str(self.out), allow_patterns=self.PATTERNS,
-                                   commit_message=f"hyperVox v2 {self.preset} step {step}")
+                                   commit_message=f"{self.name} {self.preset} step {step}")
             print(f"uploaded step {step} to {self.repo}", file=sys.stderr, flush=True)
         except Exception as exc:  # noqa: BLE001 - a failed upload must not stop training
             print(f"upload of step {step} failed ({type(exc).__name__}); the next checkpoint retries",
@@ -462,7 +464,7 @@ class _Trainer:
         self._resume()
         sources = self.train_set.meta.get("sources", [])
         self.hub = (FlowPublisher(tc.hub_repo, self.out, tc.preset, num_params(self.model), tc.steps, sources,
-                                  api=api) if tc.hub_repo else None)
+                                  api=api, name=tc.name) if tc.hub_repo else None)
 
     @property
     def codec(self):
