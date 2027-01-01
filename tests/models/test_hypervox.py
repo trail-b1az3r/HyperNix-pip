@@ -217,3 +217,21 @@ def test_merge_voices_blends_the_speakers_exactly():
         hv.merge_voices(model, [1.0, 1.0])
     with pytest.raises(ValueError):
         hv.merge_voices(hv.merge_voices(model))                      # one voice already
+
+
+def test_swap_vocoder_gives_a_model_another_models_vocoder():
+    torch.manual_seed(5)
+    small = hv.HyperVoxModel(hv.HyperVoxConfig(**TINY)).eval()
+    big = hv.HyperVoxModel(hv.HyperVoxConfig(**{**TINY, "voc_dim": 48, "voc_hidden": 64, "voc_layers": 2})).eval()
+    both = hv.swap_vocoder(small, big).eval()
+    assert both.cfg.voc_dim == 48 and both.cfg.d_model == small.cfg.d_model
+    assert both.param_report()["vocoder"] == big.param_report()["vocoder"]
+    assert both.param_report()["encoder"] == small.param_report()["encoder"]
+    tokens, lens, *_ = _batch(small.cfg)
+    _, mel = small.synthesize(tokens, lens)                    # the text side is unchanged...
+    wav, mel2 = both.synthesize(tokens, lens)
+    assert torch.allclose(mel, mel2, atol=1e-6)
+    assert torch.allclose(wav, big.vocoder(mel2), atol=1e-5)    # ...and the sound comes from the donor vocoder
+    other = hv.HyperVoxModel(hv.HyperVoxConfig(**{**TINY, "n_mels": 24}))
+    with pytest.raises(ValueError, match="n_mels"):
+        hv.swap_vocoder(small, other)

@@ -84,6 +84,7 @@ __all__ = [
     "discriminator_loss",
     "preset",
     "merge_voices",
+    "swap_vocoder",
 ]
 
 ARCH = "hypervox"
@@ -771,6 +772,29 @@ def merge_voices(model: HyperVoxModel, weights: list[float] | None = None) -> Hy
     merged.load_state_dict(state)
     merged.encoder.norm.bias.add_(blend)
     return merged.to(table.device).train(model.training)
+
+
+_VOCODER_FIELDS = ("voc_dim", "voc_hidden", "voc_layers", "voc_kernel")
+_MEL_FIELDS = ("sample_rate", "n_fft", "hop_length", "win_length", "n_mels", "f_min", "f_max")
+
+
+@torch.no_grad()
+def swap_vocoder(model: HyperVoxModel, donor: HyperVoxModel) -> HyperVoxModel:
+    """A copy of ``model`` that uses ``donor``'s vocoder (for example mini with 1m's larger vocoder).
+
+    The vocoder only sees mel spectrograms, so any two hyperVox models with the same mel settings
+    can share one. The copy keeps ``model``'s text side and takes the donor's vocoder size and weights.
+    """
+    bad = [k for k in _MEL_FIELDS if getattr(model.cfg, k) != getattr(donor.cfg, k)]
+    if bad:
+        raise ValueError(f"the models' mel settings differ ({', '.join(bad)}); their vocoders are not interchangeable")
+    cfg = replace(model.cfg, **{k: getattr(donor.cfg, k) for k in _VOCODER_FIELDS},
+                  name=model.cfg.name + "+vocoder-" + donor.cfg.name)
+    out = HyperVoxModel(cfg)
+    state = {k: v for k, v in model.state_dict().items() if not k.startswith("vocoder.")}
+    state.update({k: v for k, v in donor.state_dict().items() if k.startswith("vocoder.")})
+    out.load_state_dict(state)
+    return out.to(next(model.parameters()).device).train(model.training)
 
 
 # ---------------------------------------------------------------------------

@@ -168,6 +168,14 @@ The run directory holds:
 - `samples/`: every `--sample-every` steps, a synthesised sentence
   (`*_tts.wav`) and a vocoder resynthesis of a held-out clip (`*_vocoder.wav`).
 
+**Sharing a vocoder.** The vocoder only sees mel spectrograms, so models
+with the same mel settings can swap vocoders. `swap_vocoder(model, donor)`,
+or `python -m hypernix.models.hypervox_train swap-vocoder --model
+RUN/model-merged --vocoder-from OTHER/model-merged --out both/`, keeps a
+model's text side and takes the donor's vocoder, with its size and weights.
+For example, one-voice mini with the `1m` preset's larger vocoder has 740,925
+inference parameters (562,869 − 247,106 + 425,162) rather than 562,869.
+
 **Changing the learning rate on resume.** `--lr` and `--voc-lr` take effect
 when a run resumes, keeping the schedule's shape and position. Before this,
 the scheduler restored its saved base rates and ignored them. On the GTX 1080
