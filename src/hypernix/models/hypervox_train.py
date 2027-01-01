@@ -920,6 +920,10 @@ def main(argv: list[str] | None = None) -> int:
     mg.add_argument("--model", required=True, help="a save_pretrained folder, e.g. RUN/model")
     mg.add_argument("--out", required=True)
     mg.add_argument("--weights", default="", help='one per voice, e.g. "1,1,2"; default equal')
+    sv = sub.add_parser("swap-vocoder", help="give a saved model another saved model's vocoder")
+    sv.add_argument("--model", required=True, help="the model to keep, e.g. RUN/model-merged")
+    sv.add_argument("--vocoder-from", required=True, help="the model whose vocoder to use")
+    sv.add_argument("--out", required=True)
     t = sub.add_parser("train", help="train (resumes from OUT/ckpt.pt when it exists)")
     defaults = TrainConfig(data="", out="")
     t.add_argument("--data", required=True)
@@ -932,6 +936,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "prepare":
         out = prepare(args.out, [d.strip() for d in args.datasets.split(",") if d.strip()], val=args.val)
         print(json.loads((out / "meta.json").read_text(encoding="utf-8")))
+        return 0
+    if args.cmd == "swap-vocoder":
+        swapped = hv.swap_vocoder(hv.HyperVoxModel.from_pretrained(args.model),
+                                  hv.HyperVoxModel.from_pretrained(args.vocoder_from))
+        print(swapped.save_pretrained(args.out), f"{swapped.num_params():,} parameters")
         return 0
     if args.cmd == "merge":
         weights = [float(x) for x in args.weights.split(",")] if args.weights else None

@@ -422,3 +422,15 @@ def test_a_new_learning_rate_takes_effect_on_resume(tmp_path):
     assert lr_logged <= 3e-4 + 1e-12
     same = ht._Trainer(ht.TrainConfig(steps=10, lr=3e-4, voc_lr=1.5e-4, **common))   # unchanged: left alone
     assert same.scheds[0].base_lrs == [3e-4]
+
+
+def test_swap_vocoder_cli(tmp_path):
+    mini = hv.HyperVoxModel(hv.preset("mini"))
+    big = hv.HyperVoxModel(hv.preset("1m"))
+    mini.save_pretrained(tmp_path / "mini")
+    big.save_pretrained(tmp_path / "big")
+    assert ht.main(["swap-vocoder", "--model", str(tmp_path / "mini"), "--vocoder-from", str(tmp_path / "big"),
+                    "--out", str(tmp_path / "both")]) == 0
+    both = hv.HyperVoxModel.from_pretrained(tmp_path / "both")
+    assert both.param_report()["vocoder"] == big.param_report()["vocoder"] == 425162
+    assert both.num_params() == mini.num_params() - mini.param_report()["vocoder"] + 425162
