@@ -54,6 +54,8 @@ FRAME_SAMPLES = 1920
 LATENT_DIM = 32
 SAMPLE_TEXT = "The quick brown fox jumps over the lazy dog, and then it rests."
 
+# Vocabulary positions of the special tokens (phonon-31m-en's tokenizer), not credentials.
+_TOKEN_IDS = {"audio_bos_token_id": 4, "audio_prompt_token_id": 5, "audio_latent_token_id": 6, "pad_token_id": 3, "bos_token_id": None, "eos_token_id": None}  # nosec B105 - token ids, not credentials  # noqa: E501
 # phonon-31m-en's config.json (Apache 2.0), the parts that define the network; presets override the sizes.
 _BASE: dict[str, Any] = {
     "vocab_size": 4001, "hidden_size": 512, "intermediate_size": 2048, "num_hidden_layers": 6,
@@ -61,8 +63,7 @@ _BASE: dict[str, Any] = {
     "latent_dim": 32, "audio_prompt_dim": 512, "frame_rate": FRAME_RATE, "max_position_embeddings": 8192,
     "layer_norm_eps": 1e-05, "rope_parameters": {"rope_theta": 10000.0, "rope_type": "default"},
     "attention_bias": False, "attention_dropout": 0.0, "initializer_range": 0.02,
-    "audio_bos_token_id": 4, "audio_prompt_token_id": 5, "audio_latent_token_id": 6, "pad_token_id": 3,
-    "bos_token_id": None, "eos_token_id": None, "num_speakers": 1, "num_speakers_embedding_dim": 16,
+    **_TOKEN_IDS, "num_speakers": 1, "num_speakers_embedding_dim": 16,
     "num_speakers_vocab_size": 32, "duration_delta": 0.0, "duration_delta_embedding_dim": 128,
     "duration_delta_max_period": 10000.0, "duration_delta_scale": 1000.0, "use_cache": True,
     "flow_head_config": {"condition_dim": 512, "flow_type": "lsd", "frequency_embedding_size": 256,
