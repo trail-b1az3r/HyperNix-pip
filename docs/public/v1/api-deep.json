@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "4a7449d7e64ae8c4a3bb16e212738b181fe075a5",
+  "commit": "4ebd367b780677301171b5c9fe2d26459302189a",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -31660,38 +31660,38 @@
     {
       "module": "hypernix.models.hypervox",
       "source": "src/hypernix/models/hypervox.py",
-      "line_count": 775,
+      "line_count": 794,
       "summary": "hypernix.models.hypervox \u2014 hyperVox: a 1.175M-parameter text-to-speech family.",
       "api": [
         {
           "kind": "class",
           "name": "HyperVoxConfig",
           "signature": "class HyperVoxConfig",
-          "line": 112,
+          "line": 113,
           "doc": "",
           "methods": [
             {
               "name": "mel_config",
               "signature": "def mel_configself -> MelConfig",
-              "line": 167,
+              "line": 168,
               "doc": ""
             },
             {
               "name": "to_dict",
               "signature": "def to_dictself -> dict[str, Any]",
-              "line": 171,
+              "line": 172,
               "doc": ""
             },
             {
               "name": "from_dict",
               "signature": "def from_dictcls, data: dict[str, Any] -> HyperVoxConfig",
-              "line": 175,
+              "line": 176,
               "doc": ""
             },
             {
               "name": "approx_params",
               "signature": "def approx_paramsself -> int",
-              "line": 179,
+              "line": 180,
               "doc": ""
             }
           ]
@@ -31700,32 +31700,32 @@
           "kind": "function",
           "name": "preset",
           "signature": "def presetname: str, **changes: Any -> HyperVoxConfig",
-          "line": 195,
+          "line": 196,
           "doc": ""
         },
         {
           "kind": "class",
           "name": "HyperVoxTokenizer",
           "signature": "class HyperVoxTokenizer",
-          "line": 226,
+          "line": 227,
           "doc": "Character tokenizer: id 0 is padding, id 1 unknown.",
           "methods": [
             {
               "name": "normalize",
               "signature": "def normalizetext: str -> str",
-              "line": 233,
+              "line": 234,
               "doc": ""
             },
             {
               "name": "encode",
               "signature": "def encodeself, text: str -> list[int]",
-              "line": 245,
+              "line": 246,
               "doc": ""
             },
             {
               "name": "decode",
               "signature": "def decodeself, ids: list[int] -> str",
-              "line": 248,
+              "line": 249,
               "doc": ""
             }
           ]
@@ -31734,13 +31734,13 @@
           "kind": "class",
           "name": "MelSpectrogram",
           "signature": "class MelSpectrogram",
-          "line": 259,
+          "line": 260,
           "doc": "Log-mel frames on the GPU, with the same HTK filterbank as :mod:`hypernix.audio.features`.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, wav: torch.Tensor -> torch.Tensor",
-              "line": 276,
+              "line": 277,
               "doc": "``(B, T)`` samples \u2192 ``(B, n_mels, T // hop + 1)`` natural-log mel."
             }
           ]
@@ -31749,13 +31749,13 @@
           "kind": "class",
           "name": "SelfAttention",
           "signature": "class SelfAttention",
-          "line": 302,
+          "line": 303,
           "doc": "Multi-head self-attention with a key padding mask. Written out, so torch 1.13 runs it.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, mask: torch.Tensor -> torch.Tensor",
-              "line": 312,
+              "line": 313,
               "doc": ""
             }
           ]
@@ -31764,13 +31764,13 @@
           "kind": "class",
           "name": "FFTBlock",
           "signature": "class FFTBlock",
-          "line": 321,
+          "line": 322,
           "doc": "FastSpeech feed-forward Transformer block, pre-norm: attention, then a conv FFN.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, mask: torch.Tensor -> torch.Tensor",
-              "line": 333,
+              "line": 334,
               "doc": ""
             }
           ]
@@ -31779,13 +31779,13 @@
           "kind": "class",
           "name": "TextEncoder",
           "signature": "class TextEncoder",
-          "line": 341,
+          "line": 342,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, tokens: torch.Tensor, mask: torch.Tensor -> tuple[torch.Tensor, torch.Tensor]",
-              "line": 350,
+              "line": 351,
               "doc": "Returns (encoded ``(B, T, D)``, raw embeddings ``(B, T, D)`` for the aligner)."
             }
           ]
@@ -31794,13 +31794,13 @@
           "kind": "class",
           "name": "DurationPredictor",
           "signature": "class DurationPredictor",
-          "line": 359,
+          "line": 360,
           "doc": "Two conv layers \u2192 ``log(1 + frames)`` per character.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, mask: torch.Tensor -> torch.Tensor",
-              "line": 372,
+              "line": 373,
               "doc": ""
             }
           ]
@@ -31809,20 +31809,20 @@
           "kind": "function",
           "name": "pitch_track",
           "signature": "def pitch_trackwav: torch.Tensor, cfg: HyperVoxConfig, threshold: float=0.25 -> torch.Tensor",
-          "line": 385,
+          "line": 386,
           "doc": "F0 in Hz per mel frame, 0 where unvoiced: ``(B, T)`` samples \u2192 ``(B, T // hop + 1)``."
         },
         {
           "kind": "class",
           "name": "VariancePredictor",
           "signature": "class VariancePredictor",
-          "line": 421,
+          "line": 422,
           "doc": "Two conv layers \u2192 one value per character (pitch or energy, normalised).",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, mask: torch.Tensor -> torch.Tensor",
-              "line": 434,
+              "line": 435,
               "doc": ""
             }
           ]
@@ -31831,13 +31831,13 @@
           "kind": "class",
           "name": "VarianceAdaptor",
           "signature": "class VarianceAdaptor",
-          "line": 441,
+          "line": 442,
           "doc": "Pitch and energy per character: predicted from the encoder, embedded and added back to it.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, enc: torch.Tensor, mask: torch.Tensor, pitch: torch.Tensor | None=None, energy: torch.Tensor | None=None -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]",
-              "line": 451,
+              "line": 452,
               "doc": "Returns (encoder output with pitch and energy added, predicted pitch, predicted energy)."
             }
           ]
@@ -31846,13 +31846,13 @@
           "kind": "class",
           "name": "MelDecoder",
           "signature": "class MelDecoder",
-          "line": 465,
+          "line": 466,
           "doc": "",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, x: torch.Tensor, mask: torch.Tensor -> torch.Tensor",
-              "line": 473,
+              "line": 474,
               "doc": "``(B, T_mel, D)`` \u2192 ``(B, n_mels, T_mel)`` log-mel."
             }
           ]
@@ -31861,13 +31861,13 @@
           "kind": "class",
           "name": "Vocoder",
           "signature": "class Vocoder",
-          "line": 496,
+          "line": 497,
           "doc": "Vocos-style: ConvNeXt at frame rate predicts STFT magnitude and phase, then an inverse STFT.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, mel: torch.Tensor -> torch.Tensor",
-              "line": 512,
+              "line": 513,
               "doc": "``(B, n_mels, T)`` \u2192 ``(B, (T - 1) * hop)`` waveform in [-1, 1]-ish."
             }
           ]
@@ -31876,13 +31876,13 @@
           "kind": "class",
           "name": "Aligner",
           "signature": "class Aligner",
-          "line": 527,
+          "line": 528,
           "doc": "Scores (mel frame, character) pairs: ``-temperature \u00b7 \u2016q \u2212 k\u2016\u00b2`` (RAD-TTS).",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, text_emb: torch.Tensor, mel: torch.Tensor, text_mask: torch.Tensor, prior: torch.Tensor | None=None -> tuple[torch.Tensor, torch.Tensor]",
-              "line": 540,
+              "line": 541,
               "doc": "Returns (soft attention, log scores), each ``(B, T_mel, T_text)``."
             }
           ]
@@ -31891,64 +31891,64 @@
           "kind": "function",
           "name": "beta_binomial_prior",
           "signature": "def beta_binomial_priortext_len: int, mel_len: int, scale: float=1.0 -> torch.Tensor",
-          "line": 555,
+          "line": 556,
           "doc": "``(mel_len, text_len)`` near-diagonal prior that speeds up early alignment learning."
         },
         {
           "kind": "function",
           "name": "prior_batch",
           "signature": "def prior_batchtext_lens: torch.Tensor, mel_lens: torch.Tensor, max_mel: int, max_text: int -> torch.Tensor",
-          "line": 567,
+          "line": 568,
           "doc": "Padded ``(B, max_mel, max_text)`` stack of :func:`beta_binomial_prior`, zero outside each sample."
         },
         {
           "kind": "function",
           "name": "maximum_path",
           "signature": "def maximum_pathlog_p: torch.Tensor, text_lens: torch.Tensor, mel_lens: torch.Tensor -> torch.Tensor",
-          "line": 576,
+          "line": 577,
           "doc": "Monotonic alignment search (Glow-TTS): the best monotonic path, one character per frame."
         },
         {
           "kind": "class",
           "name": "HyperVoxModel",
           "signature": "class HyperVoxModel",
-          "line": 634,
+          "line": 635,
           "doc": "hyperVox text-to-speech. :meth:`synthesize` runs text \u2192 waveform; :meth:`forward` is the training pass.",
           "methods": [
             {
               "name": "num_params",
               "signature": "def num_paramsself, inference: bool=True -> int",
-              "line": 654,
+              "line": 655,
               "doc": ""
             },
             {
               "name": "param_report",
               "signature": "def param_reportself -> dict[str, int]",
-              "line": 659,
+              "line": 660,
               "doc": ""
             },
             {
               "name": "forward",
               "signature": "def forwardself, tokens: torch.Tensor, text_lens: torch.Tensor, mel: torch.Tensor, mel_lens: torch.Tensor, speakers: torch.Tensor | None=None, prior: torch.Tensor | None=None, f0: torch.Tensor | None=None -> dict[str, torch.Tensor]",
-              "line": 677,
+              "line": 678,
               "doc": "Training pass on ground-truth mels ``(B, n_mels, T_mel)``. Durations come from the aligner."
             },
             {
               "name": "synthesize",
               "signature": "def synthesizeself, tokens: torch.Tensor, text_lens: torch.Tensor | None=None, speakers: torch.Tensor | None=None, length_scale: float=1.0, pitch_shift: float=0.0, pitch_range: float=1.0 -> tuple[torch.Tensor, torch.Tensor]",
-              "line": 710,
+              "line": 711,
               "doc": "Text ids ``(B, T)`` \u2192 (waveform ``(B, samples)``, mel ``(B, n_mels, T_mel)``)."
             },
             {
               "name": "save_pretrained",
               "signature": "def save_pretrainedself, directory: str | Path -> Path",
-              "line": 735,
+              "line": 736,
               "doc": ""
             },
             {
               "name": "from_pretrained",
               "signature": "def from_pretrainedcls, directory: str | Path, device: str | torch.device='cpu' -> HyperVoxModel",
-              "line": 744,
+              "line": 745,
               "doc": ""
             }
           ]
@@ -31957,20 +31957,27 @@
           "kind": "function",
           "name": "merge_voices",
           "signature": "def merge_voicesmodel: HyperVoxModel, weights: list[float] | None=None -> HyperVoxModel",
-          "line": 754,
+          "line": 755,
           "doc": "A one-voice copy of a multi-speaker model: its voices blended into a single voice."
+        },
+        {
+          "kind": "function",
+          "name": "swap_vocoder",
+          "signature": "def swap_vocodermodel: HyperVoxModel, donor: HyperVoxModel -> HyperVoxModel",
+          "line": 782,
+          "doc": "A copy of ``model`` that uses ``donor``'s vocoder (for example mini with 1m's larger vocoder)."
         },
         {
           "kind": "class",
           "name": "Discriminator",
           "signature": "class Discriminator",
-          "line": 836,
+          "line": 860,
           "doc": "Multi-period + multi-resolution-spectrogram discriminator, kept small for an 8 GB card.",
           "methods": [
             {
               "name": "forward",
               "signature": "def forwardself, wav: torch.Tensor -> tuple[list[torch.Tensor], list[list[torch.Tensor]]]",
-              "line": 845,
+              "line": 869,
               "doc": ""
             }
           ]
@@ -31979,21 +31986,21 @@
           "kind": "function",
           "name": "acoustic_losses",
           "signature": "def acoustic_lossesout: dict[str, torch.Tensor], mel: torch.Tensor, text_lens: torch.Tensor, mel_lens: torch.Tensor, bin_weight: float=0.0 -> dict[str, torch.Tensor]",
-          "line": 871,
+          "line": 895,
           "doc": "Mel L1, log-duration MSE, forward-sum alignment and (after warm-up, ``bin_weight > 0``) binarisation."
         },
         {
           "kind": "function",
           "name": "vocoder_losses",
           "signature": "def vocoder_lossesfake: torch.Tensor, real: torch.Tensor, mel_fn: MelSpectrogram, disc: Discriminator | None=None, mel_weight: float=45.0 -> dict[str, torch.Tensor]",
-          "line": 895,
+          "line": 919,
           "doc": "Generator side: mel L1 + multi-resolution STFT, plus LSGAN and feature matching when ``disc`` is given."
         },
         {
           "kind": "function",
           "name": "discriminator_loss",
           "signature": "def discriminator_lossdisc: Discriminator, fake: torch.Tensor, real: torch.Tensor -> torch.Tensor",
-          "line": 920,
+          "line": 944,
           "doc": ""
         }
       ],
@@ -32015,6 +32022,18 @@
         }
       ],
       "changes": [
+        {
+          "sha": "4f3255a6",
+          "date": "2027-01-01",
+          "author": "Claude",
+          "subject": "hyperVox: swap_vocoder gives one model another model's vocoder",
+          "api_changes": [
+            {
+              "kind": "added",
+              "text": "def swap_vocoder(model: HyperVoxModel, donor: HyperVoxModel) -> HyperVoxModel:"
+            }
+          ]
+        },
         {
           "sha": "08f3592c",
           "date": "2026-12-31",
@@ -32202,7 +32221,7 @@
     {
       "module": "hypernix.models.hypervox_train",
       "source": "src/hypernix/models/hypervox_train.py",
-      "line_count": 826,
+      "line_count": 835,
       "summary": "hypernix.models.hypervox_train \u2014 prepare data for and train a hyperVox model.",
       "api": [
         {
@@ -32357,6 +32376,13 @@
       ],
       "changes": [
         {
+          "sha": "4f3255a6",
+          "date": "2027-01-01",
+          "author": "Claude",
+          "subject": "hyperVox: swap_vocoder gives one model another model's vocoder",
+          "api_changes": []
+        },
+        {
           "sha": "9ad0c8e5",
           "date": "2026-12-31",
           "author": "Claude",
@@ -32443,13 +32469,6 @@
               "text": "def genshin_clips(archives: tuple[str, ...] = GENSHIN_ARCHIVES, cache_dir: str | None = None,"
             }
           ]
-        },
-        {
-          "sha": "0cdf6b85",
-          "date": "2026-12-30",
-          "author": "Claude",
-          "subject": "hyperVox model card: one TTS sample per voice, not two samples in all",
-          "api_changes": []
         }
       ]
     },
