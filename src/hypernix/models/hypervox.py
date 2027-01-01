@@ -129,6 +129,9 @@ class HyperVoxConfig:
     ffn_kernel: int = 3
     n_enc_layers: int = 3
     n_dec_layers: int = 3
+    # looped: the encoder's and the decoder's blocks run ``loops`` times with the same weights, each
+    # pass told which it is by a learned loop embedding; more depth for no more parameters
+    loops: int = 1
     dur_hidden: int = 96
     dur_kernel: int = 3
     # pitch + energy (FastPitch / FastSpeech 2 style): per-character predictors whose values are fed
@@ -161,7 +164,7 @@ class HyperVoxConfig:
             raise ValueError("n_fft must be at least win_length")
         if self.n_speakers < 1:
             raise ValueError("n_speakers must be at least 1")
-        for name in ("n_enc_layers", "n_dec_layers", "voc_layers"):
+        for name in ("n_enc_layers", "n_dec_layers", "voc_layers", "loops"):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} must be at least 1")
 
@@ -188,9 +191,13 @@ PRESETS: dict[str, dict[str, Any]] = {
     # hyperVox-mini: 562,869 inference parameters (target 563.5K), with pitch and energy.
     "mini": dict(d_model=64, ffn_hidden=128, n_enc_layers=2, n_dec_layers=3, dur_hidden=64,
                  variance=True, var_hidden=48, voc_dim=80, voc_hidden=240, voc_layers=3),
+    # hyperVox-plus: 4.125 x mini's 563.5K plus 137.5K = 2,461,938 (2,463,077 here), looped: 2 encoder and
+    # 3 decoder blocks each run twice with shared weights (effective depth 4 + 6).
+    "plus": dict(d_model=128, n_heads=4, ffn_hidden=384, n_enc_layers=2, n_dec_layers=3, loops=2, dur_hidden=128,
+                 variance=True, var_hidden=128, voc_dim=176, voc_hidden=512, voc_layers=3),
 }
 #: Inference-parameter target of each preset.
-PRESET_TARGETS: dict[str, int] = {"1m": 1_175_000, "mini": 563_500}
+PRESET_TARGETS: dict[str, int] = {"1m": 1_175_000, "mini": 563_500, "plus": round(4.125 * 563_500 + 137_500)}
 
 
 def preset(name: str, **changes: Any) -> HyperVoxConfig:
@@ -339,12 +346,31 @@ class FFTBlock(nn.Module):
         return (x + self.drop(h)) * m
 
 
+class _Loops(nn.Module):
+    """Runs a stack of blocks ``cfg.loops`` times with shared weights (``loops=1``: once, no parameters)."""
+
+    def __init__(self, cfg: HyperVoxConfig) -> None:
+        super().__init__()
+        self.n = cfg.loops
+        self.embed = nn.Parameter(torch.randn(cfg.loops, cfg.d_model) * 0.02) if cfg.loops > 1 else None
+
+    def forward(self, blocks: nn.ModuleList, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        m = mask[..., None].to(x.dtype)
+        for i in range(self.n):
+            if self.embed is not None:
+                x = (x + self.embed[i]) * m
+            for block in blocks:
+                x = block(x, mask)
+        return x
+
+
 class TextEncoder(nn.Module):
     def __init__(self, cfg: HyperVoxConfig) -> None:
         super().__init__()
         self.embed = nn.Embedding(cfg.vocab_size, cfg.d_model, padding_idx=0)
         self.blocks = nn.ModuleList(FFTBlock(cfg.d_model, cfg.n_heads, cfg.ffn_hidden, cfg.ffn_kernel, cfg.dropout)
                                     for _ in range(cfg.n_enc_layers))
+        self.loops = _Loops(cfg)
         self.norm = nn.LayerNorm(cfg.d_model)
         self.scale = math.sqrt(cfg.d_model)
 
@@ -352,8 +378,7 @@ class TextEncoder(nn.Module):
         """Returns (encoded ``(B, T, D)``, raw embeddings ``(B, T, D)`` for the aligner)."""
         emb = self.embed(tokens)
         x = emb * self.scale + _sinusoid(tokens.shape[1], emb.shape[-1], tokens.device)
-        for block in self.blocks:
-            x = block(x, mask)
+        x = self.loops(self.blocks, x, mask)
         return self.norm(x) * mask[..., None], emb
 
 
@@ -468,14 +493,14 @@ class MelDecoder(nn.Module):
         super().__init__()
         self.blocks = nn.ModuleList(FFTBlock(cfg.d_model, cfg.n_heads, cfg.ffn_hidden, cfg.ffn_kernel, cfg.dropout)
                                     for _ in range(cfg.n_dec_layers))
+        self.loops = _Loops(cfg)
         self.norm = nn.LayerNorm(cfg.d_model)
         self.proj = nn.Linear(cfg.d_model, cfg.n_mels)
 
     def forward(self, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """``(B, T_mel, D)`` → ``(B, n_mels, T_mel)`` log-mel."""
         x = x + _sinusoid(x.shape[1], x.shape[-1], x.device)
-        for block in self.blocks:
-            x = block(x, mask)
+        x = self.loops(self.blocks, x, mask)
         return (self.proj(self.norm(x)) * mask[..., None]).transpose(1, 2)
 
 
@@ -726,7 +751,9 @@ class HyperVoxModel(nn.Module):
             p = (p * pitch_range + pitch_shift * math.log(2) / 12 / _LF0_STD) * text_mask
             enc, _, _ = self.variance(enc, text_mask, pitch=p)
         dur = dur * text_mask
-        dur[:, 0] = torch.where(dur.sum(1) == 0, torch.ones_like(dur[:, 0]), dur[:, 0])
+        # at least 2 frames: the vocoder's inverse STFT makes (frames - 1) * hop samples, so 1 frame
+        # would make none (an untrained model can predict 0 frames for every character)
+        dur[:, 0] = dur[:, 0] + (2 - dur.sum(1)).clamp_min(0)
         frames, mel_lens = _regulate(enc, dur)
         mel = self.decoder(frames, _mask(mel_lens, frames.shape[1]))
         return self.vocoder(mel), mel

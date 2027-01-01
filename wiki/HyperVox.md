@@ -9,6 +9,7 @@ in fp32 on one GTX 1080 (8 GB).
 | --- | --- | --- |
 | `1m` (hyperVox) | 1,175,453 | 1.175M |
 | `mini` (hyperVox-mini) | 562,869 | 563.5K |
+| `plus` (hyperVox-plus, looped) | 2,463,077 | 4.125 × 563.5K + 137.5K = 2,461,938 |
 
 `hypernix.models.hypervox_train` prepares LJSpeech and trains either preset
 (see [Training](#training)). No trained weights are published yet, and nothing
@@ -59,6 +60,12 @@ waveform ◄─ iSTFT ◄─ Vocoder (ConvNeXt) ◄─ log-mel ◄─ MelDecoder
   uses the predicted ones. `synthesize(pitch_shift=semitones,
   pitch_range=factor)` moves or widens the voice's pitch. Configs saved
   before this have `variance: false` and load as they were.
+- **Looped (`plus`).** `loops: 2` runs the encoder's 2 blocks and the
+  decoder's 3 twice each with the same weights, with a learned loop embedding
+  telling each pass which it is. That gives an effective depth of 4 + 6 for
+  the parameters of 2 + 3 blocks. `plus` has d_model 128, 4 heads, FFN 384
+  and a width-176 vocoder, 2,463,077 parameters in all. `loops: 1`, the
+  default, is the plain model and adds nothing.
 - **Text is characters, not phonemes.** The model needs no espeak (GPL) or
   other G2P tool. `HyperVoxTokenizer` strips accents, lower-cases, spells out
   integers (including `1,205`) and turns any character outside its 40

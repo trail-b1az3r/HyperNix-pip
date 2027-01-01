@@ -235,3 +235,32 @@ def test_swap_vocoder_gives_a_model_another_models_vocoder():
     other = hv.HyperVoxModel(hv.HyperVoxConfig(**{**TINY, "n_mels": 24}))
     with pytest.raises(ValueError, match="n_mels"):
         hv.swap_vocoder(small, other)
+
+
+def test_looped_blocks_share_their_weights_and_run_each_loop():
+    cfg1 = hv.HyperVoxConfig(**TINY)
+    cfg2 = hv.HyperVoxConfig(**{**TINY, "loops": 3})
+    one, three = hv.HyperVoxModel(cfg1), hv.HyperVoxModel(cfg2)
+    extra = three.num_params() - one.num_params()
+    assert extra == 2 * 3 * cfg2.d_model                      # only the loop embeddings of encoder and decoder
+    assert one.encoder.loops.embed is None and three.encoder.loops.embed.shape == (3, cfg2.d_model)
+    calls = []
+    hook = three.decoder.blocks[0].register_forward_hook(lambda *a: calls.append(1))
+    tokens, lens, *_ = _batch(cfg2)
+    three.eval().synthesize(tokens, lens)
+    hook.remove()
+    assert len(calls) == 3                                    # the same block ran once per loop
+    with pytest.raises(ValueError):
+        hv.HyperVoxConfig(**{**TINY, "loops": 0})
+    again = hv.HyperVoxConfig.from_dict({k: v for k, v in cfg1.to_dict().items() if k != "loops"})
+    assert again.loops == 1                                   # configs saved before load unchanged
+
+
+def test_synthesis_makes_audio_even_when_every_duration_is_zero():
+    model = hv.HyperVoxModel(hv.HyperVoxConfig(**TINY)).eval()
+    with torch.no_grad():
+        model.duration.proj.weight.zero_()
+        model.duration.proj.bias.fill_(-5.0)                 # exp(-5) - 1 rounds to 0 frames everywhere
+    tokens, lens, *_ = _batch(model.cfg)
+    wav, mel = model.synthesize(tokens, lens)
+    assert mel.shape[-1] == 2 and wav.shape[-1] == model.cfg.hop_length
