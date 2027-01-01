@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "c12f5bbe9b282844bcb5b3af9fc00353303ed8ba",
+  "commit": "4a7449d7e64ae8c4a3bb16e212738b181fe075a5",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
@@ -32202,7 +32202,7 @@
     {
       "module": "hypernix.models.hypervox_train",
       "source": "src/hypernix/models/hypervox_train.py",
-      "line_count": 813,
+      "line_count": 826,
       "summary": "hypernix.models.hypervox_train \u2014 prepare data for and train a hyperVox model.",
       "api": [
         {
@@ -32301,25 +32301,25 @@
           "kind": "class",
           "name": "HubPublisher",
           "signature": "class HubPublisher",
-          "line": 789,
+          "line": 802,
           "doc": "Uploads a run directory to a Hub repo after every checkpoint, one version per checkpoint.",
           "methods": [
             {
               "name": "card",
               "signature": "def cardself -> str",
-              "line": 825,
+              "line": 838,
               "doc": ""
             },
             {
               "name": "publish",
               "signature": "def publishself, step: int, log: dict[str, Any] -> None",
-              "line": 854,
+              "line": 867,
               "doc": ""
             },
             {
               "name": "wait",
               "signature": "def waitself -> None",
-              "line": 880,
+              "line": 893,
               "doc": "Finish uploading, including a version recorded while the last upload was running."
             }
           ]
@@ -32328,14 +32328,14 @@
           "kind": "function",
           "name": "train",
           "signature": "def traintc: TrainConfig -> Path",
-          "line": 889,
+          "line": 902,
           "doc": ""
         },
         {
           "kind": "function",
           "name": "main",
           "signature": "def mainargv: list[str] | None=None -> int",
-          "line": 899,
+          "line": 912,
           "doc": ""
         }
       ],
@@ -32356,6 +32356,13 @@
         }
       ],
       "changes": [
+        {
+          "sha": "9ad0c8e5",
+          "date": "2026-12-31",
+          "author": "Claude",
+          "subject": "hyperVox trainer: a changed --lr / --voc-lr takes effect on resume",
+          "api_changes": []
+        },
         {
           "sha": "a2cd4ab6",
           "date": "2026-12-31",
@@ -32443,62 +32450,6 @@
           "author": "Claude",
           "subject": "hyperVox model card: one TTS sample per voice, not two samples in all",
           "api_changes": []
-        },
-        {
-          "sha": "ff6d2934",
-          "date": "2026-12-30",
-          "author": "Claude",
-          "subject": "hyperVox trainer: several female voices as speakers, tiny-voca, Pascal GPUs",
-          "api_changes": [
-            {
-              "kind": "removed",
-              "text": "def write_store(out: str | Path, clips: Any, val: int = 100) -> Path:"
-            },
-            {
-              "kind": "added",
-              "text": "def _resample(pcm: np.ndarray, src: int, dst: int) -> np.ndarray:"
-            },
-            {
-              "kind": "added",
-              "text": "def write_store(out: str | Path, clips: Any, val: int = 100, rate: int = 22050) -> Path:"
-            },
-            {
-              "kind": "removed",
-              "text": "def prepare_ljspeech(out: str | Path, shards: int = LJSPEECH_SHARDS, val: int = 100,"
-            },
-            {
-              "kind": "added",
-              "text": "def _parquet():"
-            },
-            {
-              "kind": "added",
-              "text": "def ljspeech_clips(shards: int = LJSPEECH_SHARDS, cache_dir: str | None = None, revision: str = LJSPEECH_REVISION):"
-            },
-            {
-              "kind": "added",
-              "text": "def tinyvoca_clips(voice: str = TINYVOCA_FEMALE, max_wer: float = 0.1, cache_dir: str | None = None,"
-            },
-            {
-              "kind": "added",
-              "text": "def prepare(out: str | Path, datasets: list[str] | tuple[str, ...] = (\"ljspeech\",), val: int = 100,"
-            },
-            {
-              "kind": "added",
-              "text": "def prepare_ljspeech(out: str | Path, shards: int = LJSPEECH_SHARDS, val: int = 100,"
-            },
-            {
-              "kind": "removed",
-              "text": "def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, api: Any = None) -> None:"
-            },
-            {
-              "kind": "added",
-              "text": "def __init__(self, repo: str, out: Path, preset: str, params: int, total: int, api: Any = None,"
-            },
-            {
-              "kind": "added",
-              "text": "def _tts_cell(self, v: dict[str, Any]) -> str:"
-            }
-          ]
         }
       ]
     },
