@@ -1,6 +1,70 @@
 # HyperVox
 
-New in 0.73.4.dev3, experimental. Module: `hypernix.models.hypervox`.
+New in 0.73.4.dev3, experimental.
+
+## hyperVox v2 (Phonon architecture)
+
+Module: `hypernix.models.hypervox_flow`. It needs Transformers 5.21 or later.
+
+hyperVox v2 replaces the FastSpeech-style model below with the architecture of
+Gradium's [Phonon](https://huggingface.co/gradium/phonon-31m-en) (Apache 2.0),
+which builds on Kyutai's Pocket TTS:
+
+- A causal transformer reads the text (Phonon's SentencePiece tokenizer), then
+  the audio as continuous 32-dimensional codec latents, one per 80 ms frame
+  (12.5 Hz).
+- A flow head turns each position's hidden state into the next latent. It is
+  trained with Lagrangian self-distillation (LSD), so it samples in one step.
+  An end-of-speech head says when to stop.
+- A neural codec turns the latents into 24 kHz audio.
+
+The network is `transformers`' `GradiumPhononTTSForConditionalGeneration`,
+built from a config, and its loss is Kyutai's LSD recipe.
+
+Gradium publishes only its codec's decoder. hyperVox v2 therefore uses Kyutai's
+Pocket TTS codec (`eustlb/pocket-tts-audio-tokenizer`, a conversion of Kyutai's
+CC BY 4.0 codec): its encoder makes the training targets and its decoder speaks
+them. The two codecs' latent spaces differ. On one LJSpeech clip, Kyutai latents
+decoded by Gradium's decoder scored 2.45 mel L1, against 0.65 with Kyutai's own
+decoder. So Phonon's released weights cannot be fine-tuned on new audio, and
+hyperVox v2 trains from scratch. phonon-6.8m-en and phonon-40m-en are gated and
+CC BY-NC 4.0, so the `7m` and `40m` presets are our own scalings of
+phonon-31m-en's configuration, not copies of those models.
+
+| Preset | Parameters | Shape (d_model / FFN / layers / heads; flow head width × layers) |
+| --- | --- | --- |
+| `7m` | 7,115,969 | 224 / 896 / 6 / 4; 256 × 6 |
+| `31m` | 30,786,113 | 512 / 2048 / 6 / 8; 512 × 6 (phonon-31m-en's own) |
+| `40m` | 39,522,113 | 512 / 2048 / 8 / 8; 576 × 6 |
+
+Each parameter count leaves out the training-only loss weighting (2,241
+parameters) and the codec (20.1M, kept frozen).
+
+All sources train together as **one voice**, in one run:
+
+```bash
+# once per source, as before: ClipStores at their own rates
+python -m hypernix.models.hypervox_train prepare --datasets ljspeech,tiny-voca,genshin --out data/female3
+# encode every store to 24 kHz codec latents in one LatentStore (50 held-out clips per source)
+python -m hypernix.models.hypervox_flow prepare --stores data/female3,data/librivox-f,data/anispeech-f --out data/v2
+# train; run it again to resume from OUT/ckpt.pt
+python -m hypernix.models.hypervox_flow train --data data/v2 --out runs/hypervox-v2 --preset 31m \
+    --hub-repo you/Tessa --name Tessa
+```
+
+The trainer trains in fp32 with AdamW, warmup and a cosine schedule. Its batches
+hold about `--max-frames` frames (2,000 frames is 160 s of audio). Every
+`--save-every` steps it computes the validation loss and writes a sample of a
+fixed sentence. It also saves `ckpt.pt` and `model/`, the weights for
+`from_pretrained`. With `--hub-repo` it uploads that step as a version, and the
+model card lists every version with audio, plus the credits of each source.
+On GPUs below compute capability 7.5 cuDNN is switched off. If torchvision is
+installed but fails to import (for example, it was built for another CUDA than
+PyTorch), transformers is told it is missing, because TTS does not use it.
+
+## hyperVox v1 (FastSpeech style)
+
+Module: `hypernix.models.hypervox`.
 
 hyperVox is a text-to-speech family with two presets. Both are sized to train
 in fp32 on one GTX 1080 (8 GB).

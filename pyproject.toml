@@ -81,8 +81,9 @@ train = ["transformers>=5.10", "tokenizers>=0.20,<1", "accelerate>=0.33"]
 lmeval = ["lm-eval>=0.4.5"]
 wrap = ["transformers>=5.10", "tokenizers>=0.20,<1", "safetensors>=0.4"]
 # 0.73.4.dev3: hyperVox TTS data preparation reads the Hub's Parquet export
-# (hypernix.models.hypervox_train prepare). The model and the trainer need only torch.
-tts = ["pyarrow>=15"]
+# (hypernix.models.hypervox_train prepare). v1's model and trainer need only torch;
+# hyperVox v2 (hypernix.models.hypervox_flow) is built on Transformers' Phonon / Pocket TTS, new in 5.21.
+tts = ["pyarrow>=15", "transformers>=5.21", "tokenizers>=0.20,<1"]
 dev = ["pytest>=9.0.3", "ruff>=0.5", "mypy>=1.11", "build>=1.2", "twine>=5", "psutil>=5.9"]
 # 0.72.5.post16: magnesium reads and renices other processes through
 # psutil. Every other psutil use in HyperNix is optional and degrades;
