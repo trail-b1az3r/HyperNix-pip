@@ -1,7 +1,7 @@
 {
   "kind": "hypernix-api-deep",
   "generated_at": "2026-09-20T21:20:57Z",
-  "commit": "249a8e4a3cf4c722bbfaef53cc17190b932398b0",
+  "commit": "0aba81fe9723e52c5c71b7e3a5fd34560deaf7dd",
   "history_available": true,
   "source_root": "src/hypernix",
   "modules": [
